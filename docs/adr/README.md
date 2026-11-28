@@ -67,3 +67,7 @@ Workers preserve the schedule's capture order, and the host exercises
 delay without adding threads. Archives and volume identity remain
 storage-adapter concerns. **Gate:** RT-001/002, V02/V05/V09, Issues #4,
 #6 and #7. See the [runtime contract](../runtime.md).
+
+## ADR-011 — Prefer native Google Maps integration research
+
+**Status:** owner preference recorded 2026-11-28; technical selection unresolved. **Context:** working OEM Tripper shows RE-app navigation, but standalone Google Maps did not forward guidance in the tested configuration. **Decision:** prioritize Google Maps-only feasibility if possible, starting with a native iPhone ANCS experiment after board bring-up. Supersedes ADR-002's research priority, not its provider permission gate. **Alternatives:** permitted Google Navigation SDK companion; non-Google options only if owner revisits preference. **Consequences:** no companion app or live integration yet; ANCS data availability and transport design unverified. Existing host contract remains intact. **Gate:** issue #7, provider terms and V06/V07; see [research](../research/navigation.md).

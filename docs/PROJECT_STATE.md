@@ -1,6 +1,6 @@
 # Project state — hardware-validation checkpoint
 
-Last updated: 2026-11-27 (Pacific time). This is a dated checkpoint, not a substitute for inspecting live repository state.
+Last updated: 2026-11-28 (Pacific time). This is a dated checkpoint, not a substitute for inspecting live repository state.
 
 ## Current milestone
 
@@ -20,25 +20,25 @@ Phase 1D hosted PR CI was independently checked successful (run 45948186300); Co
 
 ## Product and decisions
 
-Target: 2023 US-market Royal Enfield Interceptor 650, repurposing the nonfunctional OEM Tripper enclosure while retaining factory instruments. Initial priority: trustworthy oil temperature, intake air temperature and charging-voltage telemetry; navigation/hybrid modes and local recording supplement it. ECU label cross-reference identifies Bosch ME17.9.71 (Euro 4 family) with high confidence; diagnostic transport, pinout and PID availability remain unverified. No ECU writes or actuator commands. No fueling changes based solely on inferred temperatures.
+Target: 2023 US-market Royal Enfield Interceptor 650, considering reuse of the now bench-functional OEM Tripper enclosure while retaining factory instruments. Initial priority: trustworthy oil temperature, intake air temperature and charging-voltage telemetry; navigation/hybrid modes and local recording supplement it. ECU label cross-reference identifies Bosch ME17.9.71 (Euro 4 family) with high confidence; diagnostic transport, pinout and PID availability remain unverified. No ECU writes or actuator commands. No fueling changes based solely on inferred temperatures.
 
 - Portable C++17 domain and single-owner application runtime; value-owned snapshots, independent source lifecycles, bounded recording FIFO (four items provisional), newest sample dropped when full, ordered synchronization barrier retained. No embedded task implementation yet.
 - Ignition-switched protected power, minimal additional hardware; no main battery, supercapacitor, external shutdown controller or custom shutdown circuitry. Required electrical adaptation and protection are exceptions. RTC backup optional/deferred.
 - A recording session corresponds to a device power cycle. Fresh RPM > 0 means running; valid zero means stopped; missing/stale/error/unsupported means unknown. An observed running-to-stopped transition triggers a best-effort sync, not session termination. Stalls and kill-switch stops retain the same session; continue sampling available data. Key-off may remove power without warning.
 - One-second sample and five-second sync targets, versioned CSV with per-record CRC-32, prefix recovery on cold boot, separate settings persistence. Never resurrect previous live data. Host file sync is not proof of microSD or directory metadata durability.
-- Phone-independent telemetry and recording. Navigation uses the provider-independent 20-byte v1 frame; physical BLE and iOS companion/provider selection are open. No paid service adopted. See [navigation research](research/navigation.md).
+- Phone-independent telemetry and recording. Navigation uses the provider-independent 20-byte v1 frame; physical BLE and iOS companion/provider selection are open. Owner prefers Google Maps only if feasible, ideally its native iPhone app without a companion; investigate ANCS before committing to an app. No paid service adopted. See [navigation research](research/navigation.md).
 - See [architecture](architecture.md), [runtime](runtime.md), [requirements](requirements.md), [ADRs](adr/README.md), [ride format](protocol/ride-recording.md) and [BLE contract](protocol/navigation-ble.md) for normative detail.
 
 ## Hardware status
 
-See [BOM and enclosure notes](../hardware/README.md) and [original Tripper diagnostic readings](diagnostics.md). Ordered Waveshare ESP32-S3 1.43-inch AMOLED module, variable 3–24 V supply, mini grabbers, extended probes. Exact board revision, RTC, SD, power capabilities and fit remain unverified. Adjustable voltage supply is not established to be current-limited. Original Tripper passive tests did not establish a definitive failure. No powered test yet. No ECU adapter selected. Owner photographed the ECU label on 2026-11-27: RE2A050P1EU4003, RAC00312/a. External cross-references indicate Bosch ME17.9.71, HW 0261S18895, SW 10SW052973; this is not direct diagnostic readback. Evidence and remaining gates: [#2 ECU compatibility](https://github.com/SumedhSankhe/interceptor650-mfd/issues/2#issuecomment-7224263970).
+See [BOM and enclosure notes](../hardware/README.md) and [original Tripper diagnostic readings](diagnostics.md). Ordered Waveshare ESP32-S3 1.43-inch AMOLED module, variable 3–24 V supply, mini grabbers, extended probes. Exact board revision, RTC, SD, power capabilities and fit remain unverified. Adjustable voltage supply is not established to be current-limited. Original Tripper booted, displayed clock and active RE-app navigation independently of the bike on 2026-11-28. Nominal 12 V adapter delivered 0.25 A to a separate bulb; 11.9 V under that bulb load. Tripper current and rails not measured; no fuse or verified adjustable current limit. Vehicle-side power/ground/connector suspected, not localized. Native Google Maps navigation did not appear on OEM Tripper in the tested setup. See [diagnostic log](diagnostics.md). No ECU adapter selected. Owner photographed the ECU label on 2026-11-27: RE2A050P1EU4003, RAC00312/a. External cross-references indicate Bosch ME17.9.71, HW 0261S18895, SW 10SW052973; this is not direct diagnostic readback. Evidence and remaining gates: [#2 ECU compatibility](https://github.com/SumedhSankhe/interceptor650-mfd/issues/2#issuecomment-7224263970).
 
 ## Next work: Phase 2A
 
 1. Photograph delivered board, labels/connectors, PCB revision and packaging; identify exact vendor documentation and example versions.
 2. Power Waveshare module by USB only. Record enumeration, vendor demo boot, display/touch, supported peripherals, RTC and storage observations. Verify exact hardware features; do not assume product-family specs apply.
 3. Measure module and Tripper enclosure with calipers, test-fit without cutting; consider mounting, cable clearance, lens, sealing, heat and vibration.
-4. Original Tripper bench test only with independently verified polarity and suitable current limiting, via original harness. Record input current/voltage and rail readings; stop if anomalous. No direct 3.3 V injection. If equipment is unsuitable, defer this test without delaying safe USB bring-up.
+4. Original Tripper functional boot/navigation observed. Investigate vehicle-side supply and connector under load with verified polarity and protected wiring. Defer Tripper current/rail measurements until suitable protected setup; no direct 3.3 V injection. Keep V01 open and preserve working OEM module.
 5. With exact hardware known, plan board-specific build and LVGL adaptation of existing runtime. Measure actual RAM/CPU/boot/current/latency; validate scheduling, bounded resource use and storage recovery.
 6. Photograph motorcycle diagnostic connector (mating face and wire-entry side); verify pinout, electrical interface and protocol before selecting adapter. CAN is a candidate, not yet validated. Verify read-only supported PIDs, including candidate 010C (RPM), 015C (oil), 010F (IAT), 0142 (ECU voltage); distinguish adapter voltage from battery-terminal voltage.
 7. Design and validate protected ignition-switched DC/DC supply, enclosure weather protection, physical power-cut recovery and road-test readiness. Never connect motorcycle 12 V directly to the Waveshare board.
@@ -47,7 +47,7 @@ Record exact procedures, raw measurements, photos where appropriate, results and
 
 ## Open issues (checked at checkpoint)
 
-- #1 original Tripper protected bench test.
+- #1 original Tripper functional bench result recorded; protected characterization and vehicle-side diagnosis remain open.
 - #2 ECU and diagnostic connector compatibility.
 - #3 Waveshare board bring-up.
 - #4 mock dashboard (host implemented; remaining verification must be assessed).

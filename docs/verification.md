@@ -16,6 +16,10 @@ The table defines the planned verification gates. Host evidence is recorded in t
 | V10 | Electrical/mechanical | Measure clearance, retention, current draw, regulated output over approved operating range, temperature and quiescent current; verify fuse/transient protection and sealing using safe methods | NFR-005; #5/#6 |
 | V11 | Road readiness | Only after V03/V04/V08/V10 and applicable V06/V09 pass; safe controlled ride, compare baseline thermal and electrical measurements, no interactions while moving | #6 |
 
+## V01 status update — 2026-11-28
+
+Partial functional evidence: original Tripper booted, clock and RE-app navigation displayed on nominal 12 V bench supply, independent of ECU. No fuse/verified current limit, Tripper current or internal rails measured; vehicle-side supply and loaded connector diagnosis pending. V01 remains open. See [dated diagnostic observations](diagnostics.md#powered-bench-observations-2026-11-28-pacific-time). OEM navigation is not V06 or V07 validation of the custom MFD.
+
 ## Test record format
 
 Date, test ID, revision/commit, device and firmware versions, test setup, instruments/calibration, inputs/conditions, expected behavior, raw observations, result (pass/fail/blocked), deviations and follow-up issue. Record quantitative distributions for radio age/latency, update rate, reconnect time, dropped samples, memory and power; initial timing goals in [requirements](requirements.md) are provisional. Keep sensitive identifiers and routes out of public records.

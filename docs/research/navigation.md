@@ -2,7 +2,15 @@
 
 Desk review: 2026-11-26. No SDK integrated or real-device experiment performed. Target: personal iOS companion driving a small external ESP32 display, with core telemetry independent of phone/network.
 
-## Findings and decision
+## 2026-11-28 owner preference and OEM observation
+
+Original Tripper displayed navigation from the Royal Enfield iPhone app on the bench without the ECU. Starting navigation in the standalone Google Maps iPhone app did not automatically forward guidance to the OEM Tripper. This is evidence about the tested OEM setup only, not proof that native Google Maps cannot drive another accessory.
+
+Owner prefers Google Maps exclusively if feasible, ideally with no separate companion app. Prioritize a bounded native-app feasibility spike using Apple Notification Center Service (ANCS) after board bring-up; no ANCS integration or real-device experiment has been performed. Check whether Google Maps publishes actionable notifications accessible over ANCS, including maneuver and distance, update cadence, screen-lock/background behavior, rerouting, arrival, disconnect/reconnect and stale guidance. ANCS does not imply access to arbitrary app state or Live Activities. Do not expose unrelated notifications or persist notification content; use synthetic test fixtures. See [Apple ANCS specification](https://developer.apple.com/library/archive/documentation/CoreBluetooth/Reference/AppleNotificationCenterServiceSpecification/Introduction/Introduction.html).
+
+If insufficient, investigate Google Navigation SDK eligibility and permission before any companion app or paid dependency. Existing commercial-use restriction remains a gate. Non-Google alternatives remain historical research, not selected fallbacks; revisit only with owner agreement. The 20-byte provider-neutral host contract remains unchanged; direct ANCS may require a separate accessory adapter and transport design, not the proposed custom GATT sender. Preserve phone-independent telemetry. No implementation sprint authorized during the hardware-validation freeze.
+
+## Findings and decision (2026-11-26 baseline; priority superseded above)
 
 | Candidate | Guidance capability | Constraints | Disposition |
 |---|---|---|---|

@@ -4,7 +4,7 @@ An experimental, modular auxiliary motorcycle instrument for the 2023 US-spec Ro
 
 ## Motivation
 
-The original Tripper has never been observed booting. Its enclosure is a candidate for a custom instrument, while its original electronics remain available for diagnostic testing. The initial goal is measuring engine oil temperature, intake air temperature and charging voltage after exhaust/intake changes. No causal link between those changes and the previous regulator/rectifier failure has been demonstrated. Measurements, not assumptions, will inform any subsequent fueling decision.
+The original Tripper initially appeared nonfunctional but booted and displayed phone-assisted navigation on the bench on 2026-11-28. Vehicle-side power/connection is now the primary suspect; the exact fault remains unverified. Preserve the working original electronics; enclosure reuse remains provisional. The initial goal is measuring engine oil temperature, intake air temperature and charging voltage after exhaust/intake changes. No causal link between those changes and the previous regulator/rectifier failure has been demonstrated. Measurements, not assumptions, will inform any subsequent fueling decision.
 
 The expanded product includes optional Tripper-style phone-assisted turn-by-turn guidance and ride analytics. Telemetry must remain independent of the phone and navigation must remain independent of ECU connectivity.
 
@@ -12,10 +12,10 @@ The expanded product includes optional Tripper-style phone-assisted turn-by-turn
 
 | Capability | Priority | Status |
 |---|---|---|
-| Original Tripper diagnosis | P0 | Teardown and passive checks complete; powered test pending |
+| Original Tripper diagnosis | P0 | Standalone boot, clock and RE-app navigation observed; protected electrical characterization and vehicle-side diagnosis pending |
 | Oil temperature, intake air temperature, charging voltage | P0 | Candidate diagnostic data; not verified on target ECU |
 | ESP32 display and mock telemetry | P0 | Host model and simulator available; exact board revision and fit pending |
-| iOS navigation and hybrid display | P1 | Host decoder and hybrid simulator; phone transport and provider pending |
+| iOS navigation and hybrid display | P1 | Host decoder and hybrid simulator; phone transport pending; native Google Maps preferred if feasible |
 | Local ride logging | P1 | Integrated host recording, recovery and replay available; card and clock validation pending |
 | GPS-tagged ride data, GPX and analytics | P2 | Proposed |
 | Phone-independent routing | P3 | Exploratory; not an initial deliverable |

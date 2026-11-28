@@ -20,14 +20,15 @@ Phase gates are sequential for deployment; research and host simulation can over
 - [x] Record passive PCB measurements and harness continuity.
 
 ## Open work
-- [ ] Perform protected 12 V bench test and diagnose original fault.
+- [x] Observe standalone Tripper boot, clock and RE-app turn-by-turn navigation (2026-11-28; see diagnostics).
+- [ ] Complete remaining protected electrical checks as appropriate; functional result is not full V01 qualification.
 - [ ] If original boots, test vehicle-side power and connector under load.
 - [ ] Confirm Waveshare board revision; run vendor USB example.
 - [x] Build the host mock telemetry dashboard, stale-data state and integrated application runtime.
 - [ ] Identify ECU label and diagnostic connector; establish protocol and supported PIDs.
 - [ ] Select and validate diagnostic interface.
 - [ ] Test-fit display; design protected power and mounting.
-- [ ] Investigate provider permissions, iOS locked-phone operation and BLE/Wi-Fi coexistence.
+- [ ] Investigate native Google Maps on iOS via ANCS first (owner preference); verify provider permissions, locked-phone operation and BLE/Wi-Fi coexistence.
 - [ ] Implement navigation after research and design review.
 - [ ] Validate logging, ignition-off behavior and quiescent current.
 - [ ] Restore environmental sealing; validate vibration, temperature and sunlight readability.
