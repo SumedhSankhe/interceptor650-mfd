@@ -18,7 +18,15 @@ The table defines the planned verification gates. Host evidence is recorded in t
 
 ## V01 status update — 2026-11-28
 
-Partial functional evidence: original Tripper booted, clock and RE-app navigation displayed on nominal 12 V bench supply, independent of ECU. No fuse/verified current limit, Tripper current or internal rails measured; vehicle-side supply and loaded connector diagnosis pending. V01 remains open. See [dated diagnostic observations](diagnostics.md#powered-bench-observations-2026-11-28-pacific-time). OEM navigation is not V06 or V07 validation of the custom MFD.
+Partial functional evidence: original Tripper booted, clock and RE-app navigation displayed on nominal 12 V bench supply, independent of ECU. No fuse/verified current limit, Tripper current or internal rails measured; unloaded vehicle-side diagnosis recorded (0 V at yellow socket, ground reference present); loaded qualification and repair pending (#14). V01 remains open. See [dated diagnostic observations](diagnostics.md#powered-bench-observations-2026-11-28-pacific-time). OEM navigation is not V06 or V07 validation of the custom MFD.
+
+## Phase 2 staged gates — 2026-11-28
+
+- V03: verify delivered board/revision and vendor demo via USB; no vehicle supply needed.
+- V02 physical extension: render portable snapshots with actual LVGL stack, simulated normal/stale/missing telemetry, physical display captures and measured resource usage (#3/#4).
+- V04: diagnostic connector physically identified with very high confidence, cable and BLE dongle ordered; confirm delivered revision, cable and socket pinout before mating. Discover read-only responses using phone/adapter, then test BLE provider (#15) with independently USB-powered display on stationary bike (#6). No road use. Record actual protocol, PID support, source/units, update rate, errors and reconnect behavior. No live telemetry result yet.
+- V10/#14: trace positive feed and confirm actual switching, polarity and protected load capacity before selecting permanent supply. USB prototype does not pass V10 or V11.
+- V06: explicitly exercise ECU BLE central and phone navigation link concurrently. Existing host tests do not prove radio coexistence.
 
 ## Test record format
 
