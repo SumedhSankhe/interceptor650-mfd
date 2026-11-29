@@ -15,3 +15,8 @@
 - At the start of each agent session, read [docs/PROJECT_STATE.md](docs/PROJECT_STATE.md) and [docs/HANDOFF.md](docs/HANDOFF.md). Reconcile the dated checkpoint against current main, open PRs, issues and the relevant specifications before acting.
 - Preserve the current milestone and feature freeze unless the owner authorizes a change. Use feature branches and reviewed PRs for implementation. Do not merge implementation PRs without explicit owner approval.
 - Update the checkpoint after merged milestones, material decisions or new blockers; record evidence in the authoritative diagnostic or verification documents. Keep the shared record technical and free of private chat history.
+
+## Documentation ownership
+
+- Keep the root README a stable public-facing project introduction: motivation, intended capabilities, high-level architecture, getting started and links to authoritative documentation. Do not add dated progress updates, current blockers, issue completion summaries, purchase/delivery status or individual test results. Change it only for substantive changes to project scope, architecture, supported usage or onboarding.
+- Record current state in docs/PROJECT_STATE.md, next-session workflow in docs/HANDOFF.md, task progress in GitHub issues, milestone dependencies in docs/roadmap.md, engineering decisions in docs/adr/, and raw evidence in diagnostic/verification records. Hardware BOM and component specifications belong in hardware/README.md. Avoid repeating status across unrelated documents.
