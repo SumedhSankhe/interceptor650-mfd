@@ -1,12 +1,15 @@
-# Diagnostic photograph inventory
+# Diagnostic photographs — 2026-11-28 (Pacific)
 
-The [diagnostic record](../../diagnostics.md) reports that seven metadata-free crops were prepared for the 2026-11-28 session. The source ZIP was unavailable when this inventory was added, so the photographs are pending import.
+Owner-supplied photographs, cropped for relevance and re-encoded without EXIF/location metadata. No generative alteration. These photographs document observations, not complete electrical qualification. The ECU identification sticker from the prior session is not included because its original image was not located in the accessible files.
 
-| Prepared views | Related issue | What the views can document |
+| Image | Evidence | Issue |
 |---|---|---|
-| Two powered Tripper views, including one with the yellow harness connector | [#1](https://github.com/SumedhSankhe/interceptor650-mfd/issues/1) | The display showing an active right-turn instruction and the visible bench harness. Protected V01 current and rail measurements remain deferred. |
-| Two Bosch ECU harness housings, 1928405160 and 1928405161 | [#2](https://github.com/SumedhSankhe/interceptor650-mfd/issues/2) | Housing identification. |
-| Diagnostic connector mating face and wire-entry side | [#2](https://github.com/SumedhSankhe/interceptor650-mfd/issues/2) | Connector geometry, populated positions and blanking plug. Electrical mapping, transport and supported PIDs still require read-only validation. |
-| Fuse legend | [#14](https://github.com/SumedhSankhe/interceptor650-mfd/issues/14) | Fuse labeling. F5-to-Tripper routing remains unverified. |
+| [ecu-connector-1928405161.jpg](ecu-connector-1928405161.jpg) | Bosch 1928405161 connector marking. | [#2](https://github.com/SumedhSankhe/interceptor650-mfd/issues/2) |
+| [ecu-dual-connectors.jpg](ecu-dual-connectors.jpg) | Both lever-lock connectors; lower 1928405160 marking. | [#2](https://github.com/SumedhSankhe/interceptor650-mfd/issues/2) |
+| [diagnostic-connector-face.jpg](diagnostic-connector-face.jpg) | Six-position mating face and tethered protective cap. | [#2](https://github.com/SumedhSankhe/interceptor650-mfd/issues/2) |
+| [diagnostic-connector-wire-entry.jpg](diagnostic-connector-wire-entry.jpg) | Five wires and blanking seal; cap/tether. | [#2](https://github.com/SumedhSankhe/interceptor650-mfd/issues/2) |
+| [fuse-box-legend.jpg](fuse-box-legend.jpg) | Fuse legend and installed fuses, including 10 A accessory fuse. | [#14](https://github.com/SumedhSankhe/interceptor650-mfd/issues/14) |
+| [tripper-navigation-bench.jpg](tripper-navigation-bench.jpg) | Powered OEM Tripper with active navigation; temporary bench wiring not a qualified setup. | [#1](https://github.com/SumedhSankhe/interceptor650-mfd/issues/1) |
+| [tripper-harness-bench.jpg](tripper-harness-bench.jpg) | OEM Tripper and yellow harness powered independently of bike; temporary wiring not a recommended test fixture. | [#1](https://github.com/SumedhSankhe/interceptor650-mfd/issues/1) |
 
-When the archive is available, review the crops for visible personal information and embedded metadata before publishing. Keep third-party manual scans out of the upload unless publication permission is available.
+Connector appearance does not certify pin assignment, diagnostic protocol or supported PIDs. The original bench wiring lacked independently verified current limiting and a fuse; do not reproduce it. See [diagnostics](../../diagnostics.md).
