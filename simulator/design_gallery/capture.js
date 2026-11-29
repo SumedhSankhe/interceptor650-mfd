@@ -24,7 +24,7 @@ const cases = {
   "stale-navigation": { metrics: [], detail: "Guidance expired" },
 };
 
-const names = ["Instrument-inspired", "Minimalist digital", "Technical digital"];
+const names = ["Instrument-inspired", "Minimalist digital", "Warm minimalist", "Technical digital"];
 const output = process.env.GALLERY_SCREENSHOTS;
 const select = (page, id, value) => page.locator(`#${id}`).selectOption(value);
 const ready = (page) => page.locator('#faces[aria-busy="false"] svg').first().waitFor({ state: "attached" });
@@ -50,7 +50,7 @@ async function run() {
     page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
     await page.goto(url);
     await ready(page);
-    const sheet = output && await browser.newPage({ viewport: { width: 1462, height: 1096 }, deviceScaleFactor: 1 });
+    const sheet = output && await browser.newPage({ viewport: { width: 1944, height: 1096 }, deviceScaleFactor: 1 });
     if (output) {
       await mkdir(output, { recursive: true });
       await page.screenshot({ path: path.join(output, "gallery.png") });
@@ -71,7 +71,7 @@ async function run() {
     assert.deepEqual(errors, [], "gallery page or console errors");
     const invalid = await page.request.get(`${url}/designs.json?telemetry=invalid`);
     assert.equal(invalid.status(), 400);
-    console.log(`Chromium ${browser.version()}: 72 face checks, nine maneuvers, distance bounds, layout and calibration passed.`);
+    console.log(`Chromium ${browser.version()}: 96 face checks, a palette-only comparison, nine maneuvers, distance bounds, layout and calibration passed.`);
   } catch (error) {
     console.error(serverLog);
     throw error;
@@ -94,15 +94,31 @@ async function inspect(page, appearance, expected) {
         return Math.hypot(point.x - 233, point.y - 233) > 226;
       });
     });
+    const geometry = face.cloneNode(true);
+    geometry.removeAttribute("aria-label");
+    geometry.removeAttribute("data-design");
+    for (const element of geometry.querySelectorAll("[fill], [stroke]")) {
+      element.removeAttribute("fill");
+      element.removeAttribute("stroke");
+    }
     return {
       design: face.dataset.design, width: face.viewBox.baseVal.width, name: face.getAttribute("aria-label"),
       distance: role("distance"), maneuver: role("maneuver").length,
       detail: role("navigation-detail"), metric: role("metric"), quality: role("quality"), ecu: role("ecu"),
       outOfBounds: bounds.map((node) => node.textContent),
+      geometry: geometry.outerHTML,
+      colors: [...new Set([...face.querySelectorAll("[fill], [stroke]")]
+        .flatMap((node) => [node.getAttribute("fill"), node.getAttribute("stroke")])
+        .filter((color) => color?.startsWith("#")))],
       svg: face.outerHTML,
     };
   }));
-  assert.equal(results.length, 3);
+  assert.equal(results.length, names.length);
+  const byDesign = Object.fromEntries(results.map((result) => [result.design, result]));
+  assert.equal(byDesign.warm.geometry, byDesign.minimal.geometry, "warm variant geometry");
+  assert.notDeepEqual(byDesign.warm.colors, byDesign.minimal.colors, "warm variant distinct palette");
+  assert.ok(byDesign.warm.colors.every((color) => byDesign.instrument.colors.includes(color)),
+    "warm variant uses instrument palette");
   for (const result of results) {
     assert.equal(result.width, 466);
     assert.match(result.name, new RegExp(appearance));
@@ -137,8 +153,9 @@ async function saveSheet(sheet, scenario, appearances) {
 async function checkControls(page) {
   await select(page, "preset", "active-hybrid");
   await ready(page);
-  await select(page, "design", "instrument");
+  await select(page, "design", "warm");
   assert.equal(await page.locator("#faces figure:visible").count(), 1);
+  assert.equal(await page.locator("#faces figure:visible").getAttribute("data-concept"), "warm");
   await page.locator("#physical").check();
   assert.equal(await page.locator("#scale-controls").getAttribute("open"), "");
   await page.locator("#ruler").fill("200");
@@ -157,7 +174,7 @@ async function checkControls(page) {
     await inspect(page, "night", cases["active-hybrid"]);
     const glyph = page.locator('[data-design=instrument] [data-role=maneuver]');
     paths.add(`${await glyph.getAttribute("d")} ${await glyph.getAttribute("transform")}`);
-    if (kind === "roundabout") assert.equal(await page.locator('[data-role=exit]').count(), 3);
+    if (kind === "roundabout") assert.equal(await page.locator('[data-role=exit]').count(), names.length);
   }
   assert.equal(paths.size, 9);
   await page.locator("#distance").fill("0");

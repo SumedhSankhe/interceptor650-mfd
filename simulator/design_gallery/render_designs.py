@@ -22,9 +22,12 @@ PALETTES = {
     },
 }
 
+PALETTES["warm"] = PALETTES["instrument"]
+
 DESIGNS = {
     "instrument": "Instrument-inspired",
     "minimal": "Minimalist digital",
+    "warm": "Warm minimalist",
     "technical": "Technical digital",
 }
 
@@ -220,7 +223,7 @@ def technical(face, mode, metrics, nav, copy):
         tech_row(face, 92, 374, 373, metrics[2])
 
 
-RENDERERS = {"instrument": instrument, "minimal": minimal, "technical": technical}
+RENDERERS = {"instrument": instrument, "minimal": minimal, "warm": minimal, "technical": technical}
 
 
 def render_design(data, design, appearance):
