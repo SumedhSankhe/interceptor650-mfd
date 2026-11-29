@@ -28,10 +28,19 @@ optional and deferred. The software assumes the supply can disappear
 without warning and recovers on the next boot. Card, RTC, regulator and
 cutoff behavior remain subject to bench verification.
 
+## Ordered diagnostic candidates (2026-11-28)
+
+| Item | Purpose | Status |
+|---|---|---|
+| RE six-pin to OBD-II passive cable (AMHTDOL candidate) | Physical diagnostic adapter | Owner reports ordered; exact SKU, price, mapping and delivery unverified |
+| Vgate iCar Pro BLE 4.0 | ELM-compatible wireless diagnostic candidate | Owner reports ordered; exact variant, GATT, price and delivery unverified |
+
+No actual order prices recorded; do not add estimates to known subtotal. Six-position capped diagnostic socket with five wires physically identified with very high confidence. Verify exact US-model pinout and passive cable continuity off-bike before mating. BLE (not Classic or Wi-Fi) is required for the selected prototype transport. USB power bank is temporary stationary test equipment, not a permanent backup battery. OEM Tripper connector positive feed suspected missing; #14 tracks repair. See ADR-012 and #2/#15.
+
 ## Deferred items
 
 - Adjustable current limiting for original Tripper powered test.
-- Diagnostic adapter/cable: select after ECU and connector identification.
+- Diagnostic adapter/cable electrical qualification: ordered candidates above; no verified compatibility yet.
 - Protected automotive DC/DC converter: correct input/output, transient suppression, reverse-polarity protection and ignition behavior.
 - Fuse/holder, wire, heat shrink, mounting spacers, electronics-safe sealant after design.
 - Endurance microSD only if delivered board supports it.
