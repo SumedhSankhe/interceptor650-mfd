@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Interceptor 650 · MFD design gallery</title>
+  <link rel="stylesheet" href="gallery.css">
+  <script src="gallery.js" defer></script>
+</head>
+<body>
+  <header class="hero">
+    <div>
+      <p class="vehicle">INTERCEPTOR 650 <span> / </span> MFD</p>
+      <h1>Instrument design gallery</h1>
+      <p class="intro">Compare three experimental faces using the same synthetic ride data.</p>
+    </div>
+    <p class="panel-spec">1.43 in circular AMOLED<br><strong>466 × 466 px</strong></p>
+  </header>
+  <main>
+    <aside aria-label="Gallery settings">
+      <form id="settings">
+        <fieldset>
+          <legend>Display</legend>
+          <label for="design">Design language</label>
+          <select id="design">
+            <option value="compare">Compare all three</option>
+            <option value="instrument">Instrument-inspired</option>
+            <option value="minimal">Minimalist digital</option>
+            <option value="technical">Technical digital</option>
+          </select>
+          <label for="mode">Display mode</label>
+          <select id="mode" name="mode">
+            <option value="telemetry">Telemetry only</option>
+            <option value="navigation">Navigation only</option>
+            <option value="hybrid" selected>Hybrid</option>
+          </select>
+          <div class="appearance">
+            <span id="appearance-label">Appearance</span>
+            <div class="segmented" role="group" aria-labelledby="appearance-label">
+              <label><input type="radio" name="appearance" value="day" checked><span>Day</span></label>
+              <label><input type="radio" name="appearance" value="night"><span>Night</span></label>
+            </div>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Shared fixtures</legend>
+          <label for="preset">Scenario</label>
+          <select id="preset">
+            <option value="normal-telemetry">Normal telemetry</option>
+            <option value="active-navigation">Active navigation</option>
+            <option value="active-hybrid" selected>Active hybrid</option>
+            <option value="stale-telemetry">Stale telemetry</option>
+            <option value="missing-telemetry">Missing telemetry</option>
+            <option value="unsupported-telemetry">Unsupported oil temperature</option>
+            <option value="ecu-disconnected">ECU disconnected</option>
+            <option value="phone-disconnected">Phone disconnected</option>
+            <option value="rerouting">Rerouting</option>
+            <option value="arrived">Arrival</option>
+            <option value="combined-degraded">Combined degraded</option>
+            <option value="stale-navigation">Expired guidance</option>
+            <option value="custom">Custom inputs</option>
+          </select>
+          <details id="fixture-controls">
+            <summary>Edit inputs</summary>
+            <label for="telemetry">Telemetry</label>
+            <select id="telemetry" name="telemetry">
+              <option value="normal">Normal</option>
+              <option value="stale">Stale</option>
+              <option value="missing">Missing at cold boot</option>
+              <option value="unsupported">Oil unsupported</option>
+              <option value="ecu-loss">ECU disconnected, battery voltage available</option>
+            </select>
+            <label for="nav">Navigation</label>
+            <select id="nav" name="nav">
+              <option value="active">Active</option>
+              <option value="idle">Idle</option>
+              <option value="rerouting">Rerouting</option>
+              <option value="arrived">Arrived</option>
+              <option value="unavailable">Unavailable</option>
+              <option value="disconnected">Phone disconnected</option>
+              <option value="stale">Expired guidance</option>
+            </select>
+            <label for="maneuver">Maneuver</label>
+            <select id="maneuver" name="maneuver">
+              <option value="right">Right</option>
+              <option value="straight">Straight</option>
+              <option value="left">Left</option>
+              <option value="uturn">U-turn</option>
+              <option value="roundabout">Roundabout</option>
+              <option value="slight-left">Slight left</option>
+              <option value="slight-right">Slight right</option>
+              <option value="keep-left">Keep left</option>
+              <option value="keep-right">Keep right</option>
+            </select>
+            <div class="adjacent">
+              <div><label for="distance">Distance (m)</label>
+                <input id="distance" name="distance" type="number" min="0" max="4294967295" value="400" required></div>
+              <div><label for="exit">Roundabout exit</label>
+                <input id="exit" name="exit" type="number" min="0" max="255" value="2" required></div>
+            </div>
+            <div class="adjacent">
+              <div><label for="temperature">Temperature</label>
+                <select id="temperature" name="temperature"><option value="C">°C</option><option value="F">°F</option></select></div>
+              <div><label for="units">Distance units</label>
+                <select id="units" name="units"><option value="metric">Metric</option><option value="imperial">Imperial</option></select></div>
+            </div>
+          </details>
+        </fieldset>
+        <fieldset class="scale">
+          <legend>Preview size</legend>
+          <label class="check"><input id="physical" type="checkbox"> Physical scale</label>
+        </fieldset>
+      </form>
+    </aside>
+    <section class="comparison" aria-labelledby="comparison-title">
+      <div class="comparison-header">
+        <div>
+          <h2 id="comparison-title">Side by side</h2>
+          <p id="preview-summary">Hybrid · Active hybrid · Day</p>
+        </div>
+        <p id="preview-size">Fit to window</p>
+      </div>
+      <p id="loading" role="status" aria-live="polite">Loading synthetic snapshot…</p>
+      <div id="faces" aria-busy="true">
+        <figure data-concept="instrument">
+          <div class="display"></div>
+          <figcaption><h3>Instrument-inspired</h3><p>Warm dial face and radial marks</p></figcaption>
+        </figure>
+        <figure data-concept="minimal">
+          <div class="display"></div>
+          <figcaption><h3>Minimalist digital</h3><p>Oversized numerals and open space</p></figcaption>
+        </figure>
+        <figure data-concept="technical">
+          <div class="display"></div>
+          <figcaption><h3>Technical digital</h3><p>Structured rows and explicit data quality</p></figcaption>
+        </figure>
+      </div>
+      <dl class="links" aria-label="Simulated link status">
+        <div><dt>ECU</dt><dd id="ecu">—</dd></div>
+        <div><dt>Phone</dt><dd id="phone">—</dd></div>
+      </dl>
+      <details id="scale-controls">
+        <summary>Calibrate with a ruler</summary>
+        <ol>
+          <li>Set the browser zoom you plan to use. Stay on the same monitor.</li>
+          <li>Adjust the line below until the distance between the two end marks is exactly 50 mm on your ruler.</li>
+          <li>Select Physical scale and view from 0.50, 0.65 and 0.80 m. Recalibrate after changing zoom or screens.</li>
+        </ol>
+        <label for="ruler">50 mm line width <output id="ruler-output" for="ruler">189 CSS px</output></label>
+        <input id="ruler" type="range" min="80" max="400" value="189" step="1">
+        <div class="ruler-track"><div id="ruler-line" aria-hidden="true"></div></div>
+        <p class="note">The face uses a nominal 36.32 mm diameter. This preview estimates size only. AMOLED contrast, glare and touch need hardware.</p>
+      </details>
+    </section>
+  </main>
+</body>
+</html>
