@@ -1,70 +1,70 @@
 # Interceptor 650 MFD
 
-An experimental, modular auxiliary motorcycle instrument for the 2023 US-spec Royal Enfield Interceptor 650. The project reuses the original Visteon Tripper enclosure and retains the stock analogue instruments.
+An experimental modular multifunction display (MFD) for the Royal Enfield Interceptor 650, targeting the 2023 US-market motorcycle. Built around a compact circular ESP32-S3 AMOLED display, it is intended to complement the factory analogue instruments and, where practical, reuse the original Tripper enclosure.
 
 ## Motivation
 
-The original Tripper initially appeared nonfunctional but booted and displayed phone-assisted navigation on the bench on 2026-11-28. Vehicle-side power/connection is now the primary suspect; the exact fault remains unverified. Preserve the working original electronics; enclosure reuse remains provisional. The initial goal is measuring engine oil temperature, intake air temperature and charging voltage after exhaust/intake changes. No causal link between those changes and the previous regulator/rectifier failure has been demonstrated. Measurements, not assumptions, will inform any subsequent fueling decision.
+The factory instruments provide limited visibility into engine thermal behavior and electrical system health. This project aims to expose useful motorcycle telemetry in a compact auxiliary instrument, support phone-assisted navigation and capture ride data for analysis.
 
-The expanded product includes optional Tripper-style phone-assisted turn-by-turn guidance and ride analytics. Telemetry must remain independent of the phone and navigation must remain independent of ECU connectivity.
+## Intended functionality
 
-## Status and scope
+| Capability | Purpose |
+|---|---|
+| Engine telemetry | Oil temperature, intake air temperature, RPM and electrical voltage where supported by the diagnostic interface |
+| Navigation | Phone-assisted turn-by-turn instructions, with Google Maps integration preferred where feasible |
+| Hybrid display | Combine relevant telemetry and navigation guidance |
+| Ride recording | Local telemetry history, recoverable sessions and explicit data quality |
+| Ride analytics | Exploratory GPS-tagged data, GPX and post-ride analysis |
 
-| Capability | Priority | Status |
-|---|---|---|
-| Original Tripper diagnosis | P0 | Standalone boot, clock and RE-app navigation observed; protected electrical characterization and vehicle-side diagnosis pending |
-| Oil temperature, intake air temperature, charging voltage | P0 | Candidate diagnostic data; not verified on target ECU |
-| ESP32 display and mock telemetry | P0 | Host model and simulator available; exact board revision and fit pending |
-| iOS navigation and hybrid display | P1 | Host decoder and hybrid simulator; phone transport pending; native Google Maps preferred if feasible |
-| Local ride logging | P1 | Integrated host recording, recovery and replay available; card and clock validation pending |
-| GPS-tagged ride data, GPX and analytics | P2 | Proposed |
-| Phone-independent routing | P3 | Exploratory; not an initial deliverable |
+Telemetry is designed to operate without a phone. Navigation is independent of ECU connectivity. Missing, stale or unsupported measurements are explicitly identified rather than replaced with invented values.
 
 ## System overview
 
 ```mermaid
 flowchart LR
-    ECU["Motorcycle ECU"] -->|"Verified read-only interface"| MFD["ESP32-S3 MFD"]
-    PHONE["Optional iPhone companion"] -->|"BLE maneuver state"| MFD
+    ECU["Motorcycle ECU"] -->| "Read-only diagnostics" | IFACE["Diagnostic interface"]
+    IFACE -->| "BLE (candidate transport)" | MFD["ESP32-S3 MFD"]
+    PHONE["Optional iPhone"] -->| "BLE maneuver state" | MFD
     POWER["Ignition-switched supply"] --> PROT["Protected regulator"] --> MFD
     MFD --> DISPLAY["Round AMOLED"]
-    MFD --> LOG["Optional local storage"]
+    MFD --> LOG["Local storage"]
 ```
 
-The design is provisional. ECU protocol, input connector, module pinout, power circuit, fit and environmental readiness must be verified before implementation or installation.
+The software separates telemetry acquisition, navigation, state reduction, rendering and storage. Portable C++17 domain logic and a desktop simulator support development independently of the physical display. The target hardware is the Waveshare ESP32-S3 1.43-inch AMOLED module; exact interfaces and installation requirements are subject to hardware qualification.
 
-## Hardware
+## Getting started
 
-- Selected Waveshare ESP32-S3-Touch-AMOLED-1.43: vendor advertises 466 × 466 round panel, Wi-Fi/BLE, RTC, TF slot and IMU; verify delivered variant.
-- Estimated enclosure internal opening 46–47 mm, depth ~25 mm; not caliper-verified. Do not modify enclosure before physical test fit.
-- Original harness and electronics retained. Variable-voltage bench supply is not a verified adjustable-current-limit supply.
-- No OBD adapter or permanent automotive regulator selected yet.
+Clone the repository:
+
+```sh
+git clone https://github.com/SumedhSankhe/interceptor650-mfd.git
+cd interceptor650-mfd
+```
+
+- For desktop development and mock telemetry, follow the [host simulator build and run instructions](simulator/README.md).
+- For embedded development, consult the [firmware notes](firmware/README.md) and [hardware documentation](hardware/README.md).
+- For contribution and review conventions, read [AGENTS.md](AGENTS.md).
 
 ## Documentation
 
 | Document | Purpose |
 |---|---|
-| [Product scope](docs/scope.md) | Proposed features and priorities |
-| [Requirements](docs/requirements.md) | Traceable acceptance criteria and dependencies |
-| [System architecture](docs/architecture.md) | Power, software, data paths and failure behavior |
-| [Application runtime](docs/runtime.md) | State ownership, recording backpressure and boot orchestration |
-| [Navigation research](docs/research/navigation.md) | Provider comparison and licensing gates |
-| [BLE protocol proposal](docs/protocol/navigation-ble.md) | Versioned phone/display interface |
-| [Architecture decisions](docs/adr/README.md) | Decisions, alternatives, unresolved gates |
-| [Verification plan](docs/verification.md) | Test matrix and hardware qualification |
-| [Diagnostic log](docs/diagnostics.md) | Original PCB and harness measurements |
-| [Hardware BOM](hardware/README.md) | Parts and deferred purchases |
-| [Host simulator](simulator/README.md) | Run the prototype and view rendered snapshots |
-| [Firmware](firmware/README.md) | Candidate PIDs and implementation notes |
-| [Roadmap](docs/roadmap.md) | Milestones, dependencies and issue mapping |
-| [Agent guidance](AGENTS.md) | Development constraints |
+| [Product scope](docs/scope.md) | Features and priorities |
+| [Requirements](docs/requirements.md) | Functional and nonfunctional requirements |
+| [System architecture](docs/architecture.md) | Electrical, software and data boundaries |
+| [Application runtime](docs/runtime.md) | State ownership, scheduling and recording |
+| [Navigation research](docs/research/navigation.md) | Provider feasibility and licensing |
+| [BLE navigation protocol](docs/protocol/navigation-ble.md) | Phone-to-display data contract |
+| [Architecture decisions](docs/adr/README.md) | Design rationale and trade-offs |
+| [Hardware BOM](hardware/README.md) | Parts, specifications and electrical constraints |
+| [Verification plan](docs/verification.md) | Test and qualification criteria |
+| [Diagnostic log](docs/diagnostics.md) | Experimental measurements and evidence |
+| [Roadmap](docs/roadmap.md) | Milestones and dependencies |
 
-## Development
-
-Clone the repository and start with the requirements and architecture. The portable C++17 telemetry and navigation models drive a local SVG display simulator. See [host build and test instructions](simulator/README.md) and the [Phase 1B verification record](docs/verification-phase-1b.md). GitHub Actions runs host tests on pull requests and pushes to main. Hardware qualification begins with the delivered board's vendor example and requires the physical device. Provider selection remains open.
-
-Track work in [GitHub Issues](https://github.com/SumedhSankhe/interceptor650-mfd/issues). Use reviewable pull requests and preserve empirical records.
+For development status and active work, see the [project checkpoint](docs/PROJECT_STATE.md) and [GitHub Issues](https://github.com/SumedhSankhe/interceptor650-mfd/issues).
 
 ## Safety and licensing
 
-This is an independent prototype, not an OEM product or replacement for safety-critical instruments. Do not use it on the road before electrical, mechanical, environmental and usability validation. No ECU writes or actuator commands. No license has been selected for this repository; public visibility does not grant a general redistribution license. Do not commit private rides, identifiers, credentials or third-party navigation content.
+This independent experimental prototype is not an OEM product or a replacement for safety-critical instruments. Diagnostic communication is read-only; no ECU writes or actuator commands. Retain factory instruments and qualify power protection, mounting, environmental sealing and usability before road use.
+
+No license has been selected; public visibility does not grant a general redistribution license.
