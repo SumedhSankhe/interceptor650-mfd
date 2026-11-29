@@ -18,7 +18,7 @@ The table defines the planned verification gates. Host evidence is recorded in t
 
 ## V01 status update — 2026-11-28
 
-Partial functional evidence: original Tripper booted, clock and RE-app navigation displayed on nominal 12 V bench supply, independent of ECU. No fuse/verified current limit, Tripper current or internal rails measured; unloaded vehicle-side diagnosis recorded (0 V at yellow socket, ground reference present); loaded qualification and repair pending (#14). V01 remains open. See [dated diagnostic observations](diagnostics.md#powered-bench-observations-2026-11-28-pacific-time). OEM navigation is not V06 or V07 validation of the custom MFD.
+Partial functional evidence: original Tripper booted, clock and RE-app navigation displayed on nominal 12 V bench supply, independent of ECU. No fuse/verified current limit, Tripper current or internal rails measured; unloaded vehicle-side diagnosis recorded (0 V at yellow socket, ground reference present); loaded qualification and repair pending (#14). V01 is partially evidenced; owner closed #1 for functional diagnosis and deferred protected characterization unless later reuse requires it. No full V01 pass claimed. See [dated diagnostic observations](diagnostics.md#powered-bench-observations-2026-11-28-pacific-time). OEM navigation is not V06 or V07 validation of the custom MFD.
 
 ## Phase 2 staged gates — 2026-11-28
 
