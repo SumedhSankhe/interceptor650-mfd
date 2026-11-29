@@ -40,7 +40,7 @@ Today's ECU housing photos show Bosch 1928405160/1928405161 lever-lock housings 
 1. Photograph delivered board, labels/connectors, PCB revision and packaging; identify exact vendor documentation and example versions.
 2. Power Waveshare module by USB only. Record enumeration, vendor demo boot, display/touch, supported peripherals, RTC and storage observations. Verify exact hardware features; do not assume product-family specs apply.
 3. Measure module and Tripper enclosure with calipers, test-fit without cutting; consider mounting, cable clearance, lens, sealing, heat and vibration.
-4. Original Tripper functional boot/navigation observed. Vehicle repair #14 is parallel, not a prerequisite for board or stationary telemetry. Mechanic to trace missing positive feed, verify actual fuse routing and protected representative load; keep original Tripper off bike. Defer protected Tripper current/rail measurements; V01 remains open.
+4. Original Tripper functional boot/navigation observed. Vehicle repair #14 is parallel, not a prerequisite for board or stationary telemetry. Mechanic to trace missing positive feed, verify actual fuse routing and protected representative load; keep original Tripper off bike. Protected Tripper current/rail measurements intentionally deferred unless later reuse requires them; V01 is partial functional evidence, not full qualification. #1 closed.
 5. After vendor demo and exact hardware/toolchain confirmation, implement board-specific LVGL adaptation of existing runtime on USB with simulated data (#3/#4). Measure actual RAM/CPU/boot/current/latency; validate scheduling, bounded resource use and storage recovery. Use feature branch and reviewed PR.
 6. Diagnostic connector physically identified with very high confidence. On adapter arrival, verify delivered SKUs, exact socket/cable pinout and electrical compatibility before connecting (#2). CAN is a candidate, not validated. Read-only phone/adapter test first: supported-PID discovery, candidate 010C (RPM), 015C (oil), 010F (IAT), 0142 (ECU voltage); distinguish ATRV from battery-terminal voltage. Implement bounded BLE central provider in #15 after prerequisites. Demonstrate stationary live telemetry (#6) using independent USB power bank, bike-powered diagnostic interface; no dependency on #14. No road use with temporary hardware.
 7. Design and validate protected ignition-switched DC/DC supply, enclosure weather protection, physical power-cut recovery and road-test readiness. Never connect motorcycle 12 V directly to the Waveshare board.
@@ -49,7 +49,7 @@ Record exact procedures, raw measurements, photos where appropriate, results and
 
 ## Open issues (checked 2026-11-28 Pacific)
 
-- #1 original Tripper functional bench result recorded; protected characterization and vehicle-side diagnosis remain open.
+- #1 closed by owner approval: functional boot, clock, pairing and navigation verified. Protected V01 characterization deferred, not passed; vehicle repair #14 remains open.
 - #2 ECU and diagnostic connector physically identified with high confidence; verify electrical mapping and live read-only compatibility.
 - #3 Waveshare board bring-up.
 - #4 mock dashboard (host implemented; remaining verification must be assessed).
