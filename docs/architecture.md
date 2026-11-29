@@ -10,7 +10,7 @@ flowchart TB
     FUSE --> DC["Board-compatible regulated supply"]
     DC --> MCU["ESP32-S3 / display"]
     ECU["ECU"] --> IFACE["Verified read-only diagnostic interface"]
-    IFACE --> MCU
+    IFACE -->|"Candidate BLE / verified transport"| MCU
     PHONE["Optional phone"] <-->|"Authorized BLE"| MCU
     MCU --> SD["Optional SD / RTC (verify revision)"]
 ```
@@ -83,3 +83,17 @@ are present. The v1 recording contains no location or proprietary provider
 content. Future GPS logging remains opt-in and limited to permitted data.
 See the [ride recording format and lifecycle](protocol/ride-recording.md)
 and [storage test plan](verification.md).
+
+## Phase 2A stationary prototype (ADR-012)
+
+```mermaid
+flowchart TB
+    ECU[Motorcycle ECU] --> DOL[Verified six-pin diagnostic socket]
+    DOL --> CABLE[Verified RE to OBD-II passive cable]
+    CABLE --> BLE[Bike-powered BLE OBD interface]
+    BLE -->|BLE central client| MCU[Waveshare ESP32-S3]
+    USB[Independent USB supply / power bank] --> MCU
+    MOCK[Mock provider] --> MCU
+```
+
+This is a proposed test configuration, not a qualified installed system. The owner ordered the candidate cable and Vgate iCar Pro BLE 4.0; verify delivery, electrical pinout, diagnostic protocol, GATT and ELM-compatible behavior before use. Initial phone read-only validation precedes firmware transport (#2/#15). ESP32-S3 must not use Bluetooth Classic. A BLE central provider has bounded transactions, allowlisted read-only requests, PID discovery, independent link lifecycle and no renderer/storage blocking. Candidate PIDs are not guarantees; distinguish ECU voltage, adapter supply and battery measurement. USB power allows stationary testing without repair #14; permanent protected supply and power-cycle lifecycle remain ADR-008/009. Phone coexistence remains an explicit V06 gate.
