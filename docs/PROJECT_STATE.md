@@ -15,6 +15,8 @@ Latest reviewed implementation baseline: [c074ed13](https://github.com/SumedhSan
 | Phase 1B: navigation decoder, simulator, CI | #11 merged |
 | Phase 1C: engine/session lifecycle, recording, persistence | #12 merged |
 | Phase 1D: integrated runtime and ride replay | #13 merged |
+| Phase 2 preparation: diagnostic photographs | #16 merged, 42751f9; seven original cropped photographs |
+| Phase 2 preparation: hardware research | #17 merged, 460ee97; documentation only |
 
 Phase 1D hosted PR CI was independently checked successful (run 45948186300); Codex reported strict Windows builds, four C++ suites, seven Python tests, 20 Chromium cases, MSVC AddressSanitizer and actionlint passing. Windows runs were not independently repeated by the reviewer. Nine captures are in simulator/screenshots/phase-1d; four were independently inspected. These are host tests, not hardware validation. See [verification](verification.md) and [Phase 1D evidence](verification-phase-1d.md).
 
@@ -35,6 +37,10 @@ See [BOM and enclosure notes](../hardware/README.md) and [original Tripper diagn
 
 Today's ECU housing photos show Bosch 1928405160/1928405161 lever-lock housings (56 positions each). Diagnostic branch photographed: capped six-position connector, five populated wires and one blanking plug. DOL identity very high confidence; exact pinout/protocol not confirmed. No diagnostic port electrical probing. See #2 and #15. ADR-012 records the owner-approved independent USB prototype sequence; permanent power architecture unchanged.
 
+## Phase 2 preparation — merged research and evidence
+
+[Photographic evidence](evidence/2026-11-28/README.md) and [ECU](research/phase-2-ecu.md), [BLE diagnostic transport](research/phase-2-ble-diagnostics.md), [Waveshare integration](research/phase-2-waveshare.md) research are on main. Reviewed PRs #16 and #17 passed hosted host CI (46234254679 and 46235038273). External 2019 Interceptor capture supports ISO 15765-4 CAN 11-bit/500 kbit/s and advertises 015C, 010F and 010C; 0142 was not advertised in that capture. These are not target-bike results. Actual pinout and supported responses remain #2 gates. Vendor IDF/LVGL 8 baseline and NimBLE dual-role experiment are candidates, not adopted hardware configurations. No new firmware or hardware tests were performed. The original ECU label photograph is still missing from the repository.
+
 ## Next work: Phase 2A
 
 1. Photograph delivered board, labels/connectors, PCB revision and packaging; identify exact vendor documentation and example versions.
@@ -47,7 +53,7 @@ Today's ECU housing photos show Bosch 1928405160/1928405161 lever-lock housings 
 
 Record exact procedures, raw measurements, photos where appropriate, results and unresolved gates in the relevant issue and verification record. Do not publish identifiers or personal information.
 
-## Open issues (checked 2026-11-28 Pacific)
+## Issue inventory (checkpoint 2026-11-28 Pacific)
 
 - #1 closed by owner approval: functional boot, clock, pairing and navigation verified. Protected V01 characterization deferred, not passed; vehicle repair #14 remains open.
 - #2 ECU and diagnostic connector physically identified with high confidence; verify electrical mapping and live read-only compatibility.
