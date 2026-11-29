@@ -31,6 +31,10 @@ Open http://127.0.0.1:8888 and keep the terminal running. If the alias is unavai
 
 The integrated simulator has a deterministic 18-step timeline (steps 0–17), unified snapshot/diagnostics, telemetry/navigation/hybrid display and fault injection. Use it for interface review before porting to LVGL; a desktop viewport is not proof of physical-size readability.
 
+## Next session: Phase 2A hardware validation (2026-11-28)
+
+Board delivery expected 2026-11-29; confirm actual revision and USB vendor demo first. Then scope board-specific LVGL integration of portable runtime and mock telemetry (#3/#4) in a reviewed PR. Ordered diagnostic cable and BLE dongle are candidate hardware, not verified compatible: on arrival verify pinout and read-only communication (#2) before implementing BLE central provider (#15). Use independent USB power for stationary live testing (#6); vehicle positive feed repair (#14) is parallel and does not block these stages. Permanent power and road-readiness gates unchanged; no road use of temporary hardware. See ADR-012 and the updated checkpoint. Keep the freeze on unrelated feature work.
+
 ## Resume prompt
 
 "Resume the Interceptor 650 MFD project. Read AGENTS.md, docs/PROJECT_STATE.md and docs/HANDOFF.md. Reconcile with current main, open pull requests, issues, architecture decisions and verification evidence. Summarize the current state and next authorized engineering action. Do not assume hardware-dependent validation is complete."
