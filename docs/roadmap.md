@@ -5,7 +5,7 @@ Phase gates are sequential for deployment; research and host simulation can over
 | Phase | Deliverable | Existing issue | Exit gate |
 |---|---|---|---|
 | 0 | Review engineering baseline and navigation feasibility | #7 | Review PR; provider and hardware experiments remain open |
-| 1 | Original Tripper protected bench diagnosis | #1 | V01 |
+| 1 | Original Tripper functional diagnosis (closed #1) | #1 | V01 partial; protected characterization deferred |
 | 1 | Vendor board USB bring-up | #3 | V03 |
 | 1 | Host mock telemetry dashboard | #4 | V02 host evidence recorded |
 | 1D | Integrated portable runtime, recovery and ride replay | #4/#6/#7 | V02/V05/V09 host evidence recorded |
@@ -24,7 +24,7 @@ Phase gates are sequential for deployment; research and host simulation can over
 
 ## Open work
 - [x] Observe standalone Tripper boot, clock and RE-app turn-by-turn navigation (2026-11-28; see diagnostics).
-- [ ] Complete remaining protected electrical checks as appropriate; functional result is not full V01 qualification.
+- [x] Close #1 on owner-approved functional evidence; protected electrical characterization deferred unless required for later OEM reuse (V01 not fully passed).
 - [x] Unloaded vehicle-side measurements: yellow socket has no positive feed; ground reference present (2026-11-28).
 - [ ] Mechanic traces feed, verifies repair and load behavior (#14).
 - [ ] Confirm Waveshare board revision; run vendor USB example.
