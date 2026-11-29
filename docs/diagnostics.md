@@ -87,4 +87,4 @@ Sources reviewed: Royal Enfield Euro IV UK owner's manual (RAM00010/A, April 201
 
 Sensor architecture includes engine and intake temperature, throttle, gear, lambda and wheel-speed signals. Euro IV manual corroborates EOT, MAP and TPS. Sensor presence does not establish diagnostic exposure. Candidate standard requests: 015C oil temperature, 010F IAT, 0142 ECU voltage, 010C RPM; 010B MAP, 0111 throttle, 010D speed, 0104 load, 010E ignition advance, 0106/0107 fuel trims, 012F fuel level, 011F runtime. Validate supported-PID bitmaps, actual values and semantics. No invented oil temperature, no ECU writes. See #2 and #15.
 
-Photographic evidence archive prepared locally with metadata-free crops of both ECU harness connectors, diagnostic face and wire entry, fuse legend and two powered Tripper views. Intended repository path: docs/evidence/2026-11-28/. Image upload is pending; no absent image links. Do not publish third-party manual scans without permission.
+See the [2026-11-28 photographic evidence inventory](evidence/2026-11-28/README.md) for the seven prepared crops, their availability, and the observations each can support.
