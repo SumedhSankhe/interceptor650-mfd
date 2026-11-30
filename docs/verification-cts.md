@@ -300,7 +300,7 @@ After the RAM-bond results, the owner authorized a firmware variant that survive
 
 ## Open questions for the owner
 
-- **Production bonds.** ADG 57.10 requires keeping keys; RAM bonds mean re-pairing after every key-off. The persistent-bond variant keeps the bond across restarts (verified), but iOS still needs one tap in Settings to reconnect. Production adoption, and flash or NVS encryption for the keys, are still open. Automatic reconnection would need an iOS companion app (#7).
+- **Production bonds.** ADG 57.10 requires keeping keys; RAM bonds mean re-pairing after every key-off. The persistent-bond variant keeps the bond across restarts (verified), but iOS still needs one tap in Settings to reconnect. Production adoption, and flash or NVS encryption for the keys, are still open. Automatic reconnection would probably need an iOS companion app holding a pending Core Bluetooth connection (#7); this is an expectation, not tested.
 - **Zone rule.** Whether the phone's offset replaces the configured POSIX rule, updates it, or only warns when they differ; and how DST transitions between syncs are handled.
 - **Manual phone time.** CTS gives no way to tell a hand-set iPhone clock from an automatic one (Adjust Reason is always 0x02), so without a trusted RTC a wrong manual time would be accepted. Decide whether that is acceptable or a second check is wanted.
 - **Jump limit.** 300 s is a provisional bench value. With a trusted RTC drifting about 45–54 ppm (about 4–5 s/day), it allows roughly two months between syncs.
