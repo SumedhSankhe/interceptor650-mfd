@@ -290,6 +290,13 @@ After the RAM-bond results, the owner authorized a firmware variant that survive
 5. If it does not reconnect on its own within about 2 minutes, tap the device in Settings > My Devices and record that.
 6. Optionally repeat steps 3 and 4 with `solicit ancs`, which persists, to see whether ANCS changes iOS reconnection.
 
+**Results (2026-11-30, iOS 26.6.1).** Image commit baccb7e, 1,448,080 B, SHA-256 `FCA06878A17B97835DB0A8CE77DED3908599E83238233ECF51F812083A9ACC4A`; written at 0x10000 and verified.
+
+- **Boot.** `nvs=ESP_OK`. A second boot reported `identity=stored`, so the address persisted. NimBLE started in 42–47 ms; without NVS it took about 100 ms, because RF calibration is now stored. Free internal heap after start was 97,907 B, against 106,063–114,827 B for the RAM variant.
+- **Pairing.** Once from the scanner app: `link=1` at 20:00:48.521Z, both unencrypted reads rejected (0x05), `secured=1 … bonded=1 keysize=16` at 20:00:57.609Z, first result trusted (UTC 20:00:57.445Z).
+- **Software restart at 20:01:44.880Z.** Boot showed `identity=stored persist=1 bonds=1`. The iPhone did **not** reconnect on its own: there was no link for about 92 s. The owner then tapped the device in Settings > My Devices. At 20:03:18.227Z `link=1` arrived already encrypted with the stored keys (`enc=1 auth=1 bonded=1`, no passkey), and the first result was trusted at 20:03:19.063Z (UTC 20:03:18.648Z).
+- **Conclusion so far.** Persistent bonds remove the need to pair again after a restart, but iOS 26.6.1 does not reconnect by itself to a board that solicits only CTS. One tap in Settings is enough.
+
 ## Open questions for the owner
 
 - **Production bonds.** ADG 57.10 requires keeping keys; RAM bonds mean re-pairing after every key-off. The persistent-bond variant above implements bonds in NVS and a stable identity address for testing; production adoption, and flash or NVS encryption for the keys, are still open.
