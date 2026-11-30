@@ -24,11 +24,15 @@ Status 2026-11-30 (Pacific): hardware research, portable clock logic, simulator 
 | Backup path | 3V3 → D1 (B5819WS) → VDD with C5 1 µF. J2 pin 1 → D4 → VDD. 3V3 → D3 → R32 4.7 kΩ → J2 pin 1 (charging path). The RTC has no switch-over pin; backup is the board diode-OR. | No cell fitted. |
 | Backup connector | J2 "RTC", two pins. Waveshare FAQ: SH1.0, "RTC battery range is 1.5 to 3.3V." No cell type given. | Not inspected. |
 | Compatible cell | Not documented. Inference from the schematic: the R32/D3 path charges whatever is fitted, which suits a rechargeable cell and conflicts with a primary lithium cell. | — |
-| Behavior without USB | Not documented. See the hypothesis below. | **Not tested.** |
+| Behavior without USB | Not documented. See the hypothesis below. | **Time not retained.** A USB interruption of at most 2.06 s stopped the oscillator; a longer one reset the chip. See [physical results](#physical-results-2026-11-30). |
 
-### Retention hypothesis (unverified)
+Communication at 0x51 on I²C port 0 at 400 kHz, the oscillator and the decode states were verified on 2026-11-30; see the [physical results](#physical-results-2026-11-30).
+
+### Retention hypothesis (disproved 2026-11-30)
 
 Without a J2 cell, only C5 holds the RTC supply after USB removal, because D1 blocks the collapsing 3V3 rail. Ignoring diode leakage, 1 µF falling from about 3.1 V to the 0.9 V DS minimum at 220–450 nA lasts on the order of 5–10 s. Undocumented D1/D3/D4 leakage would shorten that. Expect the time to survive a software reset (USB stays connected) and to be lost after USB interruptions longer than a few seconds, leaving the DS oscillator-stop flag set. This is an estimate to test, not a result.
+
+The physical test retained less than predicted: the shortest practical unplug (at most 2.06 s) already stopped the oscillator. Diode leakage or a higher oscillator-sustain voltage than assumed may explain the gap; neither was measured.
 
 ### Earlier factory observation explained
 
@@ -110,7 +114,7 @@ The normal builds add no task or timer. They make one 11-byte I²C read at boot,
 
 The shared I²C bus is lowered from the vendor touch helper's 600 kHz to the DS 400 kHz maximum after touch initialization. Touch must be rechecked on the panel.
 
-## Physical procedure (pending board release and owner approval)
+## Physical procedure
 
 Record date, host time-sync status (`w32tm /query /status`), room temperature if available, firmware SHA-256 and raw replies. Keep logs private and outside the checkout. Do not connect a backup cell.
 
@@ -119,23 +123,68 @@ Record date, host time-sync status (`w32tm /query /status`), room temperature if
 3. Trusted set: `python tools/rtc/bench.py PORT set`. Expect `after-set state=synchronized` and record the first-edge offset. A concurrent dashboard render can delay the set by tens of milliseconds. `edge` holds the display lock while it measures, so later samples are not delayed by rendering.
 4. Advancement and short-term drift: `python tools/rtc/bench.py PORT sample --count 361 --interval 10 PRIVATE/rtc-drift-1.csv`, then `python tools/rtc/bench.py analyze PRIVATE/rtc-drift-1.csv`. Report the span, rate, residual and the ESP32 timer rate. Do not extrapolate an hour to long-term accuracy or temperature.
 5. Software reset: `python tools/rtc/bench.py PORT restart`. Expect `synchronized`; confirm continuity with a short sample.
-6. USB interruptions of about 1, 5, 15 and 60 s, 5 min and 30 min: record the duration with a stopwatch, then run `status`. If still synchronized, take edge samples to compare the offset. If not, record the state, then `set` again before the next duration.
+6. USB interruptions of about 1, 5, 15 and 60 s, 5 min and 30 min: time the duration by when the host serial port disappears and reappears (a stopwatch cannot time a quick physical unplug), then run `status`. If still synchronized, take edge samples to compare the offset. If not, record the state, then `set` again before the next duration.
 7. Decide from step 6 whether ordinary key-off intervals need backup hardware. Present options to the owner; no purchase or connection without approval.
-8. Invalid and uninitialized time: `poke 04 80` (OS flag), `poke 03 00` (marker cleared), `poke 05 7a` (invalid BCD), `poke 00 20` then `poke 00 00` (STOP), `poke 00 58` (software reset). After each, confirm the state and that the panel shows `--:--`, then `set`.
+8. Invalid and uninitialized time: `poke 04 80` (does not set OS on this part, see results), `poke 03 00` (marker cleared), `poke 05 7a` (invalid BCD), `poke 00 20` then `poke 00 00` (STOP), `poke 00 58` (software reset). After each, confirm the state and that the panel shows `--:--`, then `set`.
 9. Restore the interactive build and photograph trusted `HH:MM`, 12-hour time and `--:--` in all three faces and modes. Run the endurance capture with `tools/verify_endurance.py`, which now also checks clock format, design label and layout conflicts. Record heap, largest block, PSRAM, refresh and first-dashboard figures against the [physical MFD](verification-physical-mfd.md) and [Wi-Fi](verification-wifi.md) baselines.
 
 | Physical check | Result |
 |---|---|
-| RTC communication and raw read | NOT STARTED |
-| Trusted set and continuous advancement | NOT STARTED |
-| Short-term drift | NOT STARTED |
-| Software-reset retention | NOT STARTED |
-| USB-interruption retention by duration | NOT STARTED |
-| Backup hardware needed | UNDETERMINED |
-| Invalid and uninitialized handling on hardware | NOT STARTED |
-| Panel clock placement, clipping and photographs | NOT STARTED |
-| Touch at 400 kHz shared bus | NOT STARTED |
-| Runtime heap, PSRAM, refresh and boot deltas | NOT STARTED |
+| RTC communication and raw read | PASS (2026-11-30) |
+| Trusted set and continuous advancement | PASS (2026-11-30) |
+| Short-term drift | MEASURED: about 45–54 ppm slow over 66 min, reference-dependent |
+| Software-reset retention | PASS (2026-11-30) |
+| USB-interruption retention by duration | FAIL: not retained at ≤2.06 s; longer durations not run |
+| Backup hardware needed | YES, for any retention across power-off; option is an owner decision |
+| Invalid and uninitialized handling on hardware | PASS for reset, stop, marker and BCD; OS cannot be injected by software |
+| Panel clock placement, clipping and photographs | `--:--` observed by owner; rest PENDING |
+| Touch at 400 kHz shared bus | PENDING |
+| Runtime heap, PSRAM, refresh and boot deltas | PENDING |
+
+## Physical results (2026-11-30)
+
+Board: the Waveshare ESP32-S3-Touch-AMOLED-1.43 used for the earlier records, USB powered from the bench PC, no J2 cell. Host: Windows 11, clock disciplined by w32tm to time.windows.com (stratum 5, root dispersion 7.8 s before the set and 4.0 s after the drift run; one sync at 16:41:29Z during the run). Room temperature was not recorded. The RTC bench image (commit b4014d0, 1,126,112 B, SHA-256 `8D03CEB39A18337D8078409453291AFBB0D054CEDA94B787D80DC4E5EA650DF7`) was flashed with its bootloader and partition table from `flash_args`. Logs, CSVs and raw replies are kept privately outside the checkout. Times below are UTC; raw is registers 00h–0Ah.
+
+**Bench tool corrections.** The first session revealed two `tools/rtc/bench.py` faults, both fixed before the measurements below. Opening the port with DTR/RTS asserted reset the chip (the device timer restarted between commands); the console now opens with both deasserted, as `tools/capture_boot.py` does, and three later reads 2.07 s apart advanced the device timer by the same interval. `analyze CSV` was rejected by the argument parser; it now works as documented and has a unit test.
+
+**Before any write.** `oscillator-stopped`, raw `00000000d9552001000924`: 2024-09-01 20:55:59, OS set, RAM_byte 00h, 24-hour mode. A second read showed 20:56:09 with OS still set, so the counter was advancing. This is the factory 2024 write advanced by about 11 h of running in total, with at least one oscillator stop that did not reset the registers (inference; the history between the factory boot and this test is unknown). The firmware classed it Unknown.
+
+**Trusted set.** 15:47:11Z (`unix` 1796053631): after-set `synchronized`, raw `000000a711471530011126`; first edge 5.3 ms before host UTC as received, which includes USB reply latency.
+
+**Short-term drift.** 361 edges at 10 s intervals over 3,960.2 s (15:47:52Z–16:53:52Z), all `synchronized`. Host UTC minus RTC moved from −5.2 ms to +183.5 ms.
+
+| Reference | RTC rate | Largest residual |
+|---|---:|---:|
+| Host UTC, whole run | −47.84 ppm (slow) | 3.2 ms |
+| Host UTC, before / after the 16:41:29Z sync | −48.12 / −45.40 ppm | 2.7 / 1.7 ms |
+| Host monotonic counter | −54.01 ppm | 8.6 ms |
+| ESP32 `esp_timer` vs RTC | timer +68.16 ppm | — |
+
+The RTC runs roughly 45–54 ppm slow against this host (about 4–5 s per day); the spread is the host references, which are not independently verified. That exceeds typical tuning-fork crystal tolerance, so the crystal load capacitance versus the 22 pF board capacitors and the default 7 pF CAP_SEL is a hypothesis to examine; the offset register (+63 LSB at 4.34 ppm) could correct about this much. No offset was written. One hour at one unrecorded temperature says nothing about aging or temperature behavior.
+
+**Software restart.** `restart` at 16:54:29Z: boot read `synchronized` 0.72 s after reset; six edges over 25 s afterwards gave host − RTC 184.2–187.7 ms, continuous with the drift run.
+
+**Invalid states.** Each poke was followed by the reported state and, except STOP set, a fresh `set` (first edges −5.8 to −6.3 ms).
+
+| Injection | Raw after | State | Note |
+|---|---|---|---|
+| `poke 04 80` | `000000a700551630011126` | `synchronized` | OS did not set; the write cleared it and zeroed seconds. OS is hardware-set only on this part. |
+| `poke 03 00` | `0000000012551630011126` | `unsynchronized` | Marker removed → Unverified |
+| `poke 05 7a` | `000000a7147a1630011126` | `invalid` | Minutes 7Ah rejected |
+| `poke 00 20` | `200000a716551630011126` | `stopped` | |
+| `poke 00 00` | `000000a716551630011126` | `synchronized` | Counting resumed from the stopped value; a STOP pulse not followed by `set` is not detected afterwards |
+| `poke 00 58` | `0000000080000001060100` | `oscillator-stopped` | Software reset: 2000-01-01 00:00:00, OS set, marker cleared |
+
+**USB interruptions** (owner unplugged and replugged the cable).
+
+| Test | Duration | Raw after | State | Panel |
+|---|---|---|---|---|
+| 1 | Not measured; owner estimate "~1 s", later noted a physical unplug takes longer | `0000000086000001060100` | `oscillator-stopped`, POR values (2000-01-01 00:00:06), marker cleared | Not observed |
+| 2 | Port absent 16:58:14.388–16:58:16.449Z, 2.06 s (upper bound; includes USB detection and enumeration) | `000000a7a1581630011126` | `oscillator-stopped`, time and marker retained, 16:58:21 read at about 16:58:23 | `--:--` (owner) |
+
+Test 2 shows a short interruption stopping the oscillator while the registers survive, so the trust marker alone would have accepted a time about 1–2 s late; the OS flag caught it. Longer interruptions were not run: the RTC supply only continues to decay, so they cannot retain valid time when 2.06 s did not. Every key-off will lose the time without a backup source.
+
+**Backup decision (owner).** Options: fit a cell or capacitor to J2 within the documented 1.5–3.3 V, taking into account that 3V3 charges J2 through D3 and R32 (so a primary lithium cell is unsuitable, by inference); or fit nothing and keep the clock at `--:--` after each power-up until a trusted source (future phone sync) sets it. No part was bought or connected.
 
 ## Open limitations
 

@@ -1,7 +1,9 @@
 """Deterministic checks for the RTC bench helper; no serial port required."""
 import unittest
 
-from bench import FIRST_INCREMENT_S, device_drift, fit_drift, parse_line, set_schedule
+from pathlib import Path
+
+from bench import FIRST_INCREMENT_S, device_drift, fit_drift, parse_args, parse_line, set_schedule
 
 
 class BenchTests(unittest.TestCase):
@@ -10,6 +12,12 @@ class BenchTests(unittest.TestCase):
                          ("edge", {"state": "synchronized", "unix": "1796072280", "us": "12", "polls": "3"}))
         self.assertEqual(parse_line("RTC error=unknown-command"), ("", {"error": "unknown-command"}))
         self.assertIsNone(parse_line("I (123) clock: rtc=synchronized"))
+
+    def test_arguments(self):
+        args = parse_args(["analyze", "drift.csv"])
+        self.assertEqual((args.action, args.csv), ("analyze", Path("drift.csv")))
+        args = parse_args(["COM3", "sample", "--count", "3", "out.csv"])
+        self.assertEqual((args.port, args.action, args.count), ("COM3", "sample", 3))
 
     def test_schedule(self):
         target, send_at = set_schedule(1796072280.25, latency_s=0.002)

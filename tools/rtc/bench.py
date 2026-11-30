@@ -6,6 +6,7 @@ The development machine's UTC clock is the reference. Record its synchronization
 import argparse
 import csv
 import math
+import sys
 import time
 from pathlib import Path
 
@@ -61,7 +62,13 @@ class Console:
     def __init__(self, port):
         import serial  # pyserial 3.5 in the bench environment
 
-        self.serial = serial.Serial(port, 115200, timeout=0.2)
+        # Keep DTR and RTS deasserted while opening: on the ESP32-S3 USB Serial/JTAG port an
+        # asserted RTS resets the chip, which would restart the session under test.
+        self.serial = serial.Serial(None, 115200, timeout=0.2)
+        self.serial.port = port
+        self.serial.dtr = False
+        self.serial.rts = False
+        self.serial.open()
 
     def command(self, text, event, timeout=5.0):
         self.serial.write(text.encode() + b"\n")
@@ -86,9 +93,13 @@ def wait_until(host_s):
         pass
 
 
-def main():
+def parse_args(argv=None):
+    """`analyze CSV` needs no port; every other action is `PORT action ...`."""
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["analyze"]:
+        argv = ["-", *argv]
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("port", help="Serial port, or 'analyze' with a CSV path")
+    parser.add_argument("port", help="Serial port (omit for analyze)")
     sub = parser.add_subparsers(dest="action", required=True)
     sub.add_parser("status")
     setter = sub.add_parser("set")
@@ -103,7 +114,11 @@ def main():
     sub.add_parser("restart")
     analyze = sub.add_parser("analyze")
     analyze.add_argument("csv", type=Path)
-    args = parser.parse_args()
+    return parser.parse_args(argv)
+
+
+def main():
+    args = parse_args()
 
     if args.action == "analyze":
         with args.csv.open(newline="", encoding="utf-8") as handle:
