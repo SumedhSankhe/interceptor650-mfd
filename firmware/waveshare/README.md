@@ -142,3 +142,24 @@ The option also builds a radio-free 58-row endurance baseline when used with
 `MFD_ENDURANCE` alone. NimBLE keeps bonds in RAM, pairing is LE Secure Connections
 only, and the build rejects persistent bonds. Flash only the application at
 0x10000 and restore the interactive image afterwards, as for the Wi-Fi diagnostic.
+
+## Phone time bench (Current Time Service)
+
+Bench-only image for the [phone time record](../../docs/verification-cts.md) (#28).
+It runs the interactive dashboard, advertises as `MFD-CTS-BENCH` with a Current Time
+Service solicitation, and reads the connected phone's Current Time and Local Time
+Information as a GATT client after LE Secure Connections pairing. Bonds stay in RAM.
+Results are logged only; the RTC is written only by the explicit `rtc` console
+command. Wi-Fi is never initialized. Inside the pinned container, from
+`firmware/waveshare`:
+
+~~~sh
+idf.py -B build-cts -DSDKCONFIG=build-cts/sdkconfig -DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_CTS_BENCH=ON   "-DSDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.ble-cts.defaults" build
+~~~
+
+NimBLE's GATT client option depends on the central-role option, so
+`sdkconfig.ble-cts.defaults` compiles the central role in; the firmware never scans
+or initiates a connection. The build refuses to combine this image with the RTC,
+Wi-Fi or BLE qualification benches. Use `tools/cts/bench.py PORT PRIVATE/LOG` as the
+console. Flash only the application at 0x10000 and restore the interactive image
+afterwards.

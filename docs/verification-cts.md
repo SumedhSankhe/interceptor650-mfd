@@ -1,0 +1,167 @@
+# Phone time over the Bluetooth Current Time Service
+
+Status 2026-11-30 (Pacific): documentation review, portable decoding, host tests and a bench-only firmware image are complete. **No phone test has been run.** The image has not been flashed. Issue #28. This work builds on the rider clock and RTC driver in PR #25 (#23; [RTC record](verification-rtc.md), ADR-014) and the NimBLE configuration in ADR-013 ([BLE record](verification-ble.md)).
+
+**Goal.** Without a backup cell, the PCF85063A loses time on any USB interruption (#27), so the rider clock shows `--:--` after every power-up. This bench tests whether the owner's iPhone can supply trusted UTC with no app and no internet connection, using the Bluetooth SIG Current Time Service (CTS). The clock must still work without a phone, and fabricated or unverified time must never be shown as valid.
+
+## Sources
+
+Read on 2026-11-30.
+
+- Apple, *Accessory Design Guidelines for Apple Devices*, Release R32 Update 1 (page footers dated 2026-10-30), chapter 57 "Bluetooth Low Energy (BLE)" ([PDF](https://developer.apple.com/accessories/Accessory-Design-Guidelines.pdf)). Cited as ADG below.
+- Bluetooth SIG, *Current Time Service* v1.1.0 ([HTML](https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/CTS_v1.1.0/out/en/index-en.html)) and the *GATT Specification Supplement* (Current Time, Exact Time 256, Date Time, Day of Week, Adjust Reason, Local Time Information, Time Zone, DST Offset).
+- Apple, *Apple Notification Center Service Specification* (2014-10-20), for the analogous app-less service.
+- ESP-IDF `release/v5.5` NimBLE examples: `bluetooth/nimble/ble_cts/cts_cent`, `ble_cts/cts_prph` and `ble_ancs`. ESP-IDF 5.5.6 NimBLE headers and Kconfig in the pinned container.
+
+## What is verified and what is assumed
+
+*Documented* means stated in a source above. *Reported* means forum, issue or third-party reports. *Assumed* means a working hypothesis for the bench. Nothing in this table has been observed with an iPhone.
+
+| Question | Status | Evidence |
+|---|---|---|
+| iOS serves CTS to accessories | Documented | ADG 57.12.4: devices make Battery Service, CTS and ANCS available to an accessory; CTS supports Current Time and Local Time Information. ADG 57.14: CTS is implemented internally by iOS. |
+| iOS sends an Adjust Reason | **Documented: no** | ADG 57.12.4 says the service does not provide one. The firmware logs the byte but no decision depends on it. |
+| Services present immediately after connection | **Documented: not guaranteed** | ADG 57.12.4 requires the accessory to handle Service Changed indications. The firmware subscribes to Service Changed and retries discovery. |
+| Roles | Documented in part | ADG 57.1: the accessory is a peripheral. With 57.12.4 and 57.14 this places the iPhone as central and GATT server and the accessory as GATT client. ADG 57.10 covers "the device acts as a Central and a GATT server". |
+| Discovery procedure | Documented | ADG 57.14: use Discover Primary Service By Service UUID, not Discover All Services. |
+| When to pair | Documented | ADG 57.10: when the iPhone is central and GATT server it may reject a request with Insufficient Authentication, and the accessory should then start pairing. Whether iOS actually rejects an unencrypted CTS read is **unknown** and is measured by the bench. |
+| Bond retention | Documented; **the bench deviates** | ADG 57.10: a paired accessory "shall retain the distributed keys". This bench keeps bonds in RAM (ADR-013 convention), so they are lost on restart. |
+| Advertising | Documented | ADG 57.4: flags, TX power, local name and services; ADG 57.5: 20 ms for at least 30 s, then a listed longer interval (152.5 ms used). |
+| Settings shows the accessory because it solicits CTS | **Reported, not documented** | Neither Apple document mentions service solicitation. Adafruit's nRF52 `client_cts` example advertises CTS as a solicited UUID, and its guide pairs from iOS Settings with no app. |
+| iOS notifies Current Time changes to an app-less accessory | Unknown | CTS 1.1 makes Notify mandatory for Current Time; no Apple statement. |
+| Reconnection after the accessory restarts | Unknown; reported unreliable | A Nordic DevZone report (iOS 14.7/14.8) says a bonded CTS peripheral did not reconnect automatically. |
+| Current Time is local time | Documented | CTS 1.1: the local date and time of the server. Local Time Information gives the standard offset (15-minute units, −48…+56, −128 unknown) and the DST offset (0, 2, 4, 8 = 0, 0.5, 1, 2 h; 255 unknown). UTC = local − (zone + DST). |
+| CTS requires encryption | Unknown | CTS 1.1 states no security requirement; ADG implies a paired link ("as long as it is paired"). |
+| ESP-IDF example fit | Documented | `cts_cent` is a central that scans for advertisers of 0x1805; an iPhone does not advertise CTS, so it does not apply. `ble_ancs` is a peripheral acting as GATT client (security on connect, legacy pairing, persistent bonds). This bench follows its structure with Secure Connections, MITM and RAM bonds instead. |
+| NimBLE build constraint | Verified in the container | `CONFIG_BT_NIMBLE_GATT_CLIENT` depends on `CONFIG_BT_NIMBLE_ROLE_CENTRAL`, so the image compiles the central role but never scans or initiates. `ble_hs_adv_fields` has `sol_uuids16`. |
+
+## Bench design
+
+**Build.** `-DMFD_CTS_BENCH=ON` with `MFD_REDUCED_DRAW_BUFFERS=ON` and `sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.ble-cts.defaults`. CMake refuses to combine it with the RTC, Wi-Fi or BLE qualification benches and rejects persistent bonds, legacy pairing or a missing GATT client. It runs the interactive dashboard so the rider clock is visible. Wi-Fi is never initialized.
+
+**Advertising.** Connectable undirected advertising with flags, TX power, the local name `MFD-CTS-BENCH` and a 16-bit service solicitation for 0x1805. 20 ms for 30 s, then 152.5 ms. A new static random address at every start; the factory address is never used. Advertising starts at boot and resumes after every disconnection.
+
+**Connection sequence** (`firmware/waveshare/main/cts_bench.c`):
+
+1. The iPhone connects as central. The board discovers 0x1805 by UUID, its characteristics and the Current Time CCCD, then the phone's GATT service and its Service Changed characteristic. If CTS is absent, discovery is retried every 2 s, at most five times, and again on any Service Changed indication.
+2. The board reads Current Time without encryption first. If iOS rejects it with Insufficient Authentication (0x05) or Insufficient Encryption (0x0F), the board requests pairing (ADG 57.10). If iOS answers, the value is reported as unverified and the board still requests pairing, because trust requires a bond.
+3. Pairing is LE Secure Connections only, MITM required, display-only I/O capability, bonding with ID and encryption keys. The six-digit passkey is provisioned for one pairing over USB by the host tool and entered on the iPhone. It is never logged or stored. A link that is not authenticated within 60 s, or whose security fails, is dropped. Stale keys are deleted, as in the BLE bench.
+4. On an authenticated link the board reads Current Time (0x2A2B) and Local Time Information (0x2A0F), subscribes to Current Time notifications and Service Changed indications, and logs the raw bytes and the decoded result. A notification is evaluated with the last read offsets and then both characteristics are read again.
+
+The board writes nothing to the phone except the two CCCDs. It never writes the phone's time.
+
+**Conversion and trust** (`firmware/include/mfd/cts.hpp`, host-tested):
+
+| Outcome | Condition | UTC produced | Clock quality |
+|---|---|---|---|
+| Rejected | Current Time not exactly 10 bytes, year/month/day unknown (0), any field out of range, Day of Week inconsistent with the date | No | Unknown |
+| Rejected | Local Time Information absent, unreadable, not 2 bytes, zone or DST unknown, or a reserved value | No | Unknown |
+| Rejected | UTC before the firmware floor (2026-11-01T00:00:00Z) or after 2099-12-31T23:59:59Z (RTC range) | No | Unknown |
+| Unverified | Link not encrypted, not MITM-authenticated, not bonded or key shorter than 16 bytes | Yes (logged only) | Unverified |
+| Unverified | RTC already trusted and phone UTC differs from it by more than 300 s (provisional bench limit) | Yes (logged only) | Unverified |
+| Trusted | Otherwise | Yes | Trusted |
+
+The fraction (1/256 s) is truncated to milliseconds. The phone's total offset is compared with the bench zone rule (US Pacific) and logged as `rule_match`; it is not adopted. Whether the phone offset should replace or update the configured zone rule is an owner decision (#28).
+
+**Read-only by default.** Results are logged only. The RTC is written only by the explicit `rtc` console command, which:
+
+1. reads both characteristics again and waits up to 5 s for that fresh value;
+2. reads the RTC and re-runs the trust decision with the RTC as reference when it is already trusted;
+3. refuses unless the result is Trusted;
+4. holding the display/I²C lock, waits until the phone-derived UTC is 0.492 s into a second and calls `rtc_set()`, so the PCF85063A's first increment (0.507813–0.507935 s after STOP release) lands on the next second;
+5. reloads the dashboard clock and logs the RTC before and after.
+
+The elapsed time between reception and release is added from the monotonic timer. The BLE read latency (half a round trip, not measured) is not compensated.
+
+**Console** (USB Serial/JTAG; replies start with `CTS `): `status`, `key NNNNNN`, `read`, `rtc`, `clock` (RTC state), `adv`, `noadv`, `forget` (disconnect and clear RAM bonds), `restart`. `tools/cts/bench.py PORT LOG` opens the port with DTR/RTS deasserted, timestamps every line with host UTC, writes a new private log, prints host − phone UTC for every result and generates the passkey for `key` without logging it.
+
+**Privacy.** The firmware and tool never print peer addresses, the passkey or the phone's name. The iPhone's model and name are not needed; record only the iOS version. Keep logs outside the checkout.
+
+## Host verification (2026-11-30)
+
+| Check | Result | Command / environment |
+|---|---|---|
+| `cts_test` and the five existing C++ suites, simulator fixture | PASS | g++ 13.3 (`espressif/idf:v5.5.6` image) `-std=c++17 -Wall -Wextra -Werror -pedantic`; `cts_test` also with `-fsanitize=address,undefined` |
+| `cts_test`, `clock_test` on Windows | PASS | MSVC 19.41 `/std:c++17 /W4 /WX /permissive-`; `cts_test` also with `/fsanitize=address` |
+| Bench tool tests | PASS, 4 (`tools/cts`), 4 (`tools/rtc`) | `python -m unittest discover -s tools/cts` |
+| Firmware: interactive, endurance, RTC bench, Wi-Fi bench, BLE central, BLE peripheral, CTS bench | PASS | The embedded workflow command in `espressif/idf:v5.5.6@sha256:bf72fe7a…`, vendor `39154b69`; dependency lock unchanged |
+| CMake guards | PASS | `-DMFD_RTC_BENCH=ON -DMFD_CTS_BENCH=ON` and a CTS build on the peripheral-only configuration (no GATT client) both fail at configure with the intended messages |
+
+| Image | Size | Note |
+|---|---:|---|
+| Endurance | 1,123,536 B | Same as PR #25; the CTS code is not in ordinary images |
+| RTC bench | 1,126,112 B | Same as PR #25 |
+| BLE peripheral bench | 1,411,440 B | Reference |
+| CTS bench | 1,429,280 B | SHA-256 `10EDA356310E29FA770D74310E745E14C81AC33107FD0352379F2AA0C5100D82`; static DIRAM 147,703 B used (43.22 %) |
+
+The resolved CTS configuration has `ROLE_CENTRAL`, `ROLE_PERIPHERAL`, `GATT_CLIENT` and `GATT_SERVER` set, `SM_SC` on, `SM_LEGACY` and `NVS_PERSIST` off. The central role also turns `ROLE_OBSERVER` on despite `sdkconfig.ble.defaults`; the firmware never scans. Runtime heap with NimBLE and the 58-row buffers was measured for the BLE images (ADR-013) but **not for this image**; record `CTS init … free= largest=` and `status` on the first boot. These are host results, not hardware qualification.
+
+## Physical procedure (owner's iPhone)
+
+Run only with the owner present. Record date, iOS version (Settings > General > About; version only), host time-sync status (`w32tm /query /status`), firmware commit and SHA-256. Keep logs private and outside the checkout. Do not record device names, addresses or serial numbers. On the iPhone, keep the time zone set automatically unless a step says otherwise.
+
+**Preparation**
+
+1. Build the CTS image in the pinned container (see [target README](../firmware/waveshare/README.md)). Flash only the application at 0x10000, as for the BLE images.
+2. Start `python tools/cts/bench.py COM3 PRIVATE/cts-1.log`. Check `CTS boot` and `CTS advertising=1`. Run `clock` and note the RTC state; after a USB power-up it is expected to be `oscillator-stopped`, and the panel shows `--:--`.
+
+**A. Discovery and pairing from Settings (no app)**
+
+3. On the iPhone open Settings > Bluetooth. Note whether `MFD-CTS-BENCH` appears under Other Devices, and how long it takes.
+4. Type `key` in the tool; it prints a passkey. Tap the device on the iPhone. Record the sequence of `CTS` lines. In particular, record the status of the first unencrypted read (`read chr=2a2b status=… att=…`), which `pairing-request reason=` follows, and whether iOS showed a pairing prompt.
+5. Enter the passkey on the iPhone. Expect `secured=1 … auth=1 bonded=1 keysize=16`, then `discovery done`, `result … reason=trusted`, and `subscribe chr=2a2b status=0`.
+6. If the device does not appear in Settings, record that. As a diagnostic only, a generic BLE scanner app could make the connection, but that no longer tests the app-less path; record it separately.
+
+**B. Accuracy against host UTC**
+
+7. Run `read` five times, a few seconds apart. Record each `host - phone` difference, the raw bytes, `fractions` and `adjust`. Expect a few tens of milliseconds plus host-clock error. Note whether Fractions256 is always 0.
+8. Record `zone_min`, `dst_min` and `rule_match` against the iPhone's displayed time zone.
+
+**C. Trusted RTC set**
+
+9. Run `rtc`. Expect `rtc set … error=ESP_OK` and `rtc-after state=synchronized`. The panel should change from `--:--` to the local time.
+10. Run `clock` and compare with host UTC. Optionally use `tools/rtc/bench.py` (RTC image) later for edge timing; do not flash it during this session.
+
+**D. Time zone and automatic time**
+
+11. With automatic time on, change Settings > General > Date & Time > Time Zone (turn off Set Automatically, choose a distant zone, for example one with a half-hour offset). Record any `notify` line, its raw bytes and adjust byte, and the following `result`. UTC must stay the same within the latency; only `offset_min` changes; `rule_match` becomes 0.
+12. Restore the original zone and turn Set Automatically back on. Record notifications.
+13. Manual time test: turn Set Automatically off and set the time 10 minutes ahead. Record notifications and results. Run `rtc`: expect `rtc refused=jump-from-reference` because the RTC is trusted and the difference exceeds 300 s. Restore automatic time and confirm a later result returns to within milliseconds of host UTC.
+
+**E. Locked phone and link loss**
+
+14. Lock the iPhone for 2 minutes. Run `read` and `status`. Record whether reads still succeed while locked and whether the link stays up.
+15. Turn iPhone Bluetooth off in Settings (not Control Center), wait 30 s, turn it on. Record whether and when the iPhone reconnects by itself (`link=1`), and whether encryption resumes without a new passkey (`secured=1` with no `passkey-used`).
+16. Move the phone out of range or into a metal box until `link=0`, then return it. Record the reconnection time.
+
+**F. Board power cycle**
+
+17. Unplug USB for about 10 s and reconnect. Restart the tool with a new log. Expected by design: the RTC shows `--:--` again (no cell), the board has lost its RAM bond and uses a new address, so the iPhone sees a new accessory. Record whether the iPhone reconnects automatically (not expected), and what Settings shows for the old entry.
+18. Forget the old `MFD-CTS-BENCH` entry on the iPhone, pair again with a new `key`, and repeat steps 7 and 9. Record the time from USB power to the first trusted result.
+19. Run `restart` (software reset) once and record the same.
+
+**G. Clean-up**
+
+20. On the iPhone, Forget This Device for every `MFD-CTS-BENCH` entry. Run `forget` on the board. Restore the ordinary interactive image and verify it, as in the [BLE record](verification-ble.md). Clear the RTC trust marker if a later image could misread it (see the [RTC record](verification-rtc.md) open limitations).
+
+| Physical check | Result |
+|---|---|
+| Accessory visible in iOS Settings with CTS solicitation only | UNTESTED |
+| Unencrypted CTS read rejected (ATT status) | UNTESTED |
+| Pairing from Settings with passkey, LE Secure Connections, bonded | UNTESTED |
+| Current Time and Local Time Information read; UTC within latency of host UTC | UNTESTED |
+| Fractions256 resolution; Adjust Reason content | UNTESTED |
+| Current Time notifications on zone change and manual time change | UNTESTED |
+| Trusted RTC set from the phone; panel shows local time | UNTESTED |
+| Large manual-time jump refused | UNTESTED |
+| Reads with iPhone locked | UNTESTED |
+| Automatic reconnection after iPhone Bluetooth toggle and range loss | UNTESTED |
+| Behavior after board power cycle (RAM bonds, new address) | UNTESTED |
+| iOS version | Not recorded |
+
+## Open questions for the owner
+
+- **Production bonds.** ADG 57.10 requires keeping keys; RAM bonds mean re-pairing after every key-off, which defeats automatic time sync. Persistent NimBLE bonds in NVS (and a stable identity address) need a decision and their own qualification.
+- **Zone rule.** Whether the phone's offset replaces the configured POSIX rule, updates it, or only warns when they differ; and how DST transitions between syncs are handled.
+- **Jump limit.** 300 s is a provisional bench value. With a trusted RTC drifting about 45–54 ppm (about 4–5 s/day), it allows roughly two months between syncs.
+- **Concurrency.** This image runs the phone link alone. Combining it with the OBD central (#15) and any navigation peripheral link is untested (ADR-013).

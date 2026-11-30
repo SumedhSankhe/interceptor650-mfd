@@ -7,6 +7,9 @@
 #ifdef MFD_RTC_BENCH
 extern void rtc_bench_start(void);
 #endif
+#ifdef MFD_CTS_BENCH
+#include "cts_bench.h"
+#endif
 
 #include <stdio.h>
 
@@ -381,5 +384,8 @@ void app_main(void)
 #endif
 #ifdef MFD_RTC_BENCH
     rtc_bench_start();
+#endif
+#ifdef MFD_CTS_BENCH
+    cts_bench_start();
 #endif
 }

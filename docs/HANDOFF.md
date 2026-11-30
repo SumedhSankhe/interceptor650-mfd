@@ -65,6 +65,16 @@ approval; options in [hardware](../hardware/README.md), tracked in #27), clock p
 and zone/format persistence. Phone time sync over BLE Current Time Service is tracked in #28. A longer drift run at known
 temperature and offset-register calibration are optional follow-ups.
 
+## Phone time handoff (#28)
+
+The CTS bench image and the iPhone procedure are in the [phone time record](verification-cts.md).
+Flash it and run `tools/cts/bench.py` only with the owner present, and record only the iOS
+version, not device names or addresses. Key questions for the test: whether iOS Settings
+lists the accessory through CTS solicitation alone, whether an unencrypted read is rejected,
+whether notifications arrive, and how reconnection behaves with RAM-only bonds. Production
+needs decisions on persistent bonds (Apple requires keeping keys) and on how the phone's
+offset relates to the configured zone rule.
+
 ## Resume prompt
 
 "Resume the Interceptor 650 MFD project. Read AGENTS.md, docs/PROJECT_STATE.md and docs/HANDOFF.md. Reconcile with current main, open pull requests, issues, architecture decisions and verification evidence. Summarize the current state and next authorized engineering action. Do not assume hardware-dependent validation is complete."

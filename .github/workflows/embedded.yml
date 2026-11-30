@@ -22,17 +22,18 @@ jobs:
           ref: 39154b69667ae35597c326768c9811de727f7e3f
           path: .vendor
           persist-credentials: false
-      - name: Build interactive, endurance, RTC bench and radio diagnostic firmware
+      - name: Build interactive, endurance, RTC bench, CTS bench and radio diagnostic firmware
         run: |
           docker run --rm -v "$PWD:/repo" -v "$PWD/.vendor:/vendor:ro" \
             -e WAVESHARE_VENDOR=/vendor -w /repo/firmware/waveshare \
             espressif/idf:v5.5.6@sha256:bf72fe7a15c22849a9a94147301165a545fb8905d97c176cf748e3e4614cac84 \
-            bash -ec 'idf.py build && idf.py -DMFD_ENDURANCE=ON reconfigure build && idf.py -B build-rtc -DMFD_RTC_BENCH=ON build && idf.py -B build-wifi -DSDKCONFIG=/tmp/mfd-wifi-config -DMFD_ENDURANCE=ON -DMFD_WIFI_BENCH=ON "-DSDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.wifi.defaults" build && for role in central peripheral; do idf.py -B build-ble-$role -DSDKCONFIG=/tmp/mfd-ble-$role-config -DMFD_ENDURANCE=ON -DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_BLE_BENCH=$role "-DSDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.ble-$role.defaults" build; done'
+            bash -ec 'idf.py build && idf.py -DMFD_ENDURANCE=ON reconfigure build && idf.py -B build-rtc -DMFD_RTC_BENCH=ON build && idf.py -B build-wifi -DSDKCONFIG=/tmp/mfd-wifi-config -DMFD_ENDURANCE=ON -DMFD_WIFI_BENCH=ON "-DSDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.wifi.defaults" build && for role in central peripheral; do idf.py -B build-ble-$role -DSDKCONFIG=/tmp/mfd-ble-$role-config -DMFD_ENDURANCE=ON -DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_BLE_BENCH=$role "-DSDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.ble-$role.defaults" build; done && idf.py -B build-cts -DSDKCONFIG=/tmp/mfd-cts-config -DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_CTS_BENCH=ON "-DSDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.ble-cts.defaults" build'
           git diff --exit-code -- firmware/waveshare/dependencies.lock
-      - name: Test Wi-Fi and RTC bench tools
+      - name: Test Wi-Fi, RTC and CTS bench tools
         run: |
           python3 -m unittest discover -s tools/wifi
           python3 -m unittest discover -s tools/rtc
+          python3 -m unittest discover -s tools/cts
       - name: Test BLE bench protocol
         run: |
           python3 -m unittest discover -s tools/ble
