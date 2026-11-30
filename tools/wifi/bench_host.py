@@ -92,6 +92,9 @@ class Board:
                 return result
         raise TimeoutError("USB command timeout: "+text.split()[0])
 
+    def note(self, text):
+        self.output.write(json.dumps(dict(phase=self.phase,tag="host",ms=0,text=text))+"\n")
+
     def close(self):
         self.closed.set()
         self.thread.join(2)

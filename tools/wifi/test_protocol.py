@@ -1,7 +1,7 @@
 from unittest import TestCase
-from unittest.mock import Mock
+from unittest.mock import Mock, call, patch
 
-from protocol import batch
+from protocol import batch, join
 
 
 class BatchTest(TestCase):
@@ -25,3 +25,20 @@ class BatchTest(TestCase):
         board.cmd.return_value = ["done=259"]
         with self.assertRaises(RuntimeError):
             batch(board, "T", 32, 1)
+
+
+class AssociationTest(TestCase):
+    @patch("protocol.time.sleep")
+    def test_retry_requires_fresh_authorized_scan(self, delay):
+        board = Mock()
+        board.cmd.side_effect = [RuntimeError(), [], []]
+        join(board)
+        self.assertEqual(board.cmd.call_args_list, [call("join"), call("scan"), call("join")])
+
+    @patch("protocol.time.sleep")
+    def test_retries_are_bounded(self, delay):
+        board = Mock()
+        board.cmd.side_effect = [RuntimeError(), [], RuntimeError(), [], RuntimeError()]
+        with self.assertRaises(RuntimeError):
+            join(board)
+        self.assertEqual(board.cmd.call_count, 5)

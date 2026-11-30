@@ -2,6 +2,10 @@
 
 GitHub is the shared, durable engineering record. ChatGPT Project chats and Codex threads are useful working context but are not the authority for implementation status. Do not depend on model memory or assume access to the other agent's conversation.
 
+## Independent Wi-Fi bench
+
+The [Wi-Fi qualification report](verification-wifi.md) records the physical station and access-point checks, allocation limits, dashboard timing and recovery procedure. Reproduce the USB bench with the dedicated diagnostic configuration in [PR #22](https://github.com/SumedhSankhe/interceptor650-mfd/pull/22). Keep independent Wi-Fi results separate from BLE and motorcycle integration.
+
 ## Roles
 
 - Owner: product priorities, physical tests and measurements, engineering approvals.

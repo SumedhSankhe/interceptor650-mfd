@@ -18,6 +18,35 @@ def wlan(*args):
         raise RuntimeError("Windows WLAN operation failed: " + args[0])
 
 
+def discover(ssid, adapter):
+    """Request a scan for the authorized SSID before asking WLAN to connect."""
+    import ctypes
+    from ctypes import wintypes
+    import uuid
+    guid = powershell("(Get-NetAdapter -Physical | Where-Object InterfaceType -eq 71).InterfaceGuid")
+    iface = (ctypes.c_ubyte * 16).from_buffer_copy(uuid.UUID(guid.strip("{}")).bytes_le)
+    api = ctypes.WinDLL("wlanapi")
+    handle = wintypes.HANDLE()
+    version = wintypes.DWORD()
+    if api.WlanOpenHandle(2, None, ctypes.byref(version), ctypes.byref(handle)):
+        raise RuntimeError("WLAN scan handle unavailable")
+    class SSID(ctypes.Structure):
+        _fields_ = [("length", wintypes.ULONG), ("value", ctypes.c_char * 32)]
+    target = SSID(len(ssid), ssid.encode("ascii"))
+    try:
+        for attempt in range(3):
+            if api.WlanScan(handle, ctypes.byref(iface), ctypes.byref(target), None, None):
+                raise RuntimeError("Windows could not initiate the authorized WLAN scan")
+            time.sleep(3)
+            listing = subprocess.run(["netsh","wlan","show","networks","interface="+adapter],
+                                     capture_output=True, timeout=10)
+            if ssid.encode("ascii") in listing.stdout:
+                return
+        raise RuntimeError("Windows did not discover the secured bench AP")
+    finally:
+        api.WlanCloseHandle(handle, None)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("port")
@@ -43,6 +72,7 @@ def main():
             wlan("add", "profile", "filename=" + str(path), interface, "user=current")
             added = True
         for cycle in range(2):
+            discover(ssid, adapter)
             start = time.monotonic()
             wlan("connect", "name=" + ssid, interface)
             while "link=1 ip=1" not in board.cmd("status"):

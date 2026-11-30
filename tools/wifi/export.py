@@ -24,6 +24,10 @@ def records(path):
             continue
         fields = dict(t.split("=",1) for t in item["text"].split(" labels=")[0].split() if "=" in t)
         if item["tag"] == "bench":
+            if " labels=" not in item["text"] and item["phase"] == "boot":
+                # Discard a partial USB line from before the intentional hard reset.
+                current = None
+                continue
             current = (item["phase"], item["ms"], fields)
             continue
         if item["tag"] == "example" and item["text"].startswith("refresh_ms=") and current:

@@ -6,19 +6,7 @@ from bench_host import Board, hotspot, interface_ip, temporary_firewall
 from endpoint import Endpoint
 
 
-from protocol import batch
-
-
-def join(board):
-    for attempt in range(3):
-        try:
-            board.cmd("join")
-            return
-        except RuntimeError:
-            if attempt == 2:
-                raise
-            time.sleep(1)
-            board.cmd("scan")
+from protocol import batch, join
 
 
 def main():
@@ -79,10 +67,21 @@ def main():
         if args.section != "faults":
             board.phase="endurance"
             begin=time.monotonic()
-            for i in range(625):
+            i = 0
+            missed_commands = 0
+            while time.monotonic() - begin < 655:
                 kind,size=(("T",64),("U",96),("H",256),("T",4096))[i%4]
-                batch(board,kind,size,1)
-                time.sleep(max(0,begin+i+1-time.monotonic()))
+                start = time.monotonic()
+                try:
+                    batch(board,kind,size,1)
+                except TimeoutError:
+                    # Preserve failed control attempts in the evidence. Never replay a payload.
+                    missed_commands += 1
+                    board.note("control_timeout=1")
+                    if missed_commands > 3 or "link=1 ip=1" not in board.cmd("status"):
+                        raise
+                i += 1
+                time.sleep(max(0, 1 - (time.monotonic()-start)))
             board.phase="stress"
             end=time.monotonic()+68
             while time.monotonic()<end:
