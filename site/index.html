@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interceptor 650 MFD | Sumedh R. Sankhe</title>
+    <meta name="description" content="An experimental auxiliary instrument for the Royal Enfield Interceptor 650: a portable C++17 runtime, a round ESP32-S3 AMOLED display, read-only diagnostics research and evidence-backed hardware verification.">
+    <meta name="author" content="Sumedh R. Sankhe">
+    <meta name="robots" content="index, follow">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#0a0d11">
+    <link rel="canonical" href="https://sumedhsankhe.github.io/interceptor650-mfd/">
+    <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
+
+    <!-- Open Graph / Twitter: same conventions as the portfolio -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Sumedh R. Sankhe Portfolio">
+    <meta property="og:url" content="https://sumedhsankhe.github.io/interceptor650-mfd/">
+    <meta property="og:title" content="Interceptor 650 MFD — experimental motorcycle instrument">
+    <meta property="og:description" content="Portable C++17 runtime, round ESP32-S3 AMOLED display and evidence-backed hardware verification for an auxiliary Interceptor 650 instrument.">
+    <meta property="og:image" content="https://sumedhsankhe.github.io/interceptor650-mfd/assets/renders/gallery-active-hybrid.png">
+    <meta property="og:image:alt" content="Four experimental round display faces showing simulated navigation, oil temperature and voltage">
+    <meta property="og:image:width" content="1944">
+    <meta property="og:image:height" content="1096">
+    <meta property="og:locale" content="en_US">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Interceptor 650 MFD — experimental motorcycle instrument">
+    <meta name="twitter:description" content="Portable C++17 runtime, round ESP32-S3 AMOLED display and evidence-backed hardware verification.">
+    <meta name="twitter:image" content="https://sumedhsankhe.github.io/interceptor650-mfd/assets/renders/gallery-active-hybrid.png">
+
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "SoftwareSourceCode",
+        "name": "Interceptor 650 MFD",
+        "description": "Experimental auxiliary multifunction display for the Royal Enfield Interceptor 650 built on an ESP32-S3 round AMOLED module.",
+        "codeRepository": "https://github.com/SumedhSankhe/interceptor650-mfd",
+        "programmingLanguage": ["C++", "C", "Python", "JavaScript"],
+        "url": "https://sumedhsankhe.github.io/interceptor650-mfd/",
+        "author": {
+            "@type": "Person",
+            "name": "Sumedh R. Sankhe",
+            "url": "https://sumedhsankhe.github.io/"
+        }
+    }
+    </script>
+
+    <link rel="stylesheet" href="assets/css/site.css">
+    <!-- Apply saved preferences before first paint. Same keys and rules as the portfolio's
+         inline script and site.js; keep all three in sync. No analytics or cookies. -->
+    <script>
+        (function () {
+            var html = document.documentElement;
+            html.classList.add('js');
+            var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            try {
+                var saved = localStorage.getItem('theme');
+                html.setAttribute('data-theme', saved === 'light' || saved === 'dark' ? saved : (dark ? 'dark' : 'light'));
+                if (localStorage.getItem('colorblindMode') === 'true') html.setAttribute('data-colorblind', 'true');
+            } catch (e) {
+                html.setAttribute('data-theme', dark ? 'dark' : 'light');
+            }
+        })();
+    </script>
+</head>
+<body>
+    <a href="#main-content" class="skip-to-main">Skip to main content</a>
+
+    <nav class="site-nav" aria-label="Primary">
+        <div class="nav-container">
+            <div class="nav-left">
+                <a class="logo" href="https://sumedhsankhe.github.io/">Sumedh R. Sankhe <span class="logo-project">/ Interceptor 650 MFD</span></a>
+                <div class="toggle-buttons">
+                    <button type="button" class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode" title="Toggle dark mode">
+                        <span id="themeIcon" aria-hidden="true">◐</span>
+                    </button>
+                    <button type="button" class="colorblind-toggle" id="colorblindToggle" aria-label="Colorblind-friendly colors" aria-pressed="false" title="Enable colorblind-friendly mode">
+                        <span aria-hidden="true">👁</span>
+                    </button>
+                </div>
+            </div>
+            <button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks">
+                <span id="menuIcon" aria-hidden="true">☰</span>
+            </button>
+            <ul class="nav-links" id="navLinks">
+                <li><a href="#overview">Overview</a></li>
+                <li><a href="#demo">Demo</a></li>
+                <li><a href="#hardware">Hardware</a></li>
+                <li><a href="#architecture">Architecture</a></li>
+                <li><a href="#verification">Verification</a></li>
+                <li><a href="#timeline">Timeline</a></li>
+                <li><a href="#roadmap">Roadmap</a></li>
+                <li><a href="#docs">Docs</a></li>
+                <li class="nav-portfolio"><a href="https://sumedhsankhe.github.io/projects.html">← Portfolio</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main id="main-content">
+        <!-- ================================================================== HERO -->
+        <header class="hero" id="overview">
+            <div class="hero-inner">
+                <div class="hero-copy">
+                    <p class="hero-kicker">Independent engineering project</p>
+                    <h1>Interceptor 650 MFD</h1>
+                    <p class="hero-lede">
+                        An experimental auxiliary instrument for a 2023 Royal Enfield Interceptor 650.
+                        A <strong>portable C++17 runtime</strong> drives a <strong>round 466 × 466 ESP32-S3 AMOLED</strong>
+                        with engine telemetry, phone-assisted navigation and crash-tolerant ride recording, while the
+                        factory instruments stay in place.
+                    </p>
+                    <div class="cta-buttons">
+                        <a class="btn btn-primary" href="#demo">Try the simulated instrument</a>
+                        <a class="btn btn-ghost" href="https://github.com/SumedhSankhe/interceptor650-mfd">GitHub repository</a>
+                    </div>
+                    <dl class="hero-facts">
+                        <div class="hero-fact"><dt class="visually-hidden">Endurance run</dt><dd><span class="readout">620</span><span>full-panel refreshes in 619 s on the board, no heap leak detected</span></dd></div>
+                        <div class="hero-fact"><dt class="visually-hidden">Boot time</dt><dd><span class="readout">1.26 s</span><span>power-on reset to first dashboard (firmware clock)</span></dd></div>
+                        <div class="hero-fact"><dt class="visually-hidden">ECU writes</dt><dd><span class="readout">0</span><span>ECU writes or actuator commands — diagnostics are read-only</span></dd></div>
+                    </dl>
+                </div>
+                <div class="hero-visual">
+                    <div class="bezel">
+                        <div class="bezel-screen" id="heroScreen">
+                            <p class="bezel-placeholder">Loading simulated display…</p>
+                        </div>
+                    </div>
+                    <p class="hero-caption"><span class="ev ev-sim">Simulated</span> Renderer output with mock data, not a photograph.</p>
+                </div>
+            </div>
+        </header>
+
+        <!-- ================================================================== MOTIVATION -->
+        <section class="section" aria-labelledby="motivation-title">
+            <div class="section-container">
+                <div class="section-header fade-in">
+                    <p class="section-label">Motivation</p>
+                    <h2 class="section-title" id="motivation-title">Trustworthy numbers the stock dash does not show</h2>
+                    <p class="section-description">
+                        The factory instruments give little visibility into engine thermal behaviour or electrical health.
+                        The first priority is trustworthy oil temperature, intake air temperature and charging voltage,
+                        with navigation, a hybrid view and local ride recording alongside. Missing, stale or unsupported
+                        readings are shown as such — never replaced with invented values.
+                    </p>
+                </div>
+                <div class="grid-3">
+                    <article class="card fade-in">
+                        <h3>Telemetry without a phone</h3>
+                        <p class="muted">Engine data is designed to work with no phone present. Navigation is independent of ECU connectivity, so either can fail without taking the other down.</p>
+                    </article>
+                    <article class="card fade-in">
+                        <h3>Honest data quality</h3>
+                        <p class="muted">Every value carries a source and a quality — valid, simulated, stale, unsupported or error — with a 3,000 ms freshness policy. Nothing from a previous power cycle is ever shown as live.</p>
+                    </article>
+                    <article class="card fade-in">
+                        <h3>Preserve the motorcycle</h3>
+                        <p class="muted">Read-only diagnostics, no ECU writes, factory instruments retained, and the original Tripper enclosure considered for reuse. The board is never connected directly to 12 V.</p>
+                    </article>
+                </div>
+
+                <h3 class="mt-legend" id="evidence-legend">How to read this page</h3>
+                <p class="muted">Each claim is labelled with the strongest evidence behind it. Labels combine a symbol and text, so they do not depend on colour.</p>
+                <div class="legend" role="list" aria-labelledby="evidence-legend">
+                    <div class="legend-item" role="listitem"><span class="ev ev-verified">Verified on hardware</span>Measured, observed or photographed on the physical board or motorcycle, with a dated record.</div>
+                    <div class="legend-item" role="listitem"><span class="ev ev-host">Host-tested</span>Passes automated desktop or CI tests; not proof of physical behaviour.</div>
+                    <div class="legend-item" role="listitem"><span class="ev ev-sim">Simulated</span>Mock or replayed data drawn by the project renderers.</div>
+                    <div class="legend-item" role="listitem"><span class="ev ev-research">Research</span>Desk research or external sources; not a target-bike result.</div>
+                    <div class="legend-item" role="listitem"><span class="ev ev-open">Planned / open</span>Not done yet, or awaiting an owner decision.</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================== GALLERY -->
+        <section class="section alt" id="gallery" aria-labelledby="gallery-title">
+            <div class="section-container">
+                <div class="section-header fade-in">
+                    <p class="section-label">Renders and photographs</p>
+                    <h2 class="section-title" id="gallery-title">From desk renders to the bench</h2>
+                    <p class="section-description">Dashboard images are actual outputs of the project renderers. Photographs are the owner's bench and vehicle records from 28 November 2026, cropped and re-encoded without location metadata.</p>
+                </div>
+                <div class="gallery">
+                    <figure class="wide contain">
+                        <button type="button" class="zoom" data-caption="Four experimental faces (Instrument-inspired, Minimalist digital, Warm minimalist, Technical digital) in day and night palettes, active hybrid state. Renderer output with mock data.">
+                            <img src="assets/renders/gallery-active-hybrid.png" width="1944" height="1096" loading="lazy" alt="Grid of eight round display faces in day and night palettes, each showing a right turn in 400 metres with mock oil temperature 108 °C and voltage 14.2 V.">
+                        </button>
+                        <figcaption><span class="ev ev-sim">Simulated</span><strong>Comparative HMI study</strong>Four experimental faces, day and night. Cool minimalist, Warm minimalist and Instrument-inspired were later run on the AMOLED; no production face is selected.</figcaption>
+                    </figure>
+                    <figure class="contain">
+                        <button type="button" class="zoom" data-caption="Desktop simulator in the combined degraded replay step: ECU and phone disconnected, storage degraded. Renderer output with mock data.">
+                            <img src="assets/renders/runtime-degraded.png" width="1100" height="1152" loading="lazy" alt="Desktop simulator showing the round display with missing telemetry and a diagnostics panel reporting disconnected ECU and phone.">
+                        </button>
+                        <figcaption><span class="ev ev-sim">Simulated</span><strong>Integrated runtime replay</strong>The Phase 1D desktop simulator in its combined degraded state, with ride diagnostics beside the display.</figcaption>
+                    </figure>
+                    <figure class="contain">
+                        <button type="button" class="zoom" data-caption="Degraded state across the four faces: missing ECU values are reserved with a dash and labelled. Renderer output with mock data.">
+                            <img src="assets/renders/gallery-combined-degraded.png" width="1944" height="1096" loading="lazy" alt="Grid of round display faces showing dashes in place of missing telemetry and ECU offline labels.">
+                        </button>
+                        <figcaption><span class="ev ev-sim">Simulated</span><strong>Degraded states are explicit</strong>Missing readings keep their position as a dash with a quality label instead of disappearing.</figcaption>
+                    </figure>
+                    <figure class="contain">
+                        <button type="button" class="zoom" data-caption="Candidate top-centre rider clock in 12-hour format across faces. Candidate placement for owner review, not a production decision.">
+                            <img src="assets/renders/clock-12h-wide-hybrid.png" width="1600" height="1070" loading="lazy" alt="Contact sheet of round display faces with a candidate clock at the top centre.">
+                        </button>
+                        <figcaption><span class="ev ev-sim">Simulated</span><strong>Rider clock study</strong>Candidate clock placement checked for circular clipping and overlaps; placement awaits an owner decision.</figcaption>
+                    </figure>
+                    <figure>
+                        <button type="button" class="zoom" data-caption="OEM Tripper powered on the bench showing turn-by-turn guidance, 28 November 2026. Temporary bench wiring without a verified fuse or current limit — not a recommended setup.">
+                            <img src="assets/evidence/tripper-navigation-bench.jpg" width="875" height="1000" loading="lazy" alt="Original Royal Enfield Tripper navigation pod on a workbench displaying a right-turn arrow, with red and black test leads.">
+                        </button>
+                        <figcaption><span class="ev ev-verified">Verified on hardware</span><strong>Original Tripper on the bench</strong>Booted, showed the clock and active RE-app navigation independently of the bike (28 Nov 2026). Temporary wiring; do not reproduce.</figcaption>
+                    </figure>
+                    <figure>
+                        <button type="button" class="zoom" data-caption="Both Bosch lever-lock ECU connector housings, 28 November 2026. Appearance does not certify pin assignment or protocol.">
+                            <img src="assets/evidence/ecu-dual-connectors.jpg" width="426" height="676" loading="lazy" alt="Two black lever-lock connectors plugged into the engine control unit.">
+                        </button>
+                        <figcaption><span class="ev ev-verified">Photographed</span><strong>ECU connectors</strong>Bosch 1928405160/1928405161 housings. The ECU itself (Bosch ME17.9.71) is identified from a label cross-reference, not diagnostic readback.</figcaption>
+                    </figure>
+                    <figure>
+                        <button type="button" class="zoom" data-caption="Six-position diagnostic connector mating face and tethered cap, 28 November 2026. Pinout and protocol not confirmed.">
+                            <img src="assets/evidence/diagnostic-connector-face.jpg" width="599" height="430" loading="lazy" alt="Close-up of a six-position diagnostic connector face with a protective cap.">
+                        </button>
+                        <figcaption><span class="ev ev-verified">Photographed</span><strong>Diagnostic connector</strong>Six positions, five populated wires and a blanking plug. Pinout, protocol and supported PIDs are still open (#2).</figcaption>
+                    </figure>
+                    <figure>
+                        <button type="button" class="zoom" data-caption="Fuse box legend and installed fuses, including the 10 A accessory fuse, 28 November 2026.">
+                            <img src="assets/evidence/fuse-box-legend.jpg" width="450" height="1250" loading="lazy" alt="Motorcycle fuse box legend label with fuse positions and ratings.">
+                        </button>
+                        <figcaption><span class="ev ev-verified">Photographed</span><strong>Fuse box</strong>F5 (10 A) passed continuity and read 11.8 V with ignition on; the Tripper socket's positive feed is suspected missing (#14).</figcaption>
+                    </figure>
+                </div>
+                <p class="callout">
+                    The simulated dashboard has run on the physical AMOLED, and those bench photographs were reviewed during verification,
+                    but no photograph of the Waveshare board or its panel is published in the repository yet. They will appear here once
+                    committed with the same metadata-stripping process. Physical results are documented in the
+                    <a href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/docs/verification-physical-mfd.md">physical verification record</a>.
+                </p>
+            </div>
+        </section>
+
+        <!-- ================================================================== DEMO -->
+        <section class="section" id="demo" aria-labelledby="demo-title">
+            <div class="section-container">
+                <div class="section-header fade-in">
+                    <p class="section-label">Interactive demonstration</p>
+                    <h2 class="section-title" id="demo-title">Replay a simulated ride</h2>
+                    <p class="section-description">
+                        Step through the project's deterministic 18-step ride timeline: engine start, turn guidance, a stall, lost ECU and
+                        phone links, a storage queue filling to its limit, an interrupted write and cold-boot recovery. Switch faces and
+                        display modes to see how each one presents the same runtime state.
+                    </p>
+                </div>
+
+                <div class="demo">
+                    <p class="demo-banner"><span class="ev ev-sim">Simulated data</span>
+                        Mock telemetry replayed by the host runtime fixture; not measured on a motorcycle. Frames were exported once from the
+                        existing renderers by <code>site/tools/export_demo.py</code> — this page does not compute telemetry.</p>
+                    <div class="demo-body">
+                        <div class="demo-display">
+                            <div class="bezel">
+                                <div class="bezel-screen">
+                                    <img id="demoFrame" width="466" height="466" alt="Simulated display loading" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">
+                                </div>
+                            </div>
+                            <p class="demo-step-title" id="demoStepTitle" aria-hidden="true"></p>
+                            <p class="visually-hidden" id="demoStatus" role="status" aria-live="polite"></p>
+                        </div>
+                        <form class="demo-controls" aria-label="Demonstration controls">
+                            <div>
+                                <label class="control-label" for="demoStep">Timeline step <output id="demoStepOutput" for="demoStep">0 / 17</output></label>
+                                <div class="step-row">
+                                    <button type="button" class="icon-btn" id="demoPrev" aria-label="Previous step" disabled>‹</button>
+                                    <input type="range" id="demoStep" min="0" max="17" value="0" step="1" disabled>
+                                    <button type="button" class="icon-btn" id="demoNext" aria-label="Next step" disabled>›</button>
+                                    <button type="button" class="icon-btn" id="demoPlay" aria-label="Play timeline" aria-pressed="false" disabled>▶</button>
+                                </div>
+                            </div>
+                            <fieldset class="control-group">
+                                <legend>Display mode</legend>
+                                <div class="segmented">
+                                    <label><input type="radio" name="mode" value="telemetry" disabled><span>Telemetry</span></label>
+                                    <label><input type="radio" name="mode" value="navigation" disabled><span>Navigation</span></label>
+                                    <label><input type="radio" name="mode" value="hybrid" checked disabled><span>Hybrid</span></label>
+                                </div>
+                            </fieldset>
+                            <fieldset class="control-group">
+                                <legend>Face</legend>
+                                <div class="segmented">
+                                    <label><input type="radio" name="face" value="warm" checked disabled><span>Warm minimalist</span></label>
+                                    <label><input type="radio" name="face" value="minimal" disabled><span>Cool minimalist</span></label>
+                                    <label><input type="radio" name="face" value="instrument" disabled><span>Instrument-inspired</span></label>
+                                    <label><input type="radio" name="face" value="simulator" disabled><span>Phase 1 simulator</span></label>
+                                </div>
+                            </fieldset>
+                            <fieldset class="control-group">
+                                <legend>Palette</legend>
+                                <div class="segmented">
+                                    <label><input type="radio" name="appearance" value="day" checked disabled><span>Day</span></label>
+                                    <label><input type="radio" name="appearance" value="night" disabled><span>Night</span></label>
+                                </div>
+                            </fieldset>
+                            <div>
+                                <p class="control-label" id="readouts-title">Runtime snapshot (simulated)</p>
+                                <dl class="readouts" id="demoReadouts" aria-labelledby="readouts-title"></dl>
+                            </div>
+                            <p class="demo-note">
+                                Cool minimalist is the face called Minimalist digital in the design study. The phone link starts
+                                disconnected and guidance appears only in steps 3–7. The desktop simulator offers more fixtures;
+                                see the <a href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/simulator/README.md">simulator README</a>.
+                            </p>
+                        </form>
+                    </div>
+                    <noscript><p class="demo-error">The interactive demonstration needs JavaScript. The gallery above shows the same renderer outputs.</p></noscript>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================== HARDWARE -->
+        <section class="section alt" id="hardware" aria-labelledby="hardware-title">
+            <div class="section-container">
+                <div class="section-header fade-in">
+                    <p class="section-label">Hardware and components</p>
+                    <h2 class="section-title" id="hardware-title">Inventory, with what is actually confirmed</h2>
+                    <p class="section-description">
+                        The display module is a Waveshare ESP32-S3-Touch-AMOLED-1.43. Its layout matches vendor schematic V1.2; the printed PCB
+                        revision is obscured and still to be recorded. Product-family specifications are not assumed to apply until checked.
+                    </p>
+                </div>
+                <div class="table-wrap fade-in">
+                    <table>
+                        <caption>Display module (USB bench, 29–30 November 2026)</caption>
+                        <thead><tr><th scope="col">Part</th><th scope="col">Detail</th><th scope="col">Status</th></tr></thead>
+                        <tbody>
+                            <tr><th scope="row">MCU</th><td>ESP32-S3 (QFN56 v0.2), dual core, 240 MHz application clock; identified by ROM query</td><td><span class="ev ev-verified">Verified</span></td></tr>
+                            <tr><th scope="row">Flash</th><td>16 MiB quad SPI; JEDEC ID reports XMC XM25QH128C (the schematic names a different part); full 16,777,216 B read succeeded</td><td><span class="ev ev-verified">Verified</span></td></tr>
+                            <tr><th scope="row">PSRAM</th><td>8 MiB embedded octal at 80 MHz; boot memory test passed</td><td><span class="ev ev-verified">Verified</span></td></tr>
+                            <tr><th scope="row">Display</th><td>1.43-inch 466 × 466 AMOLED over QSPI, SH8601 driver 2.0.1 (alternate CO5300 initialisation), LVGL 8.3.11</td><td><span class="ev ev-verified">Verified</span></td></tr>
+                            <tr><th scope="row">Touch</th><td>FT3168 at I²C 0x38; swipes work. Edges, taps, gloves and latency not measured</td><td><span class="ev ev-open">Partial</span></td></tr>
+                            <tr><th scope="row">RTC</th><td>PCF85063ATL at 0x51; communication and set work. Ran −47.84 ppm against host UTC in one 3,960 s run. Loses time on any USB interruption because no backup cell is fitted</td><td><span class="ev ev-verified">Verified</span> <span class="ev ev-fail">Retention failed</span></td></tr>
+                            <tr><th scope="row">IMU</th><td>QMI8658 at 0x6a answered under the factory application only</td><td><span class="ev ev-open">Partial</span></td></tr>
+                            <tr><th scope="row">Radios</th><td>2.4 GHz Wi-Fi and Bluetooth LE, each qualified on its own; concurrent roles under test (#32). No Bluetooth Classic or 5 GHz</td><td><span class="ev ev-verified">One at a time</span></td></tr>
+                            <tr><th scope="row">microSD, battery charger, ADC, UART</th><td>Present per schematic; not exercised. The Li-ion path is excluded by design (ADR-008)</td><td><span class="ev ev-open">Untested</span></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="table-wrap fade-in mt-table">
+                    <table>
+                        <caption>Vehicle interface, power and bench equipment</caption>
+                        <thead><tr><th scope="col">Component</th><th scope="col">Role</th><th scope="col">Status</th></tr></thead>
+                        <tbody>
+                            <tr><th scope="row">Original Tripper navigation pod</th><td>Enclosure reuse candidate; booted and navigated on the bench on 28 Nov 2026. Fit and sealing for the new display not qualified; its transparent lens will not be reused</td><td><span class="ev ev-verified">Bench functional</span></td></tr>
+                            <tr><th scope="row">Six-pin to OBD-II passive adapter</th><td>Connects the diagnostic port to an OBD-II interface</td><td><span class="ev ev-open">Ordered; pinout unverified</span></td></tr>
+                            <tr><th scope="row">Vgate iCar Pro BLE 4.0</th><td>Candidate read-only diagnostic transport to the display's BLE central</td><td><span class="ev ev-open">Ordered; GATT unverified</span></td></tr>
+                            <tr><th scope="row">Motorcycle USB charger and right-angle USB-C ribbon</th><td>Proposed off-the-shelf ignition-switched 5 V supply and cable route</td><td><span class="ev ev-open">Candidate</span></td></tr>
+                            <tr><th scope="row">Bench equipment</th><td>Variable 3–24 V supply (current limiting not established), multimeter, grabbers and probes</td><td><span class="ev ev-open">Bench use</span></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="small muted mt-note">Full parts list and electrical constraints: <a href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/hardware/README.md">hardware BOM</a> and the <a href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/docs/verification.md">capability matrix</a>.</p>
+            </div>
+        </section>
+
+        <!-- ================================================================== ARCHITECTURE -->
+        <section class="section" id="architecture" aria-labelledby="architecture-title">
+            <div class="section-container">
+                <div class="section-header fade-in">
+                    <p class="section-label">Electrical and software architecture</p>
+                    <h2 class="section-title" id="architecture-title">Independent sources, one owner of state</h2>
+                    <p class="section-description">Acquisition, navigation, state reduction, rendering and storage are separate. The same portable domain code runs in the desktop simulator and on the board.</p>
+                </div>
+
+                <div class="grid-2">
+                    <article class="card fade-in">
+                        <h3>Electrical path</h3>
+                        <p class="muted small">Today the board runs from a PC USB-C port <span class="ev ev-verified">Verified</span>. The vehicle path below is the proposed design <span class="ev ev-open">Planned</span>.</p>
+                        <div class="flow" role="list" aria-label="Proposed power path">
+                            <div class="flow-row">
+                                <div class="node" role="listitem"><strong>Switched 12 V</strong>Original Tripper feed (repair pending, #14)</div>
+                                <span class="arrow" aria-hidden="true">→</span>
+                                <div class="node" role="listitem"><strong>Inline fuse</strong>Rating set after measurement</div>
+                                <span class="arrow" aria-hidden="true">→</span>
+                                <div class="node" role="listitem"><strong>USB charger</strong>Off-the-shelf, ignition-switched</div>
+                                <span class="arrow" aria-hidden="true">→</span>
+                                <div class="node core" role="listitem"><strong>MFD</strong>5 V over USB-C</div>
+                            </div>
+                        </div>
+                        <h3 class="mt-sub">Data links</h3>
+                        <div class="flow" role="list" aria-label="Data links">
+                            <div class="flow-row">
+                                <div class="node" role="listitem"><strong>ECU</strong>Bosch ME17.9.71 <span class="ev ev-research">Research</span></div>
+                                <span class="arrow" aria-hidden="true">→</span>
+                                <div class="node" role="listitem"><strong>OBD adapter</strong>Read-only, BLE <span class="ev ev-open">Open</span></div>
+                                <span class="arrow" aria-hidden="true">→</span>
+                                <div class="node core" role="listitem"><strong>MFD · BLE central</strong>Qualified vs. a PC stand-in</div>
+                            </div>
+                            <div class="flow-row">
+                                <div class="node" role="listitem"><strong>iPhone</strong>Time (CTS) bench-tested; navigation via 20-byte v1 frame or ANCS <span class="ev ev-research">Research</span></div>
+                                <span class="arrow" aria-hidden="true">→</span>
+                                <div class="node core" role="listitem"><strong>MFD · BLE peripheral</strong>Independent of ECU</div>
+                            </div>
+                        </div>
+                        <ul class="mt-sub">
+                            <li><strong>Never</strong> connect motorcycle 12 V directly to the board.</li>
+                            <li>No main battery, supercapacitor or custom shutdown circuit; key-off may cut power without warning (ADR-008).</li>
+                            <li>CAN at 500 kbit/s is the leading candidate from a 2019 bike capture; no PID is confirmed on the target motorcycle.</li>
+                        </ul>
+                    </article>
+
+                    <article class="card fade-in">
+                        <h3>Software layers</h3>
+                        <div class="layers">
+                            <div class="layer"><span class="layer-name">Providers</span><p>Mock telemetry, a read-only ECU provider (planned) and BLE navigation ingress. Transports are replaceable and never call the UI.</p></div>
+                            <div class="layer"><span class="layer-name">Telemetry · navigation</span><p>Validation, source identity and monotonic freshness (3,000 ms). Malformed packets are rejected without changing state.</p></div>
+                            <div class="layer"><span class="layer-name">Application reducer</span><p>Single owner of state. Publishes immutable snapshots at most every 100 ms; never blocks on I/O.</p></div>
+                            <div class="layer"><span class="layer-name">Renderer</span><p>Consumes the latest snapshot only: LVGL on the board, SVG in the desktop simulator.</p></div>
+                            <div class="layer"><span class="layer-name">Recording</span><p>Four-item bounded FIFO (provisional) to a session writer. Versioned CSV with per-record CRC-32 and prefix recovery on cold boot. A full queue drops the newest sample and counts it; storage failure cannot stall the display.</p></div>
+                            <div class="layer"><span class="layer-name">Clock</span><p>Stores UTC only. Unknown or unverified time shows <code>--:--</code>; phone time is trusted only over an encrypted, authenticated, bonded link.</p></div>
+                        </div>
+                        <p class="small muted mt-sub">Portable headers live in <code>firmware/include/mfd/</code>; design rationale is recorded in 14 <a href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/docs/adr/README.md">architecture decision records</a>.</p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================== VERIFICATION -->
+        <section class="section alt" id="verification" aria-labelledby="verification-title">
+            <div class="section-container">
+                <div class="section-header fade-in">
+                    <p class="section-label">Hardware verification and resource budgets</p>
+                    <h2 class="section-title" id="verification-title">Measured on the board, not estimated</h2>
+                    <p class="section-description">
+                        Figures come from USB-powered bench runs on 29–30 November 2026 with ESP-IDF 5.5.6. Heap values are the minimum
+                        sampled during each run. Current draw, CPU utilisation, task stacks and heap with both radios have not been measured.
+                    </p>
+                </div>
+
+                <div class="meters">
+                    <div class="meter fade-in">
+                        <span class="ev ev-verified">Verified</span>
+                        <span class="meter-name">Application image</span>
+                        <span class="meter-value">35.4<small>% of 3 MiB</small></span>
+                        <div class="bar" aria-hidden="true"><span style="width:35.4%"></span></div>
+                        <span class="meter-detail">1,113,536 B of 3,145,728 B for the ordinary dashboard. The Wi-Fi diagnostic image is the largest at 52.8%.</span>
+                    </div>
+                    <div class="meter fade-in">
+                        <span class="ev ev-verified">Verified</span>
+                        <span class="meter-name">Internal heap headroom</span>
+                        <span class="meter-value">73,939<small> B free</small></span>
+                        <div class="bar" aria-hidden="true"><span style="width:40.5%"></span></div>
+                        <span class="meter-detail">Minimum with 116-row draw buffers (2 × 108,112 B). The bar compares it with 182,483 B when the buffers are halved to 58 rows, which costs +2 to +10 ms of median refresh.</span>
+                    </div>
+                    <div class="meter fade-in">
+                        <span class="ev ev-verified">Verified</span>
+                        <span class="meter-name">PSRAM free</span>
+                        <span class="meter-value">7,377,532<small> B</small></span>
+                        <div class="bar" aria-hidden="true"><span style="width:87.9%"></span></div>
+                        <span class="meter-detail">Minimum sampled of 8 MiB during the dashboard endurance run.</span>
+                    </div>
+                    <div class="meter fade-in">
+                        <span class="ev ev-verified">Verified</span>
+                        <span class="meter-name">Full-panel refresh (median)</span>
+                        <span class="meter-value">50 · 50 · 76<small> ms</small></span>
+                        <div class="bar" aria-hidden="true"><span style="width:7.6%"></span></div>
+                        <span class="meter-detail">Cool · Warm · Instrument at a 1 Hz update (bar: share of the 1,000 ms period). 620 refreshes in 619.008 s; no leak across 202 matched samples.</span>
+                    </div>
+                    <div class="meter fade-in">
+                        <span class="ev ev-verified">Verified</span>
+                        <span class="meter-name">Bluetooth LE stack cost</span>
+                        <span class="meter-value">37,044<small> B internal</small></span>
+                        <span class="meter-detail">NimBLE initialisation, plus about 40 KB of the largest block once linked. That is why radio images need the 58-row buffers: the 116-row configuration fails at boot.</span>
+                    </div>
+                    <div class="meter fade-in">
+                        <span class="ev ev-verified">Verified</span>
+                        <span class="meter-name">Radio endurance</span>
+                        <span class="meter-value">~11<small> min each</small></span>
+                        <span class="meter-detail">BLE central 1,950 exchanges in 656.005 s; peripheral 1,455 in 661.097 s; Wi-Fi 655 exchanges in 655.004 s — all with the dashboard rendering and no reset.</span>
+                    </div>
+                </div>
+
+                <div class="table-wrap fade-in mt-table">
+                    <table>
+                        <caption>Capability status (audited 30 November 2026)</caption>
+                        <thead><tr><th scope="col">Status</th><th scope="col">Capabilities</th></tr></thead>
+                        <tbody>
+                            <tr><th scope="row"><span class="ev ev-verified">Verified</span></th><td>CPU, flash, PSRAM, AMOLED with LVGL, start-to-dashboard time, RTC communication and set, USB Serial/JTAG, shared I²C at 400 kHz, power from a PC USB-C port</td></tr>
+                            <tr><th scope="row"><span class="ev ev-open">Conditional</span></th><td>Rendering with one radio; touch (swipes); BLE central and peripheral against a Windows PC; Wi-Fi station (WPA2) and access point (one client); phone time over Bluetooth Current Time Service on iOS 26.6.1; RTC accuracy (one run); IMU; recovery from abrupt power loss</td></tr>
+                            <tr><th scope="row"><span class="ev ev-fail">Failed</span></th><td>116-row buffers with a radio linked; RTC retention without a backup cell; iOS Settings discovery and automatic reconnect; acknowledged 10 Hz BLE exchange (6.0–8.5 Hz achieved)</td></tr>
+                            <tr><th scope="row"><span class="ev ev-open">In progress</span></th><td>Concurrent BLE central and peripheral roles (#32)</td></tr>
+                            <tr><th scope="row"><span class="ev ev-open">Untested</span></th><td>Current and power, CPU headroom, sunlight readability and brightness control, microSD, BLE with the real diagnostic adapter, concurrent BLE and Wi-Fi, secure boot, temperature, sealing and vibration</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="callout">
+                    <span class="ev ev-host">Host-tested</span> Separately from the bench, the portable runtime is covered by six C++ host suites, Python renderer
+                    tests (168 mode and fixture combinations), 20 Chromium browser cases and an AddressSanitizer build. Host results are
+                    not hardware validation. Details: <a href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/docs/verification.md">verification plan and matrix</a>.
+                </p>
+            </div>
+        </section>
+
+        <!-- ================================================================== TIMELINE -->
+        <section class="section" id="timeline" aria-labelledby="timeline-title">
+            <div class="section-container">
+                <div class="section-header fade-in">
+                    <p class="section-label">Engineering timeline</p>
+                    <h2 class="section-title" id="timeline-title">Host first, then hardware</h2>
+                    <p class="section-description">Every milestone landed as a reviewed pull request. Dates are merge dates in UTC.</p>
+                </div>
+                <ol class="timeline">
+                    <li class="major fade-in">
+                        <time datetime="2026-11-27">27 Nov 2026</time>
+                        <h3>Phases 0 – 1D: portable runtime and simulator</h3>
+                        <p>Engineering foundation (#8); portable telemetry model and circular simulator (#9) with browser verification (#10); navigation decoder and CI (#11); ignition lifecycle, recording and persistence (#12); integrated runtime and ride replay (#13). <span class="ev ev-host">Host-tested</span></p>
+                    </li>
+                    <li class="fade-in">
+                        <time datetime="2026-11-29">29 Nov 2026</time>
+                        <h3>Phase 2 preparation: evidence and research</h3>
+                        <p>Diagnostic photographs (#16), ECU, BLE-diagnostics and board research (#17), and the four-face display design study (#18). <span class="ev ev-research">Research</span></p>
+                    </li>
+                    <li class="major fade-in">
+                        <time datetime="2026-11-30">30 Nov 2026</time>
+                        <h3>Bring-up and the dashboard on real glass</h3>
+                        <p>Factory USB bring-up (#20), then the simulated dashboard running on the AMOLED with three faces and an endurance run (#21). <span class="ev ev-verified">Verified on hardware</span></p>
+                    </li>
+                    <li class="fade-in">
+                        <time datetime="2026-11-30">30 Nov 2026</time>
+                        <h3>Radios qualified independently</h3>
+                        <p>Wi-Fi station and access point (#22); Bluetooth LE central and peripheral with LE Secure Connections pairing (#26). <span class="ev ev-verified">Verified on hardware</span></p>
+                    </li>
+                    <li class="fade-in">
+                        <time datetime="2026-11-30">30 Nov 2026</time>
+                        <h3>Time, navigation research and audit</h3>
+                        <p>Native Google Maps over ANCS research (#24); phone time over Current Time Service on an iPhone (#29); rider clock and RTC qualification (#25); checkpoint (#30) and the board capability audit (#31).</p>
+                    </li>
+                    <li class="fade-in">
+                        <time datetime="2026-11-30">Open since 30 Nov 2026</time>
+                        <h3>Active investigations</h3>
+                        <p>Concurrent BLE roles (#32), ESP32-S3 emulator feasibility (#33) and PSRAM-backed display buffers (#34). <span class="ev ev-open">Open</span></p>
+                    </li>
+                </ol>
+            </div>
+        </section>
+
+        <!-- ================================================================== ROADMAP -->
+        <section class="section alt" id="roadmap" aria-labelledby="roadmap-title">
+            <div class="section-container">
+                <div class="section-header fade-in">
+                    <p class="section-label">Roadmap and current limitations</p>
+                    <h2 class="section-title" id="roadmap-title">What has to be true before it rides</h2>
+                    <p class="section-description">Phase gates are sequential for deployment. No road use with temporary hardware.</p>
+                </div>
+                <div class="grid-2">
+                    <article class="card fade-in">
+                        <h3>Next phases <span class="ev ev-open">Planned</span></h3>
+                        <ul>
+                            <li><strong>2A</strong> — verify the diagnostic cable pinout and read-only ECU data; finish board bring-up.</li>
+                            <li><strong>2B</strong> — BLE OBD telemetry provider and stationary live telemetry on USB power.</li>
+                            <li><strong>2</strong> — repair the Tripper supply; protected power, enclosure mounting and sealing.</li>
+                            <li><strong>3</strong> — iOS navigation and the hybrid interface, after provider permissions are clear.</li>
+                            <li><strong>4</strong> — persistent logging, opt-in GPS and ride analytics.</li>
+                        </ul>
+                    </article>
+                    <article class="card fade-in">
+                        <h3>Current limitations</h3>
+                        <ul>
+                            <li>No live ECU data yet: every telemetry value shown anywhere on this site is simulated.</li>
+                            <li>The real-time clock loses time at key-off until a backup source is chosen (#27).</li>
+                            <li>The phone needs a one-time scanner-app connection to pair; iOS needs a tap to reconnect.</li>
+                            <li>Navigation from native Google Maps has insufficient evidence and an open terms question.</li>
+                            <li>Sunlight readability, gloves, vibration, temperature, sealing and power draw are untested.</li>
+                        </ul>
+                    </article>
+                    <article class="card fade-in">
+                        <h3>Owner decisions pending <span class="ev ev-open">Open</span></h3>
+                        <ul>
+                            <li>Production display face (all three kept) and possible size reduction.</li>
+                            <li>RTC backup hardware and clock placement.</li>
+                            <li>Persistent Bluetooth bonds, key encryption and time-zone handling.</li>
+                        </ul>
+                    </article>
+                    <article class="card fade-in">
+                        <h3>Safety boundaries</h3>
+                        <ul>
+                            <li>Independent prototype — not an OEM product or a replacement for safety-critical instruments.</li>
+                            <li>Diagnostics are read-only: no ECU writes, actuator commands or fuelling changes.</li>
+                            <li>Factory instruments and electronics are preserved.</li>
+                        </ul>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================== DOCS -->
+        <section class="section" id="docs" aria-labelledby="docs-title">
+            <div class="section-container">
+                <div class="section-header fade-in">
+                    <p class="section-label">Authoritative documentation</p>
+                    <h2 class="section-title" id="docs-title">Go to the source</h2>
+                    <p class="section-description">This page summarises; the repository is the record. Measurements, dates and raw logs live in these documents.</p>
+                </div>
+                <div class="doc-grid">
+                    <a class="doc-link" href="https://github.com/SumedhSankhe/interceptor650-mfd"><code>github.com</code><strong>Repository</strong><span>Source, issues and pull requests</span></a>
+                    <a class="doc-link" href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/docs/scope.md"><code>docs/scope.md</code><strong>Product scope</strong><span>Features and priorities</span></a>
+                    <a class="doc-link" href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/docs/requirements.md"><code>docs/requirements.md</code><strong>Requirements</strong><span>Functional and non-functional</span></a>
+                    <a class="doc-link" href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/docs/architecture.md"><code>docs/architecture.md</code><strong>System architecture</strong><span>Electrical, software and data boundaries</span></a>
+                    <a class="doc-link" href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/docs/runtime.md"><code>docs/runtime.md</code><strong>Application runtime</strong><span>State ownership, scheduling and recording</span></a>
+                    <a class="doc-link" href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/docs/adr/README.md"><code>docs/adr/</code><strong>Decision records</strong><span>Rationale and trade-offs</span></a>
+                    <a class="doc-link" href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/hardware/README.md"><code>hardware/README.md</code><strong>Hardware BOM</strong><span>Parts and electrical constraints</span></a>
+                    <a class="doc-link" href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/docs/verification.md"><code>docs/verification.md</code><strong>Verification and capability matrix</strong><span>Criteria, results and budgets</span></a>
+                    <a class="doc-link" href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/docs/verification-physical-mfd.md"><code>verification-physical-mfd.md</code><strong>Dashboard on the AMOLED</strong><span>Faces, endurance and timing</span></a>
+                    <a class="doc-link" href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/docs/verification-ble.md"><code>verification-ble.md</code><strong>Bluetooth LE qualification</strong><span>Both roles, pairing and limits</span></a>
+                    <a class="doc-link" href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/docs/verification-wifi.md"><code>verification-wifi.md</code><strong>Wi-Fi qualification</strong><span>Station, access point, recovery</span></a>
+                    <a class="doc-link" href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/docs/verification-rtc.md"><code>verification-rtc.md</code><strong>RTC and rider clock</strong><span>Drift and retention results</span></a>
+                    <a class="doc-link" href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/docs/diagnostics.md"><code>docs/diagnostics.md</code><strong>Diagnostic log</strong><span>Vehicle and Tripper measurements</span></a>
+                    <a class="doc-link" href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/docs/roadmap.md"><code>docs/roadmap.md</code><strong>Roadmap</strong><span>Milestones and dependencies</span></a>
+                    <a class="doc-link" href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/simulator/README.md"><code>simulator/README.md</code><strong>Desktop simulator</strong><span>Build and run the full simulator locally</span></a>
+                    <a class="doc-link" href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/docs/PROJECT_STATE.md"><code>docs/PROJECT_STATE.md</code><strong>Current checkpoint</strong><span>Dated project state</span></a>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p><a href="https://sumedhsankhe.github.io/projects.html">← Back to the portfolio</a> · <a href="https://github.com/SumedhSankhe/interceptor650-mfd">Source on GitHub</a></p>
+        <p>Independent experimental project, not affiliated with or endorsed by Royal Enfield. No license has been selected; public visibility does not grant a redistribution license.</p>
+        <p>This page sets no cookies and loads no analytics. Theme preferences are stored only in your browser.</p>
+    </footer>
+
+    <dialog class="lightbox" id="lightbox" aria-label="Enlarged image">
+        <figure>
+            <img alt="">
+            <figcaption></figcaption>
+        </figure>
+        <button type="button" class="close" aria-label="Close enlarged image">✕</button>
+    </dialog>
+
+    <script src="assets/js/site.js"></script>
+    <script src="assets/js/demo.js"></script>
+</body>
+</html>

@@ -1,0 +1,87 @@
+name: Project microsite
+
+# Validates the static microsite on every relevant change. Deployment to GitHub Pages runs only
+# when an owner starts this workflow manually on main (workflow_dispatch), after Pages is set
+# to "GitHub Actions" in the repository settings. Nothing deploys automatically.
+
+on:
+  pull_request:
+    paths:
+      - 'site/**'
+      - 'simulator/**'
+      - 'firmware/include/**'
+      - 'docs/evidence/**'
+      - '.github/workflows/pages.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - 'simulator/**'
+      - 'firmware/include/**'
+      - 'docs/evidence/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '22.20.0'
+          package-manager-cache: false
+      - name: Build the runtime fixture
+        run: |
+          mkdir -p simulator/build
+          g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/include simulator/fixture.cpp -o simulator/build/fixture
+      - name: Check the committed demo export matches the renderers
+        run: python3 site/tools/export_demo.py --check
+      - name: Assemble the site and check local links
+        run: python3 site/tools/build_site.py --output _site/interceptor650-mfd
+      - name: Install Chromium
+        working-directory: simulator
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Browser checks
+        run: |
+          python3 -m http.server 8411 --bind 127.0.0.1 --directory _site &
+          server=$!
+          trap 'kill $server' EXIT
+          for attempt in $(seq 1 20); do
+            curl -fsS http://127.0.0.1:8411/interceptor650-mfd/ > /dev/null && break
+            sleep 0.5
+          done
+          node site/tools/check_browser.js --base http://127.0.0.1:8411/interceptor650-mfd/
+      - name: Upload Pages artifact
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: _site/interceptor650-mfd
+
+  deploy:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
