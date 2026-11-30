@@ -1,6 +1,6 @@
 # Phone time over the Bluetooth Current Time Service
 
-Status 2026-11-30 (Pacific): documentation review, portable decoding, host tests and a bench-only firmware image are complete. **No phone test has been run.** The image has not been flashed. Issue #28. This work builds on the rider clock and RTC driver in PR #25 (#23; [RTC record](verification-rtc.md), ADR-014) and the NimBLE configuration in ADR-013 ([BLE record](verification-ble.md)).
+Status 2026-11-30 (Pacific): documentation review, portable decoding, host tests and a bench-only firmware image are complete. **No phone test has been run.** The image was flashed and booted on 2026-11-30. Issue #28. This work builds on the rider clock and RTC driver in PR #25 (#23; [RTC record](verification-rtc.md), ADR-014) and the NimBLE configuration in ADR-013 ([BLE record](verification-ble.md)).
 
 **Goal.** Without a backup cell, the PCF85063A loses time on any USB interruption (#27), so the rider clock shows `--:--` after every power-up. This bench tests whether the owner's iPhone can supply trusted UTC with no app and no internet connection, using the Bluetooth SIG Current Time Service (CTS). The clock must still work without a phone, and fabricated or unverified time must never be shown as valid.
 
@@ -95,6 +95,18 @@ The elapsed time between reception and release is added from the monotonic timer
 | CTS bench | 1,429,280 B | SHA-256 `10EDA356310E29FA770D74310E745E14C81AC33107FD0352379F2AA0C5100D82`; static DIRAM 147,703 B used (43.22 %) |
 
 The resolved CTS configuration has `ROLE_CENTRAL`, `ROLE_PERIPHERAL`, `GATT_CLIENT` and `GATT_SERVER` set, `SM_SC` on, `SM_LEGACY` and `NVS_PERSIST` off. The central role also turns `ROLE_OBSERVER` on despite `sdkconfig.ble.defaults`; the firmware never scans. Runtime heap with NimBLE and the 58-row buffers was measured for the BLE images (ADR-013) but **not for this image**; record `CTS init … free= largest=` and `status` on the first boot. These are host results, not hardware qualification.
+
+## Flash and first boot (2026-11-30)
+
+The CTS bench image (commit 308ffa0, 1,429,280 B, SHA-256 `10EDA356310E29FA770D74310E745E14C81AC33107FD0352379F2AA0C5100D82`) was written to the application partition at 0x10000 with esptool 5.7.0 and verified (digest matched). A 15 s boot capture, kept privately, showed:
+
+- RTC `synchronized` at boot (trust marker present from the RTC session; the board had stayed on USB), so the rider clock showed time and the phone jump check will compare against it.
+- First dashboard refresh at uptime 741,739 µs, 54 ms render.
+- `CTS init us=102549 free=106063 largest=32768`: NimBLE start 102.5 ms; internal heap free 106,063 B, largest internal block 32,768 B after initialization.
+- `CTS advertising=1 … interval_us=20000 solicit=1805`.
+- `phy_init: … NVS has not been initialized`, expected: NVS is never initialized in radio benches, so no RF calibration is stored (as in the BLE record).
+
+No phone had connected.
 
 ## Physical procedure (owner's iPhone)
 
