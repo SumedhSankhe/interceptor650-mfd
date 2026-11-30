@@ -119,7 +119,7 @@ readable time without the marker is unverified. Anything else is unknown.
 Rider presentation is a separate `ClockSettings` value in the snapshot: hour
 format and an optional POSIX-style zone rule. Only trusted UTC with a valid
 zone produces digits; every other case renders `--:--`. Recording stays UTC
-with its quality. See [ADR-013](adr/README.md) and the
+with its quality. See [ADR-014](adr/README.md) and the
 [RTC record](verification-rtc.md).
 
 The host drains application buffers and requests file sync using POSIX

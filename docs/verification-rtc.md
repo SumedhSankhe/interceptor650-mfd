@@ -1,6 +1,6 @@
 # RTC and rider clock qualification
 
-Status 2026-11-30 (Pacific): hardware research, portable clock logic, simulator study and firmware builds are complete. **Physical RTC qualification has not started.** The board was reserved for the separate BLE qualification, so nothing was flashed or connected for this work. Issue #23; capability status in the [matrix](verification.md#current-waveshare-capability-matrix); decision record [ADR-013](adr/README.md).
+Status 2026-11-30 (Pacific): hardware research, portable clock logic, simulator study and firmware builds are complete. **Physical RTC qualification ran on 2026-11-30** after the BLE qualification released the board; see [physical results](#physical-results-2026-11-30). Without a backup cell the RTC does not keep time across any USB interruption. Backup hardware and clock placement await owner decisions. Issue #23; capability status in the [matrix](verification.md#current-waveshare-capability-matrix); decision record [ADR-014](adr/README.md).
 
 ## Sources
 
@@ -106,7 +106,7 @@ Measured with the same container and vendor commit against an export of main at 
 | RTC bench image | — | 1,126,112 B | (bench only) |
 | Interactive flash .text / .rodata | 514,892 / 482,996 B | 522,100 / 483,436 B | +7,208 / +440 B |
 | Static internal RAM (.data + .bss) | 28,492 B | 28,564 B | +72 B |
-| Runtime internal heap, largest internal block, PSRAM, refresh duration, boot latency | Prior physical runs | **Pending physical run** | — |
+| Runtime internal heap, largest internal block, PSRAM, refresh duration, boot latency | Same-day main | See [physical resources](#physical-resources-2026-11-30) | — |
 
 `esp_idf_size --diff` attributes the interactive change to `libmain.a` (+7,169 B) and `liblvgl.a` (+20 B). An intermediate build with a separate Montserrat 12 footer label added 11,472 B of LVGL font data; the final build reuses Montserrat 16.
 
@@ -137,9 +137,9 @@ Record date, host time-sync status (`w32tm /query /status`), room temperature if
 | USB-interruption retention by duration | FAIL: not retained at ≤2.06 s; longer durations not run |
 | Backup hardware needed | YES, for any retention across power-off; option is an owner decision |
 | Invalid and uninitialized handling on hardware | PASS for reset, stop, marker and BCD; OS cannot be injected by software |
-| Panel clock placement, clipping and photographs | `--:--` observed by owner; rest PENDING |
-| Touch at 400 kHz shared bus | PENDING |
-| Runtime heap, PSRAM, refresh and boot deltas | PENDING |
+| Panel clock placement, clipping and photographs | PASS on-device layout check (620 refreshes, zero conflicts); owner observed `--:--`; photographs not recorded |
+| Touch at 400 kHz shared bus | PASS (owner swipe check, logged view changes) |
+| Runtime heap, PSRAM, refresh and boot deltas | MEASURED; see below |
 
 ## Physical results (2026-11-30)
 
@@ -185,6 +185,24 @@ The RTC runs roughly 45–54 ppm slow against this host (about 4–5 s per day);
 Test 2 shows a short interruption stopping the oscillator while the registers survive, so the trust marker alone would have accepted a time about 1–2 s late; the OS flag caught it. Longer interruptions were not run: the RTC supply only continues to decay, so they cannot retain valid time when 2.06 s did not. Every key-off will lose the time without a backup source.
 
 **Backup decision (owner).** Options: fit a cell or capacitor to J2 within the documented 1.5–3.3 V, taking into account that 3V3 charges J2 through D3 and R32 (so a primary lithium cell is unsuitable, by inference); or fit nothing and keep the clock at `--:--` after each power-up until a trusted source (future phone sync) sets it. No part was bought or connected.
+
+### Physical resources (2026-11-30)
+
+The clock endurance image (1,123,536 B, SHA-256 `24CE3EDE9F9D4D4E8D545C46FBF0236A77ACE2F537AA09845A37593A227C3F9D`) ran 620 consecutive refreshed views over 619.015 s; `tools/verify_endurance.py` passed, including clock format, design label and layout checks. The RTC read `synchronized` at boot and `layout=0` on every view. Main a35d090's endurance image (1,113,536 B) was flashed the same day for a 70 s comparison; the 2026-11-29 [physical endurance](verification-physical-mfd.md) run is the 620-view reference.
+
+| Metric | Main a35d090 | With clock | Note |
+|---|---:|---:|---|
+| Internal free heap, tick 0 | 73,939 B | 73,619 B | −320 B |
+| Internal free heap range, 620 views | 73,939–88,635 B (2026-11-29) | 73,619–88,251 B | |
+| Internal lifetime minimum | 48,384 B (2026-11-29) | 48,124 B | −260 B |
+| Largest internal block | 31,744 B | 31,744 B | unchanged |
+| Free PSRAM | 7,377,532 B | 7,311,588 B | −65,944 B: the boot log's PSRAM pool shrinks from 7168K to 7104K, one 64 KiB MMU page of code and rodata copied to PSRAM (`CONFIG_SPIRAM_FETCH_INSTRUCTIONS`, `CONFIG_SPIRAM_RODATA`). A probe build with the clock in Montserrat 16 gave the same figure. Not a runtime allocation; constant for the run. |
+| Largest PSRAM block | 7,208,960 B | 7,208,960 B | unchanged |
+| First dashboard refresh | uptime 716,191 µs, 1.257 s log, 50 ms | uptime 719,875 µs, 1.265 s log, 48 ms | about +4 ms; includes the boot RTC read |
+| Refresh median / p95 / max, first 66 views: Cool, Warm, Instrument | 52/52/52, 52/52/54, 76/76/76 ms | 48/48/48, 48/48/50, 62/64/64 ms | Faster with the clock; cause not determined, not attributed to the clock |
+| Refresh median / p95 / max, 620 views: Cool, Warm, Instrument | 50/56/58, 50/56/58, 76/80/82 ms (2026-11-29) | 48/54/56, 46/54/56, 62/68/68 ms | |
+
+The interactive clock image (1,119,664 B, SHA-256 `A51D8FEE9EB78B1CC0A14E8BD7E4CD940CDEDC2DFD72D8E7D7E08B52BC9E89C1`) logged `shared I2C 400 kHz: ESP_OK`, a synchronized RTC at boot and the first dashboard at 1.261 s. During the owner's touch check, swipes produced 16 logged view changes during a 420 s capture, reaching 7 of the 9 face/mode combinations (Warm navigation and Warm hybrid were not visited), with no reset. The owner reported touch OK.
 
 ## Open limitations
 

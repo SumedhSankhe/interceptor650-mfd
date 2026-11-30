@@ -41,6 +41,8 @@ def interface_ip(ap_client=False):
 
 
 class Board:
+    tag = "wifiq"  # Diagnostic log tag accepted from the firmware.
+
     def __init__(self, device, output):
         self.port = serial.Serial(port=None,baudrate=115200,timeout=.3,write_timeout=2)
         self.port.port = device
@@ -58,7 +60,7 @@ class Board:
     def read(self):
         while not self.closed.is_set():
             line = self.port.readline().decode("utf-8",errors="replace").strip()
-            match = re.fullmatch(r"I \((\d+)\) (wifiq|bench|example): (.+)",line)
+            match = re.fullmatch(r"I \((\d+)\) (%s|bench|example): (.+)" % self.tag,line)
             if not match:
                 if any(k in line for k in ("Guru Meditation","abort() was called","assert failed","Task watchdog got triggered")):
                     self.output.write(json.dumps(dict(phase=self.phase,fault=True))+"\n")
@@ -66,12 +68,12 @@ class Board:
             ms, tag, text = match.groups()
             if tag=="example" and not text.startswith(("refresh_ms=","first dashboard refresh:")):
                 continue
-            if tag=="wifiq" and not re.fullmatch(r"[a-z_]+=[A-Za-z0-9_.-]+(?: [a-z_]+=[A-Za-z0-9_.-]+)*",text):
+            if tag==self.tag and not re.fullmatch(r"[a-z_]+=[A-Za-z0-9_.-]+(?: [a-z_]+=[A-Za-z0-9_.-]+)*",text):
                 continue
             if tag=="bench" and not text.startswith("tick="):
                 continue
             self.output.write(json.dumps(dict(ms=int(ms),phase=self.phase,tag=tag,text=text))+"\n")
-            if tag=="wifiq":
+            if tag==self.tag:
                 self.events.put(text)
 
     def cmd(self, text, success=True, timeout=16):

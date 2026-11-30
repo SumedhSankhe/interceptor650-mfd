@@ -1,6 +1,9 @@
 #ifdef MFD_WIFI_BENCH
 #include "wifi_bench.h"
 #endif
+#ifdef MFD_BLE_BENCH
+#include "ble_bench.h"
+#endif
 #ifdef MFD_RTC_BENCH
 extern void rtc_bench_start(void);
 #endif
@@ -57,7 +60,7 @@ static uint8_t READ_LCD_ID = 0x00;
 #define EXAMPLE_LCD_V_RES              466
 
 
-#ifdef MFD_WIFI_BENCH
+#if defined(MFD_WIFI_BENCH) || defined(MFD_REDUCED_DRAW_BUFFERS)
 // Leave contiguous internal DMA memory for the radio and the display.
 #define EXAMPLE_LVGL_BUF_HEIGHT        (EXAMPLE_LCD_V_RES / 8)
 #else
@@ -372,6 +375,9 @@ void app_main(void)
 #ifdef MFD_WIFI_BENCH
 
     wifi_bench_start();
+#endif
+#ifdef MFD_BLE_BENCH
+    ble_bench_start();
 #endif
 #ifdef MFD_RTC_BENCH
     rtc_bench_start();

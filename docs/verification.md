@@ -36,12 +36,12 @@ Updated 2026-11-30. One row per board function for the delivered ESP32-S3-Touch-
 |---|---|---|---|---|
 | ESP32-S3, 16 MiB flash, 8 MiB octal PSRAM | Yes | ROM identification, full flash read, PSRAM test | — | [USB bench](verification-waveshare-usb.md) |
 | AMOLED 466 × 466 with LVGL | Yes | Three-face dashboard, ten-minute endurance | Optical quality, sunlight | [Physical MFD](verification-physical-mfd.md) |
-| Capacitive touch (FT3168, I²C 0x38) | Yes | Factory swipe; dashboard gestures | Edge coverage, gloves, latency; recheck at 400 kHz shared bus (#23) | [USB bench](verification-waveshare-usb.md), [physical MFD](verification-physical-mfd.md) |
+| Capacitive touch (FT3168, I²C 0x38) | Yes | Factory swipe; dashboard gestures, including at the 400 kHz shared bus (2026-11-30) | Edge coverage, gloves, latency | [USB bench](verification-waveshare-usb.md), [physical MFD](verification-physical-mfd.md), [RTC record](verification-rtc.md) |
 | IMU (QMI8658, I²C 0x6a) | Yes | ID read; axes respond | Scale, bias | [USB bench](verification-waveshare-usb.md) |
-| RTC (PCF85063ATL, I²C 0x51, INT GPIO15) | Yes | Factory readout advanced while powered | Retention, drift, backup cell, invalid-time handling (#23) | [RTC record](verification-rtc.md) |
-| RTC backup connector (J2, SH1.0, vendor range 1.5–3.3 V) | Yes | No | Compatible cell; charge path behavior; owner approval before connecting | [RTC record](verification-rtc.md) |
+| RTC (PCF85063ATL, I²C 0x51, INT GPIO15) | Yes | Read/set at 400 kHz, software-restart retention, invalid-state decoding; about 45–54 ppm slow over one bench hour; time lost on USB interruption ≤2.06 s without a cell | Backup hardware decision; long-term and temperature drift; INT and offset unused (#23) | [RTC record](verification-rtc.md) |
+| RTC backup connector (J2, SH1.0, vendor range 1.5–3.3 V) | Yes | No (nothing fitted) | Needed for any retention across power-off; compatible part and charge path behavior; owner approval before connecting | [RTC record](verification-rtc.md) |
 | Wi-Fi station and AP | Yes | Association, DHCP, recovery, 655 verified exchanges | Concurrent radios, WPA3, on-bike RF | [Wi-Fi report](verification-wifi.md) |
-| Bluetooth LE | Yes | Factory initialization and scan | Connection and data transfer pending review of separate BLE qualification | [USB bench](verification-waveshare-usb.md) |
+| Bluetooth LE | Yes | Central and peripheral roles, each in its own bench image against a Windows peer (PR #26) | Vgate adapter, iPhone, concurrent roles, concurrent BLE and Wi-Fi | [BLE report](verification-ble.md) |
 | microSD slot | Yes | No (no card; factory mount timeout expected) | Card, mount, endurance | [USB bench](verification-waveshare-usb.md) |
 | Li-ion connector and ETA6098 charger | Yes | No | Not in the approved power architecture | [hardware](../hardware/README.md) |
 | External GPIO/UART/I²C header, key | Yes | No (factory GPIO test failed; fixture unknown) | Stimulus and pass criteria | [USB bench](verification-waveshare-usb.md) |
