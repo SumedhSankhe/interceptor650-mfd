@@ -167,9 +167,9 @@ Run only with the owner present. Record date, iOS version (Settings > General > 
 | Fractions256 resolution; Adjust Reason content | Sub-second fractions present; Adjust Reason 0x02 on every read (contrary to ADG 57.12.4) |
 | Current Time notifications on zone change | PASS: notifications on change to India (+5:30); fresh read gave unchanged UTC, `rule_match=0` |
 | Notification converted with cached offsets | **FAIL in the first image: 13.5 h wrong UTC labelled trusted** (log only; not applied). PASS with commit 1a09ebd: notifications and a mid-change read were unverified; first trusted value correct |
-| Current Time notifications on manual time change | UNTESTED |
+| Current Time notifications on manual time change | PASS: notified within about 4 s; Adjust Reason still 0x02 |
 | Trusted RTC set from the phone; panel shows local time | PASS: `rtc` wrote 19:39:57Z with the trust marker; RTC had lost 0.65 s since its bench set |
-| Large manual-time jump refused | UNTESTED |
+| Large manual-time jump refused | PASS when the RTC is already trusted (jump 3,583,673 ms refused). Not protected when the RTC is untrusted: manual phone time reads as trusted |
 | Reads with iPhone locked | PASS (about 2 min locked) |
 | Link kept after the scanner app is closed | Link stayed up; app closure not yet confirmed |
 | Automatic reconnection after iPhone Bluetooth toggle | FAIL within ~90 s; one tap in Settings > My Devices reconnects with stored keys, no app or passkey |
@@ -252,9 +252,24 @@ All 31 trusted results in the session lay on one continuous UTC timeline apart f
 
 The +653 ms is the RTC's own loss since it was set about 3 h 52 min earlier. At the 45–54 ppm measured in the [RTC record](verification-rtc.md), that predicts 0.63–0.75 s. The RTC reference uses the middle of the register's whole second, so the figure is uncertain by ±0.5 s. The panel kept showing the same local time, as expected for a sub-second correction.
 
+**Manual time jump.** The owner turned Set Automatically off, set the clock ahead (about 1 h rather than the 10 min suggested), ran `rtc`, and restored automatic time.
+
+| UTC (host log) | Board log (fresh reads only unless noted) |
+|---|---|
+| 19:43:02.496 | Set Automatically off: the phone briefly reported the previously chosen zone, +330 min (India); UTC unchanged, trusted |
+| 19:43:13.425 | Back to −480 min; UTC 19:43:13.136Z, trusted |
+| 19:43:17.362 | Manual time set: local 12:43:00 → **UTC 20:43:00.144Z, `reason=trusted`**, about 1 h ahead of true time |
+| 19:43:47.200 | `rtc`: fresh read UTC 20:43:30.093Z trusted; `rtc-before state=synchronized`; **`rtc refused=jump-from-reference jump_ms=3583673`**; RTC unchanged |
+| 19:43:54.578 | Set Automatically on: UTC 19:43:54.578Z, trusted, continuous with the earlier timeline |
+
+Every notification in this sequence was `offsets-unconfirmed`, including one 13.5 h early (UTC 06:13:13Z) as the zone moved from India back to Pacific.
+
+**Finding: CTS cannot tell manual from automatic time.** Every value, including the hand-set one, carried Adjust Reason `0x02` (external reference). A manually set phone time therefore passes every link and field check and is labelled trusted. Only the jump check against an already trusted RTC stopped it. Without a backup cell (#27) the RTC is untrusted after every power-up, so there is no reference, and `rtc` would have written the wrong time. Two options, for an owner decision: accept this, since riders seldom set phone time by hand; or require agreement between two independent sources before trusting a first set (for example, two reads some minutes apart against the monotonic timer, which catches a jump in progress but not a steady manual offset).
+
 ## Open questions for the owner
 
 - **Production bonds.** ADG 57.10 requires keeping keys; RAM bonds mean re-pairing after every key-off, which defeats automatic time sync. Persistent NimBLE bonds in NVS (and a stable identity address) need a decision and their own qualification.
 - **Zone rule.** Whether the phone's offset replaces the configured POSIX rule, updates it, or only warns when they differ; and how DST transitions between syncs are handled.
+- **Manual phone time.** CTS gives no way to tell a hand-set iPhone clock from an automatic one (Adjust Reason is always 0x02), so without a trusted RTC a wrong manual time would be accepted. Decide whether that is acceptable or a second check is wanted.
 - **Jump limit.** 300 s is a provisional bench value. With a trusted RTC drifting about 45–54 ppm (about 4–5 s/day), it allows roughly two months between syncs.
 - **Concurrency.** This image runs the phone link alone. Combining it with the OBD central (#15) and any navigation peripheral link is untested (ADR-013).
