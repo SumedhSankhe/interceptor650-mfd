@@ -1,0 +1,54 @@
+# Physical mock dashboard
+
+Build from the repository root with the official board source checked out at
+39154b69667ae35597c326768c9811de727f7e3f. Set WAVESHARE_VENDOR to that checkout.
+The board initialization in main/panel.c derives from its ESP-IDF 07_LVGL_Test.
+Its display bus uses GPIO9 CS, GPIO10 clock, GPIO11–14 data and GPIO21 reset.
+The rear photograph matches the round 1.43 board layout. The published schematic
+is V1.2; the photograph does not establish a printed PCB revision.
+
+In the espressif/idf:v5.5.6 environment:
+
+~~~sh
+cd firmware/waveshare
+idf.py build
+idf.py -p PORT flash monitor
+~~~
+
+## Full factory recovery
+
+On this Windows bench, use the isolated esptool 5.7.0 environment, close serial
+monitors, and check the port before proceeding. Set $backup to the absolute
+path of the private factory-flash.bin. Verify its 16777216-byte size and SHA-256
+against the separate original checksum. The following is a restoration procedure
+for use only when restoration is intended. It overwrites the target flash.
+
+~~~powershell
+python -m esptool --chip esp32s3 -p COM3 --no-stub flash-id
+python -m esptool --chip esp32s3 -p COM3 -b 921600 write-flash --flash-mode keep --flash-freq keep --flash-size keep 0x0 $backup
+python -m esptool --chip esp32s3 -p COM3 verify-flash 0x0 $backup
+~~~
+
+Preserve the factory bootloader header's 8 MiB setting while restoring the full
+16 MiB address range. If automatic ROM entry fails, hold BOOT, tap RESET,
+release BOOT and recheck the serial port. Restoration was not exercised.
+
+## Windows bench build
+
+The tested container uses a fixed /vendor mount so the local LVGL entry in the
+component lock resolves on every host. From the repository root, set $vendor
+to the absolute path of the pinned Waveshare checkout and run:
+
+~~~powershell
+docker run --rm -v "${PWD}:/repo" -v "${vendor}:/vendor:ro" -e WAVESHARE_VENDOR=/vendor -w /repo/firmware/waveshare espressif/idf:v5.5.6 idf.py build
+cd firmware/waveshare/build
+python -m esptool --chip esp32s3 -p COM3 -b 460800 write-flash "@flash_args"
+cd ../../..
+python tools/capture_boot.py COM3 PRIVATE/boot.log --seconds 42
+~~~
+
+Use an existing private output directory and an unused log filename. Swipe
+horizontally to cycle telemetry, navigation and hybrid. The 18-second fixture
+loops; steps 3–7 include guidance. All inputs are simulated and storage is
+in memory. The checked-in icon masks use the desktop SVG paths. Regeneration
+uses generate_maneuvers.py with resvg-py 0.5.0 and Pillow 13.0.0.
