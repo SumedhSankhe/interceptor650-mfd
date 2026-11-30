@@ -168,9 +168,9 @@ Run only with the owner present. Record date, iOS version (Settings > General > 
 | Current Time notifications on zone change | PASS: notifications on change to India (+5:30); fresh read gave unchanged UTC, `rule_match=0` |
 | Notification converted with cached offsets | **FAIL in the first image: 13.5 h wrong UTC labelled trusted** (log only; not applied). PASS with commit 1a09ebd: notifications and a mid-change read were unverified; first trusted value correct |
 | Current Time notifications on manual time change | UNTESTED |
-| Trusted RTC set from the phone; panel shows local time | UNTESTED |
+| Trusted RTC set from the phone; panel shows local time | PASS: `rtc` wrote 19:39:57Z with the trust marker; RTC had lost 0.65 s since its bench set |
 | Large manual-time jump refused | UNTESTED |
-| Reads with iPhone locked | UNTESTED |
+| Reads with iPhone locked | PASS (about 2 min locked) |
 | Link kept after the scanner app is closed | Link stayed up; app closure not yet confirmed |
 | Automatic reconnection after iPhone Bluetooth toggle | FAIL within ~90 s; one tap in Settings > My Devices reconnects with stored keys, no app or passkey |
 | Automatic reconnection after range loss | UNTESTED |
@@ -238,6 +238,19 @@ iPhone on iOS 26.6.1, owner present, board on USB within about 1 m. The phone's 
 | 19:34:18.766 | LTI `e000`, Current Time, LTI `e000`, `confirmed=1` → UTC 19:34:18.414Z | trusted, `rule_match=1` |
 
 All 31 trusted results in the session lay on one continuous UTC timeline apart from the phone's own drift above. No wrong UTC was labelled trusted.
+
+**Locked phone.** With the iPhone locked for about two minutes, `read` at 19:39:22.761Z returned a trusted value (UTC 19:39:22.695Z). No notifications arrived between 19:34:18 and 19:39:22Z while it was locked.
+
+**Trusted RTC set from the phone.** `rtc` at 19:39:56.915Z:
+
+| Board log | Meaning |
+|---|---|
+| Fresh read: local 11:39:57 + 20/256, −480 min, `confirmed=1` → UTC 19:39:57.078Z, trusted | Fresh value required by the command |
+| `rtc-before state=synchronized unix=1796067596` | RTC already trusted from the 15:47Z bench set, so the jump check applied |
+| `rtc set unix=1796067597 phone_utc=19:39:57.492Z age_ms=414 jump_ms=653 reference=1 error=ESP_OK` | Released STOP at 0.492 s into the phone second; phone minus RTC estimate +653 ms (RTC behind) |
+| `rtc-after state=synchronized raw=000000a757391930011126` | 2026-11-30 19:39:57, trust marker A7h |
+
+The +653 ms is the RTC's own loss since it was set about 3 h 52 min earlier. At the 45–54 ppm measured in the [RTC record](verification-rtc.md), that predicts 0.63–0.75 s. The RTC reference uses the middle of the register's whole second, so the figure is uncertain by ±0.5 s. The panel kept showing the same local time, as expected for a sub-second correction.
 
 ## Open questions for the owner
 
