@@ -61,7 +61,8 @@ unexercised peripherals remain open under #3.
 Physical RTC results from 2026-11-30 are in the [RTC record](verification-rtc.md): without a
 J2 cell the time does not survive any USB interruption, and the RTC ran about 45–54 ppm slow
 over one bench hour. Next, the owner decides on backup hardware (do not fit or buy any without
-approval), clock placement and font, and zone/format persistence. A longer drift run at known
+approval; options in [hardware](../hardware/README.md), tracked in #27), clock placement and font,
+and zone/format persistence. Phone time sync over BLE Current Time Service is tracked in #28. A longer drift run at known
 temperature and offset-register calibration are optional follow-ups.
 
 ## Resume prompt
