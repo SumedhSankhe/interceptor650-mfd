@@ -24,7 +24,13 @@ def expected(frame):
     if not 8 <= len(frame) <= 32768:
         raise ValueError("frame size")
     seq = int.from_bytes(frame[:4], "big")
-    if any(b != (seq + i*31) % 256 for i,b in enumerate(frame[4:],4)):
+    start = 4
+    if len(frame) == 96:
+        maneuver, meters = struct.unpack("!BH", frame[4:7])
+        if maneuver != 1 + seq % 4 or meters != 50 + seq % 1951:
+            raise ValueError("navigation fixture mismatch")
+        start = 7
+    if any(b != (seq + i*31) % 256 for i,b in enumerate(frame[start:],start)):
         raise ValueError("payload mismatch")
     return seq
 

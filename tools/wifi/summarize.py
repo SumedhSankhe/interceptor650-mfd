@@ -34,6 +34,9 @@ def main():
         if "=" not in fields or any("=" not in item for item in fields.split()):
             continue
         fields = dict(item.split("=", 1) for item in fields.split())
+        if "tick" in fields and not labels and phase == "boot":
+            # USB may carry a partial line from the previous image before reset.
+            continue
         if "tick" in fields:
             last = {k: int(v) for k, v in fields.items()}
             verify_labels(dict(last, labels=labels))
@@ -71,6 +74,17 @@ def main():
         print("refresh_ms", face, len(values), statistics.median(values), percentile(values,.95), max(values))
     if faults or duration < 600 or rows[-1]["tick"]-rows[0]["tick"]+1 != len(rows):
         raise ValueError("endurance duration, continuity or fault check failed")
+    if any(b["tick"] != a["tick"]+1 or b["us"] <= a["us"] or b["reset"] != a["reset"]
+           for a,b in zip(rows,rows[1:])):
+        raise ValueError("discontinuous dashboard clock or reset")
+    fixture_coverage = {(r["design"],r["mode"],r["tick"]%22) for r in rows}
+    if any((face,mode,scene) not in fixture_coverage
+           for face in range(3) for mode in range(3) for scene in range(18,22)):
+        raise ValueError("incomplete face, mode or fault coverage")
+    delivered = [v for (phase,kind),items in transfers.items() if phase == "endurance"
+                 for v in items if int(v["ok"])]
+    if len(delivered) < 600 or len({int(v["seq"]) for v in delivered}) != len(delivered):
+        raise ValueError("insufficient verified periodic exchanges or repeated sequence")
     for k in ("free","largest","psram"):
         deltas = [b[k]-a[k] for a,b in zip(rows,rows[396:])]
         print("matched_workload_delta", k, min(deltas), max(deltas))

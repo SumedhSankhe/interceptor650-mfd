@@ -1,4 +1,3 @@
-import socket
 import struct
 from unittest.mock import Mock
 import unittest
@@ -20,6 +19,14 @@ class ProtocolTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             endpoint.reply(data[:-1] + bytes([data[-1] ^ 1]))
         self.assertEqual(endpoint.bad, 1)
+
+    def test_navigation_fixture(self):
+        data = bytearray(frame(9, 96))
+        data[4:7] = struct.pack("!BH", 2, 59)
+        self.assertEqual(expected(data), 9)
+        data[6] ^= 1
+        with self.assertRaises(ValueError):
+            expected(data)
 
     def test_frame_bounds(self):
         for size in (7, 32769):

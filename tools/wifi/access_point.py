@@ -56,7 +56,7 @@ def main():
             endpoint = Endpoint(address)
             try:
                 endpoint.start()
-                for kind, size in (("T", 1024), ("H", 256), ("U", 256)):
+                for kind, size in (("T", 1024), ("H", 256), ("U", 96), ("U", 1200), ("T", 8192)):
                     batch(board, kind, size, 12)
             finally:
                 endpoint.close()
