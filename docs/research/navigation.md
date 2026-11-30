@@ -10,6 +10,10 @@ Owner prefers Google Maps exclusively if feasible, ideally with no separate comp
 
 If insufficient, investigate Google Navigation SDK eligibility and permission before any companion app or paid dependency. Existing commercial-use restriction remains a gate. Non-Google alternatives remain historical research, not selected fallbacks; revisit only with owner agreement. The 20-byte provider-neutral host contract remains unchanged; direct ANCS may require a separate accessory adapter and transport design, not the proposed custom GATT sender. Preserve phone-independent telemetry. No implementation sprint authorized during the hardware-validation freeze.
 
+## 2026-11-30 native Google Maps / ANCS desk sprint
+
+The bounded ANCS desk study is in [native-google-maps-ios/](native-google-maps-ios/README.md). Verdicts: ANCS protocol conditionally feasible; Google Maps information availability insufficient evidence (no published payload, last reports pre-date Google's 2024 Live Activity rollout); embedded conditionally feasible for one phone link, insufficient evidence alongside the ECU central; end-to-end insufficient evidence. New gate: Google Maps end-user terms (last modified 2026-01-27) restrict using Google Maps with other products for real-time navigation except through Google-provided features such as Android Auto; owner assessment required. Next step is a phone-only Notification Center check before any board experiment. No physical test has been performed.
+
 ## Findings and decision (2026-11-26 baseline; priority superseded above)
 
 | Candidate | Guidance capability | Constraints | Disposition |
