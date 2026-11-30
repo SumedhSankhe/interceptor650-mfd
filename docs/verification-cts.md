@@ -168,7 +168,7 @@ Run only with the owner present. Record date, iOS version (Settings > General > 
 | Trusted RTC set from the phone; panel shows local time | UNTESTED |
 | Large manual-time jump refused | UNTESTED |
 | Reads with iPhone locked | UNTESTED |
-| Link kept after the scanner app is closed | PASS |
+| Link kept after the scanner app is closed | Link stayed up; app closure not yet confirmed |
 | Automatic reconnection after iPhone Bluetooth toggle | FAIL within ~90 s; one tap in Settings > My Devices reconnects with stored keys, no app or passkey |
 | Automatic reconnection after range loss | UNTESTED |
 | Behavior after board power cycle (RAM bonds, new address) | UNTESTED |
@@ -202,7 +202,7 @@ iPhone on iOS 26.6.1, owner present, board on USB within about 1 m. The phone's 
 - **Adjust Reason.** Every value carried `adjust=0x02` (external reference time update), although ADG 57.12.4 says iOS does not provide an Adjust Reason. The firmware makes no decision on it.
 - **Fractions256.** Values seen: 65, 148, 157, 165, 169, 206, 235, 253; the phone reports sub-second time.
 - **Agreement with host UTC.** For five `read` commands, the phone's UTC fell 24–41 ms after the host sent the command (host clock synchronized by w32tm; its error was not measured in this session). Two to three connection events at 26.25 ms explain most of that. The console's own `host − phone` figures (+107 to +269 ms) include USB batching of the reply lines and overstate the difference. Phone UTC minus the board's `esp_timer` stayed within 0 to +21 ms over 133 s, consistent with connection-event quantization.
-- **Scanner app closed.** After the owner swiped the app away, the link stayed up and a later read (18:51:53Z) was trusted. `MFD-CTS-BENCH` then appeared under Settings > Bluetooth > My Devices.
+- **Scanner app closed.** The link stayed up and a later read (18:51:53Z) was trusted; whether the app had been fully closed by then is not yet confirmed. `MFD-CTS-BENCH` then appeared under Settings > Bluetooth > My Devices.
 - **iPhone Bluetooth off and on** (Settings switch). At 18:53:34.780 iOS sent a Service Changed indication, rediscovery found CTS absent, and at 18:53:35.197 the link closed (`reason=531`, HCI 0x13, remote user terminated). The board resumed advertising. After Bluetooth was turned back on, iOS did **not** reconnect on its own for about 90 s. One tap on the device in My Devices reconnected it at 18:55:06.671 already encrypted with the stored keys (`enc=1 auth=1 bonded=1`, no passkey); the first trusted result followed at 18:55:07.521 (0.85 s after connection).
 
 
