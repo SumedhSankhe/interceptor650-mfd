@@ -1,0 +1,21 @@
+# Concurrent BLE qualification (Phase 2), layered on sdkconfig.ble.defaults. One NimBLE host with
+# two links: central and GATT client toward the adapter stand-in, peripheral and GATT server toward
+# the phone stand-in, plus GATT client reads on the phone link. Activities: two connections, one
+# advertiser and one scanner or initiator. Bonds stay in RAM.
+CONFIG_BT_NIMBLE_ROLE_CENTRAL=y
+CONFIG_BT_NIMBLE_ROLE_PERIPHERAL=y
+CONFIG_BT_NIMBLE_GATT_CLIENT=y
+CONFIG_BT_NIMBLE_GATT_SERVER=y
+CONFIG_BT_NIMBLE_MAX_CONNECTIONS=2
+CONFIG_BT_NIMBLE_MAX_BONDS=4
+CONFIG_BT_CTRL_BLE_MAX_ACT=4
+# The advertiser gets its own static random address from an extended-advertising instance that
+# sends legacy PDUs. With one address for both roles, the single Windows test PC treated the
+# advertiser and the central as one device (2026-11-30 probe); see docs/verification-ble-concurrent.md.
+CONFIG_BT_NIMBLE_EXT_ADV=y
+CONFIG_BT_NIMBLE_MAX_EXT_ADV_INSTANCES=1
+# Legacy PDUs carry at most 31 bytes; do not reserve the 1,650-byte extended default.
+CONFIG_BT_NIMBLE_EXT_ADV_MAX_SIZE=31
+# Diagnostic instrumentation for per-core CPU use (idle-task run time).
+CONFIG_FREERTOS_USE_TRACE_FACILITY=y
+CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS=y
