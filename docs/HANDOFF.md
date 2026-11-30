@@ -58,7 +58,7 @@ unexercised peripherals remain open under #3.
 
 ## RTC and rider clock handoff (#23)
 
-Physical RTC results from 2026-11-30 are in the [RTC record](verification-rtc.md): without a
+PR #25 merged into main on 2026-11-30. Physical RTC results from 2026-11-30 are in the [RTC record](verification-rtc.md): without a
 J2 cell the time does not survive any USB interruption, and the RTC ran about 45–54 ppm slow
 over one bench hour. Next, the owner decides on backup hardware (do not fit or buy any without
 approval; options in [hardware](../hardware/README.md), tracked in #27), clock placement and font,
@@ -67,12 +67,13 @@ temperature and offset-register calibration are optional follow-ups.
 
 ## Phone time handoff (#28)
 
-iPhone results from 2026-11-30 (iOS 26.6.1) are in the [phone time record](verification-cts.md).
+PR #29 merged into main with PR #25 on 2026-11-30. iPhone results from 2026-11-30 (iOS 26.6.1) are in the [phone time record](verification-cts.md).
 Settings does not list the board, so pairing needs one connection from a generic scanner app;
 afterwards iOS serves trusted time with no app. Run the bench only with the owner present and
-record only the iOS version, not device names or addresses. Open owner decisions: persistent
-bonds and a stable address (Apple requires keeping keys; RAM bonds force re-pairing after every
-restart), whether the phone's offset replaces the configured zone rule, and how to handle
+record only the iOS version, not device names or addresses. The persistent-bond variant
+(`-DMFD_CTS_PERSIST=ON`) keeps the pairing across restarts and power loss, but iOS 26.6.1 still
+needed one tap in Settings > My Devices to reconnect. Open owner decisions: production bonds and
+NVS or flash encryption for the stored keys, whether the phone's offset replaces the configured zone rule, and how to handle
 manual phone time, which CTS cannot distinguish from automatic time.
 
 ## Resume prompt
