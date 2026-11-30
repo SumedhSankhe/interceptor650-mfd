@@ -1,0 +1,6 @@
+# Central-role bench. The NimBLE GATT server stays compiled in (it requires the
+# peripheral role option) so the board answers the peer's own attribute requests;
+# a central-only host left a Windows peer waiting until it dropped the link.
+# The firmware never advertises in this configuration.
+CONFIG_BT_NIMBLE_ROLE_CENTRAL=y
+CONFIG_BT_NIMBLE_ROLE_PERIPHERAL=y
