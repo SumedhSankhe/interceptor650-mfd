@@ -50,7 +50,7 @@
 #define PAIR_MS 30000
 #define RECOVERY_ATTEMPTS 5
 #define CMD_MAX 160
-#define TOKENS 3 // OBD worker, phone worker, resource monitor.
+#define TOKENS 4 // OBD worker, phone worker, phone time-client worker, resource monitor.
 
 enum {
     U_OBD_SERVICE, U_OBD_RX, U_OBD_TX, U_OBD_INFO, U_OBD_HELLO, U_OBD_NOSUB, U_OBD_ELM_RX, U_OBD_ELM_TX,
@@ -457,9 +457,12 @@ static esp_err_t secure(struct link *l, bool initiate) {
     if (initiate) {
         if (ble_gap_security_initiate(l->conn))
             return ESP_FAIL;
-    } else if (!l->value_handle[U_OBD_HELLO] || !read_value(l, U_OBD_HELLO, FRAME_MIN)) {
+    } else {
         // The plain hello read asks the authorized adapter stand-in to begin pairing.
-        return ESP_FAIL;
+        const bool read = l->value_handle[U_OBD_HELLO] && read_value(l, U_OBD_HELLO, FRAME_MIN);
+        ESP_LOGI(TAG, "pair_step=hello ln=%s ok=%d status=%d", NAME[index_of(l)], read, l->op.status);
+        if (!read)
+            return ESP_FAIL;
     }
     const bool secured = (xEventGroupWaitBits(l->ev, EV_ENC | EV_ENC_FAIL | EV_LOST, pdFALSE, pdFALSE,
                                               pdMS_TO_TICKS(PAIR_MS)) & EV_ENC) && authenticated(l);
@@ -601,9 +604,9 @@ static esp_err_t obd_exchange(char mode, char kind, unsigned size, unsigned coun
         else
             ++timeouts;
         if (period_ms >= 20 || count <= 16)
-            ESP_LOGI(TAG, "op=%c ln=obd kind=%c seq=%u size=%u metric=%u ok=%d t_us=%lld rtt_us=%lld first_us=%lld",
+            ESP_LOGI(TAG, "op=%c ln=obd kind=%c seq=%u size=%u metric=%u ok=%d t_us=%lld rtt_us=%lld first_us=%lld status=%d",
                      mode, kind, (unsigned)seq, size, metric, good, (long long)start, (long long)elapsed,
-                     (long long)first_byte);
+                     (long long)first_byte, good ? 0 : l->op.status);
         if (period_ms)
             vTaskDelayUntil(&wake, pdMS_TO_TICKS(period_ms));
         else if (mode == 'n' && attempts % 32 == 0)
@@ -1073,6 +1076,9 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
         return 0;
     const unsigned index = index_of(l);
     const uint16_t conn = event_conn(event);
+    if (event->type == BLE_GAP_EVENT_ENC_CHANGE || event->type == BLE_GAP_EVENT_PASSKEY_ACTION ||
+        event->type == BLE_GAP_EVENT_REPEAT_PAIRING || event->type == BLE_GAP_EVENT_IDENTITY_RESOLVED)
+        ESP_LOGI(TAG, "gap_event=%d ln=%s conn=%u link_conn=%u", event->type, NAME[index], conn, l->conn);
     if (conn != BLE_HS_CONN_HANDLE_NONE && event->type != BLE_GAP_EVENT_CONNECT && conn != l->conn) {
         // A connection event delivered to the wrong link's handler: never acted on.
         ++l->wrong_conn;
@@ -1235,6 +1241,29 @@ static void on_sync(void) {
 
 static void on_reset(int reason) { ESP_LOGI(TAG, "host_reset=%d", reason); }
 
+// NimBLE's round-robin policy (ble_store_util_status_rr) unpairs the oldest peer when the RAM bond
+// store overflows, and unpairing a connected peer terminates its link. With two links a new bond on
+// one link then dropped the other (observed 2026-11-30). Evict only bonds whose peer is not
+// connected; with none, refuse the new bond instead of dropping an active link.
+static int store_status(struct ble_store_status_event *event, void *arg) {
+    if (event->event_code != BLE_STORE_EVENT_OVERFLOW)
+        return 0;
+    ble_addr_t peers[MYNEWT_VAL(BLE_STORE_MAX_BONDS)];
+    int count = 0;
+    if (ble_store_util_bonded_peers(peers, &count, MYNEWT_VAL(BLE_STORE_MAX_BONDS)))
+        return BLE_HS_EUNKNOWN;
+    for (int i = 0; i < count; ++i) {
+        struct ble_gap_conn_desc desc;
+        if (ble_gap_conn_find_by_addr(&peers[i], &desc) == 0)
+            continue; // A connected peer's bond is never evicted.
+        const int rc = ble_store_util_delete_peer(&peers[i]);
+        ESP_LOGI(TAG, "bond_evicted=1 rc=%d type=%d bonds=%d", rc, event->overflow.obj_type, count);
+        return rc;
+    }
+    ESP_LOGI(TAG, "bond_store_full=1 type=%d bonds=%d", event->overflow.obj_type, count);
+    return BLE_HS_ESTORE_CAP;
+}
+
 static void host_task(void *param) {
     nimble_port_run();
     nimble_port_freertos_deinit();
@@ -1349,7 +1378,7 @@ static esp_err_t radio_on_locked(const char *uuid) {
     running = true;
     ble_hs_cfg.sync_cb = on_sync;
     ble_hs_cfg.reset_cb = on_reset;
-    ble_hs_cfg.store_status_cb = ble_store_util_status_rr;
+    ble_hs_cfg.store_status_cb = store_status;
     ble_hs_cfg.sm_io_cap = BLE_SM_IO_CAP_DISP_ONLY;
     ble_hs_cfg.sm_bonding = 1;
     ble_hs_cfg.sm_mitm = 1;
@@ -1498,12 +1527,12 @@ static void monitor(void *ctx) {
         ESP_LOGI(TAG,
                  "res=1 us=%lld cpu0=%u cpu1=%u free=%u min=%u largest=%u dfree=%u dmin=%u dlargest=%u "
                  "psram=%u pslargest=%u st_lvgl=%d st_host=%d st_ctrl=%d st_obd=%d st_phone=%d st_console=%d "
-                 "st_monitor=%d st_timer=%d touch_polls=%u touch_pressed=%u touch_max_us=%lld obd=%d phone=%d",
+                 "st_monitor=%d st_ptime=%d st_timer=%d touch_polls=%u touch_pressed=%u touch_max_us=%lld obd=%d phone=%d",
                  (long long)at, busy[0], busy[1], (unsigned)in.total_free_bytes, (unsigned)in.minimum_free_bytes,
                  (unsigned)in.largest_free_block, (unsigned)dma.total_free_bytes, (unsigned)dma.minimum_free_bytes,
                  (unsigned)dma.largest_free_block, (unsigned)ex.total_free_bytes, (unsigned)ex.largest_free_block,
                  stack_left("LVGL"), host, controller, stack_left("ble_obd"), stack_left("ble_phone"),
-                 stack_left("ble_console"), stack_left("ble_monitor"), stack_left("esp_timer"),
+                 stack_left("ble_console"), stack_left("ble_monitor"), stack_left("ble_ptime"), stack_left("esp_timer"),
                  (unsigned)polls, (unsigned)pressed, (long long)touch_max,
                  links[OBD].conn != BLE_HS_CONN_HANDLE_NONE, links[PHONE].conn != BLE_HS_CONN_HANDLE_NONE);
     }
@@ -1511,6 +1540,31 @@ static void monitor(void *ctx) {
 
 // ---- Link workers and the USB console. Every command line is "<id> <verb> [arguments]"; the
 // reply "done=<status> id=<id>" lets the host run commands on both links at once. ----
+
+// The phone link's GATT client (time reads, discovery) has its own worker, so the board's
+// notifications on that link are not paused while it waits for a response.
+static QueueHandle_t time_queue;
+
+static void time_worker(void *arg) {
+    char line[CMD_MAX];
+    for (;;) {
+        if (xQueueReceive(time_queue, line, portMAX_DELAY) != pdTRUE)
+            continue;
+        char *save = NULL;
+        char *id = strtok_r(line, " ", &save);
+        char *verb = strtok_r(NULL, " ", &save);
+        char *args = strtok_r(NULL, "", &save);
+        esp_err_t err = ESP_ERR_INVALID_STATE;
+        if (xSemaphoreTake(tokens, pdMS_TO_TICKS(5000)) == pdTRUE) {
+            if (running && verb && (!strcmp(verb, "discover") || !strcmp(verb, "time")))
+                err = phone_command(verb, args);
+            else if (running)
+                err = ESP_ERR_NOT_SUPPORTED;
+            xSemaphoreGive(tokens);
+        }
+        ESP_LOGI(TAG, "done=%d id=%s ln=ptime", err, id ? id : "0");
+    }
+}
 
 static void link_worker(void *arg) {
     struct link *l = arg;
@@ -1562,15 +1616,15 @@ static esp_err_t console_command(char *line, const char **id_out) {
     if (!id || !verb || strspn(id, "0123456789") != strlen(id))
         return ESP_ERR_INVALID_ARG;
     lease_deadline = now() + LEASE_US;
-    for (unsigned i = 0; i < LINKS; ++i)
-        if (!strcmp(verb, NAME[i])) {
+    for (unsigned i = 0; i <= LINKS; ++i)
+        if (i == LINKS ? !strcmp(verb, "ptime") : !strcmp(verb, NAME[i])) {
             // "<id> obd <verb> ..." runs on that link's worker; its reply carries the same id.
             if (!args)
                 return ESP_ERR_INVALID_ARG;
             char forwarded[CMD_MAX];
             snprintf(forwarded, sizeof(forwarded), "%s %s", id, args);
             explicit_bzero(copy, sizeof(copy));
-            if (xQueueSend(links[i].queue, forwarded, 0) != pdTRUE)
+            if (xQueueSend(i == LINKS ? time_queue : links[i].queue, forwarded, 0) != pdTRUE)
                 return ESP_ERR_NO_MEM;
             explicit_bzero(forwarded, sizeof(forwarded));
             *id_out = NULL; // The worker answers.
@@ -1706,7 +1760,9 @@ void ble_bench_start(void) {
         good = links[i].ev && links[i].queue &&
                xTaskCreate(link_worker, i == OBD ? "ble_obd" : "ble_phone", 6144, &links[i], 3, &links[i].task) == pdPASS;
     }
-    good = good && xTaskCreate(console, "ble_console", 4096, NULL, 3, NULL) == pdPASS &&
+    time_queue = xQueueCreate(2, CMD_MAX);
+    good = good && time_queue && xTaskCreate(time_worker, "ble_ptime", 4096, NULL, 3, NULL) == pdPASS &&
+           xTaskCreate(console, "ble_console", 4096, NULL, 3, NULL) == pdPASS &&
            xTaskCreate(monitor, "ble_monitor", 3072, NULL, 2, NULL) == pdPASS;
     if (!good)
         ESP_LOGE(TAG, "worker allocation failed");

@@ -104,6 +104,7 @@ class GattServer:
         self.chunk_size = frames.CHUNK
         self.truncate = self.malformed = False
         self.metric_requests = 0
+        self.muted = False
 
     async def start(self):
         created = await GattServiceProvider.create_async(self.uuids["service"])
@@ -141,6 +142,22 @@ class GattServer:
         parameters.is_discoverable = True
         self.provider.start_advertising_with_parameters(parameters)
 
+    def pause(self, advertising=False):
+        """The adapter stops answering (and, unless `advertising`, advertising) but keeps its service."""
+        self.muted = True
+        if self.provider and not advertising:
+            self.provider.stop_advertising()
+
+    def reset_faults(self):
+        self.reply_delay = self.chunk_gap = 0.0
+        self.chunk_size = frames.CHUNK
+        self.truncate = self.malformed = self.mute_text = self.stall_reads = self.muted = False
+
+    def resume(self, advertising=False):
+        self.muted = False
+        if self.provider and not advertising:
+            self.advertise()
+
     def stop(self):
         """Withdraw the service, as when the peer application shuts down."""
         if self.provider:
@@ -164,7 +181,7 @@ class GattServer:
 
     async def _read(self, name, args):
         request = await args.get_request_async()
-        if request is None:
+        if request is None or self.muted:
             return
         self.peer_id = args.session.device_id.id
         if name == "info" and self.stall_reads:
@@ -197,7 +214,7 @@ class GattServer:
 
     async def _write(self, name, args):
         request = await args.get_request_async()
-        if request is None:
+        if request is None or self.muted:
             return
         self.peer_id = args.session.device_id.id
         data = from_buffer(request.value)
@@ -417,6 +434,7 @@ class TimeServer:
         self.loop = asyncio.get_running_loop()
         self.provider = self.value = self.token = None
         self.served = 0
+        self.delay = 0.0  # Seconds before answering, for delayed-response faults.
 
     async def start(self):
         import datetime
@@ -447,6 +465,8 @@ class TimeServer:
                 request = await args.get_request_async()
                 if request is None:
                     return
+                if self.delay:
+                    await asyncio.sleep(self.delay)
                 moment = self._datetime.datetime.now(self._datetime.timezone.utc)
                 value = frames.ctime_encode(moment, moment.microsecond * 256 // 1_000_000)
                 request.respond_with_value(to_buffer(value[request.offset:]))

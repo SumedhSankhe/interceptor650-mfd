@@ -35,6 +35,7 @@ class DualBoard:
         self.history = []  # Firmware diagnostic lines, in arrival order.
         self.changed = threading.Condition()
         self.ids = itertools.count(1)
+        self.writing = threading.Lock()
         self.boots = 0
         self.faults = 0
         self.closed = threading.Event()
@@ -110,7 +111,9 @@ class DualBoard:
         """Run one command; return the lines logged until its reply. success=None accepts either status."""
         ident = str(next(self.ids))
         since = self.mark()
-        self.port.write(("%s %s\n" % (ident, text)).encode("ascii"))
+        # pyserial on Windows shares one overlapped write structure per port: one writer at a time.
+        with self.writing:
+            self.port.write(("%s %s\n" % (ident, text)).encode("ascii"))
         verb = " ".join(text.split()[:2]) if text.split()[0] in ("obd", "phone") else text.split()[0]
         try:
             done = self.wait_line(lambda f: "done" in f and f.get("id") == ident, since, timeout)
@@ -125,8 +128,11 @@ class DualBoard:
         return lines
 
     def batch(self, link, text, expect=True, timeout=90):
+        owner = "phone" if link == "ptime" else link  # The time client works on the phone link.
+        op = "g" if text.startswith("time") else text.split()[1]  # The batch line names its operation.
         lines = [line for line in self.cmd("%s %s" % (link, text), expect, timeout)
-                 if fields(line).get("ln") == link]
+                 if fields(line).get("ln") == owner and fields(line).get("batch", op) == op
+                 and not line.startswith("done=")]
         return check_batch(lines, expect)
 
     def status(self):
