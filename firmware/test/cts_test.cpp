@@ -45,7 +45,7 @@ LocalTimeReading lti(std::int8_t zone, std::uint8_t dst) {
 
 Conversion convert(const Bytes &time, std::int8_t zone, std::uint8_t dst, LinkSecurity link = bonded,
                    std::optional<Reference> reference = {}) {
-    return to_utc(ct(time), lti(zone, dst), link, policy, reference);
+    return to_utc(ct(time), lti(zone, dst), link, policy, reference, Offsets::Confirmed);
 }
 
 void test_current_time() {
@@ -215,6 +215,27 @@ void test_link_and_jumps() {
     assert(result.reason == Reason::LinkNotTrusted && result.jump_ms);
 }
 
+void test_offsets_unconfirmed() {
+    // Recorded on iOS 26.6.1 (2026-11-30): after a zone change from US Pacific to India the
+    // Current Time notification carried the new local time while the last read offsets were
+    // still -8:00. Pairing them gives a UTC 13.5 h late; it must never be trusted.
+    const Bytes notified{0xea, 0x07, 0x0c, 0x01, 0x00, 0x19, 0x39, 0x02, 0x56, 0x02};
+    const auto stale = to_utc(ct(notified), lti(-32, 0), bonded, policy, std::nullopt, Offsets::Unconfirmed);
+    assert(stale.reason == Reason::OffsetsUnconfirmed && stale.quality() == ClockQuality::Unverified);
+    assert(*stale.unix_ms == utc(2026, 12, 1, 8, 25, 57) * 1000 + 335);
+    // The same value with the offsets read around it (zone +5:30) is the correct UTC.
+    const auto fresh = to_utc(ct(notified), lti(22, 0), bonded, policy, std::nullopt, Offsets::Confirmed);
+    // Without the confirmation flag the conversion fails safe.
+    assert(to_utc(ct(notified), lti(22, 0), bonded, policy).reason == Reason::OffsetsUnconfirmed);
+    assert(fresh.reason == Reason::Trusted && *fresh.unix_ms == utc(2026, 11, 30, 18, 55, 57) * 1000 + 335);
+    // Unconfirmed offsets never become trusted, and a weaker link is still reported first.
+    assert(convert(current(2026, 11, 30, 10, 15, 30), -32, 0).reason == Reason::Trusted);
+    assert(to_utc(ct(notified), lti(22, 0), LinkSecurity{}, policy, std::nullopt, Offsets::Unconfirmed).reason ==
+           Reason::LinkNotTrusted);
+    const auto clock = display_clock(stale.timestamp(), ClockSettings{HourFormat::H24, zones::india});
+    assert(clock.availability == ClockAvailability::Unverified && clock_text(clock) == "--:--");
+}
+
 void test_zone_rule_and_display() {
     // Winter: phone -8:00 matches the configured US Pacific rule; summer +1 h DST also matches.
     auto winter = convert(current(2026, 11, 30, 10, 15, 30), -32, 0);
@@ -249,6 +270,7 @@ void test_names() {
     assert(name(LocalTimeStatus::DstUnknown) == "dst-unknown");
     assert(name(Reason::JumpFromReference) == "jump-from-reference");
     assert(name(Reason::AfterMaximum) == "after-maximum");
+    assert(name(Reason::OffsetsUnconfirmed) == "offsets-unconfirmed");
 }
 } // namespace
 
@@ -258,6 +280,7 @@ int main() {
     test_conversion();
     test_rejections();
     test_link_and_jumps();
+    test_offsets_unconfirmed();
     test_zone_rule_and_display();
     test_names();
     std::cout << "cts tests passed\n";

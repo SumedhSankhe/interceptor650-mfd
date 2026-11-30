@@ -37,6 +37,10 @@ std::optional<cts::LocalTimeReading> local_of(const cts_capture &c) {
     return cts::decode_local_time_information(c.local, c.local_size);
 }
 
+cts::Offsets offsets_of(const cts_capture &c) {
+    return c.local_confirmed && !c.local_cached ? cts::Offsets::Confirmed : cts::Offsets::Unconfirmed;
+}
+
 cts::LinkSecurity link_of(const cts_capture &c) {
     return {c.link.encrypted, c.link.authenticated, c.link.bonded, c.link.key_size};
 }
@@ -73,7 +77,7 @@ void print_rtc(const char *event, const RtcSample &sample) {
 extern "C" void cts_evaluate(const cts_capture *capture) {
     const auto current = current_of(*capture);
     const auto local = local_of(*capture);
-    const auto result = cts::to_utc(current, local, link_of(*capture), policy);
+    const auto result = cts::to_utc(current, local, link_of(*capture), policy, std::nullopt, offsets_of(*capture));
     std::printf("CTS result source=%s", capture->source ? capture->source : "?");
     print_hex("ct_raw", capture->current, capture->current_size, sizeof(capture->current));
     if (capture->local_present) {
@@ -81,8 +85,8 @@ extern "C" void cts_evaluate(const cts_capture *capture) {
     } else {
         std::printf(" lti_raw=absent");
     }
-    std::printf(" ct=%s lti=%s lti_cached=%d", cts::name(current.status).data(),
-                local ? cts::name(local->status).data() : "absent", capture->local_cached);
+    std::printf(" ct=%s lti=%s lti_cached=%d offsets_confirmed=%d", cts::name(current.status).data(),
+                local ? cts::name(local->status).data() : "absent", capture->local_cached, capture->local_confirmed);
     if (current.value) {
         const auto &t = *current.value;
         std::printf(" local=%04lld-%02u-%02uT%02u:%02u:%02u+%u/256 dow=%u adjust=0x%02x", (long long)t.local.year,
@@ -152,7 +156,8 @@ extern "C" esp_err_t cts_commit_rtc(void) {
     mfd_lvgl_lock(-1);
     const auto before_set = rtc_read();
     const auto reference = rtc_reference(before_set, capture.received_us);
-    const auto result = cts::to_utc(current_of(capture), local_of(capture), link_of(capture), policy, reference);
+    const auto result =
+        cts::to_utc(current_of(capture), local_of(capture), link_of(capture), policy, reference, offsets_of(capture));
     print_rtc("rtc-before", before_set);
     if (result.reason != cts::Reason::Trusted || !result.unix_ms) {
         mfd_lvgl_unlock();

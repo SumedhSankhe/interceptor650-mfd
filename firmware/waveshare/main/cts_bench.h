@@ -25,6 +25,7 @@ struct cts_capture {
     uint16_t local_size;     // as received
     bool local_present;      // false when the characteristic is absent or unreadable
     bool local_cached;       // true when a notification reuses the last read offsets
+    bool local_confirmed;    // offsets read before and after Current Time were identical
     int64_t received_us;     // esp_timer when the Current Time value arrived
     struct cts_link link;    // security of the link at that moment
     const char *source;      // "read" or "notify"

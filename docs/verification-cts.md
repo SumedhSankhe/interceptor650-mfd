@@ -46,7 +46,7 @@ Read on 2026-11-30.
 1. The iPhone connects as central. The board discovers 0x1805 by UUID, its characteristics and the Current Time CCCD, then the phone's GATT service and its Service Changed characteristic. If CTS is absent, discovery is retried every 2 s, at most five times, and again on any Service Changed indication.
 2. The board reads Current Time without encryption first. If iOS rejects it with Insufficient Authentication (0x05) or Insufficient Encryption (0x0F), the board requests pairing (ADG 57.10). If iOS answers, the value is reported as unverified and the board still requests pairing, because trust requires a bond.
 3. Pairing is LE Secure Connections only, MITM required, display-only I/O capability, bonding with ID and encryption keys. The six-digit passkey is provisioned for one pairing over USB by the host tool and entered on the iPhone. It is never logged or stored. A link that is not authenticated within 60 s, or whose security fails, is dropped. Stale keys are deleted, as in the BLE bench.
-4. On an authenticated link the board reads Current Time (0x2A2B) and Local Time Information (0x2A0F), subscribes to Current Time notifications and Service Changed indications, and logs the raw bytes and the decoded result. A notification is evaluated with the last read offsets and then both characteristics are read again.
+4. On an authenticated link the board reads Local Time Information (0x2A0F), Current Time (0x2A2B) and Local Time Information again, subscribes to Current Time notifications and Service Changed indications, and logs the raw bytes and the decoded result. The offsets count as confirmed only when both Local Time Information reads are identical. A notification carries no offsets: it is logged with the last read offsets as unverified, then the three reads are repeated.
 
 The board writes nothing to the phone except the two CCCDs. It never writes the phone's time.
 
@@ -58,6 +58,7 @@ The board writes nothing to the phone except the two CCCDs. It never writes the 
 | Rejected | Local Time Information absent, unreadable, not 2 bytes, zone or DST unknown, or a reserved value | No | Unknown |
 | Rejected | UTC before the firmware floor (2026-11-01T00:00:00Z) or after 2099-12-31T23:59:59Z (RTC range) | No | Unknown |
 | Unverified | Link not encrypted, not MITM-authenticated, not bonded or key shorter than 16 bytes | Yes (logged only) | Unverified |
+| Unverified | Offsets not confirmed for that Current Time: a notification, or Local Time Information reads before and after Current Time that differ or failed. This is the default when a caller does not state otherwise | Yes (logged only) | Unverified |
 | Unverified | RTC already trusted and phone UTC differs from it by more than 300 s (provisional bench limit) | Yes (logged only) | Unverified |
 | Trusted | Otherwise | Yes | Trusted |
 
@@ -164,7 +165,9 @@ Run only with the owner present. Record date, iOS version (Settings > General > 
 | Pairing from Settings with passkey, LE Secure Connections, bonded | Not possible from Settings (device not listed). PASS after a one-time scanner-app connection: SC passkey, MITM, bonded, 16-byte key |
 | Current Time and Local Time Information read; UTC within latency of host UTC | PASS: trusted; phone UTC 24–41 ms after the host command in five reads |
 | Fractions256 resolution; Adjust Reason content | Sub-second fractions present; Adjust Reason 0x02 on every read (contrary to ADG 57.12.4) |
-| Current Time notifications on zone change and manual time change | UNTESTED |
+| Current Time notifications on zone change | PASS: notifications on change to India (+5:30); fresh read gave unchanged UTC, `rule_match=0` |
+| Notification converted with cached offsets | **FAIL in the first image: 13.5 h wrong UTC labelled trusted** (log only; not applied). Fixed in the later image; to be rechecked |
+| Current Time notifications on manual time change | UNTESTED |
 | Trusted RTC set from the phone; panel shows local time | UNTESTED |
 | Large manual-time jump refused | UNTESTED |
 | Reads with iPhone locked | UNTESTED |
@@ -205,6 +208,18 @@ iPhone on iOS 26.6.1, owner present, board on USB within about 1 m. The phone's 
 - **Scanner app closed.** The link stayed up and a later read (18:51:53Z) was trusted; whether the app had been fully closed by then is not yet confirmed. `MFD-CTS-BENCH` then appeared under Settings > Bluetooth > My Devices.
 - **iPhone Bluetooth off and on** (Settings switch). At 18:53:34.780 iOS sent a Service Changed indication, rediscovery found CTS absent, and at 18:53:35.197 the link closed (`reason=531`, HCI 0x13, remote user terminated). The board resumed advertising. After Bluetooth was turned back on, iOS did **not** reconnect on its own for about 90 s. One tap on the device in My Devices reconnected it at 18:55:06.671 already encrypted with the stored keys (`enc=1 auth=1 bonded=1`, no passkey); the first trusted result followed at 18:55:07.521 (0.85 s after connection).
 
+
+**Time zone change (first image, commit 3119a41).** With Set Automatically turned off, the owner chose India. The rider panel did not change, as designed: it shows the board's RTC with the bench US Pacific rule and does not adopt the phone's offset.
+
+| UTC (host log) | Board log |
+|---|---|
+| 18:55:49.119 | `notify` raw `ea070b1e0a373001fb02` (10:55:48, still US Pacific), then a read: −480 min, UTC 18:55:49.050Z, `rule_match=1` |
+| 18:55:57.545 | `notify` raw `ea070c01001939025602`: local **2026-12-01 00:25:57**, i.e. already India time |
+| 18:55:57.546 | Same notification converted with the cached −480 min offset: **UTC 2026-12-01T08:25:57.335Z, `reason=trusted`** |
+| 18:55:57.546 | Fresh read: Current Time `…0019390264 02`, Local Time Information `1600` (+330 min, DST 0) → UTC 18:55:57.390Z, trusted, `rule_match=0` |
+| 18:56:05.335 | Further notifications and reads at +330 min, UTC continuous |
+
+**Finding and fix.** A Current Time notification carries no offsets. When the zone changes, the new local time arrives before the board has new offsets, and pairing it with the cached ones produced a UTC 13.5 h late that the first image labelled **trusted**. Nothing used it: the `rtc` command takes only read results and the display never takes phone time. Separately reading the two characteristics leaves the same race at a smaller scale. The portable rule now treats offsets as confirmed only when Local Time Information read immediately before and after Current Time is identical, and anything else, including a caller that does not say, is unverified (`offsets-unconfirmed`, host-tested with the recorded bytes). The firmware reads Local Time Information, Current Time, Local Time Information in that order. This must be rechecked on the phone with the fixed image.
 
 ## Open questions for the owner
 

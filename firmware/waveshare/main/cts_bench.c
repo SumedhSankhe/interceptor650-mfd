@@ -346,18 +346,33 @@ static void copy_value(struct os_mbuf *om, uint8_t *buffer, size_t capacity, uin
     os_mbuf_copydata(om, 0, length < capacity ? length : capacity, buffer);
 }
 
-static int on_local_read(uint16_t c, const struct ble_gatt_error *error, struct ble_gatt_attr *attr, void *arg) {
-    printf("CTS read chr=2a0f status=%d att=%d", error->status, att_code(error->status));
-    if (error->status == 0 && attr) {
+// Local Time Information is read immediately before and after Current Time. Only identical
+// readings confirm that the offsets belong to the Current Time value (mfd::cts::Offsets).
+static uint8_t local_before[4];
+static uint16_t local_before_size;
+static bool local_before_ok;
+
+static void print_local(const char *phase, const struct ble_gatt_error *error, const uint8_t *data, uint16_t size,
+                        bool ok) {
+    printf("CTS read chr=2a0f phase=%s status=%d att=%d", phase, error->status, att_code(error->status));
+    if (ok)
+        print_hex("raw", data, size < 4 ? size : 4);
+}
+
+static int on_local_after(uint16_t c, const struct ble_gatt_error *error, struct ble_gatt_attr *attr, void *arg) {
+    const bool ok = error->status == 0 && attr;
+    if (ok) {
         copy_value(attr->om, capture.local, sizeof(capture.local), &capture.local_size);
         capture.local_present = true;
-        print_hex("raw", capture.local, capture.local_size < sizeof(capture.local) ? capture.local_size
-                                                                                   : sizeof(capture.local));
+        capture.local_confirmed = local_before_ok && local_before_size == capture.local_size &&
+                                  capture.local_size <= sizeof(capture.local) &&
+                                  memcmp(local_before, capture.local, capture.local_size) == 0;
         memcpy(last_local, capture.local, sizeof(last_local));
         last_local_size = capture.local_size;
         last_local_valid = true;
     }
-    printf("\n");
+    print_local("after", error, capture.local, capture.local_size, ok);
+    printf(" confirmed=%d\n", capture.local_confirmed);
     finish_capture();
     return 0;
 }
@@ -383,9 +398,27 @@ static int on_current_read(uint16_t c, const struct ble_gatt_error *error, struc
     print_hex("raw", capture.current,
               capture.current_size < sizeof(capture.current) ? capture.current_size : sizeof(capture.current));
     printf(" us=%lld\n", (long long)capture.received_us);
-    if (lti_val && ble_gattc_read(conn, lti_val, on_local_read, NULL) == 0)
+    if (lti_val && ble_gattc_read(conn, lti_val, on_local_after, NULL) == 0)
         return 0;
     finish_capture();
+    return 0;
+}
+
+static void read_current(void) {
+    const int rc = ble_gattc_read(conn, ct_val, on_current_read, NULL);
+    if (rc) {
+        printf("CTS read chr=2a2b start_rc=%d\n", rc);
+        finish_busy();
+    }
+}
+
+static int on_local_before(uint16_t c, const struct ble_gatt_error *error, struct ble_gatt_attr *attr, void *arg) {
+    local_before_ok = error->status == 0 && attr;
+    if (local_before_ok)
+        copy_value(attr->om, local_before, sizeof(local_before), &local_before_size);
+    print_local("before", error, local_before, local_before_size, local_before_ok);
+    printf("\n");
+    read_current();
     return 0;
 }
 
@@ -397,11 +430,10 @@ static void start_read(void) {
         return;
     }
     busy = true;
-    const int rc = ble_gattc_read(conn, ct_val, on_current_read, NULL);
-    if (rc) {
-        printf("CTS read chr=2a2b start_rc=%d\n", rc);
-        busy = false;
-    }
+    local_before_ok = false;
+    local_before_size = 0;
+    if (!lti_val || ble_gattc_read(conn, lti_val, on_local_before, NULL) != 0)
+        read_current();
 }
 
 static void on_notify(const struct ble_gap_event *event) {
@@ -414,7 +446,8 @@ static void on_notify(const struct ble_gap_event *event) {
     }
     if (event->notify_rx.attr_handle != ct_val || !ct_val)
         return;
-    // Evaluate the notified value itself with the last read offsets, then read both again.
+    // A notification carries no offsets. Log it with the last read offsets (never trusted:
+    // the zone may have changed with it), then read the offsets and Current Time again.
     struct cts_capture notified = {0};
     notified.received_us = esp_timer_get_time();
     notified.link = link_now();

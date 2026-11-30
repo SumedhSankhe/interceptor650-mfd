@@ -127,6 +127,7 @@ enum class Reason {
     Trusted,
     // Unverified: UTC is computed but must not set the trusted clock.
     LinkNotTrusted,
+    OffsetsUnconfirmed,
     JumpFromReference,
     // Rejected: no UTC is produced.
     CurrentTimeInvalid,
@@ -137,7 +138,7 @@ enum class Reason {
 };
 
 inline std::string_view name(Reason reason) {
-    constexpr std::array names{"trusted", "link-not-trusted", "jump-from-reference", "current-time-invalid",
+    constexpr std::array names{"trusted", "link-not-trusted", "offsets-unconfirmed", "jump-from-reference", "current-time-invalid",
                                "local-time-missing", "local-time-invalid", "before-minimum", "after-maximum"};
     return names.at(static_cast<unsigned>(reason));
 }
@@ -171,10 +172,19 @@ struct Conversion {
     }
 };
 
-// UTC = local - (zone + DST). Never produces a time from an unknown or invalid field.
+// Whether the Local Time Information belongs to the same instant as the Current Time.
+// Current Time and Local Time Information are separate characteristics, so a zone change
+// can fall between reading them, and a Current Time notification carries no offsets at all.
+// Confirmed means the offsets were read immediately before and after the Current Time and
+// both reads were identical. Anything else (cached offsets, a single read, a mismatch) can
+// pair a new local time with an old offset and give a UTC that is hours wrong.
+enum class Offsets { Confirmed, Unconfirmed };
+
+// UTC = local - (zone + DST). Never produces a time from an unknown or invalid field, and
+// never trusts a conversion whose offsets are not confirmed for that instant.
 inline Conversion to_utc(const CurrentTimeReading &current, const std::optional<LocalTimeReading> &local,
                          const LinkSecurity &link, const Policy &policy,
-                         const std::optional<Reference> &reference = {}) {
+                         const std::optional<Reference> &reference = {}, Offsets offsets = Offsets::Unconfirmed) {
     Conversion result;
     if (current.status != CurrentTimeStatus::Ok || !current.value) return result;
     if (!local) {
@@ -201,6 +211,8 @@ inline Conversion to_utc(const CurrentTimeReading &current, const std::optional<
     if (reference) result.jump_ms = unix_ms - reference->unix_ms;
     if (!trusted_link(link)) {
         result.reason = Reason::LinkNotTrusted;
+    } else if (offsets != Offsets::Confirmed) {
+        result.reason = Reason::OffsetsUnconfirmed;
     } else if (result.jump_ms && (*result.jump_ms > policy.max_unexplained_jump_ms ||
                                   *result.jump_ms < -policy.max_unexplained_jump_ms)) {
         result.reason = Reason::JumpFromReference;
