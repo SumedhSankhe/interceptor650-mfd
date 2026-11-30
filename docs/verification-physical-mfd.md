@@ -32,3 +32,13 @@ and all three application modes. The first dashboard refresh completed at the
 92,159 bytes, with a minimum of 53,432 bytes. External free heap and minimum
 were 7,378,996 bytes. No panic, watchdog reset or allocation failure appeared.
 These numbers supersede the initial renderer measurements above for this build.
+
+A separate passive serial capture during operator interaction recorded designs
+0, 1 and 2 and modes 0, 1 and 2. The owner reported liking all three designs.
+Keep all three available for comparison; no production favorite was selected.
+
+Cold start: the operator disconnected USB and reconnected after the power-cycle
+prompt. The board reported ESP_RST_POWERON (1) and first_dashboard_ms=1258.
+Telemetry resumed on the cool face. This is the firmware boot-clock time to the
+first completed dashboard refresh; the electrical power edge and optical emission
+were not independently instrumented.
