@@ -86,6 +86,7 @@ candidate for owner review. See the [RTC record](../docs/verification-rtc.md).
 - `firmware/host/`: filesystem and deterministic in-memory adapters.
 - `firmware/include/mfd/application.hpp`: single-owner reducer, snapshot mailbox and recording FIFO.
 - `firmware/include/mfd/clock.hpp` and `firmware/test/clock_test.cpp`: UTC civil time, zone rules, rider clock text and PCF85063A decoding.
+- `firmware/include/mfd/cts.hpp` and `firmware/test/cts_test.cpp`: Bluetooth Current Time Service decoding, local-to-UTC conversion and the trust decision for phone time.
 - `fixture.cpp` and `runtime_fixture.hpp`: deterministic runtime replay and snapshot projection.
 - `render.py`: SVG viewport; navigation fixture and telemetry are independently selectable.
 - `server.py` and `index.html`: desktop-only HTTP bridge and controls.

@@ -6,6 +6,16 @@ Last updated: 2026-11-30 (Pacific time). This is a dated checkpoint, not a subst
 
 PR #25 adds a portable UTC clock model, zone rules, 12/24-hour presentation and PCF85063A decoding with host tests, a candidate top-center clock in the simulator study and on the LVGL dashboard, and an RTC bench build. Schematic V1.2 identifies a PCF85063ATL at 0x51 on the shared I²C bus, now run at the RTC's 400 kHz limit. Physical results on 2026-11-30: communication, trusted set, software-restart retention and invalid-state handling passed; the RTC ran about 45–54 ppm slow against the bench PC over one hour; with no J2 cell, a USB interruption of at most 2.06 s stopped the oscillator, so any key-off loses the time and the panel correctly shows `--:--`. Touch worked at 400 kHz. The clock build passed the 620-refresh endurance check with zero layout conflicts. Whether to fit backup hardware, and the clock placement, are owner decisions; no cell was bought or connected. See the [RTC record](verification-rtc.md) and the [capability matrix](verification.md#current-waveshare-capability-matrix).
 
+## Phone time over Bluetooth CTS (#28, bench tested 2026-11-30)
+
+A bench-only image (`-DMFD_CTS_BENCH=ON`, stacked on PR #25) advertises a Current Time Service solicitation, pairs with LE Secure Connections (MITM, RAM-only bonds) and reads the phone's Current Time and Local Time Information as a GATT client. Portable decoding, UTC conversion and the trust rule (trusted only on an encrypted, authenticated, bonded link; rejected for unknown or invalid fields or offsets; unverified on a jump of more than 300 s from a trusted RTC) are host-tested in `firmware/include/mfd/cts.hpp`. Results are logged only; the RTC is written only by an explicit console command. Apple's Accessory Design Guidelines (R32 Update 1) document that iOS serves CTS without an Adjust Reason and may not expose it immediately after connection. Whether the accessory appears in iOS Settings through solicitation alone is reported, not documented. Tested on the owner's iPhone (iOS 26.6.1) on 2026-11-30. iOS Settings did not list the board with CTS or ANCS solicitation, so a one-time scanner-app connection was needed to pair. After that, with no app:
+
+- iOS refused unencrypted reads (0x05) and served trusted time within tens of milliseconds of host UTC.
+- The link survived a locked phone and zone changes, and the board set its RTC from the phone.
+- After an iPhone Bluetooth toggle, one tap in Settings reconnects; a board restart needs pairing again (RAM bonds).
+
+The test found a notification trust bug, which was fixed and rechecked. CTS reports manual phone time exactly like automatic time. A persistent-bond variant keeps the pairing across restarts and power loss (iOS still needs one tap in Settings to reconnect), and the owner approved automatic RTC setting: correction within 300 s of a trusted RTC, or two agreeing reads 5 s apart after power loss. Owner decisions: persistent bonds, zone adoption, manual-time risk. See the [phone time record](verification-cts.md).
+
 ## Independent BLE bench
 
 On 2026-11-29/30 the Waveshare was qualified over Bluetooth LE in two separate bench-only images, as a central and as a peripheral, against one Windows 11 PC. Each role completed a connected endurance run with the dashboard rendering (656.005 s with 1,950 verified exchanges; 661.097 s with 1,455), authenticated LE Secure Connections pairing, and fault recovery, with no reset. BLE images need the 58-row draw buffers; the 116-row configuration asserts at boot. NimBLE initialization costs 37,044 B of internal heap. The [BLE qualification report](verification-ble.md) records measurements, failed attempts and limits; [ADR-013](adr/README.md) records the stack decision. The Vgate adapter, an iPhone, concurrent roles and concurrent BLE and Wi-Fi remain untested. The ordinary dashboard was restored and flash-verified.
@@ -86,6 +96,8 @@ Record exact procedures, raw measurements, photos where appropriate, results and
 - #14 trace missing positive supply at OEM Tripper connector (parallel mechanic work).
 - #15 implement and validate ESP32-S3 BLE OBD telemetry provider (after #2/#3 prerequisites); central-role transport qualified against a Windows stand-in only.
 - #23 rider-facing clock and RTC qualification (PR #25 in review; physical RTC results recorded; backup hardware and placement await owner decisions).
+- #27 RTC backup source for J2 (research only; nothing bought or connected).
+- #28 phone time over Bluetooth CTS (iPhone bench results recorded in PR #29; pairing needs a one-time scanner app; owner decisions pending).
 
 Open physical gates include USB/display, glare/readability, glove operation, board scheduling, actual ECU data, BLE pairing and companion, RTC quality, power interruption, microSD integrity/endurance and environmental testing. Live SD replacement is unsupported pending mount identity design. Session IDs are scoped to the retained directory. Archive scan and queue sizing need measured embedded evidence.
 
