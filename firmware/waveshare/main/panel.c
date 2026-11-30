@@ -1,3 +1,6 @@
+#ifdef MFD_WIFI_BENCH
+#include "wifi_bench.h"
+#endif
 
 #include <stdio.h>
 
@@ -51,7 +54,12 @@ static uint8_t READ_LCD_ID = 0x00;
 #define EXAMPLE_LCD_V_RES              466
 
 
+#ifdef MFD_WIFI_BENCH
+// Leave contiguous internal DMA memory for the radio and the display.
+#define EXAMPLE_LVGL_BUF_HEIGHT        (EXAMPLE_LCD_V_RES / 8)
+#else
 #define EXAMPLE_LVGL_BUF_HEIGHT        (EXAMPLE_LCD_V_RES / 4)
+#endif
 #define EXAMPLE_LVGL_TICK_PERIOD_MS    2
 #define EXAMPLE_LVGL_TASK_MAX_DELAY_MS 500
 #define EXAMPLE_LVGL_TASK_MIN_DELAY_MS 1
@@ -335,4 +343,8 @@ void app_main(void)
         // Release the mutex
         example_lvgl_unlock();
     }
+#ifdef MFD_WIFI_BENCH
+
+    wifi_bench_start();
+#endif
 }
