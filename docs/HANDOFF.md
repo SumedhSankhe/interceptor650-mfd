@@ -2,6 +2,10 @@
 
 GitHub is the shared, durable engineering record. ChatGPT Project chats and Codex threads are useful working context but are not the authority for implementation status. Do not depend on model memory or assume access to the other agent's conversation.
 
+## Independent BLE bench
+
+Both BLE roles passed independently against a Windows peer; see the [BLE qualification report](verification-ble.md) for the bench procedure, measurements and the PASS/FAIL/UNTESTED table. Reproduce with `tools/ble/central.py` and `tools/ble/peripheral.py` and the two diagnostic images described in the [target README](../firmware/waveshare/README.md). The diagnostic is not a provider: #15 still needs the delivered adapter's GATT layout, pairing model and timing after #2, and #7 needs an iPhone. Do not infer concurrent central and peripheral operation, or BLE with Wi-Fi, from these independent results. Keep the 58-row draw buffers in any radio image until a measurement supports a change.
+
 ## Independent Wi-Fi bench
 
 The Waveshare completed 655 verified periodic exchanges over 655.004 s with 656 full-panel refreshes. Windows also completed two secured ESP AP connections and 120 verified exchanges. The ordinary dashboard was restored and flash-verified. The [Wi-Fi qualification report](verification-wifi.md) records the physical station and access-point checks, allocation limits, dashboard timing and recovery procedure. Reproduce the USB bench with the dedicated diagnostic configuration in [PR #22](https://github.com/SumedhSankhe/interceptor650-mfd/pull/22). Keep independent Wi-Fi results separate from BLE and motorcycle integration.

@@ -1,6 +1,10 @@
 # Project state — hardware-validation checkpoint
 
-Last updated: 2026-11-29 (Pacific time). This is a dated checkpoint, not a substitute for inspecting live repository state.
+Last updated: 2026-11-30 (Pacific time). This is a dated checkpoint, not a substitute for inspecting live repository state.
+
+## Independent BLE bench
+
+On 2026-11-29/30 the Waveshare was qualified over Bluetooth LE in two separate bench-only images, as a central and as a peripheral, against one Windows 11 PC. Each role completed a connected endurance run with the dashboard rendering (656.005 s with 1,950 verified exchanges; 661.097 s with 1,455), authenticated LE Secure Connections pairing, and fault recovery, with no reset. BLE images need the 58-row draw buffers; the 116-row configuration asserts at boot. NimBLE initialization costs 37,044 B of internal heap. The [BLE qualification report](verification-ble.md) records measurements, failed attempts and limits; [ADR-013](adr/README.md) records the stack decision. The Vgate adapter, an iPhone, concurrent roles and concurrent BLE and Wi-Fi remain untested. The ordinary dashboard was restored and flash-verified.
 
 ## Independent Wi-Fi bench
 
@@ -50,7 +54,7 @@ Today's ECU housing photos show Bosch 1928405160/1928405161 lever-lock housings 
 
 ## Phase 2 preparation — merged research and evidence
 
-[Photographic evidence](evidence/2026-11-28/README.md) and [ECU](research/phase-2-ecu.md), [BLE diagnostic transport](research/phase-2-ble-diagnostics.md), [Waveshare integration](research/phase-2-waveshare.md) research are on main. Reviewed PRs #16 and #17 passed hosted host CI (46234254679 and 46235038273). External 2019 Interceptor capture supports ISO 15765-4 CAN 11-bit/500 kbit/s and advertises 015C, 010F and 010C; 0142 was not advertised in that capture. These are not target-bike results. Actual pinout and supported responses remain #2 gates. Vendor IDF/LVGL 8 baseline and NimBLE dual-role experiment are candidates, not adopted hardware configurations. No new firmware or hardware tests were performed. The original ECU label photograph is still missing from the repository.
+[Photographic evidence](evidence/2026-11-28/README.md) and [ECU](research/phase-2-ecu.md), [BLE diagnostic transport](research/phase-2-ble-diagnostics.md), [Waveshare integration](research/phase-2-waveshare.md) research are on main. Reviewed PRs #16 and #17 passed hosted host CI (46234254679 and 46235038273). External 2019 Interceptor capture supports ISO 15765-4 CAN 11-bit/500 kbit/s and advertises 015C, 010F and 010C; 0142 was not advertised in that capture. These are not target-bike results. Actual pinout and supported responses remain #2 gates. Vendor IDF/LVGL 8 baseline is in use on the board; NimBLE is bench-qualified one role at a time (ADR-013) and the dual-role experiment remains open. No new firmware or hardware tests were performed. The original ECU label photograph is still missing from the repository.
 
 [UI/UX design study](research/mfd-ui-ux-sprint.md) (#18) is merged. Instrument-inspired, Minimalist digital, Warm minimalist and Technical digital remain experimental; no final production selection. Hosted CI passed (46238308820); Codex reported 96 experimental face checks, not independently rerun. Compare on the native AMOLED at matched drive and measured viewing distance after #3; warm minimalist is a reviewer preference, not an owner decision. Owner requires direct access to native touchscreen glass and excludes reuse of the original Tripper transparent lens. Housing/mount reuse depends on fit; perimeter sealing, touch and ingress remain unqualified. No ambient light sensor or automatic brightness behavior assumed.
 
@@ -70,13 +74,13 @@ Record exact procedures, raw measurements, photos where appropriate, results and
 
 - #1 closed by owner approval: functional boot, clock, pairing and navigation verified. Protected V01 characterization deferred, not passed; vehicle repair #14 remains open.
 - #2 ECU and diagnostic connector physically identified with high confidence; verify electrical mapping and live read-only compatibility.
-- #3 Waveshare board bring-up.
+- #3 Waveshare board bring-up; independent Wi-Fi and BLE qualification recorded, remaining peripherals and concurrent radios open.
 - #4 mock dashboard (host implemented; remaining verification must be assessed).
 - #5 automotive power and enclosure.
 - #6 live telemetry and road readiness.
 - #7 iOS navigation feasibility.
 - #14 trace missing positive supply at OEM Tripper connector (parallel mechanic work).
-- #15 implement and validate ESP32-S3 BLE OBD telemetry provider (after #2/#3 prerequisites).
+- #15 implement and validate ESP32-S3 BLE OBD telemetry provider (after #2/#3 prerequisites); central-role transport qualified against a Windows stand-in only.
 
 Open physical gates include USB/display, glare/readability, glove operation, board scheduling, actual ECU data, BLE pairing and companion, RTC quality, power interruption, microSD integrity/endurance and environmental testing. Live SD replacement is unsupported pending mount identity design. Session IDs are scoped to the retained directory. Archive scan and queue sizing need measured embedded evidence.
 
