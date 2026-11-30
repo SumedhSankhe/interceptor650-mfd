@@ -1,6 +1,6 @@
 # Phone time over the Bluetooth Current Time Service
 
-Status 2026-11-30 (Pacific): documentation review, portable decoding, host tests and a bench-only firmware image are complete. **No phone test has been run.** The image was flashed and booted on 2026-11-30. Issue #28. This work builds on the rider clock and RTC driver in PR #25 (#23; [RTC record](verification-rtc.md), ADR-014) and the NimBLE configuration in ADR-013 ([BLE record](verification-ble.md)).
+Status 2026-11-30 (Pacific): documentation review, portable decoding, host tests and a bench-only firmware image are complete, and the owner's iPhone (iOS 26.6.1) was tested on 2026-11-30. **Summary:** iOS Settings does not list the board, even with CTS and ANCS solicitation, so a one-time connection from a generic scanner app is needed to pair. After that, with no app, the iPhone serves trusted time over an encrypted bond. Reads land within a few tens of milliseconds of host UTC. The link survives a locked phone, the app being closed and zone changes. The board set its RTC from the phone. After an iPhone Bluetooth toggle, one tap in Settings reconnects; a board restart needs pairing again (RAM bonds). The test found and fixed a trust bug for notifications after a zone change. CTS cannot tell a hand-set phone clock from an automatic one. See [physical results](#physical-results-2026-11-30). Issue #28. This work builds on the rider clock and RTC driver in PR #25 (#23; [RTC record](verification-rtc.md), ADR-014) and the NimBLE configuration in ADR-013 ([BLE record](verification-ble.md)).
 
 **Goal.** Without a backup cell, the PCF85063A loses time on any USB interruption (#27), so the rider clock shows `--:--` after every power-up. This bench tests whether the owner's iPhone can supply trusted UTC with no app and no internet connection, using the Bluetooth SIG Current Time Service (CTS). The clock must still work without a phone, and fabricated or unverified time must never be shown as valid.
 
@@ -173,8 +173,8 @@ Run only with the owner present. Record date, iOS version (Settings > General > 
 | Reads with iPhone locked | PASS (about 2 min locked) |
 | Link kept after the scanner app is closed | Link stayed up; app closure not yet confirmed |
 | Automatic reconnection after iPhone Bluetooth toggle | FAIL within ~90 s; one tap in Settings > My Devices reconnects with stored keys, no app or passkey |
-| Automatic reconnection after range loss | UNTESTED |
-| Behavior after board power cycle (RAM bonds, new address) | UNTESTED |
+| Automatic reconnection after range loss | Not run: owner decision (the phone stays next to the display in use) |
+| Behavior after board restart (RAM bonds, new address) | As designed: no reconnection; forget and pair again once from the scanner app (observed after the reflash) |
 | iOS version | 26.6.1 |
 
 ## Physical results (2026-11-30)

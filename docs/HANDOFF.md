@@ -67,13 +67,13 @@ temperature and offset-register calibration are optional follow-ups.
 
 ## Phone time handoff (#28)
 
-The CTS bench image and the iPhone procedure are in the [phone time record](verification-cts.md).
-Flash it and run `tools/cts/bench.py` only with the owner present, and record only the iOS
-version, not device names or addresses. Key questions for the test: whether iOS Settings
-lists the accessory through CTS solicitation alone, whether an unencrypted read is rejected,
-whether notifications arrive, and how reconnection behaves with RAM-only bonds. Production
-needs decisions on persistent bonds (Apple requires keeping keys) and on how the phone's
-offset relates to the configured zone rule.
+iPhone results from 2026-11-30 (iOS 26.6.1) are in the [phone time record](verification-cts.md).
+Settings does not list the board, so pairing needs one connection from a generic scanner app;
+afterwards iOS serves trusted time with no app. Run the bench only with the owner present and
+record only the iOS version, not device names or addresses. Open owner decisions: persistent
+bonds and a stable address (Apple requires keeping keys; RAM bonds force re-pairing after every
+restart), whether the phone's offset replaces the configured zone rule, and how to handle
+manual phone time, which CTS cannot distinguish from automatic time.
 
 ## Resume prompt
 
