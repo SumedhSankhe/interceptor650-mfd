@@ -1616,3 +1616,10 @@ footer p + p {
 .doc-link code {
     color: var(--link);
 }
+
+.legend-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 2rem;
+}

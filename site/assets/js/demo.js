@@ -63,12 +63,10 @@
     }
 
     function value(reading, unit) {
-        if (reading.value === null) return reading.display_value + ' (' + reading.quality.toLowerCase() + ')';
-        var text = reading.display_value + ' ' + unit + ' · ' + reading.quality.toLowerCase();
-        if (reading.source !== 'MOCK') text += ', ' + reading.source.toLowerCase() + ' source';
-        // Fixture sources such as the board-side battery reading report VALID quality inside the
-        // replay; the value is still synthetic.
-        return reading.quality === 'SIMULATED' ? text : text + ' (simulated fixture)';
+        if (reading.value === null) return reading.display_value + ' ' + reading.quality.toLowerCase();
+        // Every value is synthetic, including fixture sources (such as the battery reading)
+        // that report VALID quality inside the replay.
+        return reading.display_value + ' ' + unit + ' · sim';
     }
 
     function setupDemo(data) {
@@ -111,24 +109,19 @@
         function renderReadouts(step) {
             var d = step.diagnostics;
             var t = step.telemetry;
-            var nav = step.navigation;
-            var navText = nav.state + (nav.display_distance ? ' · ' + nav.display_distance : '') +
-                (nav.exit_number !== null ? ' · exit ' + nav.exit_number : '');
+            var recording = d.recording + (d.recovered_records ? ' · recovered ' + d.recovered_records : '');
+            var storage = 'queue ' + d.queue_depth + '/4' +
+                (d.dropped_samples ? ' · ' + d.dropped_samples + ' dropped' : '') +
+                (d.last_error !== 'ok' ? ' · ' + d.last_error : '');
             var rows = [
-                row('Oil temperature', value(t[0], '°C'), t[0].value === null),
-                row('Intake air', value(t[1], '°C'), t[1].value === null),
+                row('Oil', value(t[0], '°C'), t[0].value === null),
+                row('Intake', value(t[1], '°C'), t[1].value === null),
                 row('Voltage', value(t[2], 'V'), t[2].value === null),
-                row('Engine', d.engine + (d.rpm !== null ? ' · ' + d.rpm + ' rpm' : ''), d.engine === 'unknown'),
-                row('ECU link', d.ecu, d.ecu !== 'connected'),
-                row('Phone link', d.phone, d.phone !== 'connected'),
-                row('Navigation', navText, nav.state !== 'active'),
-                row('Recording', d.recording + ' · session ' + d.session + ' · ' + d.records + ' records',
-                    d.recording !== 'recording'),
-                row('Storage queue', d.queue_depth + ' of 4 · peak ' + d.queue_peak, d.queue_depth >= 4),
-                row('Dropped samples', String(d.dropped_samples), d.dropped_samples > 0),
-                row('Last storage result', d.last_error, d.last_error !== 'ok'),
-                row('Recovery', d.recovery + (d.recovered_records ? ' · ' + d.recovered_records + ' records' : ''),
-                    d.recovered_records > 0)
+                row('Engine', d.engine + (d.rpm ? ' · ' + d.rpm + ' rpm' : ''), d.engine === 'unknown'),
+                row('ECU', d.ecu, d.ecu !== 'connected'),
+                row('Phone', d.phone, d.phone !== 'connected'),
+                row('Recording', recording, d.recording !== 'recording'),
+                row('Storage', storage, d.queue_depth >= 4 || d.last_error !== 'ok')
             ];
             readouts.innerHTML = '';
             rows.forEach(function (item) { readouts.appendChild(item); });

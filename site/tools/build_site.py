@@ -42,15 +42,10 @@ SELF = "https://sumedhsankhe.github.io/interceptor650-mfd/"
 # only into the deployed artifact.
 ASSETS = {
     "assets/evidence/tripper-navigation-bench.jpg": "docs/evidence/2026-11-28/tripper-navigation-bench.jpg",
-    "assets/evidence/tripper-harness-bench.jpg": "docs/evidence/2026-11-28/tripper-harness-bench.jpg",
     "assets/evidence/ecu-dual-connectors.jpg": "docs/evidence/2026-11-28/ecu-dual-connectors.jpg",
-    "assets/evidence/ecu-connector-1928405161.jpg": "docs/evidence/2026-11-28/ecu-connector-1928405161.jpg",
     "assets/evidence/diagnostic-connector-face.jpg": "docs/evidence/2026-11-28/diagnostic-connector-face.jpg",
-    "assets/evidence/diagnostic-connector-wire-entry.jpg": "docs/evidence/2026-11-28/diagnostic-connector-wire-entry.jpg",
-    "assets/evidence/fuse-box-legend.jpg": "docs/evidence/2026-11-28/fuse-box-legend.jpg",
     "assets/renders/gallery-active-hybrid.png": "simulator/design_gallery/screenshots/active-hybrid.png",
     "assets/renders/gallery-combined-degraded.png": "simulator/design_gallery/screenshots/combined-degraded.png",
-    "assets/renders/clock-12h-wide-hybrid.png": "simulator/design_gallery/screenshots/clock/12h-wide-hybrid.png",
     "assets/renders/runtime-degraded.png": "simulator/screenshots/phase-1d/runtime-degraded.png",
 }
 EXCLUDED = {"tools", "screenshots", "README.md"}

@@ -16,7 +16,7 @@ A framework-free static site (HTML, CSS and JavaScript) that presents the projec
 | `tools/check_browser.js` | Browser checks across themes and viewports; optional review screenshots |
 | `screenshots/` | Review captures from `check_browser.js`; not deployed |
 
-Repository images (the 28 November 2026 evidence photographs and selected renderer screenshots) are copied into the site at build time by `build_site.py` (`ASSETS`), so they exist once in the repository.
+Repository images (selected evidence photographs and renderer screenshots) are copied into the site at build time by `build_site.py` (`ASSETS`), so they exist once in the repository.
 
 ## Demonstration data
 

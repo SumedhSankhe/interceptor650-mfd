@@ -110,7 +110,7 @@ async function check(browser, view) {
     }
     // Telemetry readouts always state their quality, so simulated values never read as measurements.
     const readouts = await page.$$eval('#demoReadouts dd', (items) => items.slice(0, 3).map((item) => item.textContent));
-    if (!readouts.every((text) => /simulated|missing|stale|unsupported/.test(text))) failures.push(`readout labels: ${readouts}`);
+    if (!readouts.every((text) => /\bsim\b|missing|stale|unsupported/.test(text))) failures.push(`readout labels: ${readouts}`);
 
     if (SHOTS) {
         fs.mkdirSync(SHOTS, { recursive: true });
