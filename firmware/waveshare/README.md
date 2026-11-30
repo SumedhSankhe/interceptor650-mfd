@@ -67,3 +67,35 @@ The large numeric glyphs were generated with lv_font_conv 1.5.3, four-bit
 coverage and Liberation Sans Bold / Liberation Serif Bold. Font notices accompany
 the assets. Secondary labels use LVGL Montserrat. The hardware typefaces are
 substitutes for the gallery's browser Arial and Georgia families.
+
+## Physical endurance build
+
+Use the same pinned environment and fixed vendor mount as the interactive build.
+Inside the container, from `firmware/waveshare`, build with:
+
+~~~sh
+idf.py -DMFD_ENDURANCE=ON reconfigure build
+~~~
+
+Flash using the board procedure above. Capture 620 seconds using
+`tools/capture_boot.py PORT PRIVATE/endurance.log --seconds 620` with the bench
+Python environment. The capture starts with one intentional USB reset. From the
+repository root, run:
+
+~~~sh
+python tools/verify_endurance.py PRIVATE/endurance.log endurance.csv
+~~~
+
+The diagnostic build advances every second. Each 22-step block runs the 18-step
+mock timeline followed by explicit stale, unsupported oil, ECU disconnect, and
+navigation expiry. Faces change each block, modes every three blocks, and units
+alternate each block. The complete pattern including units repeats after 396
+ticks. The serial capture includes actual LVGL label text, heap samples and
+completed display-driver refreshes. The CSV writer retains just these
+measurement fields. The verifier checks continuity, full panel refreshes and
+fault labels in all nine face/mode combinations. Use panel observations to
+check glyph visibility and clipping.
+
+To return to the interactive timeline, run
+`idf.py -DMFD_ENDURANCE=OFF reconfigure build` and flash the interactive image.
+The option is cached in the build directory.

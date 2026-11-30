@@ -25,6 +25,36 @@ void label(int x, int baseline, const char *text, const lv_font_t *font, unsigne
     lv_obj_align(obj, LV_ALIGN_TOP_MID, x-233, baseline-font->line_height+font->base_line);
 }
 
+// LVGL 8 decodes a packed alpha mask one row at a time. Supply the final
+// resolution so the software renderer never applies a transform to single rows.
+void maneuver_icon(Maneuver maneuver, int center_y, unsigned size, unsigned accent) {
+    constexpr unsigned source_size = 120;
+    constexpr unsigned max_size = 172;
+    static uint8_t mask[max_size * ((max_size + 7) / 8)];
+    static lv_img_dsc_t icon{};
+    lv_img_cache_invalidate_src(&icon);
+    const unsigned stride = (size + 7) / 8;
+    std::fill_n(mask, size * stride, 0);
+    const auto &source = glyphs[unsigned(maneuver)];
+    for (unsigned y = 0; y < size; ++y) {
+        const auto row = (y * source_size / size) * (source_size / 8);
+        for (unsigned x = 0; x < size; ++x) {
+            const unsigned sx = x * source_size / size;
+            if (source[row + sx / 8] & (0x80 >> (sx % 8)))
+                mask[y * stride + x / 8] |= 0x80 >> (x % 8);
+        }
+    }
+    icon.header.cf = LV_IMG_CF_ALPHA_1BIT;
+    icon.header.w = icon.header.h = size;
+    icon.data_size = size * stride;
+    icon.data = mask;
+    auto *image = lv_img_create(lv_scr_act());
+    lv_img_set_src(image, &icon);
+    lv_obj_set_style_img_recolor(image, lv_color_hex(accent), 0);
+    lv_obj_set_style_img_recolor_opa(image, LV_OPA_COVER, 0);
+    lv_obj_set_pos(image, 233 - int(size / 2), center_y - int(size / 2));
+}
+
 void ring(const ApplicationSnapshot &s, const Palette &p) {
     constexpr int starts[]{-67,210,101}, ends[]{67,259,150};
     static lv_point_t points[200][2];
@@ -66,7 +96,7 @@ void metric(const Settings &settings, int x, const char *title, const Reading &r
     if (primary) {
         label(x,106,title,&lv_font_montserrat_26,p.secondary);
         label(x,dial?225:239,value,dial?&dial_101:&mfd_132,p.fg);
-        std::snprintf(detail,sizeof(detail),"%s%s%s",current?unit:"",current?" · ":"",status);
+        std::snprintf(detail,sizeof(detail),"%s%s%s",current?unit:"",current?" / ":"",status);
         label(x,dial?266:280,detail,&lv_font_montserrat_28,p.secondary);
     } else {
         int y=dial?(settings.mode==DisplayMode::Hybrid?313:309):323;
@@ -94,19 +124,8 @@ void render_dashboard(const mfd::ApplicationSnapshot &s, unsigned design) {
     } else {
         const auto &nav=s.navigation;
         if (nav.state==NavState::Active) {
-            static lv_img_dsc_t icon{};
-            lv_img_cache_invalidate_src(&icon);
-            icon.header.cf=LV_IMG_CF_ALPHA_1BIT;
-            icon.header.w=icon.header.h=120;
-            icon.data_size=sizeof(glyphs[0]);
-            icon.data=glyphs[unsigned(nav.maneuver)];
-            auto *image=lv_img_create(lv_scr_act());
-            lv_img_set_src(image,&icon);
-            lv_obj_set_style_img_recolor(image,lv_color_hex(p.accent),0);
-            lv_obj_set_style_img_recolor_opa(image,LV_OPA_COVER,0);
             int y=hybrid?(dial?136:133):(dial?169:160);
-            lv_obj_set_pos(image,173,y-60);
-            lv_img_set_zoom(image,hybrid?(dial?233:241):(dial?325:366));
+            maneuver_icon(nav.maneuver, y, hybrid?(dial?109:113):(dial?152:172), p.accent);
             char value[48];
             if (nav.exit_number) {
                 std::snprintf(value,sizeof(value),"%u",unsigned(*nav.exit_number));
@@ -119,7 +138,7 @@ void render_dashboard(const mfd::ApplicationSnapshot &s, unsigned design) {
             }
             constexpr const char *turns[]{"Unknown","Straight ahead","Turn left","Turn right","U-turn","Roundabout","Slight left","Slight right","Keep left","Keep right"};
             std::string caption=turns[unsigned(nav.maneuver)];
-            if (nav.exit_number) caption+=" · Exit "+std::to_string(*nav.exit_number);
+            if (nav.exit_number) caption+=" / Exit "+std::to_string(*nav.exit_number);
             label(233,hybrid?(dial?262:266):(dial?335:343),caption.c_str(),&lv_font_montserrat_22,p.secondary);
         } else {
             constexpr const char *titles[]{"No route","","Rerouting","Arrived","No guidance","No guidance","No guidance"};
@@ -134,7 +153,7 @@ void render_dashboard(const mfd::ApplicationSnapshot &s, unsigned design) {
         }
     }
     char footer[64];
-    std::snprintf(footer,sizeof(footer),"ECU %s · PHONE %s",s.ecu_connected?"ON":"OFF",s.phone_connected?"ON":"OFF");
+    std::snprintf(footer,sizeof(footer),"ECU %s / PHONE %s",s.ecu_connected?"ON":"OFF",s.phone_connected?"ON":"OFF");
     label(233,415,footer,&lv_font_montserrat_16,p.secondary);
     if(s.recording.last_error!=StorageResult::Ok)
         label(233,78,name(s.recording.last_error).data(),&lv_font_montserrat_16,p.accent);
