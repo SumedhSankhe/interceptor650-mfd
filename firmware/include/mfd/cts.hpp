@@ -231,7 +231,7 @@ inline Conversion to_utc(const CurrentTimeReading &current, const std::optional<
 // is steadily wrong (CTS does not say whether phone time is automatic or set by hand).
 struct AutoSyncPolicy {
     std::int64_t correct_above_ms = 1000;   // smaller differences are within RTC read resolution
-    std::int64_t confirm_after_ms = 60000;  // spacing of the two reads without a trusted RTC
+    std::int64_t confirm_after_ms = 5000;   // spacing of the two reads without a trusted RTC (owner choice)
     std::int64_t confirm_tolerance_ms = 1000;
     std::int64_t candidate_expiry_ms = 600000;
 };

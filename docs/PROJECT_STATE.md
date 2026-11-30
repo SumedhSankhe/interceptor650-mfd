@@ -14,7 +14,7 @@ A bench-only image (`-DMFD_CTS_BENCH=ON`, stacked on PR #25) advertises a Curren
 - The link survived a locked phone and zone changes, and the board set its RTC from the phone.
 - After an iPhone Bluetooth toggle, one tap in Settings reconnects; a board restart needs pairing again (RAM bonds).
 
-The test found a notification trust bug, which was fixed and rechecked. CTS reports manual phone time exactly like automatic time. A persistent-bond variant keeps the pairing across restarts and power loss (iOS still needs one tap in Settings to reconnect), and the owner approved automatic RTC setting: correction within 300 s of a trusted RTC, or two agreeing reads 60 s apart after power loss. Owner decisions: persistent bonds, zone adoption, manual-time risk. See the [phone time record](verification-cts.md).
+The test found a notification trust bug, which was fixed and rechecked. CTS reports manual phone time exactly like automatic time. A persistent-bond variant keeps the pairing across restarts and power loss (iOS still needs one tap in Settings to reconnect), and the owner approved automatic RTC setting: correction within 300 s of a trusted RTC, or two agreeing reads 5 s apart after power loss. Owner decisions: persistent bonds, zone adoption, manual-time risk. See the [phone time record](verification-cts.md).
 
 ## Independent BLE bench
 

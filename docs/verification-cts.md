@@ -72,11 +72,11 @@ The fraction (1/256 s) is truncated to milliseconds. The phone's total offset is
 | Trusted | Trusted, \|difference\| ≤ 1 s (the RTC reference has one-second resolution) | Skip, in sync |
 | Trusted | Trusted, 1 s < \|difference\| ≤ 300 s | Set (correct drift) |
 | Trusted | Differs by more than 300 s | Ignore, jump refused |
-| Not trusted (power loss) | First trusted value | Hold; read again after about 61 s |
-| Not trusted | Second trusted value ≥ 60 s later, within 1 s of the first on the monotonic timeline | Set |
+| Not trusted (power loss) | First trusted value | Hold; read again after about 6 s |
+| Not trusted | Second trusted value ≥ 5 s later (owner's choice, first 60 s), within 1 s of the first on the monotonic timeline | Set |
 | Not trusted | Second value disagrees (phone clock jumped) | Hold again with the new value |
 
-The two-read rule catches a phone clock that changes during the connection. It cannot catch a phone left steadily on a hand-set wrong time, because CTS does not say whether phone time is automatic. With an untrusted RTC, such a time would be written. `auto off` disables automatic setting until restart; `auto on` re-enables it. The write uses the same aligned path as `rtc`.
+The two-read rule catches a phone clock that changes within those 5 s, which mainly guards against a bad read. It cannot catch a phone left steadily on a hand-set wrong time, because CTS does not say whether phone time is automatic. With an untrusted RTC, such a time would be written. `auto off` disables automatic setting until restart; `auto on` re-enables it. The write uses the same aligned path as `rtc`.
 
 The explicit `rtc` console command remains available. It:
 

@@ -257,7 +257,7 @@ void test_auto_sync() {
     assert(sync.consider(Conversion{}, 0).action == SyncAction::Ignore);
     assert(!sync.holding());
 
-    // No trusted RTC: the first value is held; a second read at least 60 s later on the same
+    // No trusted RTC: the first value is held; a second read at least 5 s later on the same
     // timeline (within 1 s against the monotonic timer) sets the RTC.
     const auto at = [&](std::int64_t monotonic_ms, std::int64_t phone_error_ms = 0) {
         const auto local = civil_from_seconds(utc(2026, 11, 30, 18, 15, 30) + monotonic_ms / 1000 - 8 * 3600);
@@ -268,18 +268,18 @@ void test_auto_sync() {
     };
     decision = sync.consider(at(0), 0);
     assert(decision.action == SyncAction::Hold && decision.reason == SyncReason::AwaitConfirmation &&
-           *decision.wait_ms == 60000 && sync.holding());
-    decision = sync.consider(at(30000), 30000);
-    assert(decision.action == SyncAction::Hold && *decision.wait_ms == 30000);
-    decision = sync.consider(at(60000, 999), 60000);
+           *decision.wait_ms == 5000 && sync.holding());
+    decision = sync.consider(at(2000), 2000);
+    assert(decision.action == SyncAction::Hold && *decision.wait_ms == 3000);
+    decision = sync.consider(at(5000, 999), 5000);
     assert(decision.action == SyncAction::Set && decision.reason == SyncReason::Confirmed && !sync.holding());
 
     // A phone clock that jumps between the reads (for example a manual change) restarts the wait.
     decision = sync.consider(at(0), 0);
     assert(decision.action == SyncAction::Hold);
-    decision = sync.consider(at(61000, 3600000), 61000);
+    decision = sync.consider(at(6000, 3600000), 6000);
     assert(decision.action == SyncAction::Hold && decision.reason == SyncReason::ConfirmationMismatch);
-    decision = sync.consider(at(122000, 3600000), 122000);
+    decision = sync.consider(at(12000, 3600000), 12000);
     assert(decision.action == SyncAction::Set && decision.reason == SyncReason::Confirmed);
     // ...which is the documented limit: a phone that stays wrong is accepted without a trusted RTC.
 
