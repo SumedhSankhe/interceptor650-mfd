@@ -64,7 +64,7 @@ The board writes nothing to the phone except the two CCCDs. It never writes the 
 
 The fraction (1/256 s) is truncated to milliseconds. The phone's total offset is compared with the bench zone rule (US Pacific) and logged as `rule_match`; it is not adopted. Whether the phone offset should replace or update the configured zone rule is an owner decision (#28).
 
-**Automatic RTC setting (owner-approved 2026-11-30, from commit after 8cf07c7).** The first images were read-only, and the RTC was written only by `rtc`. After the iPhone tests, the owner approved automatic setting. Every fresh read result is offered to `mfd::cts::AutoSync` (host-tested) in its own task, so the BLE host task never waits on the bus:
+**Automatic RTC setting (owner-approved 2026-11-30, commit 5050361).** The first images were read-only, and the RTC was written only by `rtc`. After the iPhone tests, the owner approved automatic setting. Every fresh read result is offered to `mfd::cts::AutoSync` (host-tested) in its own task, so the BLE host task never waits on the bus:
 
 | RTC state | Phone value | Action |
 |---|---|---|
