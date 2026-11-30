@@ -29,9 +29,9 @@ Read on 2026-11-30.
 | Advertising | Documented | ADG 57.4: flags, TX power, local name and services; ADG 57.5: 20 ms for at least 30 s, then a listed longer interval (152.5 ms used). |
 | Settings shows the accessory because it solicits CTS | **Not observed on iOS 26.6.1** (2026-11-30) | Neither Apple document mentions service solicitation. Adafruit's nRF52 `client_cts` example advertises CTS as a solicited UUID, and its guide pairs from iOS Settings with no app. On the owner's iPhone neither CTS solicitation nor CTS plus ANCS solicitation listed the board; see [physical results](#physical-results-2026-11-30). |
 | iOS notifies Current Time changes to an app-less accessory | Unknown | CTS 1.1 makes Notify mandatory for Current Time; no Apple statement. |
-| Reconnection after the accessory restarts | Unknown; reported unreliable | A Nordic DevZone report (iOS 14.7/14.8) says a bonded CTS peripheral did not reconnect automatically. |
+| Reconnection after the accessory restarts | Unknown; reported unreliable (see physical results for an iPhone Bluetooth toggle) | A Nordic DevZone report (iOS 14.7/14.8) says a bonded CTS peripheral did not reconnect automatically. |
 | Current Time is local time | Documented | CTS 1.1: the local date and time of the server. Local Time Information gives the standard offset (15-minute units, −48…+56, −128 unknown) and the DST offset (0, 2, 4, 8 = 0, 0.5, 1, 2 h; 255 unknown). UTC = local − (zone + DST). |
-| CTS requires encryption | Unknown | CTS 1.1 states no security requirement; ADG implies a paired link ("as long as it is paired"). |
+| CTS requires encryption | **Observed on iOS 26.6.1** | CTS 1.1 states no security requirement; ADG implies a paired link ("as long as it is paired"). |
 | ESP-IDF example fit | Documented | `cts_cent` is a central that scans for advertisers of 0x1805; an iPhone does not advertise CTS, so it does not apply. `ble_ancs` is a peripheral acting as GATT client (security on connect, legacy pairing, persistent bonds). This bench follows its structure with Secure Connections, MITM and RAM bonds instead. |
 | NimBLE build constraint | Verified in the container | `CONFIG_BT_NIMBLE_GATT_CLIENT` depends on `CONFIG_BT_NIMBLE_ROLE_CENTRAL`, so the image compiles the central role but never scans or initiates. `ble_hs_adv_fields` has `sol_uuids16`. |
 
@@ -160,15 +160,17 @@ Run only with the owner present. Record date, iOS version (Settings > General > 
 |---|---|
 | Accessory visible in iOS Settings with CTS solicitation only | FAIL (iOS 26.6.1; advertising verified on air) |
 | Accessory visible in iOS Settings with CTS and ANCS solicitation | FAIL (iOS 26.6.1; advertising verified on air) |
-| Unencrypted CTS read rejected (ATT status) | UNTESTED |
-| Pairing from Settings with passkey, LE Secure Connections, bonded | UNTESTED |
-| Current Time and Local Time Information read; UTC within latency of host UTC | UNTESTED |
-| Fractions256 resolution; Adjust Reason content | UNTESTED |
+| Unencrypted CTS read rejected (ATT status) | PASS: rejected with 0x05 Insufficient Authentication (iOS 26.6.1) |
+| Pairing from Settings with passkey, LE Secure Connections, bonded | Not possible from Settings (device not listed). PASS after a one-time scanner-app connection: SC passkey, MITM, bonded, 16-byte key |
+| Current Time and Local Time Information read; UTC within latency of host UTC | PASS: trusted; phone UTC 24–41 ms after the host command in five reads |
+| Fractions256 resolution; Adjust Reason content | Sub-second fractions present; Adjust Reason 0x02 on every read (contrary to ADG 57.12.4) |
 | Current Time notifications on zone change and manual time change | UNTESTED |
 | Trusted RTC set from the phone; panel shows local time | UNTESTED |
 | Large manual-time jump refused | UNTESTED |
 | Reads with iPhone locked | UNTESTED |
-| Automatic reconnection after iPhone Bluetooth toggle and range loss | UNTESTED |
+| Link kept after the scanner app is closed | PASS |
+| Automatic reconnection after iPhone Bluetooth toggle | FAIL within ~90 s; one tap in Settings > My Devices reconnects with stored keys, no app or passkey |
+| Automatic reconnection after range loss | UNTESTED |
 | Behavior after board power cycle (RAM bonds, new address) | UNTESTED |
 | iOS version | 26.6.1 |
 
@@ -185,7 +187,24 @@ iPhone on iOS 26.6.1, owner present, board on USB within about 1 m. The phone's 
 
 **iOS Settings.** In both modes the owner looked under Settings > Bluetooth and did not see `MFD-CTS-BENCH`. None of the four private console logs from the session contains a `CTS link=1` line, and `status` reported `link=0`, so the iPhone never connected. On this iOS version, a service solicitation alone did not make an app-less accessory appear in Settings. Apple does not document that it should; the expectation came from older third-party reports.
 
-Nothing beyond discovery could be tested: no pairing, read, notification or RTC set took place.
+**One-time connection from a scanner app** (`solicit cts`, passkey provisioned with `key`). The owner connected once from a generic BLE scanner app (nRF Connect for Mobile; Nordic's Device Manager app did not connect, as it looks for its own service). Everything after the connection was done by the board and iOS:
+
+| UTC (host log) | Board log | Meaning |
+|---|---|---|
+| 18:46:09.480 | `link=1 itvl_us=26250 … enc=0` | iPhone connected as central |
+| 18:46:09.681 | `discovery service=1805 start=61 end=66`; 0x2A2B value 63, properties 0x12 (read, notify); 0x2A0F value 66, properties 0x02 (read) | iOS serves CTS with Current Time and Local Time Information; no Reference Time Information |
+| 18:46:10.097 | `read chr=2a2b status=261 att=5 enc=0` | **iOS rejects an unencrypted read with Insufficient Authentication (0x05)** |
+| 18:46:10.097 | `pairing-request reason=att-rejected` | Board requests pairing as ADG 57.10 describes |
+| 18:46:19.723 | `secured=1 … enc=1 auth=1 bonded=1 keysize=16` | LE Secure Connections passkey pairing, bonded; 9.6 s including passkey entry |
+| 18:46:19.723 | raw `ea070b1e0a2e13019402`, LTI `e000` → local 10:46:19 + 148/256 s, zone −480 min, DST 0 → **UTC 18:46:19.578Z, trusted**, `rule_match=1` | |
+| 18:46:19.7–19.9 | `subscribe chr=2a2b status=0`, `subscribe chr=2a05 status=0` | Current Time notifications and Service Changed indications enabled |
+
+- **Adjust Reason.** Every value carried `adjust=0x02` (external reference time update), although ADG 57.12.4 says iOS does not provide an Adjust Reason. The firmware makes no decision on it.
+- **Fractions256.** Values seen: 65, 148, 157, 165, 169, 206, 235, 253; the phone reports sub-second time.
+- **Agreement with host UTC.** For five `read` commands, the phone's UTC fell 24–41 ms after the host sent the command (host clock synchronized by w32tm; its error was not measured in this session). Two to three connection events at 26.25 ms explain most of that. The console's own `host − phone` figures (+107 to +269 ms) include USB batching of the reply lines and overstate the difference. Phone UTC minus the board's `esp_timer` stayed within 0 to +21 ms over 133 s, consistent with connection-event quantization.
+- **Scanner app closed.** After the owner swiped the app away, the link stayed up and a later read (18:51:53Z) was trusted. `MFD-CTS-BENCH` then appeared under Settings > Bluetooth > My Devices.
+- **iPhone Bluetooth off and on** (Settings switch). At 18:53:34.780 iOS sent a Service Changed indication, rediscovery found CTS absent, and at 18:53:35.197 the link closed (`reason=531`, HCI 0x13, remote user terminated). The board resumed advertising. After Bluetooth was turned back on, iOS did **not** reconnect on its own for about 90 s. One tap on the device in My Devices reconnected it at 18:55:06.671 already encrypted with the stored keys (`enc=1 auth=1 bonded=1`, no passkey); the first trusted result followed at 18:55:07.521 (0.85 s after connection).
+
 
 ## Open questions for the owner
 
