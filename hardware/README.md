@@ -1,48 +1,71 @@
 # Hardware and bill of materials
 
-## Selected items (2026-11-26)
+Last updated: 2026-11-29 (Pacific time). Prices in USD, before taxes and shipping. Procurement status and electrical/mechanical qualification are separate.
 
-| Item | Price USD | Purpose |
-|---|---:|---|
-| Waveshare ESP32-S3 1.43-inch AMOLED | 33.51 | MCU and display |
-| Wefomey variable-voltage 3–24 V, 3 A supply | 17.09 | Bench prototyping; not a verified current-limited bench supply |
-| BOCEUC miniature SMD grabber clips | 7.99 | Secure probe connections |
-| Extended needle multimeter probes | Unknown | Diagnostic probing |
+## Installation BOM
 
-Known subtotal: $58.59 before fourth item, taxes and discounts. Existing AstroAI meter and original Tripper harness available.
+| Item | Qty | Price USD | Procurement / qualification |
+|---|---:|---:|---|
+| Waveshare ESP32-S3 1.43-inch AMOLED | 1 | 33.51 | Ordered; exact revision and USB bring-up pending (#3) |
+| AMHTDOL RE six-pin to OBD-II passive adapter | 1 | 19.88 | Ordered; cavity mapping and compatibility unverified (#2) |
+| Vgate iCar Pro Bluetooth 4.0 (seller Vgatemall) | 1 | 34.99 | Ordered; exact BLE variant, GATT and diagnostic compatibility unverified (#2/#15) |
+| Three-port motorcycle USB charger, advertised 78 W, dual PD3.0 USB-C and QC3.0 USB-A | 1 | 15.98 | In cart; exact manufacturer/SKU, auto-on, 5 V output, protection and shared-load behavior unverified |
+| Xilaghy right-angle USB-C flat FPC ribbon extension, male to female | 1 | 12.99 | In cart; orientation, dimensions, 5 V compatibility and routing unverified |
+| Existing two-pin RE-compatible connector | 1 | — | Owned; owner reports physical fit with detached yellow Tripper connector; verify correct mating half for bike, terminals, polarity and locking |
+| Original Tripper housing and mount | 1 | — | Owned; historical purchase price not recorded; fit/sealing not qualified |
+| Short USB-C connecting cable | 1 | Unknown | Availability and fit unconfirmed |
+| Mounting, strain relief and sealing materials | TBD | Unknown | Pending physical fit |
+
+Known installation subtotal: $117.35, including $88.38 ordered and $28.97 in cart. Diagnostic adapter prices are owner-supplied order line items (2026-11-29); charger/ribbon prices are owner-supplied cart line items, not confirmed purchases. Exact retail SKUs are not visible in the supplied abbreviated titles.
+
+## Development and diagnostic equipment
+
+| Item | Qty | Price USD | Procurement / purpose |
+|---|---:|---:|---|
+| Wefomey variable-voltage 3–24 V, 3 A supply | 1 | 17.09 | Owned; bench prototyping, not a verified current-limited supply |
+| BOCEUC miniature SMD grabber clips | 1 set | 7.99 | Owned; secure probe connections |
+| Extended needle multimeter probes | 1 set | Unknown | Diagnostic probing; price not recorded |
+| AstroAI multimeter | 1 | — | Existing equipment |
+
+Known development subtotal: $25.08. Total known listed cost: $142.43 ($113.46 excluding items in cart). Excludes unpriced items, historical Tripper/owned equipment costs, taxes and shipping. A dash denotes existing equipment with no incremental price recorded, not an assertion that it was free.
 
 ## Enclosure
 
-Photo-based estimates, not caliper-verified: outer diameter 54–55 mm; internal opening and original assembly 46–47 mm; depth approximately 25 mm. Central mounting stud and screw bosses reduce usable space. Nominal module body ~46 mm; check actual board variant, maximum width and connector clearance. Do not cut housing until test-fit. Reuse original lens and bezel where practical. Original seal is compromised; weather protection must be restored and tested. Sunlight readability, vibration and heat require validation.
+Photo-based estimates, not caliper-verified: outer diameter 54–55 mm; internal opening and original assembly 46–47 mm; depth approximately 25 mm. Central mounting stud and screw bosses reduce usable space. Nominal module body ~46 mm; check actual board variant, maximum width and connector clearance. Do not cut housing until test-fit. Preserve direct access to the native Waveshare touchscreen cover glass; do not reuse the original Tripper transparent lens. Housing and mount reuse remain conditional on fit. Original seal is compromised; weather protection must be restored and tested. Sunlight readability, vibration and heat require validation.
+
+The original housing has a rear cable exit, whereas the selected display has a side-facing USB-C connection (owner-reported packaging constraint; verify on delivered revision). Proposed non-destructive solution: low-profile right-angle USB-C ribbon extension routed behind the PCB toward the existing exit, with the female end accessible to the supply cable. Verify actual plug projection, bend radius, clearance, cable strain relief, and sealing before any cutting or drilling.
 
 [Waveshare board documentation](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.43). Confirm exact board revision and presence of microSD/RTC before assuming features.
 
 ## Ignition-powered design
 
-Use integrated module functions once the delivered revision and capabilities
-are confirmed. The final protected supply is ignition-switched. External
-circuitry is limited to electrical compatibility and automotive power
-protection. This design excludes a main backup battery, supercapacitor,
-external shutdown controller and custom shutdown circuitry. RTC backup is
-optional and deferred. The software assumes the supply can disappear
-without warning and recovers on the next boot. Card, RTC, regulator and
-cutoff behavior remain subject to bench verification.
+Candidate implementation (2026-11-29): use a single off-the-shelf, hardwired motorcycle USB charger rather than a custom regulator PCB or separate converters. Fit its fused 12 V input to the existing compatible mating connector (verify polarity, locking, terminal crimp and fuse/wire ratings). Preserve the motorcycle harness and original Tripper cable. One USB-C port supplies the MFD at standard 5 V via the ribbon extension; the other USB-C and USB-A ports serve phone/accessory charging. The desired operating load is modest, not the advertised 78 W maximum; fast-charge output and total input current must remain within the qualified branch capacity. Do not assume the F5 10 A fuse establishes the connector capacity or routing.
 
-## Ordered diagnostic candidates (2026-11-28)
+```mermaid
+flowchart LR
+    OEM["OEM switched Tripper 12 V feed"] --> PLUG["Matching two-pin plug"]
+    PLUG --> FUSE["Inline fuse"]
+    FUSE --> USB["Protected motorcycle USB charger"]
+    USB -->|"USB-C: standard 5 V"| RIBBON["Right-angle ribbon"]
+    RIBBON --> MFD["Waveshare MFD"]
+    USB -->|"USB-C"| PHONE["Phone"]
+    USB -->|"USB-A"| SPARE["Accessory"]
+```
 
-| Item | Purpose | Status |
-|---|---|---|
-| RE six-pin to OBD-II passive cable (AMHTDOL candidate) | Physical diagnostic adapter | Owner reports ordered; exact SKU, price, mapping and delivery unverified |
-| Vgate iCar Pro BLE 4.0 | ELM-compatible wireless diagnostic candidate | Owner reports ordered; exact variant, GATT, price and delivery unverified |
+Before installation (#5/#14): restore and load-qualify the vehicle feed and ground; verify actual ignition/kill-switch behavior and polarity. Bench-test charger automatic restart after power cycling (manual switch may be present), standard 5 V MFD supply, simultaneous intended loads, voltage drop, thermal behavior, cranking tolerance and documented automotive input/transient/reverse-polarity protection. Confirm fuse and branch capacity from evidence; restrict load if necessary. The charger voltage display may serve as a secondary comparison, not a calibrated reference. Keep all connectors protected from ingress, including with cables inserted.
 
-No actual order prices recorded; do not add estimates to known subtotal. Six-position capped diagnostic socket with five wires physically identified with very high confidence. Verify exact US-model pinout and passive cable continuity off-bike before mating. BLE (not Classic or Wi-Fi) is required for the selected prototype transport. USB power bank is temporary stationary test equipment, not a permanent backup battery. OEM Tripper connector positive feed suspected missing; #14 tracks repair. See ADR-012 and #2/#15.
+Use integrated module functions once the delivered revision and capabilities are confirmed. The final protected supply is ignition-switched. External circuitry is limited to electrical compatibility and automotive power protection. No main backup battery, supercapacitor, external shutdown controller or custom shutdown circuitry. RTC backup is optional and deferred. Software assumes abrupt power loss and recovers on next boot. Card, RTC, regulator and cutoff behavior remain subject to bench verification.
 
-## Deferred items
+## Diagnostic candidates
+
+Six-position capped diagnostic socket with five wires physically identified with very high confidence. Verify exact US-model pinout and passive cable continuity off-bike before mating. BLE (not Classic or Wi-Fi) is required for the selected prototype transport. USB power bank is temporary stationary test equipment, not a permanent backup battery. OEM Tripper connector positive feed suspected missing; #14 tracks repair. See ADR-012 and #2/#15.
+
+## Deferred items and qualification
 
 - Adjustable current limiting for original Tripper powered test.
-- Diagnostic adapter/cable electrical qualification: ordered candidates above; no verified compatibility yet.
-- Protected automotive DC/DC converter: correct input/output, transient suppression, reverse-polarity protection and ignition behavior.
-- Fuse/holder, wire, heat shrink, mounting spacers, electronics-safe sealant after design.
+- Diagnostic adapter/cable electrical qualification.
+- USB charger and ribbon electrical/mechanical qualification as described above; neither is a verified installed component.
+- Fuse/holder if not suitable as supplied, wire, heat shrink, mounting spacers, electronics-safe sealant after fit.
 - Endurance microSD only if delivered board supports it.
 
-Power the Waveshare board over USB initially. Never connect it directly to a motorcycle 12 V supply.
+Power the Waveshare board over USB initially. Never connect it directly to a motorcycle 12 V supply. No road use until applicable mounting, power and environmental gates pass.
