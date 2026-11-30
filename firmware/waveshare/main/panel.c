@@ -201,6 +201,9 @@ uint32_t dashboard_boot_ms(void)
 }
 static void monitor_refresh(lv_disp_drv_t *driver, uint32_t elapsed_ms, uint32_t pixels)
 {
+#ifdef MFD_ENDURANCE
+    ESP_LOGI(TAG, "refresh_ms=%lu pixels=%lu", (unsigned long)elapsed_ms, (unsigned long)pixels);
+#endif
     static bool first = true;
     if (first && dashboard_ready && pixels > 0) {
         first = false;

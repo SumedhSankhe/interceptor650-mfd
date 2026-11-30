@@ -35,18 +35,6 @@ def unsigned(value, maximum):
     return number
 
 
-def distance_label(meters, distance_unit):
-    if distance_unit == "imperial":
-        feet = meters / 0.3048
-        if feet < 5280:
-            return f"{round(feet) if feet < 10 else round(feet / 10) * 10} ft"
-        miles = feet / 5280
-        return f"{miles:.1f} mi" if miles < 100 else f"{miles:.0f} mi"
-    if meters < 1000:
-        return f"{meters} m"
-    return f"{meters / 1000:.1f} km" if meters < 100000 else f"{meters / 1000:.0f} km"
-
-
 def runtime_snapshot(mode="telemetry", scenario="normal", nav="active", unit="C", maneuver="right",
                      distance=400, exit_number=2, age=0, distance_unit="metric", connection="current",
                      ride="ignition", replay="fixtures", step=0):
@@ -73,7 +61,6 @@ def render(*args, **kwargs):
 def render_snapshot(data):
     mode = MODES[data["mode"]]
     unit = ("C", "F")[data["temperature_unit"]]
-    distance_unit = ("metric", "imperial")[data["distance_unit"]]
     oil, intake, voltage = data["telemetry"]
     navigation = data["navigation"]
     state = NAV_STATES[navigation["state"]]
@@ -90,7 +77,7 @@ def render_snapshot(data):
     def metric(x, y, name, data, suffix, size=40):
         label(x, y - size - 9, name, 15)
         value = data["value"]
-        shown = "—" if value is None else (f"{value:.1f}" if suffix == "V" else f"{value:.0f}") + suffix
+        shown = data["display_value"] + (suffix if value is not None else "")
         label(x, y, shown, size, "#edf2f7" if value is not None else "#a9b6c3", 600)
         label(x, y + 24, data["quality"] if value is None else data["source"], 13, "#a9b6c3")
 
@@ -108,7 +95,7 @@ def render_snapshot(data):
             exit_value = navigation["exit_number"]
             if exit_value is not None:
                 label(233, 162, exit_value, 20, "#edf2f7", 600)
-            label(233, 244, distance_label(navigation["distance_m"], distance_unit), 44, "#edf2f7", 600)
+            label(233, 244, navigation["display_distance"], 44, "#edf2f7", 600)
             caption = MANEUVER_LABELS[kind]
             if exit_value is not None:
                 caption += f" · EXIT {exit_value}"

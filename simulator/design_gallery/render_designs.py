@@ -3,7 +3,7 @@
 from html import escape
 from math import cos, radians, sin
 
-from render import GLYPHS, MANEUVER_LABELS, MODES, NAV_STATES, distance_label
+from render import GLYPHS, MANEUVER_LABELS, MODES, NAV_STATES
 
 
 # background, panel, primary, secondary, accent, decorative line
@@ -46,7 +46,7 @@ def measurements(data):
     for name, reading, unit in zip(("Oil temp", "Intake", "Voltage"), data["telemetry"],
                                    (temp, temp, "V")):
         current = reading["quality"] in ("VALID", "SIMULATED") and reading["value"] is not None
-        value = format(reading["value"], ".1f" if unit == "V" else ".0f") if current else "—"
+        value = reading["display_value"]
         quality = reading["quality"].capitalize()
         # Source and quality come from the runtime. The dash reserves the value position.
         status = reading["source"].capitalize() if current else quality
@@ -121,14 +121,14 @@ def pair(face, metrics, y, *, value_size, x=(147, 319), family="Arial, sans-seri
         face.text(center, y + 66, status, 20, color=face.secondary, role="quality")
 
 
-def navigation_text(navigation, distance_unit):
+def navigation_text(navigation):
     state = NAV_STATES[navigation["state"]]
     if state != "active":
         return NAV_COPY[state]
     caption = MANEUVER_LABELS[navigation["maneuver"]].capitalize()
     if navigation["exit_number"] is not None:
         caption += f" · Exit {navigation['exit_number']}"
-    return distance_label(navigation["distance_m"], distance_unit), caption
+    return navigation["display_distance"], caption
 
 
 def center_navigation(face, nav, copy, *, arrow_y, scale, value_y, size, caption_y,
@@ -230,9 +230,8 @@ def render_design(data, design, appearance):
     mode = MODES[data["mode"]]
     nav = data["navigation"]
     metrics = tuple(measurements(data))
-    units = ("metric", "imperial")[data["distance_unit"]]
     face = Face(design, appearance, mode)
-    RENDERERS[design](face, mode, metrics, nav, navigation_text(nav, units))
+    RENDERERS[design](face, mode, metrics, nav, navigation_text(nav))
     # A disconnected ECU and its remaining independent readings can coexist.
     if mode != "navigation" and data["diagnostics"]["ecu"] == "disconnected":
         y = 435 if design == "technical" and mode == "hybrid" else 423
