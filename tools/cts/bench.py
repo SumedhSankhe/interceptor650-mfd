@@ -1,6 +1,7 @@
 """Interactive host console for the phone Current Time Service bench (-DMFD_CTS_BENCH=ON).
 
-Every received line is printed with the host UTC time and appended to a new private log.
+Every received line is appended with the host UTC time to a new private log. The screen shows
+only "CTS" lines and board errors unless --verbose is given.
 For each "CTS result" with a UTC value, the tool prints host UTC minus phone UTC. That
 difference includes BLE read latency and USB transfer time, and the host clock is only as
 good as its own synchronization (record `w32tm /query /status` beside the capture).
@@ -56,6 +57,15 @@ def stamp(host_utc_ns):
     return datetime.fromtimestamp(host_utc_ns / 1e9, timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
 
 
+# Board lines worth showing besides "CTS ": ESP-IDF errors, resets and crashes.
+ALERTS = ("E (", "rst:", "Guru Meditation", "abort()", "assert", "Backtrace")
+
+
+def shown(line, verbose=False):
+    """Whether a received line is printed on screen (every line is always logged)."""
+    return verbose or line.startswith("CTS ") or any(alert in line for alert in ALERTS)
+
+
 def annotate(line, host_utc_ns):
     """Extra text printed after a line (not part of the device output)."""
     parsed = parse_line(line)
@@ -70,7 +80,7 @@ def annotate(line, host_utc_ns):
 
 
 class Console:
-    def __init__(self, port, log):
+    def __init__(self, port, log, verbose=False):
         import serial  # pyserial 3.5 in the bench environment
 
         # Keep DTR and RTS deasserted while opening: on the ESP32-S3 USB Serial/JTAG port an
@@ -83,6 +93,7 @@ class Console:
         self.log = log
         self.lock = threading.Lock()
         self.running = True
+        self.verbose = verbose
 
     def record(self, text):
         with self.lock:
@@ -106,7 +117,8 @@ class Console:
                 received = time.time_ns()
                 line = raw.decode("utf-8", "replace").rstrip("\r")
                 self.record(f"{stamp(received)} {line}")
-                print(f"{stamp(received)} {line}{annotate(line, received)}")
+                if shown(line, self.verbose):
+                    print(f"{stamp(received)} {line}{annotate(line, received)}")
 
     def reopen(self):
         try:
@@ -128,9 +140,12 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("port", help="Serial port, for example COM3")
     parser.add_argument("log", type=Path, help="New private log file (must not exist)")
+    parser.add_argument("--verbose", action="store_true", help="Show every board line, not only CTS lines and errors")
     args = parser.parse_args(argv)
+    if args.log.exists():
+        parser.error(f"{args.log} already exists; choose a new log file name")
     with args.log.open("x", encoding="utf-8") as log:
-        console = Console(args.port, log)
+        console = Console(args.port, log, args.verbose)
         threading.Thread(target=console.reader, daemon=True).start()
         print("Type board commands; 'key' provisions a passkey, 'quit' exits.")
         for text in sys.stdin:

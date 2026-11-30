@@ -1,7 +1,7 @@
 """Deterministic checks for the CTS bench console helpers; no serial port required."""
 import unittest
 
-from bench import annotate, host_minus_phone_ms, loggable, new_passkey, parse_line, stamp
+from bench import annotate, host_minus_phone_ms, loggable, new_passkey, parse_line, shown, stamp
 
 RESULT = ("CTS result source=read ct_raw=ea070b1e0a0f1e018000 lti_raw=e000 ct=ok lti=ok lti_cached=0 "
           "local=2026-11-30T10:15:30+128/256 dow=1 adjust=0x00 zone_min=-480 dst_min=0 offset_min=-480 "
@@ -34,6 +34,13 @@ class BenchTests(unittest.TestCase):
         self.assertEqual(loggable("key 012345"), "key ******")
         self.assertEqual(loggable("status"), "status")
         self.assertEqual(loggable("keyboard"), "keyboard")
+
+    def test_screen_filter(self):
+        self.assertTrue(shown(RESULT))
+        self.assertTrue(shown("E (1269) phy_init: esp_phy_load_cal_data_from_nvs: NVS has not been initialized."))
+        self.assertTrue(shown("rst:0x15 (USB_UART_CHIP_RESET),boot:0x2b (SPI_FAST_FLASH_BOOT)"))
+        self.assertFalse(shown("I (5123) bench: tick=3 design=0 mode=0"))
+        self.assertTrue(shown("I (5123) bench: tick=3 design=0 mode=0", verbose=True))
 
     def test_stamp(self):
         self.assertEqual(stamp(1796062530500 * 1_000_000), "2026-11-30T18:15:30.500Z")
