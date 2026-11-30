@@ -27,7 +27,7 @@ Read on 2026-11-30.
 | When to pair | Documented | ADG 57.10: when the iPhone is central and GATT server it may reject a request with Insufficient Authentication, and the accessory should then start pairing. Whether iOS actually rejects an unencrypted CTS read is **unknown** and is measured by the bench. |
 | Bond retention | Documented; **the bench deviates** | ADG 57.10: a paired accessory "shall retain the distributed keys". This bench keeps bonds in RAM (ADR-013 convention), so they are lost on restart. |
 | Advertising | Documented | ADG 57.4: flags, TX power, local name and services; ADG 57.5: 20 ms for at least 30 s, then a listed longer interval (152.5 ms used). |
-| Settings shows the accessory because it solicits CTS | **Reported, not documented** | Neither Apple document mentions service solicitation. Adafruit's nRF52 `client_cts` example advertises CTS as a solicited UUID, and its guide pairs from iOS Settings with no app. |
+| Settings shows the accessory because it solicits CTS | **Not observed on iOS 26.6.1** (2026-11-30) | Neither Apple document mentions service solicitation. Adafruit's nRF52 `client_cts` example advertises CTS as a solicited UUID, and its guide pairs from iOS Settings with no app. On the owner's iPhone neither CTS solicitation nor CTS plus ANCS solicitation listed the board; see [physical results](#physical-results-2026-11-30). |
 | iOS notifies Current Time changes to an app-less accessory | Unknown | CTS 1.1 makes Notify mandatory for Current Time; no Apple statement. |
 | Reconnection after the accessory restarts | Unknown; reported unreliable | A Nordic DevZone report (iOS 14.7/14.8) says a bonded CTS peripheral did not reconnect automatically. |
 | Current Time is local time | Documented | CTS 1.1: the local date and time of the server. Local Time Information gives the standard offset (15-minute units, −48…+56, −128 unknown) and the DST offset (0, 2, 4, 8 = 0, 0.5, 1, 2 h; 255 unknown). UTC = local − (zone + DST). |
@@ -39,7 +39,7 @@ Read on 2026-11-30.
 
 **Build.** `-DMFD_CTS_BENCH=ON` with `MFD_REDUCED_DRAW_BUFFERS=ON` and `sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.ble-cts.defaults`. CMake refuses to combine it with the RTC, Wi-Fi or BLE qualification benches and rejects persistent bonds, legacy pairing or a missing GATT client. It runs the interactive dashboard so the rider clock is visible. Wi-Fi is never initialized.
 
-**Advertising.** Connectable undirected advertising with flags, TX power, the local name `MFD-CTS-BENCH` and a 16-bit service solicitation for 0x1805. 20 ms for 30 s, then 152.5 ms. A new static random address at every start; the factory address is never used. Advertising starts at boot and resumes after every disconnection.
+**Advertising.** Connectable undirected advertising with flags, TX power, the local name `MFD-CTS-BENCH` and a 16-bit service solicitation for 0x1805. The console command `solicit ancs` adds a 128-bit ANCS solicitation and moves the name and TX power to the scan response (ADG 57.4 allows this); `solicit cts` restores the baseline, as does any restart. The board never subscribes to ANCS. 20 ms for 30 s, then 152.5 ms. A new static random address at every start; the factory address is never used. Advertising starts at boot and resumes after every disconnection.
 
 **Connection sequence** (`firmware/waveshare/main/cts_bench.c`):
 
@@ -73,7 +73,7 @@ The fraction (1/256 s) is truncated to milliseconds. The phone's total offset is
 
 The elapsed time between reception and release is added from the monotonic timer. The BLE read latency (half a round trip, not measured) is not compensated.
 
-**Console** (USB Serial/JTAG; replies start with `CTS `): `status`, `key NNNNNN`, `read`, `rtc`, `clock` (RTC state), `adv`, `noadv`, `forget` (disconnect and clear RAM bonds), `restart`. `tools/cts/bench.py PORT LOG` opens the port with DTR/RTS deasserted, timestamps every line with host UTC, writes a new private log, prints host − phone UTC for every result and generates the passkey for `key` without logging it.
+**Console** (USB Serial/JTAG; replies start with `CTS `): `status`, `key NNNNNN`, `read`, `rtc`, `clock` (RTC state), `adv`, `noadv`, `solicit cts|ancs`, `forget` (disconnect and clear RAM bonds), `restart`. `tools/cts/bench.py PORT LOG` opens the port with DTR/RTS deasserted, timestamps every line with host UTC, writes a new private log, shows only `CTS` lines and board errors on screen (`--verbose` shows all), prints host − phone UTC for every result and generates the passkey for `key` without logging it.
 
 **Privacy.** The firmware and tool never print peer addresses, the passkey or the phone's name. The iPhone's model and name are not needed; record only the iOS version. Keep logs outside the checkout.
 
@@ -158,7 +158,8 @@ Run only with the owner present. Record date, iOS version (Settings > General > 
 
 | Physical check | Result |
 |---|---|
-| Accessory visible in iOS Settings with CTS solicitation only | UNTESTED |
+| Accessory visible in iOS Settings with CTS solicitation only | FAIL (iOS 26.6.1; advertising verified on air) |
+| Accessory visible in iOS Settings with CTS and ANCS solicitation | FAIL (iOS 26.6.1; advertising verified on air) |
 | Unencrypted CTS read rejected (ATT status) | UNTESTED |
 | Pairing from Settings with passkey, LE Secure Connections, bonded | UNTESTED |
 | Current Time and Local Time Information read; UTC within latency of host UTC | UNTESTED |
@@ -169,7 +170,22 @@ Run only with the owner present. Record date, iOS version (Settings > General > 
 | Reads with iPhone locked | UNTESTED |
 | Automatic reconnection after iPhone Bluetooth toggle and range loss | UNTESTED |
 | Behavior after board power cycle (RAM bonds, new address) | UNTESTED |
-| iOS version | Not recorded |
+| iOS version | 26.6.1 |
+
+## Physical results (2026-11-30)
+
+iPhone on iOS 26.6.1, owner present, board on USB within about 1 m. The phone's model and name are not recorded.
+
+**Advertising on air.** Checked from the bench PC with bleak 3.1.0 (WinRT) during each attempt. The address was not recorded and changes at every start.
+
+| Image / mode | Advertising PDU (type, data) | Scan response | RSSI at PC |
+|---|---|---|---|
+| Commit 308ffa0 image, CTS only | ADV_IND: `01 06` flags; `09` name `MFD-CTS-BENCH`; `0A 09` TX power; `14 0518` solicited 16-bit 0x1805 | empty | −34 dBm |
+| Commit 3119a41 image after `solicit ancs` | ADV_IND: `01 06`; `14 0518`; `15 d0002d121e4b0fa4994eceb531f40579` solicited 128-bit ANCS | `09` name, `0A 09` TX power | −34 / −41 dBm |
+
+**iOS Settings.** In both modes the owner looked under Settings > Bluetooth and did not see `MFD-CTS-BENCH`. None of the four private console logs from the session contains a `CTS link=1` line, and `status` reported `link=0`, so the iPhone never connected. On this iOS version, a service solicitation alone did not make an app-less accessory appear in Settings. Apple does not document that it should; the expectation came from older third-party reports.
+
+Nothing beyond discovery could be tested: no pairing, read, notification or RTC set took place.
 
 ## Open questions for the owner
 
