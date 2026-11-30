@@ -52,3 +52,18 @@ horizontally to cycle telemetry, navigation and hybrid. The 18-second fixture
 loops; steps 3–7 include guidance. All inputs are simulated and storage is
 in memory. The checked-in icon masks use the desktop SVG paths. Regeneration
 uses generate_maneuvers.py with resvg-py 0.5.0 and Pillow 13.0.0.
+
+## Gallery comparison
+
+The comparison starts on Cool minimalist. Swipe up to select Warm minimalist,
+then Instrument-inspired; swipe down to reverse. Swipe left/right for the three
+application modes. A face change keeps the current timeline and panel drive.
+The two minimalist views share geometry. The instrument view uses serif figures,
+fixed category arcs and dial marks. Their positions do not indicate limits or
+measured values. Colors are the day values from simulator/design_gallery/render_designs.py.
+A compact mock header and link footer identify the bench source on the device.
+
+The large numeric glyphs were generated with lv_font_conv 1.5.3, four-bit
+coverage and Liberation Sans Bold / Liberation Serif Bold. Font notices accompany
+the assets. Secondary labels use LVGL Montserrat. The hardware typefaces are
+substitutes for the gallery's browser Arial and Georgia families.

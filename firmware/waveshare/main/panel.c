@@ -193,11 +193,18 @@ static void example_lvgl_port_task(void *arg)
 }
 
 static bool dashboard_ready;
+static uint32_t first_dashboard_ms;
+
+uint32_t dashboard_boot_ms(void)
+{
+    return first_dashboard_ms;
+}
 static void monitor_refresh(lv_disp_drv_t *driver, uint32_t elapsed_ms, uint32_t pixels)
 {
     static bool first = true;
     if (first && dashboard_ready && pixels > 0) {
         first = false;
+        first_dashboard_ms = esp_log_timestamp();
         ESP_LOGI(TAG, "first dashboard refresh: uptime_us=%lld render_ms=%lu pixels=%lu",
                  (long long)esp_timer_get_time(), (unsigned long)elapsed_ms, (unsigned long)pixels);
     }
