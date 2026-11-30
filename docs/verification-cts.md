@@ -166,7 +166,7 @@ Run only with the owner present. Record date, iOS version (Settings > General > 
 | Current Time and Local Time Information read; UTC within latency of host UTC | PASS: trusted; phone UTC 24–41 ms after the host command in five reads |
 | Fractions256 resolution; Adjust Reason content | Sub-second fractions present; Adjust Reason 0x02 on every read (contrary to ADG 57.12.4) |
 | Current Time notifications on zone change | PASS: notifications on change to India (+5:30); fresh read gave unchanged UTC, `rule_match=0` |
-| Notification converted with cached offsets | **FAIL in the first image: 13.5 h wrong UTC labelled trusted** (log only; not applied). Fixed in the later image; to be rechecked |
+| Notification converted with cached offsets | **FAIL in the first image: 13.5 h wrong UTC labelled trusted** (log only; not applied). PASS with commit 1a09ebd: notifications and a mid-change read were unverified; first trusted value correct |
 | Current Time notifications on manual time change | UNTESTED |
 | Trusted RTC set from the phone; panel shows local time | UNTESTED |
 | Large manual-time jump refused | UNTESTED |
@@ -220,6 +220,24 @@ iPhone on iOS 26.6.1, owner present, board on USB within about 1 m. The phone's 
 | 18:56:05.335 | Further notifications and reads at +330 min, UTC continuous |
 
 **Finding and fix.** A Current Time notification carries no offsets. When the zone changes, the new local time arrives before the board has new offsets, and pairing it with the cached ones produced a UTC 13.5 h late that the first image labelled **trusted**. Nothing used it: the `rtc` command takes only read results and the display never takes phone time. Separately reading the two characteristics leaves the same race at a smaller scale. The portable rule now treats offsets as confirmed only when Local Time Information read immediately before and after Current Time is identical, and anything else, including a caller that does not say, is unverified (`offsets-unconfirmed`, host-tested with the recorded bytes). The firmware reads Local Time Information, Current Time, Local Time Information in that order. This must be rechecked on the phone with the fixed image.
+
+**Fixed image (commit 1a09ebd, SHA-256 `EB89BC9BE377E634E2281DCA3B708123535D2A82C6ED92B9CA1A3EB2330BB97A`).** Flashed at 0x10000 and verified at about 19:00Z. After the restart the board had a new address and no bond; the iPhone did not reconnect, as expected. The owner forgot the old entry and paired again once from the scanner app.
+
+- **Pairing again.** 19:05:33.848 `link=1`; Local Time Information and Current Time both rejected unencrypted with 0x05; pairing requested; `secured=1 … bonded=1 keysize=16` at 19:05:41.453 (7.6 s including passkey entry).
+- **First result.** LTI before `1600`, Current Time 2026-12-01 00:35:41 + 64/256 (phone still on India), LTI after `1600`, `confirmed=1` → UTC 19:05:41.250Z, trusted, `rule_match=0`. The panel kept US Pacific time, as designed.
+- **Unprompted notifications.** With Set Automatically off, iOS sent a Current Time notification about every 40 s from 19:06:50 to 19:19:30Z, none from 19:19:30 to 19:32:04Z, and several from 19:32:04Z. The cause was not established. Every notification was evaluated `offsets-unconfirmed` (unverified) and each following read was trusted. The link stayed up for the whole 29-minute session (no `link=0`).
+- **Phone clock while not set automatically.** Phone UTC minus the board's `esp_timer` fell steadily from 0 to −513 ms between 19:05:41 and 19:34:08Z (1,707 s, about −300 ppm). When the owner turned Set Automatically back on, it stepped back to +6.7 ms. Earlier, with automatic time on, the same difference stayed within 21 ms over 133 s. So, as an inference, the iPhone's clock drifted by about 0.3 ms/s with automatic time off, and the board's timer is not the cause.
+- **Zone change back to automatic (US Pacific), 19:34:18Z.** This exercised the fix:
+
+| UTC (host log) | Board log | Result |
+|---|---|---|
+| 19:34:18.334 | `notify` local 2026-12-01 01:04:18 (India) | `offsets-unconfirmed` |
+| 19:34:18.334 | LTI before `1600` (+330) | |
+| 19:34:18.334 | `notify` local 2026-11-30 11:34:18 (Pacific) with cached +330 → UTC 06:04:18Z, 13.5 h early | `offsets-unconfirmed` (**the first image would have labelled this trusted**) |
+| 19:34:18.549 | Current Time 11:34:18 (Pacific), LTI after `e000` (−480), `confirmed=0` | `offsets-unconfirmed`: the zone changed between the two LTI reads |
+| 19:34:18.766 | LTI `e000`, Current Time, LTI `e000`, `confirmed=1` → UTC 19:34:18.414Z | trusted, `rule_match=1` |
+
+All 31 trusted results in the session lay on one continuous UTC timeline apart from the phone's own drift above. No wrong UTC was labelled trusted.
 
 ## Open questions for the owner
 
