@@ -72,9 +72,9 @@ class Pairing:
         if not self.device_id:
             return True
         info = await DeviceInformation.create_from_id_async(self.device_id)
-        if info.pairing.is_paired:
-            await info.pairing.unpair_async()
-            info = await DeviceInformation.create_from_id_async(self.device_id)
+        # Unpair unconditionally: a failed pairing can leave an unpaired device entry behind.
+        await info.pairing.unpair_async()
+        info = await DeviceInformation.create_from_id_async(self.device_id)
         return not info.pairing.is_paired
 
 
@@ -97,6 +97,8 @@ class GattServer:
         self.pair_result = None
         self.pair_task = None
         self.text_requests = self.text_bad = 0
+        self.peer_id = None  # Session of the most recent request; notifications go only there.
+        self.long_size, self.partial = 0, bytearray()
 
     async def start(self):
         created = await GattServiceProvider.create_async(self.uuids["service"])
@@ -159,6 +161,7 @@ class GattServer:
         request = await args.get_request_async()
         if request is None:
             return
+        self.peer_id = args.session.device_id.id
         if name == "info" and self.stall_reads:
             # Interrupted operation: hold the response past the board's deadline.
             await asyncio.sleep(8)
@@ -191,9 +194,18 @@ class GattServer:
         request = await args.get_request_async()
         if request is None:
             return
+        self.peer_id = args.session.device_id.id
         data = from_buffer(request.value)
         if request.option == GattWriteOption.WRITE_WITH_RESPONSE:
             request.respond()
+        if name == "rx" and self.long_size:
+            # Windows delivers a long write as offset parts; check the reassembled value.
+            if request.offset == 0:
+                self.partial = bytearray()
+            self.partial[request.offset:request.offset + len(data)] = data
+            if len(self.partial) < self.long_size:
+                return
+            data, self.partial = bytes(self.partial), bytearray()
         if name == "elm_rx":
             await self._text(data)
             return
@@ -218,10 +230,14 @@ class GattServer:
     async def notify(self, name, value):
         """Return True when the single subscribed client accepted the notification."""
         item = self.local.get(name)
-        if item is None or not len(item.subscribed_clients):
+        clients = list(item.subscribed_clients) if item else []
+        if not clients:
             return False
-        results = await item.notify_value_async(to_buffer(value))
-        return bool(results) and all(r.status == 0 for r in results)  # 0: GattCommunicationStatus.SUCCESS
+        # Windows can retain the record of a departed subscriber and then waits on it,
+        # so address only the client whose requests were seen last.
+        current = [c for c in clients if c.session.device_id.id == self.peer_id] or clients[-1:]
+        result = await item.notify_value_for_subscribed_client_async(to_buffer(value), current[0])
+        return result.status == 0  # GattCommunicationStatus.SUCCESS
 
     def subscribed(self, name="tx"):
         item = self.local.get(name)

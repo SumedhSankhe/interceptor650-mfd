@@ -99,3 +99,25 @@ check glyph visibility and clipping.
 To return to the interactive timeline, run
 `idf.py -DMFD_ENDURANCE=OFF reconfigure build` and flash the interactive image.
 The option is cached in the build directory.
+
+## BLE qualification builds
+
+Bench-only images for the [BLE qualification](../../docs/verification-ble.md). They
+run the deterministic endurance dashboard, keep Wi-Fi uninitialized and accept USB
+commands. `MFD_BLE_BENCH` selects one role per image. The central image scans for,
+and connects to, one provisioned service identifier. The peripheral image
+advertises one session-scoped diagnostic service. Neither image is the ordinary
+firmware. Inside the pinned container, from `firmware/waveshare`:
+
+~~~sh
+for role in central peripheral; do
+  idf.py -B build-ble-$role -DSDKCONFIG=build-ble-$role/sdkconfig -DMFD_ENDURANCE=ON     -DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_BLE_BENCH=$role     "-DSDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.ble-$role.defaults" build
+done
+~~~
+
+`MFD_REDUCED_DRAW_BUFFERS` selects the 58-row draw buffers also used by the Wi-Fi
+diagnostic. Without it the BLE images assert at the second draw-buffer allocation.
+The option also builds a radio-free 58-row endurance baseline when used with
+`MFD_ENDURANCE` alone. NimBLE keeps bonds in RAM, pairing is LE Secure Connections
+only, and the build rejects persistent bonds. Flash only the application at
+0x10000 and restore the interactive image afterwards, as for the Wi-Fi diagnostic.

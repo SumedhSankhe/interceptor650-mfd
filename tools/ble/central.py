@@ -131,7 +131,9 @@ class Bench:
             server.info_size, server.generation = size, server.generation + 1
             await self.batch("tx r R %d %d 100" % (size, count))
         for size in (20, 244, 245, 512):  # 245 no longer fits a single write request.
+            server.long_size = size if size > 244 else 0
             await self.batch("tx w W %d %d 100" % (size, count))
+        server.long_size = 0
         self.host_received("W", 4 * count)
         for hertz in (1, 5, 10):
             seconds = 3 if self.smoke else 30
@@ -198,7 +200,9 @@ class Bench:
             self.board.note("host_flood=S bytes=244 sent=%d accepted=%d delivered=%d queue_us=%d" % (
                 total, accepted, delivered, elapsed * 1e6))
             await self.batch("tx c C 244 50 20")
+            server.long_size = 512
             await self.batch("tx w W 512 10 0")
+            server.long_size = 0
             server.info_size, server.generation = 512, server.generation + 1
             await self.batch("tx r R 512 10 0")
             await self.batch("tx e E 64 20 0")
@@ -307,7 +311,8 @@ async def main():
     parser.add_argument("port")
     parser.add_argument("output")
     parser.add_argument("--smoke", action="store_true")
-    parser.add_argument("--section", choices=["all", "preflight", "connected", "faults"], default="all")
+    parser.add_argument("--section", choices=["all", "preflight", "workload", "connected", "faults"],
+                        default="all")
     args = parser.parse_args()
     bench = Bench(BleBoard(args.port, args.output), args.smoke)
     try:
@@ -319,6 +324,8 @@ async def main():
             await bench.cmd("on " + bench.uuids["service"].hex)
             await bench.serve()
             await bench.link(fresh=True)
+            if args.section == "workload":
+                await bench.workload()
         if args.section in ("all", "connected"):
             await bench.endurance()
             await bench.stress()
