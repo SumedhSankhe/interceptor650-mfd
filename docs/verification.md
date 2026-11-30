@@ -30,21 +30,194 @@ Partial functional evidence: original Tripper booted, clock and RE-app navigatio
 
 ## Current Waveshare capability matrix
 
-Updated 2026-11-30. One row per board function for the delivered ESP32-S3-Touch-AMOLED-1.43 (standard-model layout, schematic V1.2; printed PCB revision unconfirmed). *Documented* means vendor schematic, documentation or example source; *verified* means physically observed on this board. Replace a row when new evidence is reviewed; keep raw results in the linked records.
+Audited 2026-11-30 against main at a5d5f12 (after PRs #20–#30). This is the authoritative summary of what the delivered ESP32-S3-Touch-AMOLED-1.43 can and cannot do. It summarizes and links the detailed records; raw measurements, procedures and failed attempts stay there. Replace a row when a reviewed PR merges new evidence. The pin and connector inventory is in [hardware](../hardware/README.md#onboard-peripherals-and-exposed-connectors).
 
-| Function | Documented | Physically verified | Open | Evidence |
+**Board identity.** Standard 1.43-inch layout, matched against the vendor example and schematic V1.2 (vendor commit 39154b6). The printed PCB revision is obscured and the case variant (plain, metal-case "-B" or "C") is not recorded, so every row that depends on the schematic assumes that V1.2 matches this unit. See [V03](#phase-2-staged-gates--2026-11-28) and [backlog item 1](#remaining-hardware-verification-backlog).
+
+**Status definitions**
+
+| Status | Meaning |
+|---|---|
+| VERIFIED | Physically demonstrated on this board. |
+| CONDITIONAL | Physically demonstrated only under the stated configuration, peer or limits. Do not generalize beyond them. |
+| FAILED | Attempted on this board and did not meet the test criteria. The status says whether the cause is hardware, firmware/configuration, peer or platform. |
+| UNSUPPORTED | Established limitation: absent from the board or chip, or outside the manufacturer's rating. Not a test result. |
+| UNTESTED | Documented or suspected capability with no physical verification. Manufacturer specifications stay here until demonstrated. |
+| IN PROGRESS | Qualification underway with no merged verdict. |
+
+Configuration names: *116-row* and *58-row* are the two LVGL draw-buffer heights (2 × 108,112 B and 2 × 54,056 B, allocated from internal RAM with `MALLOC_CAP_DMA`). *Windows peer* is the bench Windows 11 PC. Radio results come from bench-only diagnostic images, not production firmware.
+
+### Processing and memory
+
+| Capability | Status | Configuration | Measured result | Constraints | Evidence |
+|---|---|---|---|---|---|
+| CPU: ESP32-S3 (QFN56 v0.2), dual-core LX7 | VERIFIED | ROM query and factory boot | Dual core plus low-power core, 40 MHz crystal, 240 MHz app clock reported. Project images configure 240 MHz (`CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240`) | Project clock configured, not separately observed | [USB bench](verification-waveshare-usb.md#measurements) |
+| CPU headroom: utilization, task stacks, worst-case latency | UNTESTED | — | Only refresh cost is known: 42–118 ms per full-panel refresh at 1 Hz across all runs | Needed before adding live acquisition and logging | [budget](#measured-resource-budget) |
+| Internal SRAM (512 KB chip total) | VERIFIED | Each image in the [budget](#measured-resource-budget) | Lifetime low-water 48,124–56,564 B in 116-row and single-radio endurance images (130,752 B radio-free at 58 rows); largest free internal block 31,744 B in all of them | Fragmentation, not total free, limits large allocations; the largest block does not recover after a radio shuts down | [BLE memory](verification-ble.md#memory), [Wi-Fi memory](verification-wifi.md#dashboard-and-memory) |
+| 116-row draw buffers, no radio | VERIFIED | Ordinary dashboard | Largest internal region at boot 287,680 B; both 108,112 B buffers allocate | — | [BLE buffers](verification-ble.md#display-buffers-and-allocation-attempts) |
+| 116-row draw buffers with BLE or Wi-Fi linked | FAILED (firmware/configuration) | BLE central image; two Wi-Fi builds | `assert failed: app_main panel.c:295 (buf2)`; largest region 247,104 B with BLE. Neither BT controller in flash plus BSS in PSRAM (BLE) nor BSS in PSRAM plus Wi-Fi/PHY IRAM options off (Wi-Fi) fixed it | Not a chip limit. Radio images use 58 rows at +2 ms (Cool, Warm) and +10 ms (Instrument) median refresh. Draw buffers in PSRAM through EDMA (`MALLOC_CAP_SPIRAM \| MALLOC_CAP_DMA`) are untried | [BLE buffers](verification-ble.md#display-buffers-and-allocation-attempts), [Wi-Fi memory](verification-wifi.md#board-memory-configuration), [ESP-IDF memory](https://docs.espressif.com/projects/esp-idf/en/v5.5.3/esp32s3/api-reference/system/mem_alloc.html) |
+| PSRAM, 8 MiB embedded octal | VERIFIED | 80 MHz; `SPIRAM_FETCH_INSTRUCTIONS` and `SPIRAM_RODATA` on | ROM detection and boot memory test pass; 6.70–7.38 MB free across images | Code and read-only data copied to PSRAM shrink the free pool in 64 KiB MMU pages | [USB bench](verification-waveshare-usb.md#measurements), [RTC resources](verification-rtc.md#physical-resources-2026-11-30) |
+| Flash, 16 MiB quad (JEDEC 20 40 18, XMC XM25QH128C) | VERIFIED | ROM query; full 16,777,216 B read | Project table: 24 KiB NVS, 4 KiB PHY, one 3 MiB factory app at 0x10000; about 12.9 MiB unallocated (calculated) | No OTA slot, filesystem or core-dump partition defined. Project flash frequency not recorded | [USB bench](verification-waveshare-usb.md#measurements), [`partitions.csv`](../firmware/waveshare/partitions.csv) |
+| NVS persistence across power loss | CONDITIONAL | CTS persistent-bond image only | Bond and identity survived restart and a 10 s USB unplug; NimBLE start fell from about 100 ms to 42–47 ms with stored RF calibration | Keys stored unencrypted; other images do not initialize NVS | [CTS persistent bonds](verification-cts.md#persistent-bond-variant-owner-authorized-2026-11-30) |
+| Secure boot, flash and NVS encryption | UNTESTED | — | ROM reports secure boot and flash encryption disabled | Enabling them is an owner decision (#28 stored keys) | [USB bench](verification-waveshare-usb.md#measurements) |
+
+### Display, touch and timekeeping
+
+| Capability | Status | Configuration | Measured result | Constraints | Evidence |
+|---|---|---|---|---|---|
+| AMOLED 466 × 466 over QSPI with LVGL 8.3.11 | VERIFIED | ESP-IDF 5.5.6, SH8601 driver 2.0.1, 16-bit color; the panel ID read 0xff, which `panel.c` maps to its alternate (`CO5300_ID`) initialization | Three faces; 620 consecutive full refreshes in 619.008 s; medians Cool 50, Warm 50, Instrument 76 ms (116-row) | Update cadence is 1 Hz; no fps ceiling or soak beyond about 11 minutes. QSPI clock comes from a vendor macro and is not recorded | [physical MFD](verification-physical-mfd.md#review-endurance-run-on-the-physical-amoled) |
+| Start to first dashboard | VERIFIED | Ordinary dashboard | Power-on reset: `first_dashboard_ms=1258`. USB-reset boots across builds: 1.22–1.39 s on the boot-log clock | Firmware clock only; not timed from the power edge or to visible light | [physical MFD](verification-physical-mfd.md#design-comparison) |
+| Rendering with one radio linked | CONDITIONAL | 58-row buffers | Medians 52–54 / 52–54 / 86–88 ms; worst refresh 118 ms under Wi-Fi stress | Both radios together unmeasured | [BLE dashboard](verification-ble.md#dashboard-performance), [Wi-Fi](verification-wifi.md#dashboard-and-memory) |
+| Brightness control | UNTESTED | Initialization writes DCS 0x51 = 0xFF (fixed maximum) | — | No dimming, night mode or automatic brightness implemented | [`panel.c`](../firmware/waveshare/main/panel.c) |
+| Sunlight readability, glare, viewing angle | UNTESTED | — | Bench lighting only | V08 | [physical MFD](verification-physical-mfd.md) |
+| Ambient light sensing | UNSUPPORTED | — | — | No sensor in the vendor's onboard-resource list; automatic brightness needs another input | [Waveshare guide](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.43) |
+| Capacitive touch (FT3168, I²C 0x38) | CONDITIONAL | Shared I²C at 400 kHz (vendor helper sets 600 kHz; project lowers it) | Factory swipe; dashboard swipes changed face and mode; 16 view changes in 420 s with no reset | Edge coverage, tap, multi-touch, gloves, wet glass, latency and vibration-induced input not measured | [USB bench](verification-waveshare-usb.md#measurements), [RTC resources](verification-rtc.md#physical-resources-2026-11-30) |
+| RTC communication and set (PCF85063ATL, 0x51) | VERIFIED | RTC bench image, 400 kHz | Raw read, trusted set, software-restart retention and invalid-state decoding passed | Vendor driver deliberately not reused | [RTC results](verification-rtc.md#physical-results-2026-11-30) |
+| RTC accuracy | CONDITIONAL | One 3,960 s run, room temperature unrecorded | −47.84 ppm against host UTC, −54.01 ppm against the host monotonic counter (about 4–5 s/day slow) | Not a temperature, aging or long-term result; reference error not measured | [RTC results](verification-rtc.md#physical-results-2026-11-30) |
+| RTC retention across power loss | FAILED (board as delivered: no backup source) | No J2 source; only C5 holds VDD | USB interruption of at most 2.06 s stopped the oscillator; the OS flag detected it and the panel showed `--:--` | Ordinary key-off is expected to lose the time, but the motorcycle supply's behavior at key-off and the shortest interruption that loses the time are not established. A board-population limit, not a chip limit | [RTC results](verification-rtc.md#physical-results-2026-11-30) |
+| RTC backup header J2 (SH1.0, 1.5–3.3 V, charging path) | UNTESTED | Nothing fitted; owner decision (#27) | — | 3V3 charges J2 through D3 and 4.7 kΩ; by inference a primary CR cell is unsuitable as built | [hardware RTC](../hardware/README.md#real-time-clock) |
+| RTC interrupt (GPIO15) and offset register | UNTESTED | Unused | — | Offset calibration could correct the measured error; not tried | [RTC limitations](verification-rtc.md#open-limitations) |
+| Phone time over BLE CTS | CONDITIONAL | Bench-only CTS image; LE Secure Connections; iPhone on iOS 26.6.1 | Trusted reads 24–41 ms after the host command; link held with the phone locked; RTC set from the phone; auto-set 8.4 s after one Settings tap following power loss | Needs one scanner-app connection to pair; cannot tell manual from automatic phone time | [CTS results](verification-cts.md#physical-results-2026-11-30) |
+| iOS Settings discovery and automatic reconnect | FAILED (platform behavior, iOS 26.6.1) | CTS and CTS+ANCS solicitation; RAM and persistent bonds | Board never listed in Settings; no reconnect within about 90 s after a Bluetooth toggle or restart | One tap in Settings reconnects. Companion-app behavior untested | [CTS results](verification-cts.md#physical-results-2026-11-30) |
+
+### Radios
+
+Radio rows are single-radio bench images (Wi-Fi with `BT_ENABLED=n`; BLE without Wi-Fi) with 58-row buffers and the Windows peer unless stated. ESP-IDF NimBLE is the BLE host ([ADR-013](adr/README.md)).
+
+| Capability | Status | Configuration | Measured result | Constraints | Evidence |
+|---|---|---|---|---|---|
+| BLE central | CONDITIONAL | `sdkconfig.ble.defaults` + `ble-central`; GATT server compiled in; one connection | Connect median 283 ms; 656.005 s endurance, 1,950 verified exchanges, no reset | A central-only host FAILED: the peer dropped the link after 30 s (configuration; cause inferred) | [BLE central](verification-ble.md#central-role-results) |
+| BLE peripheral | CONDITIONAL | `ble-peripheral` (central and observer off) | Discovered in median 0.54 s; advertising restarted in under 1 ms after each disconnection; 661.097 s endurance, 1,455 exchanges. Also peripheral to an iPhone in the CTS image (paired, link held while locked) | Windows peer for the qualification; iPhone only for CTS | [BLE peripheral](verification-ble.md#peripheral-role-results), [CTS results](verification-cts.md#physical-results-2026-11-30) |
+| BLE security | CONDITIONAL | LE Secure Connections only, passkey, MITM; RAM bonds (persistent only in the CTS-persist image) | Every link encrypted, authenticated and bonded; wrong passkey, forgotten bond and unauthenticated client rejected | Security level reported by both ends, not sniffed; privacy and more than one bond untested | [BLE security](verification-ble.md#security-and-pairing) |
+| BLE reconnection and fault recovery | CONDITIONAL | Both roles | Re-encryption with retained bond median 392 ms; ten connect/disconnect cycles each role; autonomous central recovery 21.6 s after the peer returned; keepalive silence detected in 3.0 s | Supervision-timeout loss (range or shielding) and peer radio off UNTESTED | [BLE failure handling](verification-ble.md#failure-handling) |
+| BLE PHY, MTU, data length | CONDITIONAL | ATT MTU 247; PHY chosen with the Windows peer | MTU 247 and 251-byte data length every time; 1M PHY as central, 2M as peripheral | Deliberate 2M or coded PHY selection and extended advertising UNTESTED | [BLE peers](verification-ble.md#test-peers-and-payloads), [BLE limitations](verification-ble.md#limitations-and-blockers) |
+| BLE throughput | CONDITIONAL | 244-byte frames, peer-chosen interval | Central 6.8–8.8 kB/s at 50–60 ms; peripheral notify 55.1–57.6 kB/s at 15 ms | Application throughput only; no pass threshold | [BLE latency and throughput](verification-ble.md#latency-and-throughput) |
+| BLE latency at 1 and 5 Hz; unacknowledged 10 Hz | CONDITIONAL | Echo, read, write and text exchanges; peer-chosen interval | Central 20–21 B round trips: medians 66–94 ms, p95 up to 135 ms. Peripheral at 60 ms: medians 93–120 ms, p95 up to 292 ms. 244 B echo at 15 ms: median 31–45 ms. Unacknowledged 10 Hz streams kept rate with no loss | One-way latency not measured | [BLE latency and throughput](verification-ble.md#latency-and-throughput) |
+| BLE acknowledged 10 Hz at a 50–60 ms interval | FAILED (link parameters, not hardware) | Windows-chosen interval | 6.0–8.5 Hz achieved | A request and reply need two connection events; a shorter interval was not requested | [BLE latency and throughput](verification-ble.md#latency-and-throughput) |
+| BLE with the Vgate adapter | UNTESTED | — | — | Expected roles: adapter as peripheral/GATT server, board as central/GATT client, subject to verifying the delivered adapter. Gated by #2 and #15; GATT layout unconfirmed | [BLE diagnostics research](research/phase-2-ble-diagnostics.md) |
+| Concurrent BLE central and peripheral | IN PROGRESS | Qualification underway in [#32](https://github.com/SumedhSankhe/interceptor650-mfd/issues/32): one NimBLE host, two links to Windows stand-ins, Wi-Fi off, 58-row buffers | No merged verdict | Every merged image has `MAX_CONNECTIONS=1`; the CTS image compiles both roles but uses one link. #32 excludes the Vgate adapter and a real iPhone | [BLE limitations](verification-ble.md#limitations-and-blockers) |
+| Bluetooth Classic (BR/EDR) | UNSUPPORTED | — | — | The board and chip provide Bluetooth LE only | [Waveshare guide](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.43), [ESP32-S3 datasheet](https://documentation.espressif.com/esp32-s3_datasheet_en.pdf) |
+| Wi-Fi station | CONDITIONAL | `sdkconfig.wifi.defaults`, `-DMFD_WIFI_BENCH=ON`; 2.4 GHz WPA2-Personal Windows hotspot | Association median 35.9 ms; DHCP median 1.013 s; ten reconnect cycles; 655.004 s endurance with 655 verified exchanges | Only WPA2 tested; the first join after repeated scans failed (reason 2) and needs a fresh scan | [Wi-Fi station](verification-wifi.md#station-qualification) |
+| Wi-Fi access point | CONDITIONAL | Temporary WPA2-PSK/CCMP, one client | Link and address in 438 ms; 120 verified exchanges | One client tested; Windows discovery preflights FAILED until directed discovery was used (host behavior) | [Wi-Fi AP](verification-wifi.md#secured-esp-access-point) |
+| Wi-Fi throughput and latency | CONDITIONAL | Windows peer; endurance and paced stress phases | 96 B UDP round trip median 3.5 ms (endurance); 32 KiB TCP 299.0 KiB/s each way (stress) | Includes setup and pacing | [Wi-Fi transport](verification-wifi.md#transport) |
+| Wi-Fi WPA3, on-bike RF range | UNTESTED | — | — | — | [Wi-Fi limits](verification-wifi.md#navigation-implications-and-limits) |
+| Wi-Fi 5 GHz | UNSUPPORTED | — | — | 2.4 GHz 802.11 b/g/n only | [Waveshare guide](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.43), [ESP32-S3 datasheet](https://documentation.espressif.com/esp32-s3_datasheet_en.pdf) |
+| Concurrent BLE and Wi-Fi (shared radio) | UNTESTED | No merged image links both; no qualification underway (#32 excludes Wi-Fi) | — | Do not assume coexistence. Each radio alone already reduces the smallest sampled largest internal block to 31,744 B | [BLE limitations](verification-ble.md#limitations-and-blockers) |
+| External antenna (IPEX) | UNTESTED | Ceramic antenna in use | — | Vendor says it needs resoldering | [Waveshare guide](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.43) |
+
+### Interfaces, storage, power and environment
+
+| Capability | Status | Configuration | Measured result | Constraints | Evidence |
+|---|---|---|---|---|---|
+| USB-C data: USB Serial/JTAG console and flashing | VERIFIED | VID 303A / PID 1001, CDC and WinUSB interfaces | ROM commands, full flash read, repeated flashing at 0x10000 and the console in every bench | Opening the port with DTR/RTS asserted resets the chip | [USB bench](verification-waveshare-usb.md#measurements), [RTC results](verification-rtc.md#physical-results-2026-11-30) |
+| USB OTG device or host | UNTESTED | — | — | Shares GPIO19/20 with the console | [ESP32-S3 datasheet](https://documentation.espressif.com/esp32-s3_datasheet_en.pdf) |
+| Shared I²C bus (GPIO47/48) at 400 kHz | VERIFIED | Port 0 at 400 kHz, the RTC's maximum | Touch and RTC worked at 400 kHz | The IMU answered only under the factory app, at an unknown bus rate; header I²C devices untested | [RTC hardware](verification-rtc.md#hardware-findings), [RTC resources](verification-rtc.md#physical-resources-2026-11-30) |
+| IMU (QMI8658, 0x6a) | CONDITIONAL | Factory app only | WHO_AM_I 0x05, revision 0x7c; axes responded to motion | Not used by project firmware; scale, bias and vibration response unmeasured | [USB bench](verification-waveshare-usb.md#measurements) |
+| External UART header (GPIO43/44) | UNTESTED | — | — | Needs a 3.3 V receiver or loopback | [USB bench](verification-waveshare-usb.md#measurements) |
+| External GPIO and BOOT key | UNTESTED | — | Factory "GPIO test failed" and key "No state" with an unknown fixture | Inconclusive, not a header failure. GPIO0, 3, 45 and 46 are ESP32-S3 strapping pins | [USB bench](verification-waveshare-usb.md#measurements) |
+| SPI to an external device | UNTESTED | — | — | SPI2 drives the display; which spare GPIO reach a header is unconfirmed | [hardware inventory](../hardware/README.md#onboard-peripherals-and-exposed-connectors) |
+| ADC (BAT_ADC, GPIO4) | UNTESTED | Factory app | Factory field read 4.16 V on USB | Measurement node and accuracy unknown | [USB bench](verification-waveshare-usb.md#measurements) |
+| On-chip temperature sensor | UNTESTED | — | — | Not read by any project image | [ESP32-S3 datasheet](https://documentation.espressif.com/esp32-s3_datasheet_en.pdf) |
+| microSD slot | UNTESTED | — | Factory SDMMC timeout 0x107 with an empty slot (expected) | SDMMC versus SPI wiring unconfirmed; the factory demo may format a card | [USB bench](verification-waveshare-usb.md#measurements), [Phase 2 Waveshare research](research/phase-2-waveshare.md) |
+| Power from a PC USB-C port | VERIFIED | Windows PC USB-C | Every bench ran from it | Supply voltage and current never measured | [USB bench](verification-waveshare-usb.md) |
+| Current and power consumption | UNTESTED | — | — | No Waveshare current, rail or idle measurement exists; Tripper readings do not apply | [diagnostics](diagnostics.md) |
+| Recovery from abrupt power loss | CONDITIONAL | Ordinary dashboard; CTS persistent image | Cold start shows the dashboard; invalid RTC shown as `--:--`; CTS image recovered after a 10 s unplug | Brown-out threshold and slow supply sag untested | [physical MFD](verification-physical-mfd.md#design-comparison), [CTS persistent bonds](verification-cts.md#persistent-bond-variant-owner-authorized-2026-11-30) |
+| Li-ion connector and charger | UNTESTED | Excluded from the approved power architecture | — | No cell is planned (ADR-008) | [hardware](../hardware/README.md#ignition-powered-design) |
+| Operating temperature | UNTESTED | — | Room temperature never recorded | Waveshare gives no board rating | [hardware enclosure](../hardware/README.md#enclosure) |
+| Operation above 65 °C ambient | UNSUPPORTED | — | — | Manufacturer rating of the ESP32-S3R8; relevant to a sealed enclosure in sun | [ESP32-S3 datasheet](https://documentation.espressif.com/esp32-s3_datasheet_en.pdf) |
+| Sealing, vibration, enclosure fit | UNTESTED | — | Photo-based enclosure estimates only | V08/V10 | [hardware enclosure](../hardware/README.md#enclosure) |
+
+### Measured resource budget
+
+Heap figures are bytes of byte-addressable heap from the linked records; "low-water" is the allocator's lifetime minimum. Stress-phase values are in parentheses. The application partition is 3,145,728 B.
+
+| Image (PR) | Buffers | App image (partition use) | Radio init, internal / PSRAM | Min sampled free internal | Internal low-water | Smallest largest internal block | Min sampled free PSRAM | Median refresh Cool / Warm / Instrument |
+|---|---|---|---|---:|---:|---:|---:|---|
+| Ordinary dashboard endurance (#21) | 116 | 1,113,536 B (35.4%) | — | 73,939 | 48,384 | 31,744 | 7,377,532 | 50 / 50 / 76 ms |
+| Clock endurance (#25) | 116 | 1,123,536 B (35.7%) | — | 73,619 | 48,124 | 31,744 | 7,311,588 | 48 / 46 / 62 ms |
+| Radio-free baseline (#26) | 58 | 1,113,536 B (35.4%) | — | 182,483 | 130,752 | 100,352 | 7,377,532 | 52 / 52 / 86 ms |
+| Wi-Fi diagnostic (#22) | 58 | 1,661,408 B (52.8%) | −47,016 / −63,376 | 99,059 | 56,564 | 31,744 | 6,701,948 (low-water 6,698,804) | 54 / 54 / 88 ms |
+| BLE central (#26) | 58 | 1,425,200 B (45.3%) | −37,044 / −27,816 | 94,655 (91,719) | 52,212 (49,572) | 31,744 | 7,050,032 (7,049,716) | 54 / 54 / 88 ms |
+| BLE peripheral (#26) | 58 | 1,401,440 B (44.6%) | −37,044 / −27,992 | 95,455 (92,399) | 52,768 (49,908) | 31,744 | 7,051,960 (7,051,944) | 52 / 52 / 86 ms |
+| CTS bench (#29) | 58 | 1,429,280 B (45.4%) | not measured | not measured | not measured | not measured | not measured | not measured |
+| CTS persistent (#29) | 58 | 1,448,080 B (46.0%) | not measured | not measured | not measured | not measured | not measured | not measured |
+
+After NimBLE start the CTS image had 106,063 B free internal with a 32,768 B largest block, and the persistent variant 97,907 B free; heap while connected was not measured. The ordinary interactive build is 1,111,968 B.
+
+Not measured in any image: CPU utilization, task stack high-water marks, DMA-capable free heap as its own figure, current draw, heap with both radios running.
+
+Budget rules supported by this evidence:
+
+- Linking BLE costs about 40 KB of the largest internal region before start, and starting it a further 37,044 B; Wi-Fi start costs 47,016 B. These come from the same internal pool as the draw buffers.
+- Halving the buffers returns 108,544 B of sampled free internal heap for +2 to +10 ms of median refresh.
+- 31,744 B is the smallest sampled largest free internal block in every 116-row and single-radio endurance image. It is an observation, not a guaranteed allocation budget or a measurement of DMA-capable memory: allocator capabilities, alignment, fragmentation and later allocations all affect whether a given allocation succeeds.
+- PSRAM is plentiful (6.7–7.4 MB free) but is not used for the draw buffers under the current allocation.
+
+### Hardware limits versus firmware and configuration limits
+
+Established hardware or manufacturer limits:
+
+- Bluetooth LE only (no Classic) and 2.4 GHz Wi-Fi only; Wi-Fi and BLE share one radio.
+- 512 KB internal SRAM on the chip.
+- ESP32-S3R8 ambient rating of 65 °C.
+- No ambient light sensor on the board.
+- As delivered, the RTC has no backup source: an unbacked USB interruption of at most 2.06 s stopped its oscillator. Ordinary key-off is therefore expected to lose the time, but the motorcycle supply's behavior and the shortest interruption that loses the time are not established. Fitting a J2 source changes this; it is a board-population limit, not a chip limit.
+
+Firmware, configuration, peer or platform limits (changeable without new hardware):
+
+- 116-row draw buffers do not fit in internal DMA-capable RAM with a radio linked under the tested options; 58 rows are used. PSRAM (EDMA) draw buffers are untried.
+- One BLE connection and one role per merged qualification image; dual-role qualification is in progress (#32).
+- A central-only NimBLE host lost the Windows link at 30 s; the GATT server stays compiled in.
+- Acknowledged 10 Hz BLE missed at the peer-chosen 50–60 ms interval.
+- Fixed maximum panel brightness; RTC interrupt and offset unused; IMU unused.
+- RAM-only bonds in BLE diagnostics; persistent keys unencrypted in the CTS-persist image.
+- iOS 26.6.1 does not list the board in Settings and does not reconnect automatically (platform behavior).
+- 3 MiB single app partition with no OTA or filesystem partition.
+
+### Discrepancies found in the audit
+
+None changes a status above. Radio records that the concurrent BLE qualification (#32) may update, and the dated checkpoint, are left unchanged here to avoid conflicts; correct them when those documents are next updated.
+
+- [Wi-Fi report](verification-wifi.md#navigation-implications-and-limits) still calls a numerical BLE comparison BLOCKED; the BLE dataset and comparison merged in PR #26 ([comparison](verification-ble.md#comparison-with-the-baselines)).
+- [CTS record](verification-cts.md#host-verification-2026-11-30) lists the BLE peripheral bench image as 1,411,440 B; the BLE report gives 1,401,440 B with SHA-256. The builds may differ; not reconciled.
+- The [CTS record](verification-cts.md) summary says a board restart needs pairing again (RAM bonds); its persistent-bond section supersedes that for the persistent variant.
+- [PROJECT_STATE](PROJECT_STATE.md#phone-time-over-bluetooth-cts-28-bench-tested-2026-11-30) first says the RTC is written only by console command, then records owner-approved automatic setting. Its hardware status says the variable supply and probes were ordered; [hardware](../hardware/README.md#development-and-diagnostic-equipment) says owned.
+- The [RTC record](verification-rtc.md#clock-placement-study) calls the clock endurance capture pending; its [physical resources](verification-rtc.md#physical-resources-2026-11-30) section records it as done.
+- The BLE report states the 58-row refresh cost as +2/+10 ms against the radio-free baseline and +4/+12 ms against PR #21; both are correct for their baselines.
+- The clock endurance build refreshed faster than main (Instrument 62 versus 76 ms); the [RTC record](verification-rtc.md#physical-resources-2026-11-30) leaves the cause undetermined.
+- The delivered flash (XMC XM25QH128C) differs from the flash named in the vendor schematic text; see [hardware](../hardware/README.md#onboard-peripherals-and-exposed-connectors).
+- The vendor guide names microSD pins in SPI terms, while the factory firmware used the SDMMC driver; the actual wiring mode is unconfirmed.
+
+### Remaining hardware verification backlog
+
+Ordered by the [roadmap](roadmap.md) gates: Phase 2A board and transport (V03, V04, V06), then Phase 2 power, enclosure and readability (V08, V10), then Phase 4 storage (V09). Do not start a board experiment until the concurrent BLE qualification (#32) has finished. Equipment is marked *owned* only when [hardware](../hardware/README.md#development-and-diagnostic-equipment) lists it.
+
+| # | Experiment | Settles | Depends on | Equipment |
 |---|---|---|---|---|
-| ESP32-S3, 16 MiB flash, 8 MiB octal PSRAM | Yes | ROM identification, full flash read, PSRAM test | — | [USB bench](verification-waveshare-usb.md) |
-| AMOLED 466 × 466 with LVGL | Yes | Three-face dashboard, ten-minute endurance | Optical quality, sunlight | [Physical MFD](verification-physical-mfd.md) |
-| Capacitive touch (FT3168, I²C 0x38) | Yes | Factory swipe; dashboard gestures, including at the 400 kHz shared bus (2026-11-30) | Edge coverage, gloves, latency | [USB bench](verification-waveshare-usb.md), [physical MFD](verification-physical-mfd.md), [RTC record](verification-rtc.md) |
-| IMU (QMI8658, I²C 0x6a) | Yes | ID read; axes respond | Scale, bias | [USB bench](verification-waveshare-usb.md) |
-| RTC (PCF85063ATL, I²C 0x51, INT GPIO15) | Yes | Read/set at 400 kHz, software-restart retention, invalid-state decoding; about 45–54 ppm slow over one bench hour; time lost on USB interruption ≤2.06 s without a cell | Backup hardware decision; long-term and temperature drift; INT and offset unused (#23) | [RTC record](verification-rtc.md) |
-| RTC backup connector (J2, SH1.0, vendor range 1.5–3.3 V) | Yes | No (nothing fitted) | Needed for any retention across power-off; compatible part and charge path behavior; owner approval before connecting | [RTC record](verification-rtc.md) |
-| Wi-Fi station and AP | Yes | Association, DHCP, recovery, 655 verified exchanges | Concurrent radios, WPA3, on-bike RF | [Wi-Fi report](verification-wifi.md) |
-| Bluetooth LE | Yes | Central and peripheral roles, each in its own bench image against a Windows peer (PR #26) | Vgate adapter, iPhone beyond CTS time (CTS tested 2026-11-30: one-time scanner-app pairing, then trusted time, #28), concurrent roles, concurrent BLE and Wi-Fi | [BLE report](verification-ble.md), [phone time](verification-cts.md) |
-| microSD slot | Yes | No (no card; factory mount timeout expected) | Card, mount, endurance | [USB bench](verification-waveshare-usb.md) |
-| Li-ion connector and ETA6098 charger | Yes | No | Not in the approved power architecture | [hardware](../hardware/README.md) |
-| External GPIO/UART/I²C header, key | Yes | No (factory GPIO test failed; fixture unknown) | Stimulus and pass criteria | [USB bench](verification-waveshare-usb.md) |
+| 1 | Record the printed PCB revision (obscured on the front), case variant, flash and panel markings; reconcile with schematic V1.2 | Board identity (V03) | None | Camera and magnifier; rear access may need the board removed from its packaging (not listed) |
+| 2 | Incorporate the concurrent BLE central and peripheral verdict into this matrix | Concurrent BLE roles with Windows stand-ins | The #32 PR merging | None |
+| 3 | Measure CPU utilization, task stack high-water marks and a soak of an hour or more on the ordinary dashboard | CPU headroom; long-run stability | None | None beyond the bench PC |
+| 4 | Vgate adapter as BLE peripheral/GATT server with the board as central/GATT client (expected roles, to confirm on the delivered adapter): GATT layout, pairing, timing | BLE with adapter (#15, V04) | Delivered adapter; #2 cable and pinout gate before any bike connection | Vgate iCar Pro and cable (ordered); USB power bank (not listed) |
+| 5 | Concurrent BLE central (to the real adapter) and peripheral (to the iPhone), with heap and latency | Concurrent roles with real peers (V06) | Items 2 and 4 | Vgate adapter; iPhone (owner's) |
+| 6 | Draw buffers in PSRAM through EDMA, if radio images need more internal headroom | 116-row FAILED row | Item 2 | None |
+| 7 | Board current and USB voltage: idle, dashboard, each radio, connected stress | Power consumption; charger sizing (V10) | None | Inline USB-C power meter (not listed) |
+| 8 | Brightness control by DCS 0x51, then readability in direct sun and darkness | Brightness; sunlight (V08) | Enclosure fit for glare tests | Lux meter (not listed) |
+| 9 | Thermal soak in the enclosure, logging the on-chip temperature sensor and enclosure air | Operating temperature (V10) | Enclosure fit; item 7 | Thermocouple or thermometer (not listed) |
+| 10 | Brown-out and supply sag: slow ramp down and up, short dropouts | Power-loss recovery (V10) | A supply verified to current-limit | Adjustable supply (owned, but not established as current-limited) |
+| 11 | Touch edge coverage, tap, latency, gloves and wet glass | Touch (V08) | None for latency; enclosure for gloves in place | High-frame-rate camera, riding gloves (not listed) |
+| 12 | Measure 3V3 and open-circuit J2 voltage with USB connected; after owner approval, fit a backup source and repeat interruption tests over minutes to overnight | RTC retention (#27) | Owner decision on backup hardware | Multimeter (owned); approved cell or capacitor with SH1.0 lead (not chosen) |
+| 13 | RTC drift over 24 h or more at a recorded temperature; offset-register correction | RTC accuracy | None; item 12 helps | Thermometer (not listed); NTP-synchronized bench PC |
+| 14 | BLE supervision-timeout loss, range and on-bike RF | BLE robustness (V06) | Items 4 and 5; bike installation | Bike, adapter, iPhone |
+| 15 | Flash and NVS encryption for stored bond keys | Encryption row (#28) | Owner decision | None |
+| 16 | microSD with an expendable FAT card: mount, read and write, wiring mode, then repeated power cuts | microSD; V09 physical | Recording firmware for the power-cut part | Expendable microSD card (not listed) |
+| 17 | External UART loopback, header I²C device, GPIO stimulus, BOOT key | Header rows | Item 1 (pin match) | 3.3 V USB-UART adapter, jumper wires (not listed); multimeter (owned) |
+| 18 | IMU scale, bias and vibration in project firmware | IMU | A product requirement for it (none yet) | Level surface; bike |
+| 19 | WPA3 station | Wi-Fi security | A product need for Wi-Fi | WPA3-capable access point (not listed) |
+| 20 | Concurrent BLE and Wi-Fi: memory fit with 58-row buffers, latency and dashboard timing | BLE and Wi-Fi coexistence | Item 2; a product need for Wi-Fi alongside BLE (none decided) | Windows PC as peer for both radios |
+
+### Source documents
+
+Detailed records: [USB bench](verification-waveshare-usb.md) (PR [#20](https://github.com/SumedhSankhe/interceptor650-mfd/pull/20)), [physical MFD](verification-physical-mfd.md) (PR [#21](https://github.com/SumedhSankhe/interceptor650-mfd/pull/21)), [Wi-Fi](verification-wifi.md) (PR [#22](https://github.com/SumedhSankhe/interceptor650-mfd/pull/22)), [BLE](verification-ble.md) (PR [#26](https://github.com/SumedhSankhe/interceptor650-mfd/pull/26)), [RTC](verification-rtc.md) (PR [#25](https://github.com/SumedhSankhe/interceptor650-mfd/pull/25)), [phone time over CTS](verification-cts.md) (PR [#29](https://github.com/SumedhSankhe/interceptor650-mfd/pull/29)). Board research and inventory: [hardware](../hardware/README.md), [Phase 2 Waveshare research](research/phase-2-waveshare.md), [embedded target](../firmware/waveshare/README.md), [ADR-013 and ADR-014](adr/README.md). Vendor and manufacturer: [Waveshare guide](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.43), [Waveshare FAQ](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.43/FAQ), [ESP32-S3 datasheet](https://documentation.espressif.com/esp32-s3_datasheet_en.pdf), [ESP-IDF memory capabilities](https://docs.espressif.com/projects/esp-idf/en/v5.5.3/esp32s3/api-reference/system/mem_alloc.html).
 
 ## Test record format
 

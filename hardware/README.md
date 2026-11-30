@@ -37,6 +37,31 @@ The original housing has a rear cable exit, whereas the selected display has a s
 
 [Waveshare board documentation](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.43). Confirm exact board revision and presence of microSD/RTC before assuming features.
 
+## Onboard peripherals and exposed connectors
+
+Component inventory for the delivered ESP32-S3-Touch-AMOLED-1.43, compiled 2026-11-30. Sources: the [Waveshare guide](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.43) interface table and its [FAQ](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.43/FAQ) (both read 2026-11-30, no version shown), schematic V1.2 as cited in the [RTC record](../docs/verification-rtc.md#hardware-findings), and project source. Pin assignments are vendor documentation until a row of the [capability matrix](../docs/verification.md#current-waveshare-capability-matrix) verifies them; status lives only there. The printed PCB revision is obscured, so confirm it before relying on any pin.
+
+| Item | Bus, address or pins | Source |
+|---|---|---|
+| ESP32-S3R8 (8 MiB octal PSRAM in package) | — | Guide; ROM identification |
+| 16 MiB quad flash | Flash SPI bus | Guide; delivered part identified as XMC XM25QH128C by JEDEC ID |
+| AMOLED 466 × 466 (SH8601 or CO5300 controller) | QSPI: CS GPIO9, CLK GPIO10, D0–D3 GPIO11–14, RST GPIO21. Guide also lists AMOLED_EN on GPIO42, which project firmware does not drive | Guide; [`panel.c`](../firmware/waveshare/main/panel.c) |
+| FT3168 capacitive touch | I²C 0x38 on GPIO47 (SDA) / GPIO48 (SCL) | Guide; USB bench |
+| QMI8658 IMU | I²C 0x6a; INT GPIO8 | Guide; USB bench |
+| PCF85063ATL RTC, 32.768 kHz crystal | I²C 0x51; INT GPIO15 | Schematic V1.2 ([Real-time clock](#real-time-clock)) |
+| microSD slot (rear) | Guide lists GPIO38–41 in SPI terms; the factory firmware used the SDMMC driver | Guide; USB bench |
+| Li-ion battery connector and charger | Battery voltage sense BAT_ADC on GPIO4 | Guide; FAQ gives a 3.7 V cell (PH1.25 or VBAT/GND pads) |
+| USB-C | GPIO19 (D−) / GPIO20 (D+), native USB Serial/JTAG | Guide; USB bench |
+| RTC backup header J2 | SH1.0, 1.5–3.3 V; charged from 3V3 through D3 and R32 | FAQ; schematic V1.2 |
+| UART header | TXD GPIO43, RXD GPIO44 | Guide |
+| I²C header | Shares GPIO47/48 with touch, IMU and RTC | Guide |
+| Spare GPIO | GPIO1–3, 5–7, 16–18, 45, 46 listed as general purpose; GPIO3, 45 and 46 are ESP32-S3 strapping pins. Which reach a header is unconfirmed | Guide; [ESP32-S3 datasheet](https://documentation.espressif.com/esp32-s3_datasheet_en.pdf) |
+| BOOT and RESET keys | BOOT on GPIO0 (strapping pin); RESET on EN | Guide; FAQ |
+| Charge and power LEDs | — | Guide |
+| Antenna | Ceramic antenna; IPEX connector needs resoldering | Guide |
+
+Text extracted on 2026-11-30 from the schematic PDF at [files.waveshare.com](https://files.waveshare.com/wiki/ESP32-S3-Touch-AMOLED-1.43/ESP32-S3-Touch-AMOLED-1.43-Schematic.pdf) had no version string. It names a W25Q128JVSI flash and an ETA6098 charger. The delivered flash identifies as XMC XM25QH128C, so either the PDF is a different revision from schematic V1.2 or the flash is second-sourced. Neither the guide nor the FAQ names the charger IC.
+
 ## Real-time clock
 
 Schematic V1.2 (vendor commit 39154b6) shows a PCF85063ATL RTC with a 32.768 kHz crystal (Y1, 2.0 × 1.2 mm) and 22 pF capacitors on OSCI/OSCO. It shares I²C (GPIO47 SDA, GPIO48 SCL) with touch and the IMU; its interrupt is GPIO15. The 3V3 rail feeds RTC VDD through Schottky D1 (B5819WS) with 1 µF (C5) on VDD. Two-pin J2 ("RTC") feeds VDD through D4, and 3V3 also feeds J2 pin 1 through D3 and 4.7 kΩ (R32), which is a charging path into any cell fitted there. Waveshare's FAQ gives an SH1.0 connector and a 1.5–3.3 V RTC battery range, but no cell type. The charge path suggests a rechargeable cell; a primary lithium cell would receive current from 3V3. No cell is fitted, selected or approved. Do not buy or connect one without owner approval. Measured behavior is in the [RTC record](../docs/verification-rtc.md); capability status is in the [matrix](../docs/verification.md#current-waveshare-capability-matrix).
