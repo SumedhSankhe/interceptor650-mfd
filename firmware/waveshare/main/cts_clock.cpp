@@ -1,5 +1,6 @@
-// Conversion of phone Current Time Service values to UTC, and the explicit bench command
-// that writes trusted phone time to the PCF85063A. Decisions come from mfd/cts.hpp.
+// Conversion of phone Current Time Service values to UTC, the explicit bench command that
+// writes trusted phone time to the PCF85063A, and automatic setting (owner-approved
+// 2026-11-30) through mfd::cts::AutoSync. Decisions come from mfd/cts.hpp.
 #include "cts_bench.h"
 #include "mfd/cts.hpp"
 #include "rtc.hpp"
@@ -27,6 +28,8 @@ constexpr std::int64_t fresh_timeout_ms = 5000;
 portMUX_TYPE latest_lock = portMUX_INITIALIZER_UNLOCKED;
 cts_capture latest{};
 std::uint32_t captures = 0;
+TaskHandle_t auto_task = nullptr;
+volatile bool auto_enabled = true;
 
 cts::CurrentTimeReading current_of(const cts_capture &c) {
     return cts::decode_current_time(c.current, c.current_size);
@@ -116,6 +119,7 @@ extern "C" void cts_evaluate(const cts_capture *capture) {
         latest = *capture;
         ++captures;
         portEXIT_CRITICAL(&latest_lock);
+        if (auto_task) xTaskNotifyGive(auto_task);
     }
 }
 
@@ -134,9 +138,91 @@ extern "C" esp_err_t cts_print_rtc(void) {
     return sample.error;
 }
 
+namespace {
+// Writes a trusted conversion to the RTC with the caller holding the display/I2C lock, which is
+// released here. Phone UTC now = received value + elapsed monotonic time; the lock keeps a render
+// from delaying the release of STOP at the chosen fraction of a second.
+esp_err_t write_aligned(const cts::Conversion &result, const cts_capture &capture, bool reference,
+                        const char *event) {
+    const auto phone_now = [&] { return *result.unix_ms + (esp_timer_get_time() - capture.received_us) / 1000; };
+    const auto wait_ms = floor_mod(release_fraction_ms - floor_mod(phone_now(), 1000), 1000);
+    if (wait_ms) vTaskDelay(pdMS_TO_TICKS(wait_ms));
+    const auto release_ms = phone_now();
+    const auto unix_s = floor_div(release_ms, 1000);
+    const auto error = rtc_set(unix_s);
+    dashboard_reload_clock();
+    const auto after = rtc_read();
+    mfd_lvgl_unlock();
+    char text[64]; // room for any field values, which keeps format-truncation checks quiet
+    iso(text, sizeof(text), release_ms, true);
+    std::printf("CTS %s set unix=%lld phone_utc=%s age_ms=%lld jump_ms=%lld reference=%d error=%s\n", event,
+                (long long)unix_s, text, (long long)(release_ms - *result.unix_ms),
+                (long long)result.jump_ms.value_or(0), reference, esp_err_to_name(error));
+    print_rtc(std::strcmp(event, "rtc") ? "auto-after" : "rtc-after", after);
+    return error;
+}
+
+cts_capture copy_latest() {
+    portENTER_CRITICAL(&latest_lock);
+    const auto capture = latest;
+    portEXIT_CRITICAL(&latest_lock);
+    return capture;
+}
+
+// Automatic setting: every fresh read result is offered to AutoSync. A held first value
+// schedules a confirming read when the wait has passed.
+void auto_loop(void *) {
+    cts::AutoSync sync;
+    std::uint32_t seen = cts_capture_count();
+    std::int64_t confirm_at_us = 0;
+    for (;;) {
+        ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(1000));
+        if (confirm_at_us && esp_timer_get_time() >= confirm_at_us) {
+            confirm_at_us = 0;
+            if (auto_enabled) cts_request_read();
+        }
+        const auto count = cts_capture_count();
+        if (count == seen) continue;
+        seen = count;
+        if (!auto_enabled) {
+            sync.reset();
+            confirm_at_us = 0;
+            continue;
+        }
+        const auto capture = copy_latest();
+        mfd_lvgl_lock(-1);
+        const auto sample = rtc_read();
+        const auto reference = rtc_reference(sample, capture.received_us);
+        const auto result = cts::to_utc(current_of(capture), local_of(capture), link_of(capture), policy, reference,
+                                        offsets_of(capture));
+        const auto decision = sync.consider(result, capture.received_us / 1000);
+        std::printf("CTS auto action=%s reason=%s rtc=%s jump_ms=%lld wait_ms=%lld\n", cts::name(decision.action).data(),
+                    cts::name(decision.reason).data(), pcf85063a::name(sample.reading.state).data(),
+                    (long long)result.jump_ms.value_or(0), (long long)decision.wait_ms.value_or(0));
+        if (decision.action == cts::SyncAction::Set) {
+            write_aligned(result, capture, reference.has_value(), "auto");
+        } else {
+            mfd_lvgl_unlock();
+            if (decision.action == cts::SyncAction::Hold && decision.wait_ms)
+                confirm_at_us = esp_timer_get_time() + (*decision.wait_ms + 1000) * 1000;
+        }
+        std::fflush(stdout);
+    }
+}
+} // namespace
+
+extern "C" void cts_auto_start(void) {
+    if (!auto_task && xTaskCreate(auto_loop, "cts_auto", 4096, nullptr, 1, &auto_task) != pdPASS)
+        std::printf("CTS auto-error=1\n");
+}
+
+extern "C" void cts_set_auto(bool enabled) { auto_enabled = enabled; }
+
+extern "C" bool cts_auto_enabled(void) { return auto_enabled; }
+
 // Explicit bench command: read the phone again, and write the RTC only if the fresh value is
 // trusted (secure bonded link, valid fields, within policy, and no unexplained jump from an
-// already trusted RTC). Never called automatically.
+// already trusted RTC). Automatic setting is separate (auto_loop).
 extern "C" esp_err_t cts_commit_rtc(void) {
     const auto before = cts_capture_count();
     const auto requested = esp_timer_get_time();
@@ -165,22 +251,5 @@ extern "C" esp_err_t cts_commit_rtc(void) {
                     (long long)result.jump_ms.value_or(0));
         return ESP_ERR_INVALID_STATE;
     }
-    // Phone UTC now = received value + elapsed monotonic time. Hold the bus lock so a render
-    // cannot delay the release, then release STOP at the chosen fraction of a second.
-    const auto phone_now = [&] { return *result.unix_ms + (esp_timer_get_time() - capture.received_us) / 1000; };
-    const auto wait_ms = floor_mod(release_fraction_ms - floor_mod(phone_now(), 1000), 1000);
-    if (wait_ms) vTaskDelay(pdMS_TO_TICKS(wait_ms));
-    const auto release_ms = phone_now();
-    const auto unix_s = floor_div(release_ms, 1000);
-    const auto error = rtc_set(unix_s);
-    dashboard_reload_clock();
-    const auto after = rtc_read();
-    mfd_lvgl_unlock();
-    char text[64]; // room for any field values, which keeps format-truncation checks quiet
-    iso(text, sizeof(text), release_ms, true);
-    std::printf("CTS rtc set unix=%lld phone_utc=%s age_ms=%lld jump_ms=%lld reference=%d error=%s\n",
-                (long long)unix_s, text, (long long)(release_ms - *result.unix_ms),
-                (long long)result.jump_ms.value_or(0), reference.has_value(), esp_err_to_name(error));
-    print_rtc("rtc-after", after);
-    return error;
+    return write_aligned(result, capture, reference.has_value(), "rtc");
 }

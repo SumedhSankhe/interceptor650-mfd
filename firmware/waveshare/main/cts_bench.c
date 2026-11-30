@@ -707,9 +707,10 @@ static void status(void) {
     multi_heap_info_t in;
     heap_caps_get_info(&in, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
     printf("CTS status link=%d advertising=%d discovered=%d subscribed=%d enc=%u auth=%u bonded=%u keysize=%u "
-           "captures=%" PRIu32 " free=%u largest=%u us=%lld\n",
+           "captures=%" PRIu32 " auto=%d free=%u largest=%u us=%lld\n",
            conn != BLE_HS_CONN_HANDLE_NONE, ble_gap_adv_active(), discovered, subscribed, link.encrypted,
-           link.authenticated, link.bonded, link.key_size, cts_capture_count(), (unsigned)in.total_free_bytes,
+           link.authenticated, link.bonded, link.key_size, cts_capture_count(), cts_auto_enabled(),
+           (unsigned)in.total_free_bytes,
            (unsigned)in.largest_free_block, (long long)esp_timer_get_time());
 }
 
@@ -770,6 +771,14 @@ static esp_err_t command(char *line) {
     }
     if (!strcmp(line, "forget")) {
         ble_npl_eventq_put(nimble_port_get_dflt_eventq(), &forget_event);
+        return ESP_OK;
+    }
+    if (!strcmp(line, "auto")) {
+        // Automatic RTC setting from trusted phone time; on at every start.
+        if (!argument || (strcmp(argument, "on") && strcmp(argument, "off")))
+            return ESP_ERR_INVALID_ARG;
+        cts_set_auto(!strcmp(argument, "on"));
+        printf("CTS auto=%d\n", cts_auto_enabled());
         return ESP_OK;
     }
     if (!strcmp(line, "clock"))
@@ -869,6 +878,7 @@ void cts_bench_start(void) {
     ble_npl_event_init(&solicit_event, on_solicit_event, NULL);
     nimble_port_freertos_init(host_task);
     ble_ready = true;
+    cts_auto_start();
 
     multi_heap_info_t in;
     heap_caps_get_info(&in, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);

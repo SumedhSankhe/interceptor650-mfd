@@ -40,6 +40,9 @@ void cts_evaluate(const struct cts_capture *capture);
 uint32_t cts_capture_count(void);
 esp_err_t cts_commit_rtc(void);
 esp_err_t cts_print_rtc(void);
+void cts_auto_start(void);
+void cts_set_auto(bool enabled);
+bool cts_auto_enabled(void);
 
 #ifdef __cplusplus
 }

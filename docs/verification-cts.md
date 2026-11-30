@@ -64,7 +64,21 @@ The board writes nothing to the phone except the two CCCDs. It never writes the 
 
 The fraction (1/256 s) is truncated to milliseconds. The phone's total offset is compared with the bench zone rule (US Pacific) and logged as `rule_match`; it is not adopted. Whether the phone offset should replace or update the configured zone rule is an owner decision (#28).
 
-**Read-only by default.** Results are logged only. The RTC is written only by the explicit `rtc` console command, which:
+**Automatic RTC setting (owner-approved 2026-11-30, from commit after 8cf07c7).** The first images were read-only, and the RTC was written only by `rtc`. After the iPhone tests, the owner approved automatic setting. Every fresh read result is offered to `mfd::cts::AutoSync` (host-tested) in its own task, so the BLE host task never waits on the bus:
+
+| RTC state | Phone value | Action |
+|---|---|---|
+| Any | Not trusted (link, fields, offsets) | Ignore |
+| Trusted | Trusted, \|difference\| ≤ 1 s (the RTC reference has one-second resolution) | Skip, in sync |
+| Trusted | Trusted, 1 s < \|difference\| ≤ 300 s | Set (correct drift) |
+| Trusted | Differs by more than 300 s | Ignore, jump refused |
+| Not trusted (power loss) | First trusted value | Hold; read again after about 61 s |
+| Not trusted | Second trusted value ≥ 60 s later, within 1 s of the first on the monotonic timeline | Set |
+| Not trusted | Second value disagrees (phone clock jumped) | Hold again with the new value |
+
+The two-read rule catches a phone clock that changes during the connection. It cannot catch a phone left steadily on a hand-set wrong time, because CTS does not say whether phone time is automatic. With an untrusted RTC, such a time would be written. `auto off` disables automatic setting until restart; `auto on` re-enables it. The write uses the same aligned path as `rtc`.
+
+The explicit `rtc` console command remains available. It:
 
 1. reads both characteristics again and waits up to 5 s for that fresh value;
 2. reads the RTC and re-runs the trust decision with the RTC as reference when it is already trusted;
@@ -74,7 +88,7 @@ The fraction (1/256 s) is truncated to milliseconds. The phone's total offset is
 
 The elapsed time between reception and release is added from the monotonic timer. The BLE read latency (half a round trip, not measured) is not compensated.
 
-**Console** (USB Serial/JTAG; replies start with `CTS `): `status`, `key NNNNNN`, `read`, `rtc`, `clock` (RTC state), `adv`, `noadv`, `solicit cts|ancs`, `forget` (disconnect and clear RAM bonds), `restart`. `tools/cts/bench.py PORT LOG` opens the port with DTR/RTS deasserted, timestamps every line with host UTC, writes a new private log, shows only `CTS` lines and board errors on screen (`--verbose` shows all), prints host − phone UTC for every result and generates the passkey for `key` without logging it.
+**Console** (USB Serial/JTAG; replies start with `CTS `): `status`, `key NNNNNN`, `read`, `rtc`, `auto on|off`, `clock` (RTC state), `adv`, `noadv`, `solicit cts|ancs`, `forget` (disconnect and clear RAM bonds), `restart`. `tools/cts/bench.py PORT LOG` opens the port with DTR/RTS deasserted, timestamps every line with host UTC, writes a new private log, shows only `CTS` lines and board errors on screen (`--verbose` shows all), prints host − phone UTC for every result and generates the passkey for `key` without logging it.
 
 **Privacy.** The firmware and tool never print peer addresses, the passkey or the phone's name. The iPhone's model and name are not needed; record only the iOS version. Keep logs outside the checkout.
 
