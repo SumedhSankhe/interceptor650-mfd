@@ -54,6 +54,8 @@ void ble_store_config_init(void);
 static uint16_t conn = BLE_HS_CONN_HANDLE_NONE;
 static uint8_t own_addr_type;
 static bool advertise = true, synced;
+// Off by default: CTS solicitation alone is the baseline; "solicit ancs" adds ANCS until restart.
+static bool solicit_ancs;
 static bool passkey_set;
 static uint32_t passkey;
 
@@ -67,7 +69,7 @@ static uint16_t last_local_size;
 static bool last_local_valid;
 
 static struct ble_npl_callout auth_timer, rediscover_timer;
-static struct ble_npl_event read_event, adv_event, noadv_event, forget_event;
+static struct ble_npl_event read_event, adv_event, noadv_event, forget_event, solicit_event;
 
 static void start_discovery(void);
 static void discover_gatt_service(void);
@@ -120,18 +122,28 @@ static void reset_peer(void) {
 }
 
 // Apple ADG 57.4-57.5: flags, TX power, local name and services; 20 ms for the first 30 s,
-// then 152.5 ms. The solicitation field names the phone service the accessory wants to use.
+// then 152.5 ms. The solicitation field names the phone services the accessory wants to use.
+// With ANCS also solicited the 128-bit UUID needs the room, so the name and TX power move to
+// the scan response (allowed by ADG 57.4). The board never subscribes to ANCS; it only reads CTS.
 static void start_advertising(bool fast) {
-    static const ble_uuid16_t solicited[] = {BLE_UUID16_INIT(UUID_CTS)};
-    struct ble_hs_adv_fields fields = {0};
+    static const ble_uuid16_t solicited16[] = {BLE_UUID16_INIT(UUID_CTS)};
+    // ANCS 7905F431-B5CE-4E99-A40F-4B1E122D00D0 (ADG 57.12.4), little-endian.
+    static const ble_uuid128_t solicited128[] = {BLE_UUID128_INIT(0xd0, 0x00, 0x2d, 0x12, 0x1e, 0x4b, 0x0f, 0xa4,
+                                                                  0x99, 0x4e, 0xce, 0xb5, 0x31, 0xf4, 0x05, 0x79)};
+    struct ble_hs_adv_fields fields = {0}, response = {0};
+    struct ble_hs_adv_fields *identity = solicit_ancs ? &response : &fields;
     fields.flags = BLE_HS_ADV_F_DISC_GEN | BLE_HS_ADV_F_BREDR_UNSUP;
-    fields.tx_pwr_lvl_is_present = 1;
-    fields.tx_pwr_lvl = BLE_HS_ADV_TX_PWR_LVL_AUTO;
-    fields.sol_uuids16 = solicited;
+    fields.sol_uuids16 = solicited16;
     fields.sol_num_uuids16 = 1;
-    fields.name = (const uint8_t *)DEVICE_NAME;
-    fields.name_len = strlen(DEVICE_NAME);
-    fields.name_is_complete = 1;
+    if (solicit_ancs) {
+        fields.sol_uuids128 = solicited128;
+        fields.sol_num_uuids128 = 1;
+    }
+    identity->tx_pwr_lvl_is_present = 1;
+    identity->tx_pwr_lvl = BLE_HS_ADV_TX_PWR_LVL_AUTO;
+    identity->name = (const uint8_t *)DEVICE_NAME;
+    identity->name_len = strlen(DEVICE_NAME);
+    identity->name_is_complete = 1;
     const uint16_t interval = fast ? ADV_FAST_UNITS : ADV_SLOW_UNITS;
     struct ble_gap_adv_params params = {.conn_mode = BLE_GAP_CONN_MODE_UND,
                                         .disc_mode = BLE_GAP_DISC_MODE_GEN,
@@ -140,9 +152,11 @@ static void start_advertising(bool fast) {
     ble_gap_adv_stop();
     int rc = ble_gap_adv_set_fields(&fields);
     if (!rc)
+        rc = ble_gap_adv_rsp_set_fields(&response);
+    if (!rc)
         rc = ble_gap_adv_start(own_addr_type, NULL, fast ? ADV_FAST_MS : BLE_HS_FOREVER, &params, gap_event, NULL);
-    printf("CTS advertising=%d rc=%d interval_us=%u solicit=1805 us=%lld\n", rc == 0, rc, interval * 625u,
-           (long long)esp_timer_get_time());
+    printf("CTS advertising=%d rc=%d interval_us=%u solicit=%s us=%lld\n", rc == 0, rc, interval * 625u,
+           solicit_ancs ? "1805+ancs" : "1805", (long long)esp_timer_get_time());
 }
 
 static void request_security(const char *reason) {
@@ -550,6 +564,14 @@ static void on_noadv_event(struct ble_npl_event *ev) {
     printf("CTS advertising=0\n");
 }
 
+static void on_solicit_event(struct ble_npl_event *ev) {
+    // Restart advertising with the new solicitation set; an open link is left alone.
+    if (advertise && synced && conn == BLE_HS_CONN_HANDLE_NONE)
+        start_advertising(true);
+    else
+        printf("CTS solicit=%s applies-at-next-advertising=1\n", solicit_ancs ? "1805+ancs" : "1805");
+}
+
 static void on_forget_event(struct ble_npl_event *ev) {
     if (conn != BLE_HS_CONN_HANDLE_NONE)
         ble_gap_terminate(conn, BLE_ERR_REM_USER_CONN_TERM);
@@ -596,6 +618,13 @@ static esp_err_t command(char *line) {
     }
     if (!strcmp(line, "noadv")) {
         ble_npl_eventq_put(nimble_port_get_dflt_eventq(), &noadv_event);
+        return ESP_OK;
+    }
+    if (!strcmp(line, "solicit")) {
+        if (!argument || (strcmp(argument, "cts") && strcmp(argument, "ancs")))
+            return ESP_ERR_INVALID_ARG;
+        solicit_ancs = !strcmp(argument, "ancs");
+        ble_npl_eventq_put(nimble_port_get_dflt_eventq(), &solicit_event);
         return ESP_OK;
     }
     if (!strcmp(line, "forget")) {
@@ -684,6 +713,7 @@ void cts_bench_start(void) {
     ble_npl_event_init(&adv_event, on_adv_event, NULL);
     ble_npl_event_init(&noadv_event, on_noadv_event, NULL);
     ble_npl_event_init(&forget_event, on_forget_event, NULL);
+    ble_npl_event_init(&solicit_event, on_solicit_event, NULL);
     nimble_port_freertos_init(host_task);
 
     multi_heap_info_t in;
