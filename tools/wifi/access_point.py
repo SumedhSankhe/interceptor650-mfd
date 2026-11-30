@@ -35,8 +35,12 @@ def discover(ssid, adapter):
     target = SSID(len(ssid), ssid.encode("ascii"))
     try:
         for attempt in range(3):
-            if api.WlanScan(handle, ctypes.byref(iface), ctypes.byref(target), None, None):
-                raise RuntimeError("Windows could not initiate the authorized WLAN scan")
+            code = api.WlanScan(handle, ctypes.byref(iface), ctypes.byref(target), None, None)
+            if code:
+                if attempt == 2:
+                    raise RuntimeError(f"Windows directed scan returned {code}")
+                time.sleep(2)
+                continue
             time.sleep(3)
             listing = subprocess.run(["netsh","wlan","show","networks","interface="+adapter],
                                      capture_output=True, timeout=10)
@@ -72,7 +76,10 @@ def main():
             wlan("add", "profile", "filename=" + str(path), interface, "user=current")
             added = True
         for cycle in range(2):
-            discover(ssid, adapter)
+            if cycle == 0:
+                discover(ssid, adapter)
+            else:
+                time.sleep(3)  # Let the Windows adapter finish disconnecting.
             start = time.monotonic()
             wlan("connect", "name=" + ssid, interface)
             while "link=1 ip=1" not in board.cmd("status"):
