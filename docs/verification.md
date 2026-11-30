@@ -74,7 +74,7 @@ Configuration names: *116-row* and *58-row* are the two LVGL draw-buffer heights
 | Capacitive touch (FT3168, I²C 0x38) | CONDITIONAL | Shared I²C at 400 kHz (vendor helper sets 600 kHz; project lowers it) | Factory swipe; dashboard swipes changed face and mode; 16 view changes in 420 s with no reset | Edge coverage, tap, multi-touch, gloves, wet glass, latency and vibration-induced input not measured | [USB bench](verification-waveshare-usb.md#measurements), [RTC resources](verification-rtc.md#physical-resources-2026-11-30) |
 | RTC communication and set (PCF85063ATL, 0x51) | VERIFIED | RTC bench image, 400 kHz | Raw read, trusted set, software-restart retention and invalid-state decoding passed | Vendor driver deliberately not reused | [RTC results](verification-rtc.md#physical-results-2026-11-30) |
 | RTC accuracy | CONDITIONAL | One 3,960 s run, room temperature unrecorded | −47.84 ppm against host UTC, −54.01 ppm against the host monotonic counter (about 4–5 s/day slow) | Not a temperature, aging or long-term result; reference error not measured | [RTC results](verification-rtc.md#physical-results-2026-11-30) |
-| RTC retention across power loss | FAILED (board as delivered: no backup source) | No J2 source; only C5 holds VDD | USB interruption of at most 2.06 s stopped the oscillator; the OS flag detected it and the panel showed `--:--` | Every key-off loses time. A board-population limit, not a chip limit | [RTC results](verification-rtc.md#physical-results-2026-11-30) |
+| RTC retention across power loss | FAILED (board as delivered: no backup source) | No J2 source; only C5 holds VDD | USB interruption of at most 2.06 s stopped the oscillator; the OS flag detected it and the panel showed `--:--` | Ordinary key-off is expected to lose the time, but the motorcycle supply's behavior at key-off and the shortest interruption that loses the time are not established. A board-population limit, not a chip limit | [RTC results](verification-rtc.md#physical-results-2026-11-30) |
 | RTC backup header J2 (SH1.0, 1.5–3.3 V, charging path) | UNTESTED | Nothing fitted; owner decision (#27) | — | 3V3 charges J2 through D3 and 4.7 kΩ; by inference a primary CR cell is unsuitable as built | [hardware RTC](../hardware/README.md#real-time-clock) |
 | RTC interrupt (GPIO15) and offset register | UNTESTED | Unused | — | Offset calibration could correct the measured error; not tried | [RTC limitations](verification-rtc.md#open-limitations) |
 | Phone time over BLE CTS | CONDITIONAL | Bench-only CTS image; LE Secure Connections; iPhone on iOS 26.6.1 | Trusted reads 24–41 ms after the host command; link held with the phone locked; RTC set from the phone; auto-set 8.4 s after one Settings tap following power loss | Needs one scanner-app connection to pair; cannot tell manual from automatic phone time | [CTS results](verification-cts.md#physical-results-2026-11-30) |
@@ -94,15 +94,15 @@ Radio rows are single-radio bench images (Wi-Fi with `BT_ENABLED=n`; BLE without
 | BLE throughput | CONDITIONAL | 244-byte frames, peer-chosen interval | Central 6.8–8.8 kB/s at 50–60 ms; peripheral notify 55.1–57.6 kB/s at 15 ms | Application throughput only; no pass threshold | [BLE latency and throughput](verification-ble.md#latency-and-throughput) |
 | BLE latency at 1 and 5 Hz; unacknowledged 10 Hz | CONDITIONAL | Echo, read, write and text exchanges; peer-chosen interval | Central 20–21 B round trips: medians 66–94 ms, p95 up to 135 ms. Peripheral at 60 ms: medians 93–120 ms, p95 up to 292 ms. 244 B echo at 15 ms: median 31–45 ms. Unacknowledged 10 Hz streams kept rate with no loss | One-way latency not measured | [BLE latency and throughput](verification-ble.md#latency-and-throughput) |
 | BLE acknowledged 10 Hz at a 50–60 ms interval | FAILED (link parameters, not hardware) | Windows-chosen interval | 6.0–8.5 Hz achieved | A request and reply need two connection events; a shorter interval was not requested | [BLE latency and throughput](verification-ble.md#latency-and-throughput) |
-| BLE with the Vgate adapter | UNTESTED | — | — | Gated by #2 and #15; GATT layout unconfirmed | [BLE diagnostics research](research/phase-2-ble-diagnostics.md) |
-| Concurrent BLE central and peripheral | UNTESTED | `MAX_CONNECTIONS=1` in every image | — | The CTS image compiles both roles but uses only one link | [BLE limitations](verification-ble.md#limitations-and-blockers) |
+| BLE with the Vgate adapter | UNTESTED | — | — | Expected roles: adapter as peripheral/GATT server, board as central/GATT client, subject to verifying the delivered adapter. Gated by #2 and #15; GATT layout unconfirmed | [BLE diagnostics research](research/phase-2-ble-diagnostics.md) |
+| Concurrent BLE central and peripheral | IN PROGRESS | Qualification underway in [#32](https://github.com/SumedhSankhe/interceptor650-mfd/issues/32): one NimBLE host, two links to Windows stand-ins, Wi-Fi off, 58-row buffers | No merged verdict | Every merged image has `MAX_CONNECTIONS=1`; the CTS image compiles both roles but uses one link. #32 excludes the Vgate adapter and a real iPhone | [BLE limitations](verification-ble.md#limitations-and-blockers) |
 | Bluetooth Classic (BR/EDR) | UNSUPPORTED | — | — | The board and chip provide Bluetooth LE only | [Waveshare guide](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.43), [ESP32-S3 datasheet](https://documentation.espressif.com/esp32-s3_datasheet_en.pdf) |
 | Wi-Fi station | CONDITIONAL | `sdkconfig.wifi.defaults`, `-DMFD_WIFI_BENCH=ON`; 2.4 GHz WPA2-Personal Windows hotspot | Association median 35.9 ms; DHCP median 1.013 s; ten reconnect cycles; 655.004 s endurance with 655 verified exchanges | Only WPA2 tested; the first join after repeated scans failed (reason 2) and needs a fresh scan | [Wi-Fi station](verification-wifi.md#station-qualification) |
 | Wi-Fi access point | CONDITIONAL | Temporary WPA2-PSK/CCMP, one client | Link and address in 438 ms; 120 verified exchanges | One client tested; Windows discovery preflights FAILED until directed discovery was used (host behavior) | [Wi-Fi AP](verification-wifi.md#secured-esp-access-point) |
 | Wi-Fi throughput and latency | CONDITIONAL | Windows peer; endurance and paced stress phases | 96 B UDP round trip median 3.5 ms (endurance); 32 KiB TCP 299.0 KiB/s each way (stress) | Includes setup and pacing | [Wi-Fi transport](verification-wifi.md#transport) |
 | Wi-Fi WPA3, on-bike RF range | UNTESTED | — | — | — | [Wi-Fi limits](verification-wifi.md#navigation-implications-and-limits) |
 | Wi-Fi 5 GHz | UNSUPPORTED | — | — | 2.4 GHz 802.11 b/g/n only | [Waveshare guide](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.43), [ESP32-S3 datasheet](https://documentation.espressif.com/esp32-s3_datasheet_en.pdf) |
-| Concurrent BLE and Wi-Fi (shared radio) | IN PROGRESS | Separate qualification underway; no merged verdict | — | Treat as unproven until its PR merges. Each radio alone already reduces the largest internal block to 31,744 B | [BLE limitations](verification-ble.md#limitations-and-blockers) |
+| Concurrent BLE and Wi-Fi (shared radio) | UNTESTED | No merged image links both; no qualification underway (#32 excludes Wi-Fi) | — | Do not assume coexistence. Each radio alone already reduces the smallest sampled largest internal block to 31,744 B | [BLE limitations](verification-ble.md#limitations-and-blockers) |
 | External antenna (IPEX) | UNTESTED | Ceramic antenna in use | — | Vendor says it needs resoldering | [Waveshare guide](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.43) |
 
 ### Interfaces, storage, power and environment
@@ -150,7 +150,7 @@ Budget rules supported by this evidence:
 
 - Linking BLE costs about 40 KB of the largest internal region before start, and starting it a further 37,044 B; Wi-Fi start costs 47,016 B. These come from the same internal pool as the draw buffers.
 - Halving the buffers returns 108,544 B of sampled free internal heap for +2 to +10 ms of median refresh.
-- 31,744 B is the practical ceiling for any new single internal allocation in every 116-row and single-radio endurance image.
+- 31,744 B is the smallest sampled largest free internal block in every 116-row and single-radio endurance image. It is an observation, not a guaranteed allocation budget or a measurement of DMA-capable memory: allocator capabilities, alignment, fragmentation and later allocations all affect whether a given allocation succeeds.
 - PSRAM is plentiful (6.7–7.4 MB free) but is not used for the draw buffers under the current allocation.
 
 ### Hardware limits versus firmware and configuration limits
@@ -161,12 +161,12 @@ Established hardware or manufacturer limits:
 - 512 KB internal SRAM on the chip.
 - ESP32-S3R8 ambient rating of 65 °C.
 - No ambient light sensor on the board.
-- As delivered, the RTC has no backup source, so a power loss of at most 2.06 s loses the time. Fitting a J2 source changes this; it is a board-population limit, not a chip limit.
+- As delivered, the RTC has no backup source: an unbacked USB interruption of at most 2.06 s stopped its oscillator. Ordinary key-off is therefore expected to lose the time, but the motorcycle supply's behavior and the shortest interruption that loses the time are not established. Fitting a J2 source changes this; it is a board-population limit, not a chip limit.
 
 Firmware, configuration, peer or platform limits (changeable without new hardware):
 
 - 116-row draw buffers do not fit in internal DMA-capable RAM with a radio linked under the tested options; 58 rows are used. PSRAM (EDMA) draw buffers are untried.
-- One BLE connection and one role per qualification image; dual-role operation is untested.
+- One BLE connection and one role per merged qualification image; dual-role qualification is in progress (#32).
 - A central-only NimBLE host lost the Windows link at 30 s; the GATT server stays compiled in.
 - Acknowledged 10 Hz BLE missed at the peer-chosen 50–60 ms interval.
 - Fixed maximum panel brightness; RTC interrupt and offset unused; IMU unused.
@@ -176,7 +176,7 @@ Firmware, configuration, peer or platform limits (changeable without new hardwar
 
 ### Discrepancies found in the audit
 
-None changes a status above. Records owned by the concurrent radio qualification and the dated checkpoint are left unchanged here to avoid conflicts; correct them when those documents are next updated.
+None changes a status above. Radio records that the concurrent BLE qualification (#32) may update, and the dated checkpoint, are left unchanged here to avoid conflicts; correct them when those documents are next updated.
 
 - [Wi-Fi report](verification-wifi.md#navigation-implications-and-limits) still calls a numerical BLE comparison BLOCKED; the BLE dataset and comparison merged in PR #26 ([comparison](verification-ble.md#comparison-with-the-baselines)).
 - [CTS record](verification-cts.md#host-verification-2026-11-30) lists the BLE peripheral bench image as 1,411,440 B; the BLE report gives 1,401,440 B with SHA-256. The builds may differ; not reconciled.
@@ -190,15 +190,15 @@ None changes a status above. Records owned by the concurrent radio qualification
 
 ### Remaining hardware verification backlog
 
-Ordered by the [roadmap](roadmap.md) gates: Phase 2A board and transport (V03, V04, V06), then Phase 2 power, enclosure and readability (V08, V10), then Phase 4 storage (V09). Do not start a radio experiment until the concurrent BLE and Wi-Fi qualification has finished. Equipment is marked *owned* only when [hardware](../hardware/README.md#development-and-diagnostic-equipment) lists it.
+Ordered by the [roadmap](roadmap.md) gates: Phase 2A board and transport (V03, V04, V06), then Phase 2 power, enclosure and readability (V08, V10), then Phase 4 storage (V09). Do not start a board experiment until the concurrent BLE qualification (#32) has finished. Equipment is marked *owned* only when [hardware](../hardware/README.md#development-and-diagnostic-equipment) lists it.
 
 | # | Experiment | Settles | Depends on | Equipment |
 |---|---|---|---|---|
 | 1 | Record the printed PCB revision (obscured on the front), case variant, flash and panel markings; reconcile with schematic V1.2 | Board identity (V03) | None | Camera and magnifier; rear access may need the board removed from its packaging (not listed) |
-| 2 | Merge the concurrent BLE and Wi-Fi verdict into this matrix | Coexistence | Its PR merging | None |
+| 2 | Incorporate the concurrent BLE central and peripheral verdict into this matrix | Concurrent BLE roles with Windows stand-ins | The #32 PR merging | None |
 | 3 | Measure CPU utilization, task stack high-water marks and a soak of an hour or more on the ordinary dashboard | CPU headroom; long-run stability | None | None beyond the bench PC |
-| 4 | Vgate adapter as BLE central peer: GATT layout, pairing, timing | BLE with adapter (#15, V04) | Delivered adapter; #2 cable and pinout gate before any bike connection | Vgate iCar Pro and cable (ordered); USB power bank (not listed) |
-| 5 | Concurrent BLE central (adapter) and peripheral (phone), with heap and latency | Concurrent roles (V06) | Items 2 and 4 | Adapter or Windows peer; iPhone (owner's) |
+| 4 | Vgate adapter as BLE peripheral/GATT server with the board as central/GATT client (expected roles, to confirm on the delivered adapter): GATT layout, pairing, timing | BLE with adapter (#15, V04) | Delivered adapter; #2 cable and pinout gate before any bike connection | Vgate iCar Pro and cable (ordered); USB power bank (not listed) |
+| 5 | Concurrent BLE central (to the real adapter) and peripheral (to the iPhone), with heap and latency | Concurrent roles with real peers (V06) | Items 2 and 4 | Vgate adapter; iPhone (owner's) |
 | 6 | Draw buffers in PSRAM through EDMA, if radio images need more internal headroom | 116-row FAILED row | Item 2 | None |
 | 7 | Board current and USB voltage: idle, dashboard, each radio, connected stress | Power consumption; charger sizing (V10) | None | Inline USB-C power meter (not listed) |
 | 8 | Brightness control by DCS 0x51, then readability in direct sun and darkness | Brightness; sunlight (V08) | Enclosure fit for glare tests | Lux meter (not listed) |
@@ -213,6 +213,7 @@ Ordered by the [roadmap](roadmap.md) gates: Phase 2A board and transport (V03, V
 | 17 | External UART loopback, header I²C device, GPIO stimulus, BOOT key | Header rows | Item 1 (pin match) | 3.3 V USB-UART adapter, jumper wires (not listed); multimeter (owned) |
 | 18 | IMU scale, bias and vibration in project firmware | IMU | A product requirement for it (none yet) | Level surface; bike |
 | 19 | WPA3 station | Wi-Fi security | A product need for Wi-Fi | WPA3-capable access point (not listed) |
+| 20 | Concurrent BLE and Wi-Fi: memory fit with 58-row buffers, latency and dashboard timing | BLE and Wi-Fi coexistence | Item 2; a product need for Wi-Fi alongside BLE (none decided) | Windows PC as peer for both radios |
 
 ### Source documents
 
