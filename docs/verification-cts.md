@@ -94,7 +94,7 @@ The elapsed time between reception and release is added from the monotonic timer
 | BLE peripheral bench | 1,411,440 B | Reference |
 | CTS bench | 1,429,280 B | SHA-256 `10EDA356310E29FA770D74310E745E14C81AC33107FD0352379F2AA0C5100D82`; static DIRAM 147,703 B used (43.22 %) |
 
-The resolved CTS configuration has `ROLE_CENTRAL`, `ROLE_PERIPHERAL`, `GATT_CLIENT` and `GATT_SERVER` set, `SM_SC` on, `SM_LEGACY` and `NVS_PERSIST` off. The central role also turns `ROLE_OBSERVER` on despite `sdkconfig.ble.defaults`; the firmware never scans. Runtime heap with NimBLE and the 58-row buffers was measured for the BLE images (ADR-013) but **not for this image**; record `CTS init … free= largest=` and `status` on the first boot. These are host results, not hardware qualification.
+The resolved CTS configuration has `ROLE_CENTRAL`, `ROLE_PERIPHERAL`, `GATT_CLIENT` and `GATT_SERVER` set, `SM_SC` on, `SM_LEGACY` and `NVS_PERSIST` off. The central role also turns `ROLE_OBSERVER` on despite `sdkconfig.ble.defaults`; the firmware never scans. Runtime heap after NimBLE start is in [first boot](#flash-and-first-boot-2026-11-30); heap while connected is not yet measured (`status` reports it). These are host results, not hardware qualification.
 
 ## Flash and first boot (2026-11-30)
 
