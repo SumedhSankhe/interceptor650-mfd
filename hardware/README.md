@@ -6,7 +6,7 @@ Last updated: 2026-11-29 (Pacific time). Prices in USD, before taxes and shippin
 
 | Item | Qty | Price USD | Procurement / qualification |
 |---|---:|---:|---|
-| Waveshare ESP32-S3 1.43-inch AMOLED | 1 | 33.51 | Ordered; exact revision and USB bring-up pending (#3) |
+| Waveshare ESP32-S3 1.43-inch AMOLED | 1 | 33.51 | Received. USB, 16 MiB flash, 8 MiB PSRAM and clock display verified. PCB revision pending ([bench record](../docs/verification-waveshare-usb.md), #3) |
 | AMHTDOL RE six-pin to OBD-II passive adapter | 1 | 19.88 | Ordered; cavity mapping and compatibility unverified (#2) |
 | Vgate iCar Pro Bluetooth 4.0 (seller Vgatemall) | 1 | 34.99 | Ordered; exact BLE variant, GATT and diagnostic compatibility unverified (#2/#15) |
 | Three-port motorcycle USB charger, advertised 78 W, dual PD3.0 USB-C and QC3.0 USB-A | 1 | 15.98 | In cart; exact manufacturer/SKU, auto-on, 5 V output, protection and shared-load behavior unverified |
