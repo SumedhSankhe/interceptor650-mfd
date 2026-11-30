@@ -27,5 +27,7 @@ jobs:
           docker run --rm -v "$PWD:/repo" -v "$PWD/.vendor:/vendor:ro" \
             -e WAVESHARE_VENDOR=/vendor -w /repo/firmware/waveshare \
             espressif/idf:v5.5.6@sha256:bf72fe7a15c22849a9a94147301165a545fb8905d97c176cf748e3e4614cac84 \
-            bash -ec 'idf.py build && idf.py -DMFD_ENDURANCE=ON reconfigure build'
+            bash -ec 'idf.py build && idf.py -DMFD_ENDURANCE=ON reconfigure build && idf.py -B build-wifi -DSDKCONFIG=/tmp/mfd-wifi-config -DMFD_ENDURANCE=ON -DMFD_WIFI_BENCH=ON "-DSDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.wifi.defaults" build'
           git diff --exit-code -- firmware/waveshare/dependencies.lock
+      - name: Test Wi-Fi bench protocol
+        run: python3 -m unittest discover -s tools/wifi

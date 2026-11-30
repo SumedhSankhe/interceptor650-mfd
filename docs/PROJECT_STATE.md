@@ -2,6 +2,10 @@
 
 Last updated: 2026-11-29 (Pacific time). This is a dated checkpoint, not a substitute for inspecting live repository state.
 
+## Independent Wi-Fi bench
+
+The Waveshare completed 655 verified periodic exchanges over 655.004 s with 656 full-panel refreshes. Windows also completed two secured ESP AP connections and 120 verified exchanges. The ordinary dashboard was restored and flash-verified. The [Wi-Fi qualification report](verification-wifi.md) records the physical station and access-point checks, allocation limits, dashboard timing and recovery procedure. Reproduce the USB bench with the dedicated diagnostic configuration in [PR #22](https://github.com/SumedhSankhe/interceptor650-mfd/pull/22). Keep independent Wi-Fi results separate from BLE and motorcycle integration.
+
 ## Physical dashboard bench checkpoint
 
 The USB-powered board runs the shared mock timeline in Telemetry, Navigation and Hybrid. The owner reviewed Cool minimalist, Warm minimalist and Instrument-inspired at the same panel drive and liked all three. See the [physical verification record](verification-physical-mfd.md) and [embedded target](../firmware/waveshare/README.md). Production face selection remains open.
