@@ -78,6 +78,15 @@ The fraction (1/256 s) is truncated to milliseconds. The phone's total offset is
 
 The two-read rule catches a phone clock that changes within those 5 s, which mainly guards against a bad read. It cannot catch a phone left steadily on a hand-set wrong time, because CTS does not say whether phone time is automatic. With an untrusted RTC, such a time would be written. `auto off` disables automatic setting until restart; `auto on` re-enables it. The write uses the same aligned path as `rtc`.
 
+**Automatic setting results (2026-11-30, iOS 26.6.1, persistent-bond image).** Each run started with a USB unplug of about 10 s (`reset_reason=1`, power-on), so the RTC was `oscillator-stopped`. The owner then tapped the device in Settings once and typed nothing:
+
+| Image | Link (encrypted with stored keys) | `auto` hold | `auto` set | Panel |
+|---|---|---|---|---|
+| Commit 5050361 (60 s confirmation) | 20:23:02.559Z | 20:23:03.393Z, `wait_ms=60000` | 20:24:05.560Z, `reason=confirmed` | `--:--` → time |
+| Commit 3f64fd7 (5 s confirmation; image SHA-256 `DD0D92FE72CEDB8032C73F85B33DF88057B20C08F0640F788E838234502F74C2`) | 20:27:28.556Z (`secured=1` 0.4 s later) | 20:27:29.784Z, `wait_ms=5000` | 20:27:36.914Z: `auto set unix=1796070456 … reference=0 error=ESP_OK`, `auto-after state=synchronized` | `--:--` → time (owner) |
+
+With the 5 s confirmation, trusted time reached the RTC and the panel 8.4 s after the tap, with no pairing and no command.
+
 The explicit `rtc` console command remains available. It:
 
 1. reads both characteristics again and waits up to 5 s for that fresh value;
