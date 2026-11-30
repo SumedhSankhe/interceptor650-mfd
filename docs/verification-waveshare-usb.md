@@ -11,15 +11,16 @@ Board powered by Windows USB-C. The operator observed the factory clock. Esptool
 | Flash | PASS | JEDEC 20 40 18 matches XMC XM25QH128C. ROM detected 16 MiB, quad, 3.3 V. Full 16,777,216-byte read succeeded. |
 | PSRAM | PASS | AP embedded octal 8 MiB, AP_3v3, 80 MHz. Factory boot memory test OK. |
 | Security query | PASS | ROM reported secure boot disabled and flash encryption disabled. |
-| Firmware and backup | PASS | App descriptor and boot agree on example_qspi_with_ram version 1, ESP-IDF v5.5.4, build July 23 2026 17:15:29. Partition table MD5 verified. Backup and SHA-256 retained privately. |
+| Firmware and backup | PASS | App descriptor and boot agree on example_qspi_with_ram version 1, ESP-IDF v5.5.4, build July 23 2026 17:15:29. Partition table MD5 verified. Offline esptool image-info also verified the factory app checksum and image validation hash. Backup and SHA-256 retained privately. |
 | AMOLED | PASS | Factory registered SH8601 driver 2.0.1 with LVGL. Operator saw the clock. Optical quality, frame rate and exact PCB variant remain open. |
 | Touch | PASS | Operator swiped left from the clock to the status screen, which lists flash, PSRAM, SD size, voltage, RTC, ACC, GYR, GPIO and key tests. Edge coverage remains open. |
 | I²C / IMU identification | PASS | QMI8658 at 0x6a returned WHO_AM_I 0x05, revision 0x7c. Driver completed calibration and read registers. External header I²C remains untested. |
-| Accelerometer and gyro data | UNTESTED | On the observed status page, tilt and hold along different axes for gravity, then rotate and stop for gyro rate. Record both reactions separately. |
-| RTC | UNTESTED | A rendered clock alone cannot identify the time source. Compare a factory RTC readout twice against elapsed time. Test retention separately with confirmed backup power. |
+| Accelerometer and gyro data | PASS | Operator observed ACC and GYR respond to tilt and rotation. Photo shows three axes for each. Scale, bias and calibration accuracy remain unmeasured. |
+| Powered RTC readout | PASS | Operator observed the RTC field advance over 10 seconds. Photo shows 2024/09/01 10:01:10, so wall time is incorrect. Retention, drift and exact RTC part remain unverified. |
 | Wi-Fi | UNTESTED | If the factory UI offers a scan, verify a known access point appears. |
 | Bluetooth LE | PASS for initialization; UNTESTED for RF and link | Controller started and GATT client registered. Use a known advertising peer and verify its appearance in the board scan, then a connection if supported. |
 | microSD mount | FAIL | Factory SDMMC initialization timed out (0x107) and mount failed without aborting. Operator confirmed the slot was empty. This is expected with no card. Card and slot function remain UNTESTED. Power down, insert an expendable supported FAT card and reboot. Verify reading a known file if offered. Factory demos may format media. |
+| Factory GPIO test | FAIL | Photo shows “GPIO test failed.” Fixture, pins and pass criteria are unknown. Key test shows “No state”; key actuation remains UNTESTED. Voltage field reads 4.16 V; measurement node and accuracy are unverified. |
 | External GPIO/UART/I²C headers | BLOCKED | USB Serial/JTAG is a separate path. Match PCB markings and schematic first. External UART needs a 3.3 V receiver or loopback test; GPIO needs a known stimulus or meter; header I²C needs an identified device and observed transaction. |
 
 ## Boot and flash layout
