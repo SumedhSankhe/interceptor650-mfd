@@ -17,7 +17,7 @@ Board powered by Windows USB-C. The operator observed the factory clock. Esptool
 | I²C / IMU identification | PASS | QMI8658 at 0x6a returned WHO_AM_I 0x05, revision 0x7c. Driver completed calibration and read registers. External header I²C remains untested. |
 | Accelerometer and gyro data | PASS | Operator observed ACC and GYR respond to tilt and rotation. Photo shows three axes for each. Scale, bias and calibration accuracy remain unmeasured. |
 | Powered RTC readout | PASS | Operator observed the RTC field advance over 10 seconds. Photo shows 2024/09/01 10:01:10, so wall time is incorrect. Retention, drift and exact RTC part remain unverified. |
-| Wi-Fi | UNTESTED | If the factory UI offers a scan, verify a known access point appears. |
+| Wi-Fi | PASS for discovery. Association and data transfer UNTESTED. | The factory scan displayed multiple nearby network names with Wi-Fi icons. |
 | Bluetooth LE | PASS for initialization and discovery. Connection and data transfer UNTESTED. | Operator ran the factory BLE scan. The display photo shows multiple address entries with Bluetooth icons. |
 | microSD mount | FAIL | Factory SDMMC initialization timed out (0x107) and mount failed without aborting. Operator confirmed the slot was empty. This is expected with no card. Card and slot function remain UNTESTED. Power down, insert an expendable supported FAT card and reboot. Verify reading a known file if offered. Factory demos may format media. |
 | Factory GPIO test | FAIL | Photo shows “GPIO test failed.” Fixture, pins and pass criteria are unknown. Key test shows “No state”; key actuation remains UNTESTED. Voltage field reads 4.16 V; measurement node and accuracy are unverified. |
