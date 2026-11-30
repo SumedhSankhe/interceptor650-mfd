@@ -2,6 +2,10 @@
 
 Last updated: 2026-11-29 (Pacific time). This is a dated checkpoint, not a substitute for inspecting live repository state.
 
+## Physical dashboard bench checkpoint
+
+The USB-powered board runs the shared mock timeline in Telemetry, Navigation and Hybrid. The owner reviewed Cool minimalist, Warm minimalist and Instrument-inspired at the same panel drive and liked all three. See the [physical verification record](verification-physical-mfd.md) and [embedded target](../firmware/waveshare/README.md). Production face selection remains open.
+
 ## Current milestone
 
 Phase 1D is merged. Phase 2A USB validation is underway on the delivered board. See the [bench record](verification-waveshare-usb.md) for results and remaining peripheral checks. Desktop usability feedback and reproducible bug fixes are permitted; do not start speculative board integration.

@@ -1,0 +1,31 @@
+name: Embedded firmware
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  waveshare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: waveshareteam/ESP32-S3-Touch-AMOLED-1.43
+          ref: 39154b69667ae35597c326768c9811de727f7e3f
+          path: .vendor
+          persist-credentials: false
+      - name: Build interactive and endurance firmware
+        run: |
+          docker run --rm -v "$PWD:/repo" -v "$PWD/.vendor:/vendor:ro" \
+            -e WAVESHARE_VENDOR=/vendor -w /repo/firmware/waveshare \
+            espressif/idf:v5.5.6@sha256:bf72fe7a15c22849a9a94147301165a545fb8905d97c176cf748e3e4614cac84 \
+            bash -ec 'idf.py build && idf.py -DMFD_ENDURANCE=ON reconfigure build'
+          git diff --exit-code -- firmware/waveshare/dependencies.lock

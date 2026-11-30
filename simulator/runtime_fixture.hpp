@@ -1,5 +1,6 @@
 #pragma once
 #include "mfd/application.hpp"
+#include "mfd/display_format.hpp"
 #include "../firmware/host/memory_storage.hpp"
 #include <cctype>
 #include <iomanip>
@@ -254,6 +255,7 @@ inline void write_snapshot(const ApplicationSnapshot &snapshot) {
         } else {
             write_number(reading.value);
         }
+        std::cout << ",\"display_value\":\"" << display_value(reading, i == 2, snapshot.preferences.temperature) << "\"";
         const auto quality = name(reading.quality);
         std::cout << ",\"quality\":\"";
         for (const unsigned char ch : quality) std::cout << static_cast<char>(std::toupper(ch));
@@ -264,6 +266,9 @@ inline void write_snapshot(const ApplicationSnapshot &snapshot) {
     std::cout << "],\"navigation\":{\"state\":" << static_cast<unsigned>(nav.state)
               << ",\"maneuver\":" << static_cast<unsigned>(nav.maneuver) << ",\"distance_m\":";
     write_number(nav.distance_m);
+    std::cout << ",\"display_distance\":\"";
+    if (nav.distance_m) std::cout << display_distance(*nav.distance_m, snapshot.preferences.distance);
+    std::cout << "\"";
     std::cout << ",\"exit_number\":";
     write_number(nav.exit_number);
     std::cout << "},\"diagnostics\":{\"rpm\":";

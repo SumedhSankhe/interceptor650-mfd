@@ -31,9 +31,22 @@ Open http://127.0.0.1:8888 and keep the terminal running. If the alias is unavai
 
 The integrated simulator has a deterministic 18-step timeline (steps 0–17), unified snapshot/diagnostics, telemetry/navigation/hybrid display and fault injection. Use it for interface review before porting to LVGL; a desktop viewport is not proof of physical-size readability.
 
-## Next session: Phase 2A hardware validation (2026-11-28)
+## Phase 2A USB bench handoff
 
-Board received and factory clock observed. Continue from the [USB bench record](verification-waveshare-usb.md) and confirm the PCB revision. Then scope board-specific LVGL integration of portable runtime and mock telemetry (#3/#4) in a reviewed PR. Ordered diagnostic cable and BLE dongle are candidate hardware, not verified compatible: on arrival verify pinout and read-only communication (#2) before implementing BLE central provider (#15). Use independent USB power for stationary live testing (#6); vehicle positive feed repair (#14) is parallel and does not block these stages. Permanent power and road-readiness gates unchanged; no road use of temporary hardware. See ADR-012 and the updated checkpoint. Keep the freeze on unrelated feature work.
+The physical LVGL adapter and three-face comparison are in PR #21. Start with
+the [physical verification report](verification-physical-mfd.md) for measurements,
+photos reviewed, and the on-board fault checks. The [target README](../firmware/waveshare/README.md)
+covers the deterministic endurance build and return to the interactive image.
+Keep Cool minimalist, Warm minimalist and Instrument-inspired available. The
+owner deferred size reduction and production face selection until bike integration.
+
+Before a stationary live test, verify the delivered diagnostic cable pinout and
+read-only adapter communication (#2) before implementing the BLE central
+provider (#15). USB power suffices for stationary testing (#6). Vehicle power
+repair (#14), mounting, sealing and road-readiness qualification remain separate.
+The board layout matches the standard 1.43-inch model. The printed revision and
+unexercised peripherals remain open under #3.
+
 
 ## Resume prompt
 
