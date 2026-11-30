@@ -1,6 +1,9 @@
 #include "dashboard.hpp"
 #include "mfd/display_format.hpp"
 #include "lvgl.h"
+#include <algorithm>
+#include <cmath>
+#include <iterator>
 LV_FONT_DECLARE(mfd_132);
 LV_FONT_DECLARE(mfd_76);
 LV_FONT_DECLARE(mfd_67);
@@ -17,13 +20,23 @@ struct Palette { unsigned bg, fg, secondary, accent, line; };
 constexpr Palette cool{0x080c0d,0xf2faf8,0xbecbcc,0xa9f5da,0x080c0d};
 constexpr Palette warm{0x10100e,0xfff6df,0xd9caa9,0xffc080,0x71604c};
 
-void label(int x, int baseline, const char *text, const lv_font_t *font, unsigned color) {
+lv_obj_t *label(int x, int baseline, const char *text, const lv_font_t *font, unsigned color) {
     auto *obj = lv_label_create(lv_scr_act());
     lv_label_set_text(obj, text);
     lv_obj_set_style_text_color(obj, lv_color_hex(color), 0);
     lv_obj_set_style_text_font(obj, font, 0);
     lv_obj_align(obj, LV_ALIGN_TOP_MID, x-233, baseline-font->line_height+font->base_line);
+    return obj;
 }
+
+// Candidate rider-clock arrangement for owner review (host study: simulator/design_gallery/clock_study.js).
+// The clock takes the top-center header. Diagnostic builds keep the mock/design label on a
+// footer line, and the storage warning moves from below the header to above the link footer.
+constexpr int clock_baseline = 72;
+constexpr int mock_baseline = 437;
+constexpr int storage_baseline = 392;
+lv_obj_t *checked[3];   // Clock, mock label and storage warning from the latest render.
+lv_area_t maneuver_ink; // Set pixels of the latest maneuver mask, in screen coordinates.
 
 // LVGL 8 decodes a packed alpha mask one row at a time. Supply the final
 // resolution so the software renderer never applies a transform to single rows.
@@ -36,12 +49,19 @@ void maneuver_icon(Maneuver maneuver, int center_y, unsigned size, unsigned acce
     const unsigned stride = (size + 7) / 8;
     std::fill_n(mask, size * stride, 0);
     const auto &source = glyphs[unsigned(maneuver)];
+    const int left = 233 - int(size / 2), top = center_y - int(size / 2);
+    maneuver_ink = {lv_coord_t(left + size), lv_coord_t(top + size), lv_coord_t(left), lv_coord_t(top)};
     for (unsigned y = 0; y < size; ++y) {
         const auto row = (y * source_size / size) * (source_size / 8);
         for (unsigned x = 0; x < size; ++x) {
             const unsigned sx = x * source_size / size;
-            if (source[row + sx / 8] & (0x80 >> (sx % 8)))
+            if (source[row + sx / 8] & (0x80 >> (sx % 8))) {
                 mask[y * stride + x / 8] |= 0x80 >> (x % 8);
+                maneuver_ink.x1 = std::min<lv_coord_t>(maneuver_ink.x1, left + x);
+                maneuver_ink.x2 = std::max<lv_coord_t>(maneuver_ink.x2, left + x);
+                maneuver_ink.y1 = std::min<lv_coord_t>(maneuver_ink.y1, top + y);
+                maneuver_ink.y2 = std::max<lv_coord_t>(maneuver_ink.y2, top + y);
+            }
         }
     }
     icon.header.cf = LV_IMG_CF_ALPHA_1BIT;
@@ -52,7 +72,7 @@ void maneuver_icon(Maneuver maneuver, int center_y, unsigned size, unsigned acce
     lv_img_set_src(image, &icon);
     lv_obj_set_style_img_recolor(image, lv_color_hex(accent), 0);
     lv_obj_set_style_img_recolor_opa(image, LV_OPA_COVER, 0);
-    lv_obj_set_pos(image, 233 - int(size / 2), center_y - int(size / 2));
+    lv_obj_set_pos(image, left, top);
 }
 
 void ring(const ApplicationSnapshot &s, const Palette &p) {
@@ -113,10 +133,13 @@ void render_dashboard(const mfd::ApplicationSnapshot &s, unsigned design) {
     const auto &p=design==0?cool:warm;
     bool dial=design==2, hybrid=s.preferences.mode==DisplayMode::Hybrid;
     lv_obj_clean(lv_scr_act());
+    std::fill(std::begin(checked), std::end(checked), nullptr);
     lv_obj_set_style_bg_color(lv_scr_act(),lv_color_hex(p.bg),0);
     if (dial) ring(s,p);
-    constexpr const char *headers[]{"MOCK / COOL","MOCK / WARM","MOCK / INSTRUMENT"};
-    label(233,57,headers[design],&lv_font_montserrat_16,p.accent);
+    // Hours and minutes only; untrusted or unzoned time is a dimmed placeholder.
+    const auto clock=display_clock(s.timestamp,s.clock);
+    checked[0]=label(233,clock_baseline,clock_text(clock).c_str(),&lv_font_montserrat_28,
+                     clock.availability==ClockAvailability::Shown?p.fg:p.secondary);
     if (s.preferences.mode==DisplayMode::Telemetry) {
         metric(s.preferences, 233,dial?"OIL TEMP":"Oil temp",s.telemetry[0],false,true,p,dial);
         metric(s.preferences, 147,"INTAKE",s.telemetry[1],false,false,p,dial);
@@ -156,5 +179,47 @@ void render_dashboard(const mfd::ApplicationSnapshot &s, unsigned design) {
     std::snprintf(footer,sizeof(footer),"ECU %s / PHONE %s",s.ecu_connected?"ON":"OFF",s.phone_connected?"ON":"OFF");
     label(233,415,footer,&lv_font_montserrat_16,p.secondary);
     if(s.recording.last_error!=StorageResult::Ok)
-        label(233,78,name(s.recording.last_error).data(),&lv_font_montserrat_16,p.accent);
+        checked[2]=label(233,storage_baseline,name(s.recording.last_error).data(),&lv_font_montserrat_16,p.accent);
+    constexpr const char *headers[]{"MOCK / COOL","MOCK / WARM","MOCK / INSTRUMENT"};
+    checked[1]=label(233,mock_baseline,headers[design],&lv_font_montserrat_16,p.accent);
+}
+
+// Count overlaps between the relocated elements and everything else, plus any corner of
+// those elements outside a 226 px circular inset. Uses laid-out LVGL boxes (line height,
+// not glyph ink), mask pixels for maneuver images and point extents for ring strokes.
+unsigned dashboard_layout_conflicts() {
+    auto *screen=lv_scr_act();
+    lv_obj_update_layout(screen);
+    auto bounds=[](lv_obj_t *obj) {
+        if (lv_obj_check_type(obj,&lv_img_class)) return maneuver_ink;
+        lv_area_t area;
+        if (lv_obj_check_type(obj,&lv_line_class)) {
+            const auto *line=reinterpret_cast<const lv_line_t *>(obj);
+            const lv_coord_t half=lv_obj_get_style_line_width(obj,0)/2+1;
+            area={LV_COORD_MAX,LV_COORD_MAX,LV_COORD_MIN,LV_COORD_MIN};
+            for (uint16_t i=0;i<line->point_num;++i) {
+                area.x1=std::min<lv_coord_t>(area.x1,line->point_array[i].x-half);
+                area.x2=std::max<lv_coord_t>(area.x2,line->point_array[i].x+half);
+                area.y1=std::min<lv_coord_t>(area.y1,line->point_array[i].y-half);
+                area.y2=std::max<lv_coord_t>(area.y2,line->point_array[i].y+half);
+            }
+            return area;
+        }
+        lv_obj_get_coords(obj,&area);
+        return area;
+    };
+    unsigned conflicts=0;
+    for (auto *subject:checked) {
+        if (!subject) continue;
+        const auto box=bounds(subject);
+        const lv_point_t corners[]{{box.x1,box.y1},{box.x2,box.y1},{box.x1,box.y2},{box.x2,box.y2}};
+        for (const auto &corner:corners) conflicts+=std::hypot(corner.x-233.0,corner.y-233.0)>226.0;
+        for (uint32_t i=0;i<lv_obj_get_child_cnt(screen);++i) {
+            auto *other=lv_obj_get_child(screen,i);
+            if (std::find(std::begin(checked),std::end(checked),other)!=std::end(checked)) continue;
+            const auto area=bounds(other);
+            conflicts+=box.x1<=area.x2 && area.x1<=box.x2 && box.y1<=area.y2 && area.y1<=box.y2;
+        }
+    }
+    return conflicts;
 }

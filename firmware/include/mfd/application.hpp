@@ -1,4 +1,5 @@
 #pragma once
+#include "mfd/clock.hpp"
 #include "mfd/navigation.hpp"
 #include "mfd/recording.hpp"
 #include "mfd/settings.hpp"
@@ -54,6 +55,7 @@ struct ApplicationSnapshot {
     QueueStatus queue{};
     std::uint64_t clock_regressions = 0;
     std::uint64_t rejected_navigation = 0;
+    ClockSettings clock{};
 };
 
 struct TelemetryEvent {
@@ -146,6 +148,14 @@ public:
         return true;
     }
 
+    // Rider-local presentation only. Stored and recorded time remain UTC.
+    bool apply_clock_settings(ClockSettings settings, std::uint64_t now) {
+        if (!advance(now)) return false;
+        clock_settings_ = settings;
+        publish();
+        return true;
+    }
+
     bool apply_settings(Settings preferences, SettingsRecovery result, std::uint64_t now) {
         if (!advance(now)) return false;
         if (result != SettingsRecovery::SaveFailed) preferences_ = preferences;
@@ -168,7 +178,8 @@ public:
     void publish() {
         latest_ = {latest_.sequence + 1, now_, now_ - boot_ms_, telemetry_.snapshot(now_),
                    ecu_connected_, engine_, navigation_.get(now_), phone_connected_, preferences_, settings_,
-                   clock_at_now(), recording_, recovery_, queue_, clock_regressions_, rejected_navigation_};
+                   clock_at_now(), recording_, recovery_, queue_, clock_regressions_, rejected_navigation_,
+                   clock_settings_};
     }
 
     ApplicationSnapshot latest() const { return latest_; }
@@ -245,6 +256,7 @@ private:
     SettingsRecovery settings_;
     RecordingIntervals intervals_;
     Timestamp clock_{};
+    ClockSettings clock_settings_{};
     std::uint64_t clock_anchor_ms_ = 0;
     RecordingStatus recording_{};
     RecoverySummary recovery_{};

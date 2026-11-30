@@ -1,0 +1,8 @@
+# Phone time bench over the Bluetooth Current Time Service, layered on sdkconfig.ble.defaults.
+# The board advertises (peripheral) and reads the phone's GATT server as a client. NimBLE's
+# GATT client option depends on the central-role option, so that role is compiled in; the
+# firmware never scans or initiates a connection.
+CONFIG_BT_NIMBLE_ROLE_CENTRAL=y
+CONFIG_BT_NIMBLE_ROLE_PERIPHERAL=y
+CONFIG_BT_NIMBLE_GATT_CLIENT=y
+CONFIG_BT_NIMBLE_GATT_SERVER=y

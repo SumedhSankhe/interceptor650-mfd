@@ -31,6 +31,22 @@ DESIGNS = {
     "technical": "Technical digital",
 }
 
+# Diagnostic identification retained beside the rider clock in bench builds.
+MOCK_LABELS = {
+    "instrument": "MOCK / INSTRUMENT",
+    "minimal": "MOCK / COOL",
+    "warm": "MOCK / WARM",
+    "technical": "MOCK / TECHNICAL",
+}
+
+# Candidate placement for owner review, not a production decision. The clock uses the
+# top-center header; diagnostic builds move the mock/design label to a lower footer line.
+CLOCK_VARIANTS = ("production", "diagnostic")
+CLOCK_BASELINE = 72
+CLOCK_SIZE = 30
+MOCK_BASELINE = 444
+MOCK_SIZE = 13
+
 NAV_COPY = {
     "arrived": ("Arrived", "Destination reached"),
     "rerouting": ("Rerouting", "Waiting for new route"),
@@ -111,7 +127,7 @@ def instrument_ring(face, metrics, mode):
         dash = ' stroke-dasharray="2 8"' if mode == "telemetry" and not present else ""
         face.path(d, face.accent if present else face.line, 3, attrs=dash)
         for angle in range(start + 5, end, 8):
-            face.path(f"M{point(203, angle)} L{point(209, angle)}", face.line)
+            face.path(f"M{point(203, angle)} L{point(209, angle)}", face.line, attrs=' data-role="tick"')
 
 
 def pair(face, metrics, y, *, value_size, x=(147, 319), family="Arial, sans-serif"):
@@ -226,7 +242,18 @@ def technical(face, mode, metrics, nav, copy):
 RENDERERS = {"instrument": instrument, "minimal": minimal, "warm": minimal, "technical": technical}
 
 
-def render_design(data, design, appearance):
+def rider_clock(face, design, clock, variant):
+    family = "Georgia, serif" if design == "instrument" else "Arial, sans-serif"
+    shown = clock["availability"] == "shown"
+    text = clock["text"] + (" " + clock["suffix"] if clock["suffix"] else "")
+    # Unavailable time is dimmed and never shows digits.
+    face.text(233, CLOCK_BASELINE, text, CLOCK_SIZE, family=family,
+              color=face.fg if shown else face.secondary, role="clock")
+    if variant == "diagnostic":
+        face.text(233, MOCK_BASELINE, MOCK_LABELS[design], MOCK_SIZE, color=face.accent, weight=400, role="mock")
+
+
+def render_design(data, design, appearance, clock=None):
     mode = MODES[data["mode"]]
     nav = data["navigation"]
     metrics = tuple(measurements(data))
@@ -236,4 +263,8 @@ def render_design(data, design, appearance):
     if mode != "navigation" and data["diagnostics"]["ecu"] == "disconnected":
         y = 435 if design == "technical" and mode == "hybrid" else 423
         face.text(233, y, "ECU offline", 22, color=face.secondary, role="ecu")
+    if clock is not None:
+        if clock not in CLOCK_VARIANTS:
+            raise ValueError("Unknown clock variant")
+        rider_clock(face, design, data["rider_clock"], clock)
     return face.finish()

@@ -109,8 +109,18 @@ Freshness, scheduling and elapsed time use only the supplied monotonic
 clock. An optional absolute reading carries an explicit unknown, unverified
 or trusted quality. When an anchor is supplied, the reducer advances it
 using its monotonic delta. Missing anchors or arithmetic overflow clear
-absolute time. Future RTC code must determine hardware clock quality.
-The snapshot and recording can carry unknown time without blocking boot.
+absolute time. The snapshot and recording can carry unknown time without
+blocking boot.
+
+The portable [clock module](../firmware/include/mfd/clock.hpp) decodes the
+PCF85063A registers. A cleared oscillator-stop flag, valid registers, a time
+after the firmware floor and the trusted RAM marker yield trusted time. A
+readable time without the marker is unverified. Anything else is unknown.
+Rider presentation is a separate `ClockSettings` value in the snapshot: hour
+format and an optional POSIX-style zone rule. Only trusted UTC with a valid
+zone produces digits; every other case renders `--:--`. Recording stays UTC
+with its quality. See [ADR-014](adr/README.md) and the
+[RTC record](verification-rtc.md).
 
 The host drains application buffers and requests file sync using POSIX
 `fsync` or Windows `_commit`. Parent directory metadata and controller

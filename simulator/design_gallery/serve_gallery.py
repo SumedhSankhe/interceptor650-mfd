@@ -13,7 +13,7 @@ sys.path.insert(0, str(HERE.parent))
 
 from render import FIXTURE, runtime_snapshot
 from server import Handler
-from render_designs import DESIGNS, render_design
+from render_designs import CLOCK_VARIANTS, DESIGNS, render_design
 
 
 TELEMETRY = {
@@ -60,7 +60,14 @@ class GalleryHandler(Handler):
             if appearance not in ("day", "night"):
                 raise ValueError("Unknown appearance")
             scenario, ride = TELEMETRY[select("telemetry", "normal")]
-            data = runtime_snapshot(mode=select("mode", "hybrid"), scenario=scenario, ride=ride,
+            # Optional rider-clock study: a simulated RTC reading rendered in a candidate placement.
+            variant = select("clock", "off")
+            if variant != "off" and variant not in CLOCK_VARIANTS:
+                raise ValueError("Unknown clock variant")
+            clock = {} if variant == "off" else {
+                "clock": select("time", "1796072700"), "clock_quality": select("quality", "trusted"),
+                "hour_format": select("hour", "24"), "zone": select("zone", "us-pacific")}
+            data = runtime_snapshot(**clock,mode=select("mode", "hybrid"), scenario=scenario, ride=ride,
                                     nav=select("nav", "active"), maneuver=select("maneuver", "right"),
                                     distance=select("distance", "400"), exit_number=select("exit", "2"),
                                     unit=select("temperature", "C"), distance_unit=select("units", "metric"))
@@ -71,7 +78,9 @@ class GalleryHandler(Handler):
             self.send_error(500, "Simulator fixture failed")
             return
         body = {
-            "displays": {design: render_design(data, design, appearance) for design in DESIGNS},
+            "displays": {design: render_design(data, design, appearance, None if variant == "off" else variant)
+                         for design in DESIGNS},
+            "clock": data["rider_clock"],
             "ecu": data["diagnostics"]["ecu"],
             "phone": data["diagnostics"]["phone"],
         }

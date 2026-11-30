@@ -12,6 +12,9 @@ NAV_STATES = ("idle", "active", "rerouting", "arrived", "unavailable", "disconne
 MANEUVERS = ("unknown", "straight", "left", "right", "uturn", "roundabout",
              "slight-left", "slight-right", "keep-left", "keep-right")
 CONNECTIONS = ("current", "waiting", "reconnected")
+CLOCK_QUALITIES = ("unknown", "unverified", "trusted")
+HOUR_FORMATS = ("24", "12")
+CLOCK_ZONES = ("none", "utc", "us-pacific", "central-europe", "australia-east", "india")
 MANEUVER_LABELS = ("UNKNOWN", "STRAIGHT AHEAD", "TURN LEFT", "TURN RIGHT", "U-TURN",
                    "ROUNDABOUT", "SLIGHT LEFT", "SLIGHT RIGHT", "KEEP LEFT", "KEEP RIGHT")
 STRAIGHT = "M233 195 V110 M211 132 L233 110 L255 132"
@@ -37,7 +40,8 @@ def unsigned(value, maximum):
 
 def runtime_snapshot(mode="telemetry", scenario="normal", nav="active", unit="C", maneuver="right",
                      distance=400, exit_number=2, age=0, distance_unit="metric", connection="current",
-                     ride="ignition", replay="fixtures", step=0):
+                     ride="ignition", replay="fixtures", step=0, clock=None, clock_quality="trusted",
+                     hour_format="24", zone="us-pacific"):
     if (mode not in MODES or scenario not in SCENARIOS or nav not in NAV_STATES or unit not in ("C", "F")
             or maneuver not in MANEUVERS[1:] or distance_unit not in ("metric", "imperial")
             or connection not in CONNECTIONS or replay not in ("fixtures", "timeline")):
@@ -46,7 +50,15 @@ def runtime_snapshot(mode="telemetry", scenario="normal", nav="active", unit="C"
               NAV_STATES.index(nav), MANEUVERS.index(maneuver), unsigned(distance, 0xffffffff),
               unsigned(exit_number, 255), unsigned(age, 0xffffffff), CONNECTIONS.index(connection),
               unsigned(step, 17))
-    result = subprocess.run([str(FIXTURE), scenario, ride, replay, *map(str, inputs)],
+    arguments = [str(FIXTURE), scenario, ride, replay, *map(str, inputs)]
+    if clock is not None:
+        # A simulated RTC reading in UTC seconds, or "none" for an absent reading.
+        if clock_quality not in CLOCK_QUALITIES or hour_format not in HOUR_FORMATS or zone not in CLOCK_ZONES:
+            raise ValueError("Invalid clock selection")
+        utc = "none" if clock == "none" else str(unsigned(clock, 0xffffffff))
+        arguments += [utc, str(CLOCK_QUALITIES.index(clock_quality)), str(HOUR_FORMATS.index(hour_format)),
+                      str(CLOCK_ZONES.index(zone))]
+    result = subprocess.run(arguments,
                             capture_output=True, check=False)
     if result.returncode == 2:
         raise ValueError("Invalid runtime fixture")

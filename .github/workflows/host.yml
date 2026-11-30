@@ -34,11 +34,15 @@ jobs:
           g++ "${flags[@]}" firmware/test/navigation_test.cpp -o simulator/build/navigation_test
           g++ "${flags[@]}" firmware/test/recording_test.cpp -o simulator/build/recording_test
           g++ "${flags[@]}" firmware/test/application_test.cpp -o simulator/build/application_test
+          g++ "${flags[@]}" firmware/test/clock_test.cpp -o simulator/build/clock_test
+          g++ "${flags[@]}" firmware/test/cts_test.cpp -o simulator/build/cts_test
           g++ "${flags[@]}" simulator/fixture.cpp -o simulator/build/fixture
           simulator/build/telemetry_test
           simulator/build/navigation_test
           simulator/build/recording_test
           simulator/build/application_test
+          simulator/build/clock_test
+          simulator/build/cts_test
           python3 simulator/test_render.py
       - name: Install browser dependencies
         working-directory: simulator
@@ -48,7 +52,9 @@ jobs:
       - name: Test Chromium
         id: chromium
         working-directory: simulator
-        run: npm test
+        run: |
+          npm test
+          node design_gallery/clock_study.js
       - name: Upload browser diagnostics
         if: failure() && steps.chromium.outcome == 'failure'
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0

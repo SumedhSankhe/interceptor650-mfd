@@ -4,12 +4,27 @@ import csv
 import re
 from pathlib import Path
 
+DESIGN_LABELS = ("MOCK / COOL", "MOCK / WARM", "MOCK / INSTRUMENT")
+# Rider clock: hours and minutes only, or the unavailable placeholder. 12-hour blocks add AM/PM.
+CLOCK_24 = re.compile(r"^(--:--|([01]\d|2[0-3]):[0-5]\d)$")
+CLOCK_12 = re.compile(r"^(--:--|(1[0-2]|[1-9]):[0-5]\d (AM|PM))$")
+
 
 def verify_labels(row):
     tick = row["tick"]
     scene = tick % 22
     mode = row["mode"]
     labels = row["labels"].split("|")[1:]
+    # The clock is created first and the mock/design label last; restore the earlier
+    # header-first order for the content checks below.
+    clock, design = labels[0], labels[-1]
+    if not (CLOCK_12 if (tick // 22) % 2 else CLOCK_24).match(clock):
+        raise ValueError(f"tick {tick}: clock {clock!r}")
+    if design != DESIGN_LABELS[row["design"]]:
+        raise ValueError(f"tick {tick}: design label {design!r}")
+    if row["layout"]:
+        raise ValueError(f"tick {tick}: {row['layout']} clock layout conflicts")
+    labels = [design, *labels[1:-1]]
     if scene < 18:
         return
     if mode != 1:

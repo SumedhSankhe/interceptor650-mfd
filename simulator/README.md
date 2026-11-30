@@ -56,6 +56,26 @@ The [Phase 1B captures](screenshots/phase-1b/) and the [verification record](../
 show the tested states and visual observations. The original [V02 capture set](screenshots/browser/) is retained as historical evidence. The browser
 dependencies are only required to develop or run this test suite.
 
+## Rider clock study
+
+`fixture.cpp` accepts four optional trailing values that inject a simulated RTC
+reading through the same snapshot path as the firmware: UTC seconds or `none`,
+quality (0 unknown, 1 unverified, 2 trusted), hour format (0 24-hour, 1 12-hour)
+and a zone preset index (`render.CLOCK_ZONES`). The snapshot JSON then carries a
+`rider_clock` projection. In the design gallery, `designs.json?clock=production`
+or `clock=diagnostic` adds the candidate top-center clock; `time`, `quality`,
+`hour` and `zone` select the reading. Without `clock` the faces are unchanged.
+
+```sh
+cd simulator
+node design_gallery/clock_study.js
+```
+
+The study checks circular clipping and overlaps for three faces, three modes, both
+variants and five time states. Set `CLOCK_SCREENSHOTS` to a directory to write
+contact sheets; the [current set](design_gallery/screenshots/clock/) is a
+candidate for owner review. See the [RTC record](../docs/verification-rtc.md).
+
 ## Architecture
 
 - `firmware/include/mfd/telemetry.hpp`: portable data model, source/quality validation, monotonic freshness and unit conversion.
@@ -65,6 +85,8 @@ dependencies are only required to develop or run this test suite.
 - `firmware/include/mfd/engine.hpp`, `recording.hpp`, `record_format.hpp` and `settings.hpp`: portable state, lifecycle, format and settings.
 - `firmware/host/`: filesystem and deterministic in-memory adapters.
 - `firmware/include/mfd/application.hpp`: single-owner reducer, snapshot mailbox and recording FIFO.
+- `firmware/include/mfd/clock.hpp` and `firmware/test/clock_test.cpp`: UTC civil time, zone rules, rider clock text and PCF85063A decoding.
+- `firmware/include/mfd/cts.hpp` and `firmware/test/cts_test.cpp`: Bluetooth Current Time Service decoding, local-to-UTC conversion and the trust decision for phone time.
 - `fixture.cpp` and `runtime_fixture.hpp`: deterministic runtime replay and snapshot projection.
 - `render.py`: SVG viewport; navigation fixture and telemetry are independently selectable.
 - `server.py` and `index.html`: desktop-only HTTP bridge and controls.

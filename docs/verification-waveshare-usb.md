@@ -2,6 +2,14 @@
 
 Board powered by Windows USB-C. The operator observed the factory clock. Esptool 5.7.0 and pyserial 3.5 ran in an isolated CPython 3.12 environment. Only normal resets, ROM queries, and a full flash read using a temporary RAM stub were issued.
 
+## Later qualification
+
+Cross-references added 2026-11-30. The table below is the unchanged 2026-11-29 factory baseline; its UNTESTED entries describe that session only. For the current status of each peripheral, use the [capability matrix](verification.md#current-waveshare-capability-matrix).
+
+- Wi-Fi association, DHCP, reconnection and data transfer were later qualified on this board with BLE disabled. See the [Wi-Fi report](verification-wifi.md) and PR #22.
+- Bluetooth LE connection and data transfer remain unqualified on main. A separate BLE qualification is in progress and is not reviewed here.
+- The factory application writes 2024-09-01 09:58:50 to the RTC each time it boots, so the photographed RTC date reflects that write rather than lost or drifted time. The RTC part, bus and backup circuit are identified in the [RTC record](verification-rtc.md); retention and drift remain unmeasured.
+
 ## Measurements
 
 | Check | Result | Evidence |

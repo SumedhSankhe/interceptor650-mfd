@@ -56,6 +56,13 @@ public:
 
     ApplicationSnapshot snapshot() const { return app_->latest(); }
 
+    // A simulated RTC reading taken at the fixture's current monotonic time.
+    bool set_clock(Timestamp clock, ClockSettings settings) {
+        if (!app_->apply_clock_settings(settings, now_) || !app_->set_clock(clock, now_)) return false;
+        app_->publish();
+        return true;
+    }
+
     bool replay(std::string_view scene) {
         constexpr std::array scenarios{"ignition", "start", "running", "stall", "restart", "kill-switch",
                                        "ecu-loss", "ecu-reconnect", "power-loss", "storage-failure",
@@ -231,6 +238,9 @@ inline std::string_view recovery_text(const RecoverySummary &recovery) {
     return states.at(static_cast<unsigned>(*recovery.latest_state));
 }
 
+constexpr std::array<std::optional<TimeZone>, 6> clock_zones{
+    std::nullopt, zones::utc, zones::us_pacific, zones::central_europe, zones::australia_east, zones::india};
+
 template <typename Number>
 void write_number(const std::optional<Number> &value) {
     if (value) std::cout << +*value;
@@ -242,7 +252,20 @@ inline void write_snapshot(const ApplicationSnapshot &snapshot) {
     const auto &status = snapshot.recording;
     const auto &rpm = snapshot.telemetry[3];
     std::cout << std::setprecision(std::numeric_limits<double>::max_digits10);
-    std::cout << "{\"mode\":" << static_cast<unsigned>(snapshot.preferences.mode)
+    const auto clock = display_clock(snapshot.timestamp, snapshot.clock);
+    std::cout << "{\"rider_clock\":{\"text\":\"" << clock.text << "\",\"suffix\":\"" << clock.suffix
+              << "\",\"availability\":\"" << name(clock.availability) << "\",\"format\":"
+              << static_cast<unsigned>(snapshot.clock.format) << ",\"offset_minutes\":" << clock.offset_minutes
+              << ",\"local\":";
+    if (clock.local) {
+        char local[32];
+        std::snprintf(local, sizeof(local), "\"%04lld-%02u-%02u %02u:%02u\"", static_cast<long long>(clock.local->year),
+                      clock.local->month, clock.local->day, clock.local->hour, clock.local->minute);
+        std::cout << local;
+    } else {
+        std::cout << "null";
+    }
+    std::cout << "},\"mode\":" << static_cast<unsigned>(snapshot.preferences.mode)
               << ",\"temperature_unit\":" << static_cast<unsigned>(snapshot.preferences.temperature)
               << ",\"distance_unit\":" << static_cast<unsigned>(snapshot.preferences.distance)
               << ",\"telemetry\":[";
