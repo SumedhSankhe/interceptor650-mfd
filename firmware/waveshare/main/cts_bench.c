@@ -32,6 +32,10 @@
 #include "services/gap/ble_svc_gap.h"
 #include "services/gatt/ble_svc_gatt.h"
 #include "cts_bench.h"
+#ifdef MFD_CTS_PERSIST
+#include "nvs.h"
+#include "nvs_flash.h"
+#endif
 
 #define UUID_CTS 0x1805
 #define UUID_CURRENT_TIME 0x2a2b
@@ -56,6 +60,65 @@ static uint8_t own_addr_type;
 static bool advertise = true, synced;
 // Off by default: CTS solicitation alone is the baseline; "solicit ancs" adds ANCS until restart.
 static bool solicit_ancs;
+// False until NimBLE is running; commands that use the host are refused before that.
+static bool ble_ready;
+
+#ifdef MFD_CTS_PERSIST
+// Persistent variant (owner-authorized 2026-11-30): bonds live in NVS through NimBLE's store,
+// and one static random identity address is generated once and kept in NVS so a bonded phone
+// recognizes the board after a restart. The factory address is still never used. Keys and
+// the address are stored unencrypted in flash (NVS encryption is not enabled).
+#define NVS_NAMESPACE "mfd_cts"
+
+static bool load_identity(ble_addr_t *address) {
+    nvs_handle_t handle;
+    size_t size = sizeof(address->val);
+    bool ok = false;
+    if (nvs_open(NVS_NAMESPACE, NVS_READONLY, &handle) == ESP_OK) {
+        // Static random address: the two most significant bits are set.
+        ok = nvs_get_blob(handle, "addr", address->val, &size) == ESP_OK && size == sizeof(address->val) &&
+             (address->val[5] & 0xc0) == 0xc0;
+        uint8_t ancs = 0;
+        if (nvs_get_u8(handle, "solicit", &ancs) == ESP_OK)
+            solicit_ancs = ancs != 0;
+        nvs_close(handle);
+    }
+    address->type = BLE_ADDR_RANDOM;
+    return ok;
+}
+
+static esp_err_t store_value(const char *key, const void *data, size_t size) {
+    nvs_handle_t handle;
+    esp_err_t err = nvs_open(NVS_NAMESPACE, NVS_READWRITE, &handle);
+    if (err == ESP_OK) {
+        err = size == 1 ? nvs_set_u8(handle, key, *(const uint8_t *)data) : nvs_set_blob(handle, key, data, size);
+        if (err == ESP_OK)
+            err = nvs_commit(handle);
+        nvs_close(handle);
+    }
+    return err;
+}
+
+static esp_err_t erase_identity(void) {
+    nvs_handle_t handle;
+    esp_err_t err = nvs_open(NVS_NAMESPACE, NVS_READWRITE, &handle);
+    if (err == ESP_OK) {
+        err = nvs_erase_key(handle, "addr");
+        if (err == ESP_ERR_NVS_NOT_FOUND)
+            err = ESP_OK;
+        if (err == ESP_OK)
+            err = nvs_commit(handle);
+        nvs_close(handle);
+    }
+    return err;
+}
+
+static unsigned bonded_count(void) {
+    ble_addr_t peers[MYNEWT_VAL(BLE_STORE_MAX_BONDS)];
+    int count = 0;
+    return ble_store_util_bonded_peers(peers, &count, MYNEWT_VAL(BLE_STORE_MAX_BONDS)) == 0 ? (unsigned)count : 0;
+}
+#endif
 static bool passkey_set;
 static uint32_t passkey;
 
@@ -560,11 +623,30 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
 // ---- Host lifecycle and console.
 
 static void on_sync(void) {
-    // A fresh static random address for each start; the factory address is not used.
+    // A static random address; the factory address is not used. The RAM-bond bench takes a
+    // fresh one at every start; the persistent variant keeps one identity in NVS.
     ble_addr_t address;
+    const char *origin = "new";
+#ifdef MFD_CTS_PERSIST
+    bool have = load_identity(&address);
+    if (have) {
+        origin = "stored";
+    } else if (ble_hs_id_gen_rnd(0, &address) == 0 && store_value("addr", address.val, sizeof(address.val)) == ESP_OK) {
+        have = true;
+        origin = "new-stored";
+    }
+    if (have && ble_hs_id_set_rnd(address.val) == 0) {
+#else
     if (ble_hs_id_gen_rnd(0, &address) == 0 && ble_hs_id_set_rnd(address.val) == 0) {
+#endif
         own_addr_type = BLE_OWN_ADDR_RANDOM;
         synced = true;
+#ifdef MFD_CTS_PERSIST
+        printf("CTS identity=%s persist=1 bonds=%u solicit=%s\n", origin, bonded_count(),
+               solicit_ancs ? "1805+ancs" : "1805");
+#else
+        printf("CTS identity=%s persist=0\n", origin);
+#endif
         if (advertise)
             start_advertising(true);
     } else {
@@ -617,6 +699,10 @@ esp_err_t cts_request_read(void) {
 }
 
 static void status(void) {
+    if (!ble_ready) {
+        printf("CTS status ble=0\n");
+        return;
+    }
     const struct cts_link link = link_now();
     multi_heap_info_t in;
     heap_caps_get_info(&in, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
@@ -643,6 +729,24 @@ static esp_err_t command(char *line) {
         passkey_set = true;
         return ESP_OK;
     }
+#ifdef MFD_CTS_PERSIST
+    if (!strcmp(line, "newid")) {
+        // A new identity takes effect at the next start; phones must then forget the board.
+        const esp_err_t err = erase_identity();
+        printf("CTS newid=%s applies-at-restart=1\n", esp_err_to_name(err));
+        return err;
+    }
+    if (!strcmp(line, "nvs-erase")) {
+        // Explicit only: erases the whole NVS partition, then restarts.
+        const esp_err_t err = nvs_flash_erase();
+        printf("CTS nvs-erase=%s restart=1\n", esp_err_to_name(err));
+        fflush(stdout);
+        vTaskDelay(pdMS_TO_TICKS(50));
+        esp_restart();
+    }
+#endif
+    if (strcmp(line, "clock") && strcmp(line, "rtc") && strcmp(line, "restart") && !ble_ready)
+        return ESP_ERR_INVALID_STATE;
     if (!strcmp(line, "read"))
         return cts_request_read();
     if (!strcmp(line, "adv")) {
@@ -657,6 +761,10 @@ static esp_err_t command(char *line) {
         if (!argument || (strcmp(argument, "cts") && strcmp(argument, "ancs")))
             return ESP_ERR_INVALID_ARG;
         solicit_ancs = !strcmp(argument, "ancs");
+#ifdef MFD_CTS_PERSIST
+        const uint8_t ancs = solicit_ancs;
+        store_value("solicit", &ancs, 1);
+#endif
         ble_npl_eventq_put(nimble_port_get_dflt_eventq(), &solicit_event);
         return ESP_OK;
     }
@@ -719,6 +827,17 @@ void cts_bench_start(void) {
     ESP_ERROR_CHECK(usb_serial_jtag_driver_install(&config));
     usb_serial_jtag_vfs_use_driver();
 
+    if (xTaskCreate(console, "cts_bench", 4096, NULL, 1, NULL) != pdPASS)
+        printf("CTS console-error=1\n");
+#ifdef MFD_CTS_PERSIST
+    // Never erase NVS automatically: it may hold data written by other firmware.
+    const esp_err_t nvs = nvs_flash_init();
+    printf("CTS nvs=%s\n", esp_err_to_name(nvs));
+    if (nvs != ESP_OK) {
+        printf("CTS persist-blocked=1 hint=nvs-erase\n");
+        return;
+    }
+#endif
     const int64_t begin = esp_timer_get_time();
     const esp_err_t err = nimble_port_init();
     if (err != ESP_OK) {
@@ -737,7 +856,8 @@ void cts_bench_start(void) {
     ble_svc_gap_init();
     ble_svc_gatt_init();
     ble_svc_gap_device_name_set(DEVICE_NAME);
-    ble_store_config_init(); // RAM only: the build rejects CONFIG_BT_NIMBLE_NVS_PERSIST.
+    // RAM only unless built with MFD_CTS_PERSIST, the only build allowed CONFIG_BT_NIMBLE_NVS_PERSIST.
+    ble_store_config_init();
 
     struct ble_npl_eventq *queue = nimble_port_get_dflt_eventq();
     ble_npl_callout_init(&auth_timer, queue, on_auth_deadline, NULL);
@@ -748,11 +868,10 @@ void cts_bench_start(void) {
     ble_npl_event_init(&forget_event, on_forget_event, NULL);
     ble_npl_event_init(&solicit_event, on_solicit_event, NULL);
     nimble_port_freertos_init(host_task);
+    ble_ready = true;
 
     multi_heap_info_t in;
     heap_caps_get_info(&in, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
     printf("CTS init us=%lld free=%u largest=%u\n", (long long)(esp_timer_get_time() - begin),
            (unsigned)in.total_free_bytes, (unsigned)in.largest_free_block);
-    if (xTaskCreate(console, "cts_bench", 4096, NULL, 1, NULL) != pdPASS)
-        printf("CTS console-error=1\n");
 }

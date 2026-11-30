@@ -1,0 +1,5 @@
+# Persistent-bond variant of the CTS phone-time bench (owner-authorized 2026-11-30), layered on
+# sdkconfig.ble.defaults and sdkconfig.ble-cts.defaults. NimBLE keeps bonds in the NVS partition,
+# and the firmware keeps one static random identity address there, so a bonded phone can
+# recognize the board after a restart. Build with -DMFD_CTS_PERSIST=ON.
+CONFIG_BT_NIMBLE_NVS_PERSIST=y

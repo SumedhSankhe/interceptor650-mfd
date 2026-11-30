@@ -11,7 +11,8 @@ Commands typed at the prompt are sent to the board unchanged, except:
              (it is never written to the log)
   quit       close the console
 
-Board commands: status, read, rtc, clock, adv, noadv, solicit cts|ancs, forget, restart.
+Board commands: status, read, rtc, clock, adv, noadv, solicit cts|ancs, forget, restart;
+persistent variant only: newid, nvs-erase.
 """
 import argparse
 import secrets

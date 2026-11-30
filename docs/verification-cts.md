@@ -266,9 +266,33 @@ Every notification in this sequence was `offsets-unconfirmed`, including one 13.
 
 **Finding: CTS cannot tell manual from automatic time.** Every value, including the hand-set one, carried Adjust Reason `0x02` (external reference). A manually set phone time therefore passes every link and field check and is labelled trusted. Only the jump check against an already trusted RTC stopped it. Without a backup cell (#27) the RTC is untrusted after every power-up, so there is no reference, and `rtc` would have written the wrong time. Two options, for an owner decision: accept this, since riders seldom set phone time by hand; or require agreement between two independent sources before trusting a first set (for example, two reads some minutes apart against the monotonic timer, which catches a jump in progress but not a steady manual offset).
 
+## Persistent-bond variant (owner-authorized 2026-11-30)
+
+After the RAM-bond results, the owner authorized a firmware variant that survives a restart. The J2 backup cell stays a later item (#27). Build it with `-DMFD_CTS_PERSIST=ON` and `sdkconfig.ble-cts-persist.defaults` (see the [target README](../firmware/waveshare/README.md)).
+
+- **Bonds.** NimBLE stores bonds in the NVS partition (`CONFIG_BT_NIMBLE_NVS_PERSIST`). This is the only image allowed to; every other BLE build still rejects it.
+- **Identity.** One static random address is generated on first start and kept in NVS (namespace `mfd_cts`), together with the `solicit` setting. The factory address is still never used.
+- **New commands.**
+  - `newid` drops the stored address; it takes effect at the next start, and phones must then forget the board.
+  - `nvs-erase` erases the whole NVS partition and restarts.
+  - `forget` now also removes the stored bonds.
+- **NVS safety.** The firmware never erases NVS on its own. If `nvs_flash_init` fails, Bluetooth stays off and the console reports `persist-blocked=1`.
+- **Existing NVS contents.** Read-only, before the first persistent flash: the 24 KiB NVS partition at 0x9000 already held entries from earlier firmware, namespaces `nvs.net80211` (Wi-Fi, 25 entries), `phy` and `bt_config.conf`, on 2 of 6 pages. Values were not printed, since the Wi-Fi entries can contain credentials. The variant adds its own entries alongside them.
+- **Security limit.** Keys and the address are stored unencrypted in flash; NVS encryption and flash encryption are not enabled. Anyone with the board and a USB cable can read the bond keys.
+- **What still needs testing.** Whether the iPhone reconnects by itself after a board restart and after a USB power cycle, or needs a tap in Settings, as after the Bluetooth toggle.
+
+**Procedure.**
+
+1. Flash the variant at 0x10000. Expect `nvs=ESP_OK` and `identity=new-stored persist=1 bonds=0`.
+2. On the iPhone, forget any old `MFD-CTS-BENCH`. Pair once from the scanner app with `key`.
+3. Type `restart`. Expect `identity=stored … bonds=1`. Record whether and when `link=1` appears without touching the phone, then `secured=1` with no `passkey-used`, then a trusted result.
+4. Unplug USB for about 10 s, reconnect, reopen the console, and record the same. The RTC will show `--:--` (no cell) until `rtc`.
+5. If it does not reconnect on its own within about 2 minutes, tap the device in Settings > My Devices and record that.
+6. Optionally repeat steps 3 and 4 with `solicit ancs`, which persists, to see whether ANCS changes iOS reconnection.
+
 ## Open questions for the owner
 
-- **Production bonds.** ADG 57.10 requires keeping keys; RAM bonds mean re-pairing after every key-off, which defeats automatic time sync. Persistent NimBLE bonds in NVS (and a stable identity address) need a decision and their own qualification.
+- **Production bonds.** ADG 57.10 requires keeping keys; RAM bonds mean re-pairing after every key-off. The persistent-bond variant above implements bonds in NVS and a stable identity address for testing; production adoption, and flash or NVS encryption for the keys, are still open.
 - **Zone rule.** Whether the phone's offset replaces the configured POSIX rule, updates it, or only warns when they differ; and how DST transitions between syncs are handled.
 - **Manual phone time.** CTS gives no way to tell a hand-set iPhone clock from an automatic one (Adjust Reason is always 0x02), so without a trusted RTC a wrong manual time would be accepted. Decide whether that is acceptable or a second check is wanted.
 - **Jump limit.** 300 s is a provisional bench value. With a trusted RTC drifting about 45–54 ppm (about 4–5 s/day), it allows roughly two months between syncs.

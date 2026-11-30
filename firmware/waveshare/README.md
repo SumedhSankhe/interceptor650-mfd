@@ -163,3 +163,14 @@ or initiates a connection. The build refuses to combine this image with the RTC,
 Wi-Fi or BLE qualification benches. Use `tools/cts/bench.py PORT PRIVATE/LOG` as the
 console. Flash only the application at 0x10000 and restore the interactive image
 afterwards.
+
+Persistent-bond variant (owner-authorized 2026-11-30): bonds and one static random
+identity address are kept in the NVS partition, so a bonded phone can recognize the
+board after a restart. It is the only image allowed `CONFIG_BT_NIMBLE_NVS_PERSIST`:
+
+~~~sh
+idf.py -B build-cts-persist -DSDKCONFIG=build-cts-persist/sdkconfig -DMFD_REDUCED_DRAW_BUFFERS=ON   -DMFD_CTS_BENCH=ON -DMFD_CTS_PERSIST=ON   "-DSDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.ble-cts.defaults;sdkconfig.ble-cts-persist.defaults" build
+~~~
+
+It never erases NVS by itself; `nvs-erase` does so explicitly. Keys are stored
+unencrypted. See the [phone time record](../../docs/verification-cts.md).
