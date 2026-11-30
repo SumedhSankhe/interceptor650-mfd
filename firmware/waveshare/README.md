@@ -68,6 +68,26 @@ coverage and Liberation Sans Bold / Liberation Serif Bold. Font notices accompan
 the assets. Secondary labels use LVGL Montserrat. The hardware typefaces are
 substitutes for the gallery's browser Arial and Georgia families.
 
+## Rider clock and RTC bench
+
+The dashboard reads the PCF85063A RTC once at boot on the shared I²C bus. It then
+advances that reading with the monotonic timer and shows hours and minutes in the
+top-center header. Unknown, unverified or unzoned time shows `--:--`. Bench builds
+use US Pacific rules and 24-hour time; the endurance build alternates 12- and
+24-hour blocks. The mock/design label moves to the footer, and the storage warning
+appears above the link footer. This placement is a candidate pending owner review.
+The shared I²C clock is set to 400 kHz, the RTC data sheet maximum.
+
+The RTC qualification build adds a USB Serial/JTAG console for setting and
+measuring the RTC. It is a separate image:
+
+~~~sh
+idf.py -B build-rtc -DMFD_RTC_BENCH=ON build
+~~~
+
+The commands, expected states and the unresolved physical checks are in the
+[RTC record](../../docs/verification-rtc.md). Restore the interactive image afterwards.
+
 ## Physical endurance build
 
 Use the same pinned environment and fixed vendor mount as the interactive build.
@@ -93,8 +113,9 @@ alternate each block. The complete pattern including units repeats after 396
 ticks. The serial capture includes actual LVGL label text, heap samples and
 completed display-driver refreshes. The CSV writer retains just these
 measurement fields. The verifier checks continuity, full panel refreshes and
-fault labels in all nine face/mode combinations. Use panel observations to
-check glyph visibility and clipping.
+fault labels in all nine face/mode combinations. It also checks the clock
+format, the design label and a zero on-device count of clock-layout overlaps.
+Use panel observations to check glyph visibility and clipping.
 
 To return to the interactive timeline, run
 `idf.py -DMFD_ENDURANCE=OFF reconfigure build` and flash the interactive image.

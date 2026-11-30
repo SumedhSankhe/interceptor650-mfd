@@ -15,6 +15,7 @@ Status: proposed Phase 0 baseline, 2026-11-26. Stable IDs and priorities origina
 | NAV-004 | P1 | Disconnect clears active directions; reconnect requires fresh snapshot | V05, V06 |
 | UI-001 | P1 | Select telemetry/navigation with safe interaction; always retain access to telemetry without phone | V02, V08 |
 | UI-002 | P1 | Hybrid screen displays maneuver plus essential available telemetry, with no clipped critical information | V02, V08 |
+| UI-003 | P2 | Show rider-local hours and minutes from trusted UTC with a configured time zone and 12/24-hour preference. Show an unavailable indicator for unknown, unverified or unzoned time. Ordinary timekeeping needs no phone, Wi-Fi or internet. | V02, V03; #23 |
 | LOG-001 | P1 | Record versioned, source-tagged telemetry, individual qualities, and clock quality. Recover the valid prefix of an interrupted log and preserve previously completed logs | V09; verified storage/clock |
 | LOG-003 | P1 | Open one ride session per ignition-powered boot. Continue through stalls, kill-switch stops, ECU gaps and phone disconnects. Infer interrupted sessions on subsequent boot and allocate a fresh ID. | V02, V09; #6 |
 | LOG-004 | P1 | Persist changed display settings with a version. Use safe defaults for absent, invalid or unsupported data. | V02, V09; #6 |

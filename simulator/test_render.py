@@ -8,7 +8,7 @@ from urllib.error import HTTPError
 from urllib.request import urlopen
 
 from server import Handler
-from render import HERE, MODES, SCENARIOS, NAV_STATES, render
+from render import HERE, MODES, SCENARIOS, NAV_STATES, render, runtime_snapshot
 
 
 class RenderTests(unittest.TestCase):
@@ -110,6 +110,33 @@ class RideDiagnosticsTests(unittest.TestCase):
             self.diagnostics("replay=timeline&step=18", "snapshot.json")
         self.assertEqual(invalid.exception.code, 400)
         invalid.exception.close()
+
+    def test_rider_clock(self):
+        # 2026-11-30 20:05:00 UTC is 12:05 PM Pacific standard time.
+        noon = 1796069100
+        cases = (
+            ({"clock": noon, "hour_format": "12"}, "12:05", "PM", "shown", "2026-11-30 12:05"),
+            ({"clock": noon}, "12:05", "", "shown", "2026-11-30 12:05"),
+            ({"clock": noon, "zone": "utc"}, "20:05", "", "shown", "2026-11-30 20:05"),
+            ({"clock": noon + 11 * 3600 + 54 * 60}, "23:59", "", "shown", "2026-11-30 23:59"),
+            ({"clock": noon + 11 * 3600 + 55 * 60}, "00:00", "", "shown", "2026-12-01 00:00"),
+            ({"clock": noon, "clock_quality": "unverified"}, "--:--", "", "unverified", None),
+            ({"clock": noon, "clock_quality": "unknown"}, "--:--", "", "unknown", None),
+            ({"clock": "none"}, "--:--", "", "unknown", None),
+            ({"clock": noon, "zone": "none"}, "--:--", "", "no-time-zone", None),
+        )
+        for options, text, suffix, availability, local in cases:
+            with self.subTest(options=options):
+                clock = runtime_snapshot("hybrid", **options)["rider_clock"]
+                self.assertEqual((clock["text"], clock["suffix"], clock["availability"], clock["local"]),
+                                 (text, suffix, availability, local))
+        # The clock survives the power-loss replay only when a new reading is supplied.
+        lost = runtime_snapshot(ride="power-loss")["rider_clock"]
+        self.assertEqual((lost["text"], lost["availability"]), ("--:--", "unknown"))
+        for options in ({"clock": noon, "clock_quality": "valid"}, {"clock": noon, "hour_format": "13"},
+                        {"clock": noon, "zone": "mars"}, {"clock": "-1"}, {"clock": "1e9"}):
+            with self.subTest(options=options), self.assertRaises(ValueError):
+                runtime_snapshot(**options)
 
     def test_unknown_ride_scenario(self):
         for query in ("scenario=bad", "scenario="):

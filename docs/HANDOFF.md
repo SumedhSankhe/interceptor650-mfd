@@ -52,6 +52,14 @@ The board layout matches the standard 1.43-inch model. The printed revision and
 unexercised peripherals remain open under #3.
 
 
+## RTC and rider clock handoff (#23)
+
+Keep this separate from BLE qualification. When the owner releases the board, follow the
+numbered procedure in the [RTC record](verification-rtc.md). Do not fit or buy a backup cell
+without owner approval. Fill in its physical results table, then update the
+[capability matrix](verification.md#current-waveshare-capability-matrix), #3 and #23. Clock
+placement and zone/format persistence need owner decisions before production work.
+
 ## Resume prompt
 
 "Resume the Interceptor 650 MFD project. Read AGENTS.md, docs/PROJECT_STATE.md and docs/HANDOFF.md. Reconcile with current main, open pull requests, issues, architecture decisions and verification evidence. Summarize the current state and next authorized engineering action. Do not assume hardware-dependent validation is complete."

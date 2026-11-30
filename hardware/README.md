@@ -37,6 +37,10 @@ The original housing has a rear cable exit, whereas the selected display has a s
 
 [Waveshare board documentation](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.43). Confirm exact board revision and presence of microSD/RTC before assuming features.
 
+## Real-time clock
+
+Schematic V1.2 (vendor commit 39154b6) shows a PCF85063ATL RTC with a 32.768 kHz crystal (Y1, 2.0 × 1.2 mm) and 22 pF capacitors on OSCI/OSCO. It shares I²C (GPIO47 SDA, GPIO48 SCL) with touch and the IMU; its interrupt is GPIO15. The 3V3 rail feeds RTC VDD through Schottky D1 (B5819WS) with 1 µF (C5) on VDD. Two-pin J2 ("RTC") feeds VDD through D4, and 3V3 also feeds J2 pin 1 through D3 and 4.7 kΩ (R32), which is a charging path into any cell fitted there. Waveshare's FAQ gives an SH1.0 connector and a 1.5–3.3 V RTC battery range, but no cell type. The charge path suggests a rechargeable cell; a primary lithium cell would receive current from 3V3. No cell is fitted, selected or approved. Do not buy or connect one without owner approval. Measured behavior is in the [RTC record](../docs/verification-rtc.md); capability status is in the [matrix](../docs/verification.md#current-waveshare-capability-matrix).
+
 ## Ignition-powered design
 
 Candidate implementation (2026-11-29): use a single off-the-shelf, hardwired motorcycle USB charger rather than a custom regulator PCB or separate converters. Fit its fused 12 V input to the existing compatible mating connector (verify polarity, locking, terminal crimp and fuse/wire ratings). Preserve the motorcycle harness and original Tripper cable. One USB-C port supplies the MFD at standard 5 V via the ribbon extension; the other USB-C and USB-A ports serve phone/accessory charging. The desired operating load is modest, not the advertised 78 W maximum; fast-charge output and total input current must remain within the qualified branch capacity. Do not assume the F5 10 A fuse establishes the connector capacity or routing.

@@ -1,6 +1,9 @@
 #ifdef MFD_WIFI_BENCH
 #include "wifi_bench.h"
 #endif
+#ifdef MFD_RTC_BENCH
+extern void rtc_bench_start(void);
+#endif
 
 #include <stdio.h>
 
@@ -180,6 +183,17 @@ static void example_lvgl_unlock(void)
     xSemaphoreGive(lvgl_mux);
 }
 
+// Exposed for bench tasks that share I2C port 0 with the touch callback.
+bool mfd_lvgl_lock(int timeout_ms)
+{
+    return example_lvgl_lock(timeout_ms);
+}
+
+void mfd_lvgl_unlock(void)
+{
+    example_lvgl_unlock();
+}
+
 static void example_lvgl_port_task(void *arg)
 {
     ESP_LOGI(TAG, "Starting LVGL task");
@@ -276,6 +290,18 @@ void app_main(void)
     ESP_ERROR_CHECK(esp_lcd_panel_disp_on_off(panel_handle, true));
 
     Touch_Init(); //Touch initialization
+    // The vendor touch helper sets 600 kHz on the shared bus. The PCF85063A RTC on the same
+    // lines is specified to 400 kHz (NXP data sheet Rev. 7.3), so lower the shared clock.
+    const i2c_config_t shared_i2c = {
+        .mode = I2C_MODE_MASTER,
+        .sda_io_num = GPIO_NUM_47,
+        .sda_pullup_en = GPIO_PULLUP_ENABLE,
+        .scl_io_num = GPIO_NUM_48,
+        .scl_pullup_en = GPIO_PULLUP_ENABLE,
+        .master.clk_speed = 400 * 1000,
+    };
+    esp_err_t i2c_result = i2c_param_config(I2C_NUM_0, &shared_i2c);
+    ESP_LOGI(TAG, "shared I2C 400 kHz: %s", esp_err_to_name(i2c_result));
 
 #if EXAMPLE_PIN_NUM_BK_LIGHT >= 0
     ESP_LOGI(TAG, "Turn on LCD backlight");
@@ -346,5 +372,8 @@ void app_main(void)
 #ifdef MFD_WIFI_BENCH
 
     wifi_bench_start();
+#endif
+#ifdef MFD_RTC_BENCH
+    rtc_bench_start();
 #endif
 }
