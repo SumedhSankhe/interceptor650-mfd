@@ -33,7 +33,7 @@ The integrated simulator has a deterministic 18-step timeline (steps 0–17), un
 
 ## Next session: Phase 2A hardware validation (2026-11-28)
 
-Board delivery expected 2026-11-29; confirm actual revision and USB vendor demo first. Then scope board-specific LVGL integration of portable runtime and mock telemetry (#3/#4) in a reviewed PR. Ordered diagnostic cable and BLE dongle are candidate hardware, not verified compatible: on arrival verify pinout and read-only communication (#2) before implementing BLE central provider (#15). Use independent USB power for stationary live testing (#6); vehicle positive feed repair (#14) is parallel and does not block these stages. Permanent power and road-readiness gates unchanged; no road use of temporary hardware. See ADR-012 and the updated checkpoint. Keep the freeze on unrelated feature work.
+Board received and factory clock observed. Continue from the [USB bench record](verification-waveshare-usb.md) and confirm the PCB revision. Then scope board-specific LVGL integration of portable runtime and mock telemetry (#3/#4) in a reviewed PR. Ordered diagnostic cable and BLE dongle are candidate hardware, not verified compatible: on arrival verify pinout and read-only communication (#2) before implementing BLE central provider (#15). Use independent USB power for stationary live testing (#6); vehicle positive feed repair (#14) is parallel and does not block these stages. Permanent power and road-readiness gates unchanged; no road use of temporary hardware. See ADR-012 and the updated checkpoint. Keep the freeze on unrelated feature work.
 
 ## Resume prompt
 
