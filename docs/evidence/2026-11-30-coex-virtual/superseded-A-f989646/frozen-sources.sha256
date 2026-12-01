@@ -1,0 +1,7 @@
+# SHA-256 (CRLF working copies) of the sources these superseded runs used (2026-12-01 03:15 UTC); without CR they equal commit f989646.
+# A-c1-wifi started before that commit, so its run.txt says +uncommitted. Superseded by bb5f0e3 after review.
+6a59b9473d0f01ac421c85fef93c6ae17946dcd4310348dced80f321ef131ff6 *firmware/waveshare/main/coex_bench.c
+732f3c92e38ac41ffd7cfb07c69f19588eab5a62298af699195c8f3d5660e10a *firmware/virtual/coex_peers.py
+ee8f6be29fe7014fea904666576d04b52cc7236b41152e0ca7c77c7fc0ac950d *firmware/virtual/coex_hotspot.py
+67bf5ea8b88c2646fd256b57d13fdb009b0b4f5cc12530df74e167c86d62cefb *firmware/virtual/coex_run.sh
+e17a4c7ac19d5eca4f7dbed49aa5e9db8b6a319689baa7d41823aaae2832b88f *firmware/virtual/coex_matrix.sh

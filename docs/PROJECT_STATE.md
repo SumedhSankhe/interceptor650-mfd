@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-01 (Pacific time). This is a dated checkpoint, not a substitute for inspecting live repository state.
 
-## Draw-buffer physical qualification (#34, PR under review)
+## Draw-buffer physical qualification (#34, PR #42)
 
 On 2026-11-30/12-01 the configurations from the PSRAM display-buffer study (PR #40) were qualified on the board against criteria revised and pushed before any run. Results:
 
@@ -16,7 +16,7 @@ On 2026-11-30/12-01 the configurations from the PSRAM display-buffer study (PR #
 - **In the dual BLE image only 5,120 B of the recovery became contiguous.**
 - **Wi-Fi was not run;** it needs the owner present for UAC prompts.
 
-Production defaults are unchanged. Adopting the single buffer in radio images is an owner decision. See the [draw-buffer record](verification-draw-buffers.md).
+**Owner decision, 2026-12-01:** 58-row radio images (BLE central, peripheral and dual, CTS and the combined-radio diagnostic) now allocate one internal draw buffer; `-DMFD_DOUBLE_DRAW_BUFFER=ON` restores two for baselines. The ordinary 116-row image and the Wi-Fi diagnostic are unchanged. Only the BLE images ran on the board with one buffer; the CTS image has not run with it, and the combined-radio image only in esp-emu (configuration F). Whether the ordinary image moves to one 116-row buffer is still open. See the [draw-buffer record](verification-draw-buffers.md#owner-decision).
 
 ## Rider clock and RTC (#23, merged 2026-11-30)
 
@@ -45,6 +45,23 @@ Seven of eleven pre-registered criteria FAILED, each with a recorded cause:
 - The phone service was read over the adapter link; the board refused every attempt.
 
 NimBLE's default bond eviction disconnects the other link; the diagnostic replaces it. [ADR-015](adr/README.md) proposes the single-host design with these rules. The ordinary firmware is unchanged (`MAX_CONNECTIONS=1`) and was restored and flash-verified. The real adapter, an iPhone, RF loss and concurrent Wi-Fi remain untested. See the [concurrent BLE record](verification-ble-concurrent.md).
+
+## Concurrent BLE and Wi-Fi, virtual only (PR for this study, 2026-11-30)
+
+A diagnostic image (`-DMFD_COEX_BENCH=ON`; since PR #42 with one 58-row draw buffer by default) runs NimBLE as central toward an adapter stand-in and as peripheral toward a phone stand-in, plus a Wi-Fi station, with the endurance dashboard. It has run only in esp-emu, against two Bumble peers and an echo service behind the emulator's access point. It has never been flashed. Ordinary defaults are unchanged.
+
+- **Phase 2 cause found.** esp-emu 1.3.0 does not intercept BLE for these images while `CONFIG_SPIRAM_FETCH_INSTRUCTIONS` is on: 0 of 8 runs with it, 5 of 5 without. An emulator-only overlay turns it off.
+- **Fidelity limit.** Interception removes the BLE controller, so virtual BLE heap figures omit its internal memory.
+
+Results:
+
+- **Coexistence.** All seven radio combinations initialised and exchanged verified payloads with the dashboard rendering, in each of the three 58-row draw-buffer configurations.
+- **Faults.** Wi-Fi cycling, peer disappearance, delayed and malformed replies, connection-order changes, restart, wrong password, a missing hotspot service and late peers all recovered or were contained.
+- **Shared-buffer starvation (#32) reproduced.** A sustained flood on the phone link caused `BLE_HS_ENOMEM` on the adapter link.
+- **Bursts.** A 200-frame adapter burst aborted the firmware with a FreeRTOS scheduler assert in 5 of 6 runs of the full scenario. The cause is not established; an emulator artefact is suspected.
+- **Not measured.** RF coexistence, airtime, latency and the iPhone hotspot are not measurable virtually.
+
+See the [virtual coexistence record](verification-virtual-coex.md) and the [physical plan](research/ble-wifi-physical-plan.md), which is not executed and has owner gates.
 
 ## Independent BLE bench
 
@@ -118,7 +135,7 @@ Record exact procedures, raw measurements, photos where appropriate, results and
 
 - #1 closed by owner approval: functional boot, clock, pairing and navigation verified. Protected V01 characterization deferred, not passed; vehicle repair #14 remains open.
 - #2 ECU and diagnostic connector physically identified with high confidence; verify electrical mapping and live read-only compatibility.
-- #3 Waveshare board bring-up; independent Wi-Fi and BLE qualification and concurrent BLE roles recorded, remaining peripherals and concurrent BLE and Wi-Fi open.
+- #3 Waveshare board bring-up; independent Wi-Fi and BLE qualification and concurrent BLE roles recorded; concurrent BLE and Wi-Fi exercised only virtually; remaining peripherals and physical concurrent BLE and Wi-Fi open.
 - #4 mock dashboard (host implemented; remaining verification must be assessed).
 - #5 automotive power and enclosure.
 - #6 live telemetry and road readiness.

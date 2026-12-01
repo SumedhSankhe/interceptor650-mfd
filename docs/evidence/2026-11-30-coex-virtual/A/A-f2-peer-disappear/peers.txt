@@ -1,0 +1,75 @@
+PEER t=   0.052 emu controller tcp-server:_:9544
+[*] Waiting for esp-emu to connect
+PEER t=   0.106 obd advertising
+PEER t=   0.110 peers obd=True phone=True obd_addr=F0:0B:D0:00:00:01 phone_addr=C0:FF:EE:00:00:02
+PEER t=   2.472 phone connected peer=00:11:22:33:44:55/P n=1
+PEER t=   4.108 obd connected peer=00:11:22:33:44:55/P n=1
+PEER t=  10.104 summary obd_tx=30 obd_req=44 obd_reply=44 obd_delayed=0 obd_malformed=0 obd_bad_req=0 obd_burst=0 obd_connects=1 obd_drops=0 obd_away=0 phone_tx=38 phone_tx_err=0 phone_malformed=0 phone_burst=0 phone_connects=1 phone_drops=0 phone_connect_fail=0 phone_away=0 phone_flood_rx=0 phone_other_rx=0 phone_rx=12 phone_rx_missing=0 phone_rx_dup=0 phone_rx_reorder=0 phone_rx_corrupt=0
+PEER t=  20.143 summary obd_tx=80 obd_req=118 obd_reply=118 obd_delayed=0 obd_malformed=0 obd_bad_req=0 obd_burst=0 obd_connects=1 obd_drops=0 obd_away=0 phone_tx=88 phone_tx_err=0 phone_malformed=0 phone_burst=0 phone_connects=1 phone_drops=0 phone_connect_fail=0 phone_away=0 phone_flood_rx=0 phone_other_rx=0 phone_rx=27 phone_rx_missing=0 phone_rx_dup=0 phone_rx_reorder=0 phone_rx_corrupt=0
+PEER t=  30.189 summary obd_tx=130 obd_req=191 obd_reply=191 obd_delayed=0 obd_malformed=0 obd_bad_req=0 obd_burst=0 obd_connects=1 obd_drops=0 obd_away=0 phone_tx=138 phone_tx_err=0 phone_malformed=0 phone_burst=0 phone_connects=1 phone_drops=0 phone_connect_fail=0 phone_away=0 phone_flood_rx=0 phone_other_rx=0 phone_rx=41 phone_rx_missing=0 phone_rx_dup=0 phone_rx_reorder=0 phone_rx_corrupt=0
+PEER t=  34.276 obd fault=disappear away_s=20.0
+PEER t=  34.280 obd disconnected reason=19
+PEER t=  40.244 summary obd_tx=150 obd_req=222 obd_reply=222 obd_delayed=0 obd_malformed=0 obd_bad_req=0 obd_burst=0 obd_connects=1 obd_drops=1 obd_away=1 phone_tx=188 phone_tx_err=0 phone_malformed=0 phone_burst=0 phone_connects=1 phone_drops=0 phone_connect_fail=0 phone_away=0 phone_flood_rx=0 phone_other_rx=0 phone_rx=56 phone_rx_missing=0 phone_rx_dup=0 phone_rx_reorder=0 phone_rx_corrupt=0
+PEER t=  50.292 summary obd_tx=150 obd_req=222 obd_reply=222 obd_delayed=0 obd_malformed=0 obd_bad_req=0 obd_burst=0 obd_connects=1 obd_drops=1 obd_away=1 phone_tx=238 phone_tx_err=0 phone_malformed=0 phone_burst=0 phone_connects=1 phone_drops=0 phone_connect_fail=0 phone_away=0 phone_flood_rx=0 phone_other_rx=0 phone_rx=71 phone_rx_missing=0 phone_rx_dup=0 phone_rx_reorder=0 phone_rx_corrupt=0
+PEER t=  54.286 obd advertising
+PEER t=  56.289 obd connected peer=00:11:22:33:44:55/P n=2
+PEER t=  60.336 summary obd_tx=170 obd_req=252 obd_reply=252 obd_delayed=0 obd_malformed=0 obd_bad_req=0 obd_burst=0 obd_connects=2 obd_drops=1 obd_away=1 phone_tx=288 phone_tx_err=0 phone_malformed=0 phone_burst=0 phone_connects=1 phone_drops=0 phone_connect_fail=0 phone_away=0 phone_flood_rx=0 phone_other_rx=0 phone_rx=86 phone_rx_missing=0 phone_rx_dup=0 phone_rx_reorder=0 phone_rx_corrupt=0
+PEER t=  70.383 summary obd_tx=220 obd_req=323 obd_reply=323 obd_delayed=0 obd_malformed=0 obd_bad_req=0 obd_burst=0 obd_connects=2 obd_drops=1 obd_away=1 phone_tx=338 phone_tx_err=0 phone_malformed=0 phone_burst=0 phone_connects=1 phone_drops=0 phone_connect_fail=0 phone_away=0 phone_flood_rx=0 phone_other_rx=0 phone_rx=100 phone_rx_missing=0 phone_rx_dup=0 phone_rx_reorder=0 phone_rx_corrupt=0
+PEER t=  72.473 phone fault=disappear away_s=15.0
+PEER t=  72.480 phone disconnected reason=19
+PEER t=  80.463 summary obd_tx=270 obd_req=393 obd_reply=393 obd_delayed=0 obd_malformed=0 obd_bad_req=0 obd_burst=0 obd_connects=2 obd_drops=1 obd_away=1 phone_tx=348 phone_tx_err=0 phone_malformed=0 phone_burst=0 phone_connects=1 phone_drops=1 phone_connect_fail=0 phone_away=1 phone_flood_rx=0 phone_other_rx=0 phone_rx=103 phone_rx_missing=0 phone_rx_dup=0 phone_rx_reorder=0 phone_rx_corrupt=0
+PEER t=  87.946 phone connected peer=00:11:22:33:44:55/P n=2
+PEER t=  90.538 summary obd_tx=320 obd_req=465 obd_reply=465 obd_delayed=0 obd_malformed=0 obd_bad_req=0 obd_burst=0 obd_connects=2 obd_drops=1 obd_away=1 phone_tx=361 phone_tx_err=0 phone_malformed=0 phone_burst=0 phone_connects=2 phone_drops=1 phone_connect_fail=0 phone_away=1 phone_flood_rx=0 phone_other_rx=0 phone_rx=107 phone_rx_missing=0 phone_rx_dup=0 phone_rx_reorder=0 phone_rx_corrupt=0
+PEER t= 100.606 summary obd_tx=370 obd_req=540 obd_reply=540 obd_delayed=0 obd_malformed=0 obd_bad_req=0 obd_burst=0 obd_connects=2 obd_drops=1 obd_away=1 phone_tx=411 phone_tx_err=0 phone_malformed=0 phone_burst=0 phone_connects=2 phone_drops=1 phone_connect_fail=0 phone_away=1 phone_flood_rx=0 phone_other_rx=0 phone_rx=122 phone_rx_missing=0 phone_rx_dup=0 phone_rx_reorder=0 phone_rx_corrupt=0
+PEER t= 110.659 summary obd_tx=420 obd_req=615 obd_reply=615 obd_delayed=0 obd_malformed=0 obd_bad_req=0 obd_burst=0 obd_connects=2 obd_drops=1 obd_away=1 phone_tx=461 phone_tx_err=0 phone_malformed=0 phone_burst=0 phone_connects=2 phone_drops=1 phone_connect_fail=0 phone_away=1 phone_flood_rx=0 phone_other_rx=0 phone_rx=137 phone_rx_missing=0 phone_rx_dup=0 phone_rx_reorder=0 phone_rx_corrupt=0
+PEER t= 120.709 summary obd_tx=470 obd_req=690 obd_reply=690 obd_delayed=0 obd_malformed=0 obd_bad_req=0 obd_burst=0 obd_connects=2 obd_drops=1 obd_away=1 phone_tx=511 phone_tx_err=0 phone_malformed=0 phone_burst=0 phone_connects=2 phone_drops=1 phone_connect_fail=0 phone_away=1 phone_flood_rx=0 phone_other_rx=0 phone_rx=151 phone_rx_missing=0 phone_rx_dup=0 phone_rx_reorder=0 phone_rx_corrupt=0
+PEER t= 130.755 summary obd_tx=520 obd_req=765 obd_reply=765 obd_delayed=0 obd_malformed=0 obd_bad_req=0 obd_burst=0 obd_connects=2 obd_drops=1 obd_away=1 phone_tx=561 phone_tx_err=0 phone_malformed=0 phone_burst=0 phone_connects=2 phone_drops=1 phone_connect_fail=0 phone_away=1 phone_flood_rx=0 phone_other_rx=0 phone_rx=166 phone_rx_missing=0 phone_rx_dup=0 phone_rx_reorder=0 phone_rx_corrupt=0
+PEER t= 140.797 summary obd_tx=570 obd_req=840 obd_reply=840 obd_delayed=0 obd_malformed=0 obd_bad_req=0 obd_burst=0 obd_connects=2 obd_drops=1 obd_away=1 phone_tx=611 phone_tx_err=0 phone_malformed=0 phone_burst=0 phone_connects=2 phone_drops=1 phone_connect_fail=0 phone_away=1 phone_flood_rx=0 phone_other_rx=0 phone_rx=181 phone_rx_missing=0 phone_rx_dup=0 phone_rx_reorder=0 phone_rx_corrupt=0
+PEER t= 150.839 summary obd_tx=620 obd_req=916 obd_reply=916 obd_delayed=0 obd_malformed=0 obd_bad_req=0 obd_burst=0 obd_connects=2 obd_drops=1 obd_away=1 phone_tx=661 phone_tx_err=0 phone_malformed=0 phone_burst=0 phone_connects=2 phone_drops=1 phone_connect_fail=0 phone_away=1 phone_flood_rx=0 phone_other_rx=0 phone_rx=196 phone_rx_missing=0 phone_rx_dup=0 phone_rx_reorder=0 phone_rx_corrupt=0
+PEER t= 160.880 summary obd_tx=670 obd_req=988 obd_reply=988 obd_delayed=0 obd_malformed=0 obd_bad_req=0 obd_burst=0 obd_connects=2 obd_drops=1 obd_away=1 phone_tx=711 phone_tx_err=0 phone_malformed=0 phone_burst=0 phone_connects=2 phone_drops=1 phone_connect_fail=0 phone_away=1 phone_flood_rx=0 phone_other_rx=0 phone_rx=211 phone_rx_missing=0 phone_rx_dup=0 phone_rx_reorder=0 phone_rx_corrupt=0
+PEER t= 170.920 summary obd_tx=720 obd_req=1060 obd_reply=1060 obd_delayed=0 obd_malformed=0 obd_bad_req=0 obd_burst=0 obd_connects=2 obd_drops=1 obd_away=1 phone_tx=761 phone_tx_err=0 phone_malformed=0 phone_burst=0 phone_connects=2 phone_drops=1 phone_connect_fail=0 phone_away=1 phone_flood_rx=0 phone_other_rx=0 phone_rx=225 phone_rx_missing=0 phone_rx_dup=0 phone_rx_reorder=0 phone_rx_corrupt=0
+PEER t= 180.959 summary obd_tx=770 obd_req=1131 obd_reply=1131 obd_delayed=0 obd_malformed=0 obd_bad_req=0 obd_burst=0 obd_connects=2 obd_drops=1 obd_away=1 phone_tx=811 phone_tx_err=0 phone_malformed=0 phone_burst=0 phone_connects=2 phone_drops=1 phone_connect_fail=0 PEER t= 180.994 summary final obd_tx=770 obd_req=1131 obd_reply=1131 obd_delayed=0 obd_malformed=0 obd_bad_req=0 obd_burst=0 obd_connects=2 obd_drops=1 obd_away=1 phone_tx=811 phone_tx_err=0 phone_malformed=0 phone_burst=0 phone_connects=2 phone_drops=1 phone_connect_fail=0 phone_away=1 phone_flood_rx=0 phone_other_rx=0 phone_rx=239 phone_rx_missing=0 phone_rx_dup=0 phone_rx_reorder=0 phone_rx_corrupt=0
+ERROR:asyncio:Task exception was never retrieved
+future: <Task finished name='Task-1' coro=<main() done, defined at /repo/firmware/virtual/coex_peers.py:387> exception=KeyboardInterrupt()>
+Traceback (most recent call last):
+  File "/repo/firmware/virtual/coex_peers.py", line 447, in <module>
+    asyncio.run(main())
+  File "/usr/lib/python3.12/asyncio/runners.py", line 193, in run
+    with Runner(debug=debug, loop_factory=loop_factory) as runner:
+  File "/usr/lib/python3.12/asyncio/runners.py", line 62, in __exit__
+    self.close()
+  File "/usr/lib/python3.12/asyncio/runners.py", line 70, in close
+    _cancel_all_tasks(loop)
+  File "/usr/lib/python3.12/asyncio/runners.py", line 205, in _cancel_all_tasks
+    loop.run_until_complete(tasks.gather(*to_cancel, return_exceptions=True))
+  File "/usr/lib/python3.12/asyncio/base_events.py", line 674, in run_until_complete
+    self.run_forever()
+  File "/usr/lib/python3.12/asyncio/base_events.py", line 641, in run_forever
+    self._run_once()
+  File "/usr/lib/python3.12/asyncio/base_events.py", line 1987, in _run_once
+    handle._run()
+  File "/usr/lib/python3.12/asyncio/events.py", line 88, in _run
+    self._context.run(self._callback, *self._args)
+  File "/repo/firmware/virtual/coex_peers.py", line 440, in main
+    await asyncio.gather(*tasks)
+  File "/usr/lib/python3.12/asyncio/runners.py", line 194, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/asyncio/base_events.py", line 674, in run_until_complete
+    self.run_forever()
+  File "/usr/lib/python3.12/asyncio/base_events.py", line 641, in run_forever
+    self._run_once()
+  File "/usr/lib/python3.12/asyncio/base_events.py", line 1987, in _run_once
+    handle._run()
+  File "/usr/lib/python3.12/asyncio/events.py", line 88, in _run
+    self._context.run(self._callback, *self._args)
+  File "/repo/firmware/virtual/coex_peers.py", line 384, in report
+    summary(obd, phone)
+  File "/repo/firmware/virtual/coex_peers.py", line 374, in summary
+    log(label,
+  File "/repo/firmware/virtual/coex_peers.py", line 52, in log
+    print(f"PEER t={time.monotonic() - T0:8.3f}", *parts, flush=True)
+KeyboardInterrupt

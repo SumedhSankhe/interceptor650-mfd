@@ -72,3 +72,34 @@ prints `PING`, `FRAME` and `FAULTS` lines and ends with `harness-exit=0` on succ
 
 Durations are wall-clock seconds. On the 2026-11-30 host, esp-emu ran near real time at 2 CPUs
 (1,385 emulated seconds in about 23 minutes), and QEMU ran at about real time.
+
+## Combined BLE and Wi-Fi experiments
+
+Tooling for the [combined-radio record](../../docs/verification-virtual-coex.md). It uses the same
+pinned container, esp-emu 1.3.0 and Bumble 0.0.236 environment as above. Every run gets its own new
+evidence directory, and a run never overwrites one.
+
+- `coex_peers.py` runs the Bumble controller that esp-emu connects to, plus two further Bumble
+  devices on the same in-process link. They are an adapter stand-in (`VOBD-SIM`) and a phone stand-in
+  (`VPHONE`), each with its own static random address. Faults are command-line options.
+- `coex_hotspot.py` runs an echo service behind esp-emu's built-in WPA2 access point, reached at the
+  gateway address. Faults are command-line options.
+- `coex_run.sh <build> <seconds> <evidence-dir>` writes the NVS settings (`MFD_COEX_NVS`), starts the
+  peers (`MFD_COEX_PEERS`) and the hotspot service (`MFD_COEX_HOTSPOT`), then boots the image.
+- `coex_matrix.sh <build> <evidence-root> <tag> [names...]` runs the named coexistence and fault
+  experiments, one fresh boot each.
+- `coex_summary.py <evidence-dir>... [--csv out.csv]` summarises runs.
+
+Images for BLE runs need `sdkconfig.virtual-ble.defaults`. With `CONFIG_SPIRAM_FETCH_INSTRUCTIONS`
+on, esp-emu 1.3.0 did not associate these images with their ELF, so BLE interception stayed off. That
+overlay turns the option off; never use such an image for physical measurements. esp-emu replaces
+the BLE controller, so the controller's own internal memory is absent from every virtual BLE figure.
+
+~~~sh
+export ESP_EMU_DIR=... BUMBLE_VENV=... WAVESHARE_VENDOR_HOST=...
+firmware/virtual/idf.sh firmware/waveshare -B build-coex-A -DSDKCONFIG=build-coex-A/sdkconfig \
+  -DMFD_ENDURANCE=ON -DMFD_COEX_BENCH=ON -DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_DOUBLE_DRAW_BUFFER=ON \
+  "-DSDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.coex.defaults;../virtual/sdkconfig.virtual-ble.defaults" build
+firmware/virtual/coex_matrix.sh firmware/waveshare/build-coex-A docs/evidence/2026-11-30-coex-virtual/A A
+python firmware/virtual/coex_summary.py docs/evidence/2026-11-30-coex-virtual/A/*
+~~~

@@ -1,0 +1,4 @@
+key,type,encoding,value
+coex,namespace,,
+mode,data,u8,7
+f_exh,data,u16,30

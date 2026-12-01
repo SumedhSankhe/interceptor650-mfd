@@ -1,0 +1,28 @@
+[*] Starting virtual BLE controller on tcp-server:_:9544
+[*] Waiting for esp-emu to connect on port 9544...
+[*] Phone powered on, waiting for advertising...
+[*] Scanning for 10 seconds...
+[+] Found: 00:11:22:33:44:55/P name='MFD-PROBE'
+[*] Connecting to 00:11:22:33:44:55/P...
+[+] Connected!
+[*] Discovering services...
+  Service: UUID-16:1800 (Generic Access)
+    Char: UUID-16:2A00 (Device Name) [READ]
+      Value: 6e696d626c65
+    Char: UUID-16:2A01 (Appearance) [READ]
+      Value: 0000
+  Service: UUID-16:1801 (Generic Attribute)
+    Char: UUID-16:2A05 (Service Changed) []
+    Char: UUID-16:2B3A (Server Supported Features) [READ]
+      Value: 00
+    Char: UUID-16:2B29 (Client Supported Features) [READ, WRITE]
+      Value: 00
+  Service: 00000010-5A5A-5A5A-5A5A-5A5A5A5A0001
+    Char: 00000010-5A5A-5A5A-5A5A-5A5A5A5A0002 [READ]
+      Value: 4d46442d50524f4245
+[+] GATT discovery complete!
+    [UUID-16:2B29 (Client Supported Features)] Write OK
+    [UUID-16:2B29 (Client Supported Features)] Read-back: 01
+[+] Extended test complete!
+[*] Disconnected
+[*] Test complete

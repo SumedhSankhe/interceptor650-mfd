@@ -2,7 +2,7 @@
 
 Status: criteria revised and test design recorded on 2026-11-30 (Pacific) and pushed before any qualification run (`f3ff20b`); physical runs completed 2026-12-01 UTC. **F58x1, a single internal 58-row buffer, had no instrumented failure and no new radio failure; it is not a clean pass, because radio criteria that the same-session baseline also fails remain FAIL (pre-existing), the owner's visual check was partial and Wi-Fi is UNTESTED. Every PSRAM configuration and the single 116-row buffer failed.**
 
-This record physically checks the display-buffer configurations studied in [#34](https://github.com/SumedhSankhe/interceptor650-mfd/issues/34) and merged with PR #40 ([study](research/psram-display-buffers.md)). Board bring-up is tracked in [#3](https://github.com/SumedhSankhe/interceptor650-mfd/issues/3). The bench is the delivered Waveshare ESP32-S3-Touch-AMOLED-1.43 on USB power only. No motorcycle connection, wiring change or header-power work is part of it. Production defaults are unchanged: the ordinary image keeps two internal 116-row buffers and radio images keep two internal 58-row buffers.
+This record physically checks the display-buffer configurations studied in [#34](https://github.com/SumedhSankhe/interceptor650-mfd/issues/34) and merged with PR #40 ([study](research/psram-display-buffers.md)). Board bring-up is tracked in [#3](https://github.com/SumedhSankhe/interceptor650-mfd/issues/3). The bench is the delivered Waveshare ESP32-S3-Touch-AMOLED-1.43 on USB power only. No motorcycle connection, wiring change or header-power work is part of it. The qualification itself changed no production default. After it, the owner adopted recommendation 1 ([Owner decision](#owner-decision)); the ordinary image keeps two internal 116-row buffers.
 
 ## Revised acceptance criteria (pre-registered)
 
@@ -209,11 +209,15 @@ Ranked for this project:
 3. **E58x2b, PSRAM buffers with a fixed bounce buffer.** Safe under flash writes and recovers about 104 KB, but 12–18 % slower and failed DB2; its 116-row form asserts, and the bounce sizing must be redesigned before any reuse.
 4. **Direct PSRAM DMA (`psram_dma_direct`).** Rejected: slower, and unsafe in any image that writes flash (settings, bonds, OTA).
 
-Production defaults are unchanged by this record. Adopting 1 (and deciding 2) is a separate owner decision. Project rules that follow from the evidence:
+The qualification changed no production default; the owner's decision on 1 follows below, and 2 remains open. Project rules that follow from the evidence:
 
 - Never send DMA straight from PSRAM in an image that writes flash.
 - Do not assume LVGL's in-place square is bounded by the buffer height when sizing any staging or bounce buffer.
 - Judge radio headroom by the largest contiguous block in the actual task set, not by total free heap; allocation order decides whether recovered memory is usable.
+
+### Owner decision
+
+On 2026-12-01 the owner approved recommendation 1. Every image built with `MFD_REDUCED_DRAW_BUFFERS` (BLE central, peripheral and dual, CTS and the combined-radio diagnostic) now allocates one internal 58-row draw buffer; `-DMFD_DOUBLE_DRAW_BUFFER=ON` restores the two-buffer layout and is added to the A58x2, C58x2d and E58x2b definitions in `tools/draw_buffers/matrix.py` so the baselines stay reproducible. Not changed: the ordinary interactive image (two 116-row buffers; recommendation 2 is still open) and the Wi-Fi diagnostic, which keeps two 58-row buffers until its one-buffer run. Of the images that changed, only the BLE central, peripheral and dual images ran on the board with one buffer (Phase 5); the CTS image has not run with it, and the combined-radio image only in esp-emu (configuration F of the [virtual coexistence record](verification-virtual-coex.md)). The owner has not separately ruled on the B116x2-X rerun substitution (Deviations), which affects only the 116-row comparisons.
 
 ### Restoration
 

@@ -1,0 +1,21 @@
+PEER t=   0.065 emu controller tcp-server:_:9544
+[*] Waiting for esp-emu to connect
+PEER t=   0.123 obd advertising
+PEER t=   0.126 peers obd=True phone=False obd_addr=F0:0B:D0:00:00:01 phone_addr=C0:FF:EE:00:00:02
+PEER t=   4.126 obd connected peer=00:11:22:33:44:55/P n=1
+PEER t=  10.121 summary obd_tx=30 obd_req=44 obd_reply=44 obd_delayed=0 obd_malformed=0 obd_bad_req=0 obd_burst=0 obd_connects=1 obd_drops=0 obd_away=0
+PEER t=  20.143 summary obd_tx=80 obd_req=119 obd_reply=119 obd_delayed=0 obd_malformed=0 obd_bad_req=0 obd_burst=0 obd_connects=1 obd_drops=0 obd_away=0
+PEER t=  30.161 summary obd_tx=130 obd_req=191 obd_reply=191 obd_delayed=0 obd_malformed=0 obd_bad_req=0 obd_burst=0 obd_connects=1 obd_drops=0 obd_away=0
+PEER t=  40.186 summary obd_tx=180 obd_req=263 obd_reply=263 obd_delayed=0 obd_malformed=0 obd_bad_req=0 obd_burst=0 obd_connects=1 obd_drops=0 obd_away=0
+PEER t=  50.209 summary obd_tx=230 obd_req=335 obd_reply=335 obd_delayed=0 obd_malformed=0 obd_bad_req=0 obd_burst=0 obd_connects=1 obd_drops=0 obd_away=0
+PEER t=  60.229 summary obd_tx=280 obd_req=410 obd_reply=410 obd_delayed=0 obd_malformed=0 obd_bad_req=0 obd_burst=0 obd_connects=1 obd_drops=0 obd_away=0
+PEER t=  70.247 summary obd_tx=329 obd_req=483 obd_reply=483 obd_delayed=0 obd_malformed=0 obd_bad_req=0 obd_burst=0 obd_connects=1 obd_drops=0 obd_away=0
+PEER t=  80.270 summary obd_tx=379 obd_req=554 obd_reply=554 obd_delayed=0 obd_malformed=0 obd_bad_req=0 obd_burst=0 obd_connects=1 obd_drops=0 obd_away=0
+PEER t=  90.291 summary obd_tx=429 obd_req=625 obd_reply=625 obd_delayed=0 obd_malformed=0 obd_bad_req=0 obd_burst=0 obd_connects=1 obd_drops=0 obd_away=0
+PEER t= 100.312 summary obd_tx=479 obd_req=699 obd_reply=699 obd_delayed=0 obd_malformed=0 obd_bad_req=0 obd_burst=0 obd_connects=1 obd_drops=0 obd_away=0
+PEER t= 110.327 summary obd_tx=529 obd_req=775 obd_reply=775 obd_delayed=0 obd_malformed=0 obd_bad_req=0 obd_burst=0 obd_connects=1 obd_drops=0 obd_away=0
+PEER t= 120.332 summary obd_tx=579 obd_req=851 obd_reply=851 obd_delayed=0 obd_malformed=0 obd_bad_req=0 obd_burst=0 obd_connects=1 obd_drops=0 obd_away=0
+PEER t= 130.338 summary obd_tx=628 obd_req=928 obd_reply=928 obd_delayed=0 obd_malformed=0 obd_bad_req=0 obd_burst=0 obd_connects=1 obd_drops=0 obd_away=0
+PEER t= 140.343 summary obd_tx=678 obd_req=1004 obd_reply=1004 obd_delayed=0 obd_malformed=0 obd_bad_req=0 obd_burst=0 obd_connects=1 obd_drops=0 obd_away=0
+PEER t= 150.347 summary obd_tx=728 obd_req=1074 obd_reply=1074 obd_delayed=0 obd_malformed=0 obd_bad_req=0 obd_burst=0 obd_connects=1 obd_drops=0 obd_away=0
+PEER t= 150.972 summary final obd_tx=731 obd_req=1078 obd_reply=1078 obd_delayed=0 obd_malformed=0 obd_bad_req=0 obd_burst=0 obd_connects=1 obd_drops=0 obd_away=0

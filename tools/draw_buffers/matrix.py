@@ -12,17 +12,17 @@ import sys
 # Draw-buffer configurations: options, comparison baseline and expected internal recovery (bytes)
 # from the study's candidates table (docs/research/psram-display-buffers.md).
 CONFIGS = {
-    "A58x2": (["-DMFD_REDUCED_DRAW_BUFFERS=ON"], None, 0),
+    "A58x2": (["-DMFD_REDUCED_DRAW_BUFFERS=ON", "-DMFD_DOUBLE_DRAW_BUFFER=ON"], None, 0),
     "B116x2": ([], None, 0),
     "F58x1": (["-DMFD_REDUCED_DRAW_BUFFERS=ON", "-DMFD_SINGLE_DRAW_BUFFER=ON"], "A58x2", 54_276),
     "F116x1": (["-DMFD_SINGLE_DRAW_BUFFER=ON"], "B116x2", 108_548),
-    "C58x2d": (["-DMFD_REDUCED_DRAW_BUFFERS=ON", "-DMFD_DRAW_BUFFERS=psram", "-DMFD_PSRAM_TX=direct"], "A58x2", 108_552),
+    "C58x2d": (["-DMFD_REDUCED_DRAW_BUFFERS=ON", "-DMFD_DOUBLE_DRAW_BUFFER=ON", "-DMFD_DRAW_BUFFERS=psram", "-DMFD_PSRAM_TX=direct"], "A58x2", 108_552),
     "FP58x1d": (["-DMFD_REDUCED_DRAW_BUFFERS=ON", "-DMFD_SINGLE_DRAW_BUFFER=ON", "-DMFD_DRAW_BUFFERS=psram",
                  "-DMFD_PSRAM_TX=direct"], "A58x2", 108_552),
     "D116x2d": (["-DMFD_DRAW_BUFFERS=psram", "-DMFD_PSRAM_TX=direct"], "B116x2", 217_096),
     "FP116x1d": (["-DMFD_SINGLE_DRAW_BUFFER=ON", "-DMFD_DRAW_BUFFERS=psram", "-DMFD_PSRAM_TX=direct"], "B116x2", 217_096),
     # Fallback, built and run only if a direct candidate fails (Phase 4).
-    "E58x2b": (["-DMFD_REDUCED_DRAW_BUFFERS=ON", "-DMFD_DRAW_BUFFERS=psram", "-DMFD_PSRAM_TX=bounce"], "A58x2", 98_308),
+    "E58x2b": (["-DMFD_REDUCED_DRAW_BUFFERS=ON", "-DMFD_DOUBLE_DRAW_BUFFER=ON", "-DMFD_DRAW_BUFFERS=psram", "-DMFD_PSRAM_TX=bounce"], "A58x2", 98_308),
     "E116x2b": (["-DMFD_DRAW_BUFFERS=psram", "-DMFD_PSRAM_TX=bounce"], "B116x2", 189_956),
 }
 

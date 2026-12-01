@@ -10,13 +10,13 @@ seconds=${1:-150}; shift || true
 out=docs/evidence/2026-11-30-psram-study
 mkdir -p "$repo/$out"
 declare -A cfg=(
-  [A-internal58x2]="-DMFD_REDUCED_DRAW_BUFFERS=ON"
+  [A-internal58x2]="-DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_DOUBLE_DRAW_BUFFER=ON"
   [B-internal116x2]=""
-  [C-psram58x2-staged]="-DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_DRAW_BUFFERS=psram -DMFD_PSRAM_TX=staged"
-  [C-psram58x2-direct]="-DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_DRAW_BUFFERS=psram -DMFD_PSRAM_TX=direct"
+  [C-psram58x2-staged]="-DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_DOUBLE_DRAW_BUFFER=ON -DMFD_DRAW_BUFFERS=psram -DMFD_PSRAM_TX=staged"
+  [C-psram58x2-direct]="-DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_DOUBLE_DRAW_BUFFER=ON -DMFD_DRAW_BUFFERS=psram -DMFD_PSRAM_TX=direct"
   [D-psram116x2-staged]="-DMFD_DRAW_BUFFERS=psram -DMFD_PSRAM_TX=staged"
   [D-psram116x2-direct]="-DMFD_DRAW_BUFFERS=psram -DMFD_PSRAM_TX=direct"
-  [E-psram58x2-bounce]="-DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_DRAW_BUFFERS=psram -DMFD_PSRAM_TX=bounce"
+  [E-psram58x2-bounce]="-DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_DOUBLE_DRAW_BUFFER=ON -DMFD_DRAW_BUFFERS=psram -DMFD_PSRAM_TX=bounce"
   [E-psram116x2-bounce]="-DMFD_DRAW_BUFFERS=psram -DMFD_PSRAM_TX=bounce"
   [F-internal58x1]="-DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_SINGLE_DRAW_BUFFER=ON"
   [F-internal116x1]="-DMFD_SINGLE_DRAW_BUFFER=ON"

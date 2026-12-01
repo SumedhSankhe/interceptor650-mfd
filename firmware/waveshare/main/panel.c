@@ -13,6 +13,9 @@ extern void rtc_bench_start(void);
 #ifdef MFD_CTS_BENCH
 #include "cts_bench.h"
 #endif
+#ifdef MFD_COEX_BENCH
+extern void coex_bench_start(void);
+#endif
 
 #include <stdio.h>
 #include <string.h>
@@ -542,5 +545,8 @@ void app_main(void)
 #endif
 #ifdef MFD_CTS_BENCH
     cts_bench_start();
+#endif
+#ifdef MFD_COEX_BENCH
+    coex_bench_start();
 #endif
 }

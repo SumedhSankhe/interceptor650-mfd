@@ -1,0 +1,4 @@
+key,type,encoding,value
+coex,namespace,,
+mode,data,u8,7
+pass,data,string,not-the-ap-pass

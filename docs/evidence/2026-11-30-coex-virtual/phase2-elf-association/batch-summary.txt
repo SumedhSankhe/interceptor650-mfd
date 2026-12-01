@@ -1,0 +1,10 @@
+build build-ble-nofetch rc=0
+build build-ble-norodata rc=0
+noxip2 assoc=1 intercepted=1 session=PASS peer_found=1
+noxip3 assoc=1 intercepted=1 session=PASS peer_found=1
+xip2 assoc=0 intercepted=0 session= peer_found=0
+xip3 assoc=0 intercepted=0 session= peer_found=0
+nofetch1 assoc=1 intercepted=1 session=PASS peer_found=1
+nofetch2 assoc=1 intercepted=1 session=PASS peer_found=1
+norodata1 assoc=0 intercepted=0 session= peer_found=0
+norodata2 assoc=0 intercepted=0 session= peer_found=0

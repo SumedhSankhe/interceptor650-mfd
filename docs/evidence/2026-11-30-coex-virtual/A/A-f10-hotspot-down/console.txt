@@ -1,0 +1,729 @@
+
+    ╻ ╻ ╻ ╻
+   ┏┻━┻━┻━┻┓    ┏━╸┏━┓┏━┓   ┏━╸┏┳┓╻ ╻
+  ━┫       ┣━   ┣╸ ┗━┓┣━┛╺━╸┣╸ ┃┃┃┃ ┃
+  ━┫ ESP32 ┣━   ┗━╸┗━┛╹     ┗━╸╹ ╹┗━┛
+  ━┫       ┣━
+   ┗┳━┳━┳━┳┛    ESP32 series emulator · v1.3.0
+    ╹ ╹ ╹ ╹     https://github.com/espressif/esp-emulator
+
+[INFO  cli::run] Loaded firmware: 16777216 bytes
+[INFO  machine] WiFi SoftAP: WPA2-PSK enabled for SSID 'myssid'
+[INFO  host::net_user] user-net: DNS forwarder upstream [192.168.65.7:53], restrict=false
+[INFO  host::net_user] user-net: backend ready (10.0.2.0/24 (gateway 10.0.2.1, firmware 10.0.2.2), 0 hostfwd rules)
+[INFO  cli::run] Network backend: user-mode (smoltcp NAT, 10.0.2.0/24 (gateway 10.0.2.1, firmware 10.0.2.2); the gateway is host loopback)
+[INFO  cli::run] Loaded ROM ELF: <embedded esp32s3> (949552 bytes)
+[INFO  cli::run] Booting from real ROM reset vector (use --skip-rom to bypass)
+[INFO  machine] ROM ELF: 5227 symbols loaded
+[INFO  machine] ROM ELF loaded, 9 functions patched for interception
+[INFO  machine] PSRAM configured as 8192 KB
+[INFO  machine] CPU reset at ROM entry: PC=0x40000400, SP=0x3FCEB710
+[INFO  host::net] HCI TCP transport connected to 127.0.0.1:9544
+[INFO  cli::run] Loaded application ELF /repo/firmware/waveshare/build-coex-A/interceptor650_mfd.elf: 21364776 bytes
+[INFO  machine] DWARF line info loaded from application ELF #1
+[INFO  cli::run] Starting emulation (chip=esp32s3, batch_size=50000)
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0x8 (SPI_FAST_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x15a0
+load:0x403c8700,len:0xe30
+load:0x403cb700,len:0x3174
+entry 0x403c893c
+[INFO  periph::hub::console] Console: firmware selected USB-Serial/JTAG (EP1)
+I (3) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (3) boot: compile time Dec  1 2026 02:50:50
+I (3) boot: chip revision: v0.0
+I (3) qio_mode: Enabling default flash chip QIO
+I (4) boot.esp32s3: Boot SPI Speed : 80MHz
+I (4) boot.esp32s3: SPI Mode       : SLOW READ
+I (4) boot.esp32s3: SPI Flash Size : 16MB
+I (4) boot: Partition Table:
+I (4) boot: ## Label            Usage          Type ST Offset   Length
+I (4) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (4) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (4) boot:  2 factory          factory app      00 00 00010000 00300000
+I (4) esp_image: segment 0: paddr=00010020 vaddr=3c120020 size=8c758h (575320) map
+I (41) esp_image: segment 1: paddr=0009c780 vaddr=3fca5600 size=03898h ( 14488) load
+I (42) esp_image: segment 2: paddr=000a0020 vaddr=42000020 size=114170h (1130864) map
+I (114) esp_image: segment 3: paddr=001b4198 vaddr=3fca8e98 size=02474h (  9332) load
+I (115) esp_image: segment 4: paddr=001b6614 vaddr=40374000 size=2152ch (136492) load
+I (128) esp_image: segment 5: paddr=001d7b48 vaddr=50000000 size=00020h (    32) load
+I (133) boot: Loaded app from partition at offset 0x10000
+I (133) octal_psram: vendor id    : 0x0d (AP)
+I (133) octal_psram: dev id       : 0x01 (generation 2)
+I (133) octal_psram: density      : 0x03 (64 Mbit)
+I (134) octal_psram: good-die     : 0x01 (Pass)
+I (134) octal_psram: Latency      : 0x00 (Variable)
+I (134) octal_psram: VCC          : 0x01 (3V)
+I (134) octal_psram: SRF          : 0x01 (Fast Refresh)
+I (134) octal_psram: BurstType    : 0x00 ( Wrap)
+I (134) octal_psram: BurstLen     : 0x00 (16 Byte)
+I (134) octal_psram: Readlatency  : 0x00 (6 cycles@Variable)
+I (134) octal_psram: DriveStrength: 0x00 (1/1)
+I (134) MSPI Timing: Enter psram timing tuning
+W MSPI Timing: tuning fail, best point is fallen back to index 5
+I (134) esp_psram: Found 8MB PSRAM device
+I (135) esp_psram: Speed: 80MHz
+I (139) mmu_psram: Read only data copied and mapped to SPIRAM
+[INFO  machine] App interceptor650_mfd 1 from flash offset 0x10000: application ELF #1 is its build
+[INFO  machine] DWARF line info loaded from application ELF #1
+[INFO  periph::radio::ble_hci] BLE: intercepting 'esp_bt_controller_init' at 0x42025230
+[INFO  periph::radio::ble_hci] BLE: intercepting 'esp_bt_controller_enable' at 0x42025644
+[INFO  periph::radio::ble_hci] BLE: intercepting 'esp_bt_controller_disable' at 0x420256F0
+[INFO  periph::radio::ble_hci] BLE: intercepting 'esp_bt_controller_deinit' at 0x42025614
+[INFO  periph::radio::ble_hci] BLE: intercepting 'esp_vhci_host_send_packet' at 0x420251C4
+[INFO  periph::radio::ble_hci] BLE: intercepting 'esp_vhci_host_register_callback' at 0x42025210
+[INFO  periph::radio::ble_hci] BLE: intercepting 'esp_vhci_host_check_send_available' at 0x420251B0
+[INFO  periph::radio::ble_hci] BLE: 7 functions intercepted (C3)
+[INFO  periph::radio::thread_radio] Thread: no IEEE 802.15.4 symbols found (firmware may not use Thread)
+[INFO  machine] Panic intercept: 'esp_system_abort' at 0x4038A2F4
+[INFO  machine] Panic intercept: 'abort' at 0x403924B4
+[INFO  machine] Panic intercept: 'esp_panic_handler' at 0x42113054
+I (139) cpu_start: Multicore app
+I (176) esp_psram: SPI SRAM memory test OK
+I (184) cpu_start: Pro cpu start user code
+I (184) cpu_start: cpu freq: 240000000 Hz
+I (184) app_init: Application information:
+I (184) app_init: Project name:     interceptor650_mfd
+I (184) app_init: App version:      1
+I (184) app_init: Compile time:     Dec  1 2026 02:49:51
+I (184) app_init: ELF file SHA256:  e67f57403...
+I (184) app_init: ESP-IDF:          v5.5.6
+I (184) efuse_init: Min chip rev:     v0.0
+I (184) efuse_init: Max chip rev:     v0.99 
+I (185) efuse_init: Chip rev:         v0.0
+I (185) heap_init: Initializing. RAM available for dynamic allocation:
+I (185) heap_init: At 3FCAF238 len 0003A4D8 (233 KiB): RAM
+I (185) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (185) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (185) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (185) esp_psram: Adding pool of 7603K of PSRAM memory to heap allocator
+I (185) esp_psram: Adding pool of 14K of PSRAM memory gap generated due to end address alignment of drom to the heap allocator
+I (185) spi_flash: detected chip: gd
+I (185) spi_flash: flash io: qio
+W (185) i2c: This driver is an old driver, please migrate your application code to adapt `driver/i2c_master.h`
+I (185) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (185) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (186) main_task: Started on CPU0
+I (186) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (186) main_task: Calling app_main()
+I (546) lcd_Model: 0xff
+I (546) example: panel selector=0xff
+I (546) example: Initialize SPI bus
+I (546) example: Install panel IO
+I (546) example: Install SH8601 panel driver
+I (546) sh8601: LCD panel create success, version: 2.0.1
+I (799) example: shared I2C 400 kHz: ESP_OK
+I (799) example: Initialize LVGL library
+I (799) example: draw buffers: rows=58 count=2 bytes=54056 where=internal psram_tx=driver-staging internal_used=110600
+I (799) example: Register display driver to LVGL
+I (800) example: Install LVGL tick timer
+I (800) example: Starting LVGL task
+I (832) example: refresh_ms=32 pixels=217156
+I (832) example: Start MFD mock timeline
+I (832) clock: rtc=bus-error error=ESP_FAIL unix=-1 quality=0 raw=00 00 00 00 00 00 00 00 00 00 00 us=832130
+I (839) bench: tick=0 design=0 mode=0 us=838856 rtc=0 layout=0 free=129187 min=90036 largest=47104 psram=7797216 psmin=7797216 pslargest=7733248 reset=1 labels=|--:--|Oil temp|95|°C / mock|INTAKE|32°C|mock|VOLTAGE|12.6V|mock|ECU ON / PHONE OFF|MOCK / COOL
+I (879) example: refresh_ms=40 pixels=217156
+I (879) example: first dashboard refresh: uptime_us=878645 render_ms=40 pixels=217156
+I (881) coex: COEX init name=nvs_flash_init err=ESP_OK
+I (882) coex: COEX config source=nvs
+I (882) coex: COEX config mode=7 wifi=1 central=1 peripheral=1 wifi_first=0 d_wifi=0 d_obd=0 d_ph=0 f_wcyc=0 f_rst=0 f_exh=0 f_wburst=0 boots=1 reset_reason=1
+[INFO  periph::radio::ble_hci] BLE: public address [03, 00, 00, c4, 0a, 24] (HCI order)
+I (882) coex: COEX mem phase=before_radio_init t_s=0 int_free=127863 int_min=79792 int_largest=47104 dma_free=120075 dma_largest=47104 psram_free=7797216 psram_min=7797216 psram_largest=7733248 alloc_fail=0
+I (882) BLE_INIT: Bluetooth MAC: 24:0a:c4:00:00:03
+I (882) coex: COEX init name=nimble_port_init err=ESP_OK
+I (882) coex: COEX init name=gatt_server rc=0
+I (882) coex: COEX mem phase=after_nimble_init t_s=0 int_free=121331 int_min=79056 int_largest=47104 dma_free=113543 dma_largest=47104 psram_free=7769712 psram_min=7769696 psram_largest=7733248 alloc_fail=0
+I (883) pp: pp rom version: e7ae62f
+I (883) net80211: net80211 rom version: e7ae62f
+I (884) wifi:wifi driver task: 3fce21d4, prio:23, stack:6656, core=0
+I (884) wifi:wifi firmware version: c6dceae
+I (884) wifi:wifi certification version: v7.0
+I (884) wifi:config NVS flash: disabled
+I (884) wifi:config nano formatting: disabled
+I (884) wifi:Init data frame dynamic rx buffer num: 12
+I (884) wifi:Init static rx mgmt buffer num: 5
+I (884) wifi:Init management short buffer num: 32
+I (884) wifi:Init static tx buffer num: 16
+I (885) wifi:Init tx cache buffer num: 32
+I (885) wifi:Init static tx FG buffer num: 2
+I (885) wifi:Init static rx buffer size: 1600
+I (885) wifi:Init static rx buffer num: 4
+I (885) wifi:Init dynamic rx buffer num: 12
+I (885) wifi_init: rx ba win: 4
+I (885) wifi_init: accept mbox: 6
+I (885) wifi_init: tcpip mbox: 32
+I (885) wifi_init: udp mbox: 6
+I (885) wifi_init: tcp mbox: 6
+I (885) wifi_init: tcp tx win: 5760
+I (885) wifi_init: tcp rx win: 5760
+I (885) wifi_init: tcp mss: 1440
+I (885) wifi_init: WiFi/LWIP prefer SPIRAM
+I (885) coex: COEX init name=esp_wifi_init err=ESP_OK
+I (886) coex: COEX mem phase=after_wifi_init t_s=0 int_free=64679 int_min=39856 int_largest=31744 dma_free=56891 dma_largest=31744 psram_free=7706272 psram_min=7706060 psram_largest=7602176 alloc_fail=0
+I (886) coex: COEX mem phase=after_radio_init t_s=0 int_free=64679 int_min=39856 int_largest=31744 dma_free=56891 dma_largest=31744 psram_free=7706272 psram_min=7706060 psram_largest=7602176 alloc_fail=0
+I (886) main_task: Returned from app_main()
+I (911) coex: COEX ble event=sync own_addr_type=0
+I (911) coex: COEX mem phase=ble_sync t_s=0 int_free=69519 int_min=39856 int_largest=31744 dma_free=61731 dma_largest=31744 psram_free=7705144 psram_min=7705144 psram_largest=7602176 alloc_fail=0
+I (986) phy_init: phy_version 712,87e8c20e,Apr 13 2026,18:51:10
+W (986) phy_init: failed to load RF calibration data (0x1102), falling back to full calibration
+I (992) phy_init: Saving new calibration data due to checksum failure or outdated calibration data, mode(2)
+I (994) wifi:mode : sta (24:0a:c4:00:00:01)
+I (994) wifi:enable tsf
+I (994) coex: COEX init name=esp_wifi_start err=ESP_OK ps=1
+I (1012) wifi:state: init -> auth (0xb0)
+I (1012) wifi:state: auth -> assoc (0x0)
+I (1012) wifi:state: assoc -> run (0x10)
+I (1013) wifi:connected with myssid, aid = 1, channel 1, BW20, bssid = 26:0a:c4:00:00:01
+I (1014) wifi:security: WPA2-PSK, phy: bg, rssi: -30, cipher(pairwise:0x3, group:0x3), pmf:0
+I (1014) wifi:pm start, type: 1
+
+I (1014) wifi:dp: 1, bi: 102400, li: 3, scale listen interval from 307200 us to 307200 us
+I (1014) wifi:set rx beacon pti, rx_bcn_pti: 14, bcn_timeout: 25000, mt_pti: 14, mt_time: 10000
+I (1014) coex: COEX link name=wifi state=assoc
+I (1017) coex: COEX link name=obd state=scan
+I (1021) coex: COEX link name=phone state=advertising rc=0
+I (1176) coex: COEX link name=phone state=ready conn=1 itvl=10
+I (1176) coex: COEX mem phase=phone_ready t_s=0 int_free=68731 int_min=39856 int_largest=31744 dma_free=60943 dma_largest=31744 psram_free=7702704 psram_min=7698780 psram_largest=7602176 alloc_fail=0
+I (1196) coex: COEX link name=phone event=subscribe notify=1
+I (1729) coex: COEX link name=obd state=connecting rc=0
+I (1846) bench: tick=1 design=0 mode=0 us=1846102 rtc=0 layout=0 free=68227 min=39856 largest=31744 psram=7702472 psmin=7698780 pslargest=7602176 reset=1 labels=|--:--|Oil temp|96|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / COOL
+I (1886) example: refresh_ms=40 pixels=217156
+I (2014) esp_netif_handlers: sta ip: 10.0.2.2, mask: 255.255.255.0, gw: 10.0.2.1
+I (2014) coex: COEX link name=wifi state=ip ip=10.0.2.2 gw=10.0.2.1
+I (2014) coex: COEX mem phase=wifi_ip t_s=1 int_free=68331 int_min=39856 int_largest=31744 dma_free=60543 dma_largest=31744 psram_free=7702496 psram_min=7698780 psram_largest=7602176 alloc_fail=0
+I (2446) coex: COEX link name=obd state=discover conn=2 itvl=24
+I (2450) coex: COEX link name=obd event=mtu status=0 mtu=247
+I (2471) coex: COEX link name=obd state=ready conn=2
+I (2471) coex: COEX mem phase=obd_ready t_s=1 int_free=68355 int_min=39856 int_largest=31744 dma_free=60567 dma_largest=31744 psram_free=7702496 psram_min=7698780 psram_largest=7602176 alloc_fail=0
+I (2845) bench: tick=2 design=0 mode=0 us=2845248 rtc=0 layout=0 free=68227 min=39856 largest=31744 psram=7702496 psmin=7698780 pslargest=7602176 reset=1 labels=|--:--|Oil temp|97|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / COOL
+I (2885) example: refresh_ms=40 pixels=217156
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (2886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (3847) bench: tick=3 design=0 mode=0 us=3846403 rtc=0 layout=0 free=68099 min=39856 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|Oil temp|98|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE ON|MOCK / COOL
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (3886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (3887) example: refresh_ms=40 pixels=217156
+I (4847) bench: tick=4 design=0 mode=0 us=4846558 rtc=0 layout=0 free=68099 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|Oil temp|99|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE ON|MOCK / COOL
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (4886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (4887) example: refresh_ms=40 pixels=217156
+I (5847) bench: tick=5 design=0 mode=0 us=5846748 rtc=0 layout=0 free=68099 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|Oil temp|100|°C / mock|INTAKE|32°C|mock|VOLTAGE|12.6V|mock|ECU ON / PHONE ON|MOCK / COOL
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (5886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (5887) example: refresh_ms=40 pixels=217156
+I (5922) coex: COEX status t_s=5 wifi=ip w_ok=0 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=ready obd_rx=23 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=35 m_ok=34 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=1 obd_drops=0 obd_conn_fail=0 phone=ready sub=1 ph_rx=32 ph_missing=0 ph_corrupt=0 ph_tx_ok=10 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=1 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (5922) coex: COEX mem phase=periodic t_s=5 int_free=68227 int_min=39856 int_largest=31744 dma_free=60439 dma_largest=31744 psram_free=7702456 psram_min=7698468 psram_largest=7602176 alloc_fail=0
+I (6846) bench: tick=6 design=0 mode=0 us=6845913 rtc=0 layout=0 free=68099 min=39856 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|Oil temp|101|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE ON|MOCK / COOL
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (6886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (6887) example: refresh_ms=40 pixels=217156
+I (7847) bench: tick=7 design=0 mode=0 us=7846950 rtc=0 layout=0 free=68099 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|Oil temp|—|missing|INTAKE|—|missing|VOLTAGE|12.6V|battery|ECU OFF / PHONE ON|MOCK / COOL
+I (7885) example: refresh_ms=38 pixels=217156
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (7886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (8847) bench: tick=8 design=0 mode=0 us=8847232 rtc=0 layout=0 free=68099 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|Oil temp|103|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / COOL
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (8886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (8888) example: refresh_ms=42 pixels=217156
+I (9846) bench: tick=9 design=0 mode=0 us=9846251 rtc=0 layout=0 free=68099 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|Oil temp|104|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / COOL
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (9886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (9887) example: refresh_ms=40 pixels=217156
+I (10847) bench: tick=10 design=0 mode=0 us=10847276 rtc=0 layout=0 free=68099 min=39856 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|Oil temp|105|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / COOL
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (10886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (10888) example: refresh_ms=42 pixels=217156
+I (10922) coex: COEX status t_s=10 wifi=ip w_ok=0 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=ready obd_rx=56 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=85 m_ok=84 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=1 obd_drops=0 obd_conn_fail=0 phone=ready sub=1 ph_rx=65 ph_missing=0 ph_corrupt=0 ph_tx_ok=20 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=1 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (10922) coex: COEX mem phase=periodic t_s=10 int_free=68227 int_min=39856 int_largest=31744 dma_free=60439 dma_largest=31744 psram_free=7702460 psram_min=7698468 psram_largest=7602176 alloc_fail=0
+I (11846) bench: tick=11 design=0 mode=0 us=11846297 rtc=0 layout=0 free=68099 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|Oil temp|106|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / COOL
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (11886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (11887) example: refresh_ms=40 pixels=217156
+I (12847) bench: tick=12 design=0 mode=0 us=12847314 rtc=0 layout=0 free=68099 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|Oil temp|107|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / COOL
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (12886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (12888) example: refresh_ms=42 pixels=217156
+I (13846) bench: tick=13 design=0 mode=0 us=13846344 rtc=0 layout=0 free=68099 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|Oil temp|108|°C / mock|INTAKE|32°C|mock|VOLTAGE|12.6V|mock|ECU ON / PHONE OFF|MOCK / COOL
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (13886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (13887) example: refresh_ms=40 pixels=217156
+I (14848) bench: tick=14 design=0 mode=0 us=14848312 rtc=0 layout=0 free=67887 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|Oil temp|—|missing|INTAKE|—|missing|VOLTAGE|12.6V|battery|ECU OFF / PHONE OFF|full|MOCK / COOL
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (14886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (14887) example: refresh_ms=38 pixels=217156
+I (15849) bench: tick=15 design=0 mode=0 us=15848572 rtc=0 layout=0 free=67887 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|Oil temp|110|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|full|MOCK / COOL
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (15886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (15889) example: refresh_ms=40 pixels=217156
+I (15922) coex: COEX status t_s=15 wifi=ip w_ok=0 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=ready obd_rx=89 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=135 m_ok=134 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=1 obd_drops=0 obd_conn_fail=0 phone=ready sub=1 ph_rx=98 ph_missing=0 ph_corrupt=0 ph_tx_ok=30 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=1 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (15922) coex: COEX mem phase=periodic t_s=15 int_free=68015 int_min=39856 int_largest=31744 dma_free=60227 dma_largest=31744 psram_free=7702460 psram_min=7698468 psram_largest=7602176 alloc_fail=0
+I (16848) bench: tick=16 design=0 mode=0 us=16847800 rtc=0 layout=0 free=67887 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|Oil temp|111|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|io-error|MOCK / COOL
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (16886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (16889) example: refresh_ms=40 pixels=217156
+I (17849) bench: tick=17 design=0 mode=0 us=17849103 rtc=0 layout=0 free=68099 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|Oil temp|—|missing|INTAKE|—|missing|VOLTAGE|—|missing|ECU OFF / PHONE OFF|MOCK / COOL
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (17886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (17887) example: refresh_ms=38 pixels=217156
+I (18847) bench: tick=18 design=0 mode=0 us=18846748 rtc=0 layout=0 free=68099 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|Oil temp|—|stale|INTAKE|—|stale|VOLTAGE|—|stale|ECU ON / PHONE ON|MOCK / COOL
+I (18884) example: refresh_ms=38 pixels=217156
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (18886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (19846) bench: tick=19 design=0 mode=0 us=19845946 rtc=0 layout=0 free=68099 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|Oil temp|—|unsupported|INTAKE|32°C|mock|VOLTAGE|14.2V|mock|ECU ON / PHONE ON|MOCK / COOL
+I (19885) example: refresh_ms=38 pixels=217156
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (19886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (20847) bench: tick=20 design=0 mode=0 us=20846787 rtc=0 layout=0 free=68099 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|Oil temp|—|missing|INTAKE|—|missing|VOLTAGE|—|missing|ECU OFF / PHONE ON|MOCK / COOL
+I (20884) example: refresh_ms=38 pixels=217156
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (20886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (20922) coex: COEX status t_s=20 wifi=ip w_ok=0 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=ready obd_rx=122 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=185 m_ok=184 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=1 obd_drops=0 obd_conn_fail=0 phone=ready sub=1 ph_rx=131 ph_missing=0 ph_corrupt=0 ph_tx_ok=40 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=1 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (20922) coex: COEX mem phase=periodic t_s=20 int_free=68227 int_min=39856 int_largest=31744 dma_free=60439 dma_largest=31744 psram_free=7702460 psram_min=7698468 psram_largest=7602176 alloc_fail=0
+I (21846) bench: tick=21 design=0 mode=0 us=21846160 rtc=0 layout=0 free=68099 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|Oil temp|108|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.2V|mock|ECU ON / PHONE ON|MOCK / COOL
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (21886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (21887) example: refresh_ms=40 pixels=217156
+I (22846) bench: tick=22 design=1 mode=0 us=22845974 rtc=0 layout=0 free=68099 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|Oil temp|203|°F / mock|INTAKE|90°F|mock|VOLTAGE|12.6V|mock|ECU ON / PHONE OFF|MOCK / WARM
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (22886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (22887) example: refresh_ms=40 pixels=217156
+I (23846) bench: tick=23 design=1 mode=0 us=23846140 rtc=0 layout=0 free=68099 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|Oil temp|205|°F / mock|INTAKE|90°F|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / WARM
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (23886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (23887) example: refresh_ms=40 pixels=217156
+I (24846) bench: tick=24 design=1 mode=0 us=24846306 rtc=0 layout=0 free=68099 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|Oil temp|207|°F / mock|INTAKE|90°F|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / WARM
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (24886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (24887) example: refresh_ms=40 pixels=217156
+I (25847) bench: tick=25 design=1 mode=0 us=25846465 rtc=0 layout=0 free=68099 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|Oil temp|208|°F / mock|INTAKE|90°F|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE ON|MOCK / WARM
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (25886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (25887) example: refresh_ms=40 pixels=217156
+I (25922) coex: COEX status t_s=25 wifi=ip w_ok=0 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=ready obd_rx=156 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=235 m_ok=234 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=1 obd_drops=0 obd_conn_fail=0 phone=ready sub=1 ph_rx=165 ph_missing=0 ph_corrupt=0 ph_tx_ok=50 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=1 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (25922) coex: COEX mem phase=periodic t_s=25 int_free=68227 int_min=39856 int_largest=31744 dma_free=60439 dma_largest=31744 psram_free=7702460 psram_min=7698468 psram_largest=7602176 alloc_fail=0
+I (26846) bench: tick=26 design=1 mode=0 us=26845622 rtc=0 layout=0 free=68099 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|Oil temp|210|°F / mock|INTAKE|90°F|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE ON|MOCK / WARM
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (26886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (26886) example: refresh_ms=40 pixels=217156
+I (27846) bench: tick=27 design=1 mode=0 us=27845792 rtc=0 layout=0 free=68099 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|Oil temp|212|°F / mock|INTAKE|90°F|mock|VOLTAGE|12.6V|mock|ECU ON / PHONE ON|MOCK / WARM
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (27886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (27887) example: refresh_ms=40 pixels=217156
+I (28847) bench: tick=28 design=1 mode=0 us=28846959 rtc=0 layout=0 free=68099 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|Oil temp|214|°F / mock|INTAKE|90°F|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE ON|MOCK / WARM
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (28886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (28888) example: refresh_ms=42 pixels=217156
+I (29846) bench: tick=29 design=1 mode=0 us=29845986 rtc=0 layout=0 free=68099 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|Oil temp|—|missing|INTAKE|—|missing|VOLTAGE|12.6V|battery|ECU OFF / PHONE ON|MOCK / WARM
+I (29884) example: refresh_ms=38 pixels=217156
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (29886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (30846) bench: tick=30 design=1 mode=0 us=30846268 rtc=0 layout=0 free=68099 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|Oil temp|217|°F / mock|INTAKE|90°F|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / WARM
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (30886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (30887) example: refresh_ms=40 pixels=217156
+I (30922) coex: COEX status t_s=30 wifi=ip w_ok=0 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=ready obd_rx=189 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=285 m_ok=284 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=1 obd_drops=0 obd_conn_fail=0 phone=ready sub=1 ph_rx=198 ph_missing=0 ph_corrupt=0 ph_tx_ok=60 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=1 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (30922) coex: COEX mem phase=periodic t_s=30 int_free=68227 int_min=39856 int_largest=31744 dma_free=60439 dma_largest=31744 psram_free=7702460 psram_min=7698468 psram_largest=7602176 alloc_fail=0
+I (30923) coex: COEX task name=coex prio=3 stack_hwm=1612
+I (30923) coex: COEX task name=IDLE1 prio=0 stack_hwm=828
+I (30923) coex: COEX task name=IDLE0 prio=0 stack_hwm=468
+I (30923) coex: COEX task name=tiT prio=18 stack_hwm=2048
+I (30923) coex: COEX task name=coex_wifi prio=3 stack_hwm=2004
+I (30923) coex: COEX task name=LVGL prio=2 stack_hwm=9988
+I (30923) coex: COEX task name=Tmr Svc prio=1 stack_hwm=1300
+I (30923) coex: COEX task name=ipc1 prio=24 stack_hwm=540
+I (30923) coex: COEX task name=sys_evt prio=20 stack_hwm=584
+I (30923) coex: COEX task name=wifi prio=23 stack_hwm=3536
+I (30923) coex: COEX task name=nimble_host prio=21 stack_hwm=1480
+I (30923) coex: COEX task name=esp_timer prio=22 stack_hwm=3108
+I (30923) coex: COEX task name=ipc0 prio=24 stack_hwm=532
+I (31847) bench: tick=31 design=1 mode=0 us=31847315 rtc=0 layout=0 free=68099 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|Oil temp|219|°F / mock|INTAKE|90°F|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / WARM
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (31886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (31888) example: refresh_ms=42 pixels=217156
+I (32846) bench: tick=32 design=1 mode=0 us=32846307 rtc=0 layout=0 free=68099 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|Oil temp|221|°F / mock|INTAKE|90°F|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / WARM
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (32886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (32887) example: refresh_ms=40 pixels=217156
+I (33847) bench: tick=33 design=1 mode=0 us=33847331 rtc=0 layout=0 free=68099 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|Oil temp|223|°F / mock|INTAKE|90°F|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / WARM
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (33886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (33888) example: refresh_ms=42 pixels=217156
+I (34846) bench: tick=34 design=1 mode=0 us=34846355 rtc=0 layout=0 free=68099 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|Oil temp|225|°F / mock|INTAKE|90°F|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / WARM
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (34886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (34887) example: refresh_ms=40 pixels=217156
+I (35848) bench: tick=35 design=1 mode=0 us=35847401 rtc=0 layout=0 free=68099 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|Oil temp|226|°F / mock|INTAKE|90°F|mock|VOLTAGE|12.6V|mock|ECU ON / PHONE OFF|MOCK / WARM
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (35886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (35888) example: refresh_ms=42 pixels=217156
+I (35924) coex: COEX status t_s=35 wifi=ip w_ok=0 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=ready obd_rx=221 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=335 m_ok=334 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=1 obd_drops=0 obd_conn_fail=0 phone=ready sub=1 ph_rx=230 ph_missing=0 ph_corrupt=0 ph_tx_ok=70 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=1 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (35924) coex: COEX mem phase=periodic t_s=35 int_free=68227 int_min=39856 int_largest=31744 dma_free=60439 dma_largest=31744 psram_free=7702460 psram_min=7698468 psram_largest=7602176 alloc_fail=0
+I (36847) bench: tick=36 design=1 mode=0 us=36847336 rtc=0 layout=0 free=67887 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|Oil temp|—|missing|INTAKE|—|missing|VOLTAGE|12.6V|battery|ECU OFF / PHONE OFF|full|MOCK / WARM
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (36886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (36886) example: refresh_ms=40 pixels=217156
+I (37848) bench: tick=37 design=1 mode=0 us=37847613 rtc=0 layout=0 free=67887 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|Oil temp|230|°F / mock|INTAKE|90°F|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|full|MOCK / WARM
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (37886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (37889) example: refresh_ms=40 pixels=217156
+I (38849) bench: tick=38 design=1 mode=0 us=38848864 rtc=0 layout=0 free=67887 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|Oil temp|232|°F / mock|INTAKE|90°F|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|io-error|MOCK / WARM
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (38886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (38890) example: refresh_ms=42 pixels=217156
+I (39848) bench: tick=39 design=1 mode=0 us=39848165 rtc=0 layout=0 free=68099 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|Oil temp|—|missing|INTAKE|—|missing|VOLTAGE|—|missing|ECU OFF / PHONE OFF|MOCK / WARM
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (39886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (39886) example: refresh_ms=38 pixels=217156
+I (40846) bench: tick=40 design=1 mode=0 us=40845783 rtc=0 layout=0 free=68099 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|Oil temp|—|stale|INTAKE|—|stale|VOLTAGE|—|stale|ECU ON / PHONE ON|MOCK / WARM
+I (40883) example: refresh_ms=36 pixels=217156
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (40886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (40924) coex: COEX status t_s=40 wifi=ip w_ok=0 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=ready obd_rx=253 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=385 m_ok=384 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=1 obd_drops=0 obd_conn_fail=0 phone=ready sub=1 ph_rx=262 ph_missing=0 ph_corrupt=0 ph_tx_ok=80 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=1 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (40924) coex: COEX mem phase=periodic t_s=40 int_free=68227 int_min=39856 int_largest=31744 dma_free=60439 dma_largest=31744 psram_free=7702460 psram_min=7698468 psram_largest=7602176 alloc_fail=0
+I (41847) bench: tick=41 design=1 mode=0 us=41846985 rtc=0 layout=0 free=68099 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|Oil temp|—|unsupported|INTAKE|90°F|mock|VOLTAGE|14.2V|mock|ECU ON / PHONE ON|MOCK / WARM
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (41886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (41886) example: refresh_ms=40 pixels=217156
+I (42846) bench: tick=42 design=1 mode=0 us=42845824 rtc=0 layout=0 free=68099 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|Oil temp|—|missing|INTAKE|—|missing|VOLTAGE|—|missing|ECU OFF / PHONE ON|MOCK / WARM
+I (42884) example: refresh_ms=36 pixels=217156
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (42886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (43846) bench: tick=43 design=1 mode=0 us=43846215 rtc=0 layout=0 free=68099 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|Oil temp|226|°F / mock|INTAKE|90°F|mock|VOLTAGE|14.2V|mock|ECU ON / PHONE ON|MOCK / WARM
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (43886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (43887) example: refresh_ms=40 pixels=217156
+I (44862) bench: tick=44 design=2 mode=0 us=44861905 rtc=0 layout=0 free=55583 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|OIL TEMP|95|°C / mock|INTAKE|32°C|mock|VOLTAGE|12.6V|mock|ECU ON / PHONE OFF|MOCK / INSTRUMENT
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (44886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (44918) example: refresh_ms=56 pixels=217156
+I (45863) bench: tick=45 design=2 mode=0 us=45862700 rtc=0 layout=0 free=55583 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|OIL TEMP|96|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / INSTRUMENT
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (45886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (45919) example: refresh_ms=56 pixels=217156
+I (45924) coex: COEX status t_s=45 wifi=ip w_ok=0 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=ready obd_rx=286 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=435 m_ok=434 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=1 obd_drops=0 obd_conn_fail=0 phone=ready sub=1 ph_rx=295 ph_missing=0 ph_corrupt=0 ph_tx_ok=90 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=1 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (45924) coex: COEX mem phase=periodic t_s=45 int_free=55711 int_min=39856 int_largest=31744 dma_free=47923 dma_largest=31744 psram_free=7702460 psram_min=7698468 psram_largest=7602176 alloc_fail=0
+I (46864) bench: tick=46 design=2 mode=0 us=46863882 rtc=0 layout=0 free=55583 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|OIL TEMP|97|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / INSTRUMENT
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (46886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (46920) example: refresh_ms=56 pixels=217156
+I (47863) bench: tick=47 design=2 mode=0 us=47863029 rtc=0 layout=0 free=55583 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|OIL TEMP|98|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE ON|MOCK / INSTRUMENT
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (47886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (47919) example: refresh_ms=56 pixels=217156
+I (48864) bench: tick=48 design=2 mode=0 us=48864220 rtc=0 layout=0 free=55583 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|OIL TEMP|99|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE ON|MOCK / INSTRUMENT
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (48886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (48920) example: refresh_ms=56 pixels=217156
+I (49864) bench: tick=49 design=2 mode=0 us=49863382 rtc=0 layout=0 free=55583 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|OIL TEMP|100|°C / mock|INTAKE|32°C|mock|VOLTAGE|12.6V|mock|ECU ON / PHONE ON|MOCK / INSTRUMENT
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (49886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (49920) example: refresh_ms=58 pixels=217156
+I (50864) bench: tick=50 design=2 mode=0 us=50863550 rtc=0 layout=0 free=55583 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|OIL TEMP|101|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE ON|MOCK / INSTRUMENT
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (50886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (50920) example: refresh_ms=56 pixels=217156
+I (50924) coex: COEX status t_s=50 wifi=ip w_ok=0 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=ready obd_rx=318 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=485 m_ok=484 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=1 obd_drops=0 obd_conn_fail=0 phone=ready sub=1 ph_rx=327 ph_missing=0 ph_corrupt=0 ph_tx_ok=100 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=1 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (50924) coex: COEX mem phase=periodic t_s=50 int_free=55711 int_min=39856 int_largest=31744 dma_free=47923 dma_largest=31744 psram_free=7702460 psram_min=7698468 psram_largest=7602176 alloc_fail=0
+I (51864) bench: tick=51 design=2 mode=0 us=51863591 rtc=0 layout=0 free=55583 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|OIL TEMP|—|missing|INTAKE|—|missing|VOLTAGE|12.6V|battery|ECU OFF / PHONE ON|MOCK / INSTRUMENT
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (51886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (51918) example: refresh_ms=52 pixels=217156
+I (52864) bench: tick=52 design=2 mode=0 us=52863906 rtc=0 layout=0 free=55583 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|OIL TEMP|103|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / INSTRUMENT
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (52886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (52921) example: refresh_ms=56 pixels=217156
+I (53865) bench: tick=53 design=2 mode=0 us=53864906 rtc=0 layout=0 free=55583 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|OIL TEMP|104|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / INSTRUMENT
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (53886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (53921) example: refresh_ms=56 pixels=217156
+I (54865) bench: tick=54 design=2 mode=0 us=54864931 rtc=0 layout=0 free=55583 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|OIL TEMP|105|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / INSTRUMENT
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (54886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (54921) example: refresh_ms=56 pixels=217156
+I (55865) bench: tick=55 design=2 mode=0 us=55864951 rtc=0 layout=0 free=55583 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|OIL TEMP|106|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / INSTRUMENT
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (55886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (55922) example: refresh_ms=58 pixels=217156
+I (55924) coex: COEX status t_s=55 wifi=ip w_ok=0 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=ready obd_rx=351 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=535 m_ok=534 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=1 obd_drops=0 obd_conn_fail=0 phone=ready sub=1 ph_rx=359 ph_missing=0 ph_corrupt=0 ph_tx_ok=110 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=1 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (55924) coex: COEX mem phase=periodic t_s=55 int_free=55711 int_min=39856 int_largest=31744 dma_free=47923 dma_largest=31744 psram_free=7702460 psram_min=7698468 psram_largest=7602176 alloc_fail=0
+I (56864) bench: tick=56 design=2 mode=0 us=56863989 rtc=0 layout=0 free=55583 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|OIL TEMP|107|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / INSTRUMENT
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (56886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (56921) example: refresh_ms=56 pixels=217156
+I (57865) bench: tick=57 design=2 mode=0 us=57864999 rtc=0 layout=0 free=55583 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|OIL TEMP|108|°C / mock|INTAKE|32°C|mock|VOLTAGE|12.6V|mock|ECU ON / PHONE OFF|MOCK / INSTRUMENT
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (57886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (57922) example: refresh_ms=58 pixels=217156
+I (58865) bench: tick=58 design=2 mode=0 us=58865053 rtc=0 layout=0 free=55379 min=39856 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|OIL TEMP|—|missing|INTAKE|—|missing|VOLTAGE|12.6V|battery|ECU OFF / PHONE OFF|full|MOCK / INSTRUMENT
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (58886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (58919) example: refresh_ms=54 pixels=217156
+I (59866) bench: tick=59 design=2 mode=0 us=59866343 rtc=0 layout=0 free=55379 min=39848 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|OIL TEMP|110|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|full|MOCK / INSTRUMENT
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (59886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (59923) example: refresh_ms=56 pixels=217156
+I (60867) bench: tick=60 design=2 mode=0 us=60866599 rtc=0 layout=0 free=55379 min=39848 largest=31744 psram=7702480 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|OIL TEMP|111|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|io-error|MOCK / INSTRUMENT
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (60886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (60924) coex: COEX status t_s=60 wifi=ip w_ok=0 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=ready obd_rx=383 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=585 m_ok=584 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=1 obd_drops=0 obd_conn_fail=0 phone=ready sub=1 ph_rx=392 ph_missing=0 ph_corrupt=0 ph_tx_ok=120 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=1 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (60924) coex: COEX mem phase=periodic t_s=60 int_free=45263 int_min=39848 int_largest=31744 dma_free=37475 dma_largest=31744 psram_free=7702460 psram_min=7698468 psram_largest=7602176 alloc_fail=0
+I (60924) example: refresh_ms=58 pixels=217156
+I (61866) bench: tick=61 design=2 mode=0 us=61865801 rtc=0 layout=0 free=55583 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|OIL TEMP|—|missing|INTAKE|—|missing|VOLTAGE|—|missing|ECU OFF / PHONE OFF|MOCK / INSTRUMENT
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (61886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (61919) example: refresh_ms=52 pixels=217156
+I (62865) bench: tick=62 design=2 mode=0 us=62864399 rtc=0 layout=0 free=55583 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|OIL TEMP|—|stale|INTAKE|—|stale|VOLTAGE|—|stale|ECU ON / PHONE ON|MOCK / INSTRUMENT
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (62886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (62917) example: refresh_ms=52 pixels=217156
+I (63865) bench: tick=63 design=2 mode=0 us=63864598 rtc=0 layout=0 free=55583 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|OIL TEMP|—|unsupported|INTAKE|32°C|mock|VOLTAGE|14.2V|mock|ECU ON / PHONE ON|MOCK / INSTRUMENT
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (63886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (63919) example: refresh_ms=54 pixels=217156
+I (64865) bench: tick=64 design=2 mode=0 us=64864456 rtc=0 layout=0 free=55583 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|OIL TEMP|—|missing|INTAKE|—|missing|VOLTAGE|—|missing|ECU OFF / PHONE ON|MOCK / INSTRUMENT
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (64886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (64917) example: refresh_ms=52 pixels=217156
+I (65864) bench: tick=65 design=2 mode=0 us=65863813 rtc=0 layout=0 free=55583 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|OIL TEMP|108|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.2V|mock|ECU ON / PHONE ON|MOCK / INSTRUMENT
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (65886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (65921) example: refresh_ms=56 pixels=217156
+I (65924) coex: COEX status t_s=65 wifi=ip w_ok=0 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=ready obd_rx=416 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=635 m_ok=634 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=1 obd_drops=0 obd_conn_fail=0 phone=ready sub=1 ph_rx=425 ph_missing=0 ph_corrupt=0 ph_tx_ok=130 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=1 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (65924) coex: COEX mem phase=periodic t_s=65 int_free=55711 int_min=39828 int_largest=31744 dma_free=47923 dma_largest=31744 psram_free=7702444 psram_min=7698468 psram_largest=7602176 alloc_fail=0
+I (66845) bench: tick=66 design=0 mode=1 us=66844444 rtc=0 layout=0 free=69535 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|MOCK / COOL
+I (66881) example: refresh_ms=36 pixels=217156
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (66886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (67843) bench: tick=67 design=0 mode=1 us=67842847 rtc=0 layout=0 free=69535 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|MOCK / COOL
+I (67879) example: refresh_ms=36 pixels=217156
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (67886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (68843) bench: tick=68 design=0 mode=1 us=68843013 rtc=0 layout=0 free=69535 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|MOCK / COOL
+I (68879) example: refresh_ms=36 pixels=217156
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (68886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (69845) bench: tick=69 design=0 mode=1 us=69845371 rtc=0 layout=0 free=69471 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|1310 ft|Turn right|ECU ON / PHONE ON|MOCK / COOL
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (69886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (69892) example: refresh_ms=48 pixels=217156
+I (70845) bench: tick=70 design=0 mode=1 us=70845155 rtc=0 layout=0 free=69207 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|2|1310 ft|Roundabout / Exit 2|ECU ON / PHONE ON|MOCK / COOL
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (70886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (70893) example: refresh_ms=48 pixels=217156
+I (70924) coex: COEX status t_s=70 wifi=ip w_ok=0 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=ready obd_rx=447 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=685 m_ok=684 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=1 obd_drops=0 obd_conn_fail=0 phone=ready sub=1 ph_rx=456 ph_missing=0 ph_corrupt=0 ph_tx_ok=140 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=1 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (70924) coex: COEX mem phase=periodic t_s=70 int_free=69335 int_min=39828 int_largest=31744 dma_free=61547 dma_largest=31744 psram_free=7702444 psram_min=7698468 psram_largest=7602176 alloc_fail=0
+I (71846) bench: tick=71 design=0 mode=1 us=71846340 rtc=0 layout=0 free=69207 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|2|1310 ft|Roundabout / Exit 2|ECU ON / PHONE ON|MOCK / COOL
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (71886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (71894) example: refresh_ms=48 pixels=217156
+I (72846) bench: tick=72 design=0 mode=1 us=72845496 rtc=0 layout=0 free=69207 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|2|1310 ft|Roundabout / Exit 2|ECU ON / PHONE ON|MOCK / COOL
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (72886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (72893) example: refresh_ms=46 pixels=217156
+I (73847) bench: tick=73 design=0 mode=1 us=73846637 rtc=0 layout=0 free=69207 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|2|1310 ft|Roundabout / Exit 2|ECU OFF / PHONE ON|MOCK / COOL
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (73886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (73894) example: refresh_ms=48 pixels=217156
+I (74843) bench: tick=74 design=0 mode=1 us=74842989 rtc=0 layout=0 free=69535 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|MOCK / COOL
+I (74879) example: refresh_ms=36 pixels=217156
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (74886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (75844) bench: tick=75 design=0 mode=1 us=75843989 rtc=0 layout=0 free=69535 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|MOCK / COOL
+I (75880) example: refresh_ms=36 pixels=217156
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (75886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (75924) coex: COEX status t_s=75 wifi=ip w_ok=0 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=ready obd_rx=478 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=735 m_ok=734 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=1 obd_drops=0 obd_conn_fail=0 phone=ready sub=1 ph_rx=487 ph_missing=0 ph_corrupt=0 ph_tx_ok=150 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=1 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (75924) coex: COEX mem phase=periodic t_s=75 int_free=69663 int_min=39828 int_largest=31744 dma_free=61875 dma_largest=31744 psram_free=7702444 psram_min=7698468 psram_largest=7602176 alloc_fail=0
+I (76843) bench: tick=76 design=0 mode=1 us=76842996 rtc=0 layout=0 free=69535 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|MOCK / COOL
+I (76879) example: refresh_ms=36 pixels=217156
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (76886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (77844) bench: tick=77 design=0 mode=1 us=77844032 rtc=0 layout=0 free=69535 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|MOCK / COOL
+I (77880) example: refresh_ms=36 pixels=217156
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (77886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (78843) bench: tick=78 design=0 mode=1 us=78843040 rtc=0 layout=0 free=69535 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|MOCK / COOL
+I (78879) example: refresh_ms=36 pixels=217156
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (78886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (79844) bench: tick=79 design=0 mode=1 us=79844073 rtc=0 layout=0 free=69535 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|MOCK / COOL
+I (79880) example: refresh_ms=36 pixels=217156
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (79886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (80844) bench: tick=80 design=0 mode=1 us=80844129 rtc=0 layout=0 free=69327 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|No guidance|Phone offline|ECU OFF / PHONE OFF|full|MOCK / COOL
+I (80881) example: refresh_ms=36 pixels=217156
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (80886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (80924) coex: COEX status t_s=80 wifi=ip w_ok=0 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=ready obd_rx=510 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=785 m_ok=784 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=1 obd_drops=0 obd_conn_fail=0 phone=ready sub=1 ph_rx=519 ph_missing=0 ph_corrupt=0 ph_tx_ok=160 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=1 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (80924) coex: COEX mem phase=periodic t_s=80 int_free=69455 int_min=39828 int_largest=31744 dma_free=61667 dma_largest=31744 psram_free=7702444 psram_min=7698468 psram_largest=7602176 alloc_fail=0
+I (81845) bench: tick=81 design=0 mode=1 us=81845287 rtc=0 layout=0 free=69327 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|full|MOCK / COOL
+I (81882) example: refresh_ms=36 pixels=217156
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (81886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (82845) bench: tick=82 design=0 mode=1 us=82844531 rtc=0 layout=0 free=69327 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|io-error|MOCK / COOL
+I (82881) example: refresh_ms=36 pixels=217156
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (82886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (83846) bench: tick=83 design=0 mode=1 us=83846037 rtc=0 layout=0 free=69535 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|No guidance|Phone offline|ECU OFF / PHONE OFF|MOCK / COOL
+I (83882) example: refresh_ms=36 pixels=217156
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (83886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (84846) bench: tick=84 design=0 mode=1 us=84845597 rtc=0 layout=0 free=69207 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|2|1.5 mi|Roundabout / Exit 2|ECU ON / PHONE ON|MOCK / COOL
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (84886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (84893) example: refresh_ms=46 pixels=217156
+I (85847) bench: tick=85 design=0 mode=1 us=85846561 rtc=0 layout=0 free=69207 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|2|1.5 mi|Roundabout / Exit 2|ECU ON / PHONE ON|MOCK / COOL
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (85886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (85893) example: refresh_ms=46 pixels=217156
+I (85926) coex: COEX status t_s=85 wifi=ip w_ok=0 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=ready obd_rx=541 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=835 m_ok=834 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=1 obd_drops=0 obd_conn_fail=0 phone=ready sub=1 ph_rx=550 ph_missing=0 ph_corrupt=0 ph_tx_ok=170 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=1 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (85926) coex: COEX mem phase=periodic t_s=85 int_free=69335 int_min=39828 int_largest=31744 dma_free=61547 dma_largest=31744 psram_free=7702444 psram_min=7698468 psram_largest=7602176 alloc_fail=0
+I (86847) bench: tick=86 design=0 mode=1 us=86846568 rtc=0 layout=0 free=69207 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|2|1.5 mi|Roundabout / Exit 2|ECU OFF / PHONE ON|MOCK / COOL
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (86886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (86894) example: refresh_ms=46 pixels=217156
+I (87843) bench: tick=87 design=0 mode=1 us=87842968 rtc=0 layout=0 free=69535 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|No guidance|Guidance expired|ECU ON / PHONE ON|MOCK / COOL
+I (87879) example: refresh_ms=36 pixels=217156
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (87886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (88843) bench: tick=88 design=1 mode=1 us=88842682 rtc=0 layout=0 free=69535 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|MOCK / WARM
+I (88879) example: refresh_ms=36 pixels=217156
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (88886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (89843) bench: tick=89 design=1 mode=1 us=89842847 rtc=0 layout=0 free=69535 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|MOCK / WARM
+I (89879) example: refresh_ms=36 pixels=217156
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (89886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (90843) bench: tick=90 design=1 mode=1 us=90843013 rtc=0 layout=0 free=69535 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|MOCK / WARM
+I (90879) example: refresh_ms=36 pixels=217156
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (90886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (90926) coex: COEX status t_s=90 wifi=ip w_ok=0 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=ready obd_rx=572 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=885 m_ok=884 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=1 obd_drops=0 obd_conn_fail=0 phone=ready sub=1 ph_rx=581 ph_missing=0 ph_corrupt=0 ph_tx_ok=180 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=1 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (90926) coex: COEX mem phase=periodic t_s=90 int_free=69663 int_min=39828 int_largest=31744 dma_free=61875 dma_largest=31744 psram_free=7702444 psram_min=7698468 psram_largest=7602176 alloc_fail=0
+I (90927) coex: COEX task name=coex prio=3 stack_hwm=1612
+I (90927) coex: COEX task name=IDLE1 prio=0 stack_hwm=828
+I (90927) coex: COEX task name=IDLE0 prio=0 stack_hwm=468
+I (90927) coex: COEX task name=tiT prio=18 stack_hwm=2048
+I (90927) coex: COEX task name=coex_wifi prio=3 stack_hwm=1956
+I (90927) coex: COEX task name=LVGL prio=2 stack_hwm=9988
+I (90927) coex: COEX task name=ipc1 prio=24 stack_hwm=540
+I (90927) coex: COEX task name=sys_evt prio=20 stack_hwm=584
+I (90927) coex: COEX task name=nimble_host prio=21 stack_hwm=1480
+I (90927) coex: COEX task name=wifi prio=23 stack_hwm=3536
+I (90927) coex: COEX task name=esp_timer prio=22 stack_hwm=3108
+I (90927) coex: COEX task name=ipc0 prio=24 stack_hwm=532
+I (90927) coex: COEX task name=Tmr Svc prio=1 stack_hwm=1300
+I (91845) bench: tick=91 design=1 mode=1 us=91845307 rtc=0 layout=0 free=69471 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|400 m|Turn right|ECU ON / PHONE ON|MOCK / WARM
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (91886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (91892) example: refresh_ms=48 pixels=217156
+I (92845) bench: tick=92 design=1 mode=1 us=92845086 rtc=0 layout=0 free=69259 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|2|400 m|Roundabout / Exit 2|ECU ON / PHONE ON|MOCK / WARM
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (92886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (92892) example: refresh_ms=48 pixels=217156
+I (93845) bench: tick=93 design=1 mode=1 us=93845257 rtc=0 layout=0 free=69259 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|2|400 m|Roundabout / Exit 2|ECU ON / PHONE ON|MOCK / WARM
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (93886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (93893) example: refresh_ms=48 pixels=217156
+I (94847) bench: tick=94 design=1 mode=1 us=94846440 rtc=0 layout=0 free=69259 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|2|400 m|Roundabout / Exit 2|ECU ON / PHONE ON|MOCK / WARM
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (94886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (94894) example: refresh_ms=46 pixels=217156
+I (95846) bench: tick=95 design=1 mode=1 us=95845555 rtc=0 layout=0 free=69259 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|2|400 m|Roundabout / Exit 2|ECU OFF / PHONE ON|MOCK / WARM
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (95886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (95893) example: refresh_ms=46 pixels=217156
+I (95928) coex: COEX status t_s=95 wifi=ip w_ok=0 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=ready obd_rx=604 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=935 m_ok=934 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=1 obd_drops=0 obd_conn_fail=0 phone=ready sub=1 ph_rx=613 ph_missing=0 ph_corrupt=0 ph_tx_ok=190 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=1 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (95928) coex: COEX mem phase=periodic t_s=95 int_free=69335 int_min=39828 int_largest=31744 dma_free=61547 dma_largest=31744 psram_free=7702444 psram_min=7698468 psram_largest=7602176 alloc_fail=0
+I (96844) bench: tick=96 design=1 mode=1 us=96844003 rtc=0 layout=0 free=69535 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|MOCK / WARM
+I (96880) example: refresh_ms=36 pixels=217156
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (96886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (97843) bench: tick=97 design=1 mode=1 us=97842975 rtc=0 layout=0 free=69535 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|MOCK / WARM
+I (97879) example: refresh_ms=36 pixels=217156
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (97886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (98844) bench: tick=98 design=1 mode=1 us=98844011 rtc=0 layout=0 free=69535 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|MOCK / WARM
+I (98880) example: refresh_ms=36 pixels=217156
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (98886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (99843) bench: tick=99 design=1 mode=1 us=99843018 rtc=0 layout=0 free=69535 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|MOCK / WARM
+I (99879) example: refresh_ms=36 pixels=217156
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (99886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (100844) bench: tick=100 design=1 mode=1 us=100844054 rtc=0 layout=0 free=69535 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|MOCK / WARM
+I (100880) example: refresh_ms=36 pixels=217156
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (100886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (100932) coex: COEX status t_s=100 wifi=ip w_ok=0 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=ready obd_rx=635 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=985 m_ok=984 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=1 obd_drops=0 obd_conn_fail=0 phone=ready sub=1 ph_rx=644 ph_missing=0 ph_corrupt=0 ph_tx_ok=200 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=1 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (100932) coex: COEX mem phase=periodic t_s=100 int_free=69663 int_min=39828 int_largest=31744 dma_free=61875 dma_largest=31744 psram_free=7702444 psram_min=7698468 psram_largest=7602176 alloc_fail=0
+I (101843) bench: tick=101 design=1 mode=1 us=101843058 rtc=0 layout=0 free=69535 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|MOCK / WARM
+I (101879) example: refresh_ms=36 pixels=217156
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (101886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (102845) bench: tick=102 design=1 mode=1 us=102845109 rtc=0 layout=0 free=69327 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|No guidance|Phone offline|ECU OFF / PHONE OFF|full|MOCK / WARM
+I (102882) example: refresh_ms=36 pixels=217156
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (102886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (103844) bench: tick=103 design=1 mode=1 us=103844285 rtc=0 layout=0 free=69327 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|full|MOCK / WARM
+I (103881) example: refresh_ms=36 pixels=217156
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (103886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (104846) bench: tick=104 design=1 mode=1 us=104845531 rtc=0 layout=0 free=69327 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|io-error|MOCK / WARM
+I (104882) example: refresh_ms=36 pixels=217156
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (104886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (105845) bench: tick=105 design=1 mode=1 us=105845024 rtc=0 layout=0 free=69535 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|No guidance|Phone offline|ECU OFF / PHONE OFF|MOCK / WARM
+I (105881) example: refresh_ms=36 pixels=217156
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (105886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (105932) coex: COEX status t_s=105 wifi=ip w_ok=0 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=ready obd_rx=666 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=1035 m_ok=1034 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=1 obd_drops=0 obd_conn_fail=0 phone=ready sub=1 ph_rx=675 ph_missing=0 ph_corrupt=0 ph_tx_ok=210 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=1 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (105932) coex: COEX mem phase=periodic t_s=105 int_free=69663 int_min=39828 int_largest=31744 dma_free=61875 dma_largest=31744 psram_free=7702444 psram_min=7698468 psram_largest=7602176 alloc_fail=0
+I (106847) bench: tick=106 design=1 mode=1 us=106846591 rtc=0 layout=0 free=69207 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|2|2.4 km|Roundabout / Exit 2|ECU ON / PHONE ON|MOCK / WARM
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (106886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (106894) example: refresh_ms=48 pixels=217156
+I (107846) bench: tick=107 design=1 mode=1 us=107845548 rtc=0 layout=0 free=69207 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|2|2.4 km|Roundabout / Exit 2|ECU ON / PHONE ON|MOCK / WARM
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (107886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (107893) example: refresh_ms=46 pixels=217156
+I (108847) bench: tick=108 design=1 mode=1 us=108846569 rtc=0 layout=0 free=69207 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|2|2.4 km|Roundabout / Exit 2|ECU OFF / PHONE ON|MOCK / WARM
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (108886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (108894) example: refresh_ms=48 pixels=217156
+I (109843) bench: tick=109 design=1 mode=1 us=109842968 rtc=0 layout=0 free=69535 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|No guidance|Guidance expired|ECU ON / PHONE ON|MOCK / WARM
+I (109879) example: refresh_ms=36 pixels=217156
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (109886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (110859) bench: tick=110 design=2 mode=1 us=110858470 rtc=0 layout=0 free=57139 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|MOCK / INSTRUMENT
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (110886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (110912) example: refresh_ms=54 pixels=217156
+I (110932) coex: COEX status t_s=110 wifi=ip w_ok=0 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=ready obd_rx=697 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=1085 m_ok=1084 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=1 obd_drops=0 obd_conn_fail=0 phone=ready sub=1 ph_rx=706 ph_missing=0 ph_corrupt=0 ph_tx_ok=220 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=1 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (110932) coex: COEX mem phase=periodic t_s=110 int_free=57267 int_min=39828 int_largest=31744 dma_free=49479 dma_largest=31744 psram_free=7702444 psram_min=7698468 psram_largest=7602176 alloc_fail=0
+I (111859) bench: tick=111 design=2 mode=1 us=111859236 rtc=0 layout=0 free=57139 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|MOCK / INSTRUMENT
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (111886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (111913) example: refresh_ms=54 pixels=217156
+I (112861) bench: tick=112 design=2 mode=1 us=112860424 rtc=0 layout=0 free=57139 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|MOCK / INSTRUMENT
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (112886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (112914) example: refresh_ms=54 pixels=217156
+I (113861) bench: tick=113 design=2 mode=1 us=113861340 rtc=0 layout=0 free=57015 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|1310 ft|Turn right|ECU ON / PHONE ON|MOCK / INSTRUMENT
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (113886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (113922) example: refresh_ms=62 pixels=217156
+I (114862) bench: tick=114 design=2 mode=1 us=114862120 rtc=0 layout=0 free=56811 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|2|1310 ft|Roundabout / Exit 2|ECU ON / PHONE ON|MOCK / INSTRUMENT
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (114886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (114924) example: refresh_ms=60 pixels=217156
+I (115862) bench: tick=115 design=2 mode=1 us=115862298 rtc=0 layout=0 free=56811 min=39828 largest=31744 psram=7702476 psmin=7698468 pslargest=7602176 reset=1 labels=|--:--|2|1310 ft|Roundabout / Exit 2|ECU ON / PHONE ON|MOCK / INSTRUMENT
+[WARN  host::net_user] user-net: TCP connect to 127.0.0.1:7777 failed: Connection refused (os error 111) (firmware will see RST)
+I (115886) coex: COEX link name=wifi event=tcp_connect_fail errno=104
+I (115924) example: refresh_ms=60 pixels=217156
+I (115932) coex: COEX status t_s=115 wifi=ip w_ok=0 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=ready obd_rx=729 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=1135 m_ok=1134 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=1 obd_drops=0 obd_conn_fail=0 phone=ready sub=1 ph_rx=738 ph_missing=0 ph_corrupt=0 ph_tx_ok=230 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=1 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (115932) coex: COEX mem phase=periodic t_s=115 int_free=56939 int_min=39828 int_largest=31744 dma_free=49151 dma_largest=31744 psram_free=7702444 psram_min=7698468 psram_largest=7602176 alloc_fail=0
+[INFO  cli::run] Timeout reached after 150.000038236s

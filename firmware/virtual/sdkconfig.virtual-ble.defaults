@@ -1,0 +1,7 @@
+# Emulator-only overlay for esp-emu 1.3.0 BLE runs (docs/verification-virtual-coex.md, Phase 2).
+# With instructions copied to PSRAM (CONFIG_SPIRAM_FETCH_INSTRUCTIONS), esp-emu 1.3.0 did not
+# associate the BLE probe image with its ELF in any recorded run, so BLE HCI interception stayed off
+# and NimBLE drove the unemulated controller. With this one option off, association and interception
+# happened in every recorded run; read-only data stays in PSRAM as on the board. The board image
+# keeps the option on; never use an image built with this overlay for physical measurements.
+CONFIG_SPIRAM_FETCH_INSTRUCTIONS=n
