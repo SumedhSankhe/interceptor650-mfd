@@ -80,18 +80,19 @@ static volatile uint32_t alloc_fail, alloc_fail_caps, alloc_fail_max;
 static volatile enum link_state obd = L_OFF;
 static uint16_t obd_conn = BLE_HS_CONN_HANDLE_NONE, obd_end, h_data, h_resp, h_cmd, h_cccd[2];
 static unsigned obd_cccd_done, obd_backoff_s = 1;
-static int64_t obd_retry_us;
+static int64_t obd_retry_us, obd_discover_us;
 static struct seq_track obd_rx;
 static struct elm_assembler reply;
 static volatile uint32_t req_seq, req_metric;
 static volatile int64_t req_us; // 0: no request outstanding
-static volatile uint32_t m_ok, m_bad, m_timeout, m_stale, m_write_enomem, m_write_err;
+static volatile uint32_t m_sent, m_ok, m_bad, m_timeout, m_stale, m_aborted, m_write_enomem, m_write_err;
 static volatile uint32_t obd_connects, obd_drops, obd_conn_fail;
 
 // Phone peripheral link.
 static volatile enum link_state ph = L_OFF;
 static uint16_t ph_conn = BLE_HS_CONN_HANDLE_NONE, h_ph_rx, h_ph_tx;
-static volatile bool ph_subscribed;
+static volatile bool ph_subscribed, exh_active;
+static int64_t ph_retry_us;
 static struct seq_track ph_rx_track;
 static volatile uint32_t ph_tx_seq, ph_tx_ok, ph_tx_enomem, ph_tx_nombuf, ph_tx_err, ph_connects, ph_drops;
 static volatile uint32_t exh_runs, exh_enomem, exh_nombuf, exh_ok;
@@ -163,11 +164,18 @@ static void coex_load(void) {
 static void obd_lost(const char *why) {
     obd = L_IDLE;
     obd_conn = BLE_HS_CONN_HANDLE_NONE;
+    if (req_us)
+        ++m_aborted;
     req_us = 0;
     obd_retry_us = esp_timer_get_time() + (int64_t)obd_backoff_s * 1000000;
     LOG("link name=obd state=idle why=%s retry_s=%u", why, obd_backoff_s);
     if (obd_backoff_s < 8)
         obd_backoff_s *= 2;
+}
+
+static void obd_discover_fail(uint16_t conn, const char *stage, int rc) {
+    LOG("link name=obd event=discover_fail stage=%s status=%d", stage, rc);
+    ble_gap_terminate(conn, BLE_ERR_REM_USER_CONN_TERM);
 }
 
 static int on_cccd(uint16_t conn, const struct ble_gatt_error *error, struct ble_gatt_attr *attr, void *arg) {
@@ -213,8 +221,10 @@ static int on_dsc(uint16_t conn, const struct ble_gatt_error *error, uint16_t ch
     obd_cccd_done = 0;
     for (int i = 0; i < 2; ++i) {
         int rc = ble_gattc_write_flat(conn, h_cccd[i], on, sizeof on, on_cccd, NULL);
-        if (rc)
-            LOG("link name=obd event=subscribe_fail rc=%d", rc);
+        if (rc) {
+            obd_discover_fail(conn, "cccd_write", rc);
+            break;
+        }
     }
     return 0;
 }
@@ -235,7 +245,9 @@ static int on_chr(uint16_t conn, const struct ble_gatt_error *error, const struc
         return 0;
     }
     const uint16_t first = h_data < h_resp ? h_data : h_resp;
-    ble_gattc_disc_all_dscs(conn, first, obd_end, on_dsc, NULL);
+    int rc = ble_gattc_disc_all_dscs(conn, first, obd_end, on_dsc, NULL);
+    if (rc)
+        obd_discover_fail(conn, "dsc_start", rc);
     return 0;
 }
 
@@ -252,14 +264,19 @@ static int on_svc(uint16_t conn, const struct ble_gatt_error *error, const struc
         return 0;
     }
     h_data = h_resp = h_cmd = h_cccd[0] = h_cccd[1] = 0;
-    ble_gattc_disc_all_chrs(conn, start, obd_end, on_chr, NULL);
+    int rc = ble_gattc_disc_all_chrs(conn, start, obd_end, on_chr, NULL);
     start = 0;
+    if (rc)
+        obd_discover_fail(conn, "chr_start", rc);
     return 0;
 }
 
 static int on_mtu(uint16_t conn, const struct ble_gatt_error *error, uint16_t mtu, void *arg) {
+    // An MTU exchange failure is logged but not fatal: the 20-byte frames fit the default MTU.
     LOG("link name=obd event=mtu status=%d mtu=%u", error->status, mtu);
-    ble_gattc_disc_svc_by_uuid(conn, &obd_svc.u, on_svc, NULL);
+    int rc = ble_gattc_disc_svc_by_uuid(conn, &obd_svc.u, on_svc, NULL);
+    if (rc)
+        obd_discover_fail(conn, "svc_start", rc);
     return 0;
 }
 
@@ -267,11 +284,12 @@ static void obd_scan(void) {
     if (!ble_synced || obd == L_SCAN || obd == L_CONNECTING || obd_conn != BLE_HS_CONN_HANDLE_NONE)
         return;
     const struct ble_gap_disc_params p = {.itvl = 0x50, .window = 0x30, .filter_duplicates = 1, .passive = 0};
+    obd = L_SCAN; // before starting: the host task may report a device before ble_gap_disc returns
     int rc = ble_gap_disc(own_addr_type, 4000, &p, gap_event, NULL);
     if (rc == 0) {
-        obd = L_SCAN;
         LOG("link name=obd state=scan");
     } else {
+        obd = L_IDLE;
         obd_retry_us = esp_timer_get_time() + 1000000;
         LOG("link name=obd event=scan_fail rc=%d", rc);
     }
@@ -314,12 +332,14 @@ static void obd_request(void) {
         if (m_timeout <= 10)
             LOG("link name=obd event=reply_timeout seq=%" PRIu32, req_seq);
     }
+    req_us = 0; // the host task treats any reply chunk as stale until the new request is armed
     char text[16];
     req_seq += 1;
     req_metric = 1 + req_seq % METRIC_LAST;
     const size_t n = metric_request(text, req_seq, req_metric);
     reply.used = 0;
     req_us = now;
+    ++m_sent;
     int rc = ble_gattc_write_no_rsp_flat(obd_conn, h_cmd, text, n);
     if (rc == BLE_HS_ENOMEM)
         ++m_write_enomem, req_us = 0;
@@ -336,8 +356,10 @@ static int ph_access(uint16_t conn, uint16_t attr, struct ble_gatt_access_ctxt *
         return BLE_ATT_ERR_INSUFFICIENT_AUTHOR; // per-connection access check (ADR-015)
     uint8_t buf[FRAME_MAX];
     uint16_t len = 0;
-    if (ble_hs_mbuf_to_flat(ctxt->om, buf, sizeof buf, &len) != 0)
+    if (ble_hs_mbuf_to_flat(ctxt->om, buf, sizeof buf, &len) != 0) {
+        seq_track_add(&ph_rx_track, false, 0, len, esp_timer_get_time());
         return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
+    }
     char kind;
     uint32_t seq = 0;
     const bool good = frame_check(buf, len, &kind, &seq) && kind == 'N';
@@ -372,13 +394,17 @@ static void ph_advertise(void) {
                                          .itvl_min = 0x40, .itvl_max = 0x60};
     if (rc == 0)
         rc = ble_gap_adv_start(own_addr_type, NULL, BLE_HS_FOREVER, &p, gap_event, NULL);
+    if (rc == BLE_HS_EALREADY)
+        rc = 0;
     ph = rc == 0 ? L_SCAN : L_IDLE; // "scan" here means discoverable
+    if (rc)
+        ph_retry_us = esp_timer_get_time() + 1000000;
     LOG("link name=phone state=%s rc=%d", rc == 0 ? "advertising" : "idle", rc);
 }
 
-static int ph_notify(uint32_t seq, volatile uint32_t *nombuf, volatile uint32_t *enomem) {
+static int ph_notify(char kind, uint32_t seq, volatile uint32_t *nombuf, volatile uint32_t *enomem) {
     uint8_t buf[FRAME_BYTES];
-    frame_build(buf, 'S', seq, sizeof buf);
+    frame_build(buf, kind, seq, sizeof buf);
     struct os_mbuf *om = ble_hs_mbuf_from_flat(buf, sizeof buf);
     if (!om) {
         ++*nombuf;
@@ -400,7 +426,7 @@ static void exhaust_task(void *arg) {
     const int64_t end = esp_timer_get_time() + EXHAUST_US;
     int i = 0;
     for (; i < EXHAUST_ATTEMPTS && ph_subscribed && esp_timer_get_time() < end; ++i) {
-        if (ph_notify(0x80000000u + exh_runs * 10000u + (uint32_t)i, &exh_nombuf, &exh_enomem) == 0)
+        if (ph_notify('X', exh_runs * 10000u + (uint32_t)i, &exh_nombuf, &exh_enomem) == 0)
             ++sent, ++exh_ok;
         else
             vTaskDelay(1);
@@ -411,6 +437,7 @@ static void exhaust_task(void *arg) {
         exh_runs, i, sent, exh_enomem - enomem0, exh_nombuf - nombuf0, m_write_enomem - before_enomem,
         m_timeout - before_timeout, LSTATE[obd], LSTATE[ph]);
     mem_line("after_exhaust");
+    exh_active = false;
     vTaskDelete(NULL);
 }
 
@@ -420,6 +447,8 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
     struct ble_gap_conn_desc desc;
     switch (event->type) {
     case BLE_GAP_EVENT_DISC: {
+        if (obd != L_SCAN)
+            return 0; // a report queued after the match, or after a cancelled scan
         struct ble_hs_adv_fields f;
         if (ble_hs_adv_parse_fields(&f, event->disc.data, event->disc.length_data) == 0 && f.name_len == 8 &&
             memcmp(f.name, "VOBD-SIM", 8) == 0) {
@@ -453,6 +482,7 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
         if (desc.role == BLE_GAP_ROLE_MASTER) {
             obd_conn = event->connect.conn_handle;
             obd = L_DISCOVER;
+            obd_discover_us = esp_timer_get_time();
             ++obd_connects;
             LOG("link name=obd state=discover conn=%u itvl=%u", obd_conn, desc.conn_itvl);
             memset(&obd_rx, 0, sizeof obd_rx);
@@ -478,7 +508,7 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
             ph_subscribed = false;
             ph = L_IDLE;
             LOG("link name=phone event=disconnect reason=0x%x", event->disconnect.reason);
-            ph_advertise();
+            // coex_task restarts advertising; calling it here as well would race that task.
         }
         return 0;
     case BLE_GAP_EVENT_ADV_COMPLETE:
@@ -562,7 +592,7 @@ static void wifi_event(void *arg, esp_event_base_t base, int32_t id, void *data)
     } else if (base == WIFI_EVENT && id == WIFI_EVENT_STA_DISCONNECTED) {
         const wifi_event_sta_disconnected_t *e = data;
         w_reason = e->reason;
-        if (wifi >= W_ASSOC)
+        if (wifi == W_ASSOC || wifi == W_IP)
             ++w_drops;
         wifi = wifi_hold ? W_HELD : W_STARTED;
         LOG("link name=wifi event=disconnect reason=%u hold=%d", e->reason, wifi_hold);
@@ -619,7 +649,7 @@ static int wifi_exchange(int fd, uint32_t seq) {
         if (n == 0)
             return -2;
         if (n < 0)
-            return -1;
+            return (errno == EAGAIN || errno == EWOULDBLOCK) ? -1 : -2;
         got += n;
     }
     return memcmp(out, back, sizeof out) == 0 ? 0 : -3;
@@ -627,6 +657,7 @@ static int wifi_exchange(int fd, uint32_t seq) {
 
 static void wifi_task(void *arg) {
     int fd = -1;
+    bool burst_done = false;
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(1000));
         if (wifi != W_IP) {
@@ -648,7 +679,8 @@ static void wifi_task(void *arg) {
             }
             LOG("link name=wifi event=tcp_connected");
         }
-        const bool burst = cfg.f_wburst && uptime_s() >= cfg.f_wburst && uptime_s() < cfg.f_wburst + 2;
+        const bool burst = cfg.f_wburst && !burst_done && uptime_s() >= cfg.f_wburst;
+        burst_done |= burst;
         const int count = burst ? WIFI_BURST : 1;
         for (int i = 0; i < count && fd >= 0; ++i) {
             const int r = wifi_exchange(fd, ++w_seq);
@@ -688,15 +720,15 @@ static void task_snapshot(void) {
 static void status_line(void) {
     LOG("status t_s=%" PRIu32 " wifi=%s w_ok=%" PRIu32 " w_bad=%" PRIu32 " w_timeout=%" PRIu32 " w_closed=%" PRIu32
         " w_assoc=%" PRIu32 " w_drops=%" PRIu32 " w_reason=%" PRIu32 " obd=%s obd_rx=%" PRIu32 " obd_missing=%" PRIu32
-        " obd_dup=%" PRIu32 " obd_reorder=%" PRIu32 " obd_corrupt=%" PRIu32 " m_ok=%" PRIu32 " m_bad=%" PRIu32
-        " m_timeout=%" PRIu32 " m_stale=%" PRIu32 " m_enomem=%" PRIu32 " m_err=%" PRIu32 " obd_conn=%" PRIu32
+        " obd_dup=%" PRIu32 " obd_reorder=%" PRIu32 " obd_corrupt=%" PRIu32 " m_sent=%" PRIu32 " m_ok=%" PRIu32 " m_bad=%" PRIu32
+        " m_timeout=%" PRIu32 " m_stale=%" PRIu32 " m_aborted=%" PRIu32 " m_enomem=%" PRIu32 " m_err=%" PRIu32 " obd_conn=%" PRIu32
         " obd_drops=%" PRIu32 " obd_conn_fail=%" PRIu32 " phone=%s sub=%d ph_rx=%" PRIu32 " ph_missing=%" PRIu32
         " ph_corrupt=%" PRIu32 " ph_tx_ok=%" PRIu32 " ph_tx_enomem=%" PRIu32 " ph_tx_nombuf=%" PRIu32
         " ph_tx_err=%" PRIu32 " ph_conn=%" PRIu32 " ph_drops=%" PRIu32 " exh_enomem=%" PRIu32 " exh_nombuf=%" PRIu32
         " alloc_fail=%" PRIu32 " alloc_fail_max=%" PRIu32,
         uptime_s(), WSTATE[wifi], w_ok, w_bad, w_timeout, w_closed, w_connects, w_drops, w_reason, LSTATE[obd],
-        obd_rx.count, obd_rx.missing, obd_rx.duplicate, obd_rx.reordered, obd_rx.corrupt, m_ok, m_bad, m_timeout,
-        m_stale, m_write_enomem, m_write_err, obd_connects, obd_drops, obd_conn_fail, LSTATE[ph], ph_subscribed,
+        obd_rx.count, obd_rx.missing, obd_rx.duplicate, obd_rx.reordered, obd_rx.corrupt, m_sent, m_ok, m_bad,
+        m_timeout, m_stale, m_aborted, m_write_enomem, m_write_err, obd_connects, obd_drops, obd_conn_fail, LSTATE[ph], ph_subscribed,
         ph_rx_track.count, ph_rx_track.missing, ph_rx_track.corrupt, ph_tx_ok, ph_tx_enomem, ph_tx_nombuf, ph_tx_err,
         ph_connects, ph_drops, exh_enomem, exh_nombuf, alloc_fail, alloc_fail_max);
 }
@@ -726,12 +758,17 @@ static void coex_task(void *arg) {
         }
         if (obd_started && obd == L_IDLE && now >= obd_retry_us)
             obd_scan();
-        if (ph_started && ph == L_IDLE && ph_conn == BLE_HS_CONN_HANDLE_NONE)
+        if (ph_started && ph == L_IDLE && ph_conn == BLE_HS_CONN_HANDLE_NONE && now >= ph_retry_us)
             ph_advertise();
+        if (obd == L_DISCOVER && now - obd_discover_us > 10000000LL) {
+            obd_discover_us = now; // terminate once; the disconnect event resets the state
+            LOG("link name=obd event=discover_timeout");
+            ble_gap_terminate(obd_conn, BLE_ERR_REM_USER_CONN_TERM);
+        }
         obd_request(); // at most one outstanding request; a new one only after the reply or the timeout
         if (ph == L_READY && ph_subscribed && now >= next_notify) {
             next_notify = now + 500000; // 2 Hz status frames toward the phone
-            int rc = ph_notify(++ph_tx_seq, &ph_tx_nombuf, &ph_tx_enomem);
+            int rc = ph_notify('S', ++ph_tx_seq, &ph_tx_nombuf, &ph_tx_enomem);
             if (rc == 0)
                 ++ph_tx_ok;
             else if (rc != BLE_HS_ENOMEM)
@@ -753,10 +790,14 @@ static void coex_task(void *arg) {
         }
         if (cfg.f_exh && t >= cfg.f_exh * (exhaust_count + 1) && exhaust_count < 3) {
             ++exhaust_count;
-            if (ph_subscribed)
-                xTaskCreate(exhaust_task, "coex_exh", 3072, NULL, 4, NULL);
-            else
+            if (exh_active) {
+                LOG("fault name=exhaust skipped=previous_run_active");
+            } else if (ph_subscribed) {
+                exh_active = true;
+                xTaskCreate(exhaust_task, "coex_exh", 4096, NULL, 4, NULL);
+            } else {
                 LOG("fault name=exhaust skipped=phone_not_subscribed");
+            }
         }
         if (cfg.f_rst && !restarted && cfg.boots == 1 && t >= cfg.f_rst) {
             restarted = true;
@@ -782,6 +823,11 @@ void coex_bench_start(void) {
     t0_us = esp_timer_get_time();
     heap_caps_register_failed_alloc_callback(on_alloc_fail);
     esp_err_t nvs = nvs_flash_init();
+    if (nvs == ESP_ERR_NVS_NO_FREE_PAGES || nvs == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+        LOG("init name=nvs_flash_init err=%s action=erase", esp_err_to_name(nvs));
+        nvs_flash_erase();
+        nvs = nvs_flash_init();
+    }
     LOG("init name=nvs_flash_init err=%s", esp_err_to_name(nvs));
     coex_load();
     LOG("config mode=%u wifi=%d central=%d peripheral=%d wifi_first=%u d_wifi=%u d_obd=%u d_ph=%u f_wcyc=%u f_rst=%u "

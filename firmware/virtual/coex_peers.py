@@ -250,7 +250,10 @@ class Phone:
         self.first_us = None
         self.tracker = frames.Tracker()
         self.seq = 0
-        self.stats = dict(tx=0, tx_err=0, malformed=0, burst=0, connects=0, drops=0, connect_fail=0, away=0)
+        self.stats = dict(tx=0, tx_err=0, malformed=0, burst=0, connects=0, drops=0, connect_fail=0, away=0,
+                          flood_rx=0, other_rx=0)
+        # Totals over earlier connections; the tracker restarts with each connection, as the board's does.
+        self.rx_done = dict(count=0, missing=0, duplicate=0, reordered=0, corrupt=0)
         self.target = None
         self.away_until = 0.0
 
@@ -262,7 +265,17 @@ class Phone:
     def on_notify(self, value):
         value = bytes(value)
         ok = frames.check(value)
-        self.tracker.add(ok is not None and ok[0] == "S", ok[1] if ok else 0, len(value), time.monotonic())
+        if ok is not None and ok[0] == "X":
+            self.stats["flood_rx"] += 1  # board flood frames (f_exh), counted apart from 'S'
+            return
+        if ok is not None and ok[0] != "S":
+            self.stats["other_rx"] += 1
+            return
+        self.tracker.add(ok is not None, ok[1] if ok else 0, len(value), time.monotonic())
+
+    def rx_totals(self):
+        t = self.tracker
+        return {k: self.rx_done[k] + getattr(t, k) for k in self.rx_done}
 
     async def connect_loop(self):
         await self.device.power_on()
@@ -291,6 +304,9 @@ class Phone:
                 rx = svc.get_characteristics_by_uuid(PH_RX)[0]
                 tx = svc.get_characteristics_by_uuid(PH_TX)[0]
                 await tx.discover_descriptors()
+                for k in self.rx_done:
+                    self.rx_done[k] += getattr(self.tracker, k)
+                self.tracker = frames.Tracker()  # the board's sequence restarts after a reboot
                 await tx.subscribe(self.on_notify)
                 self.rx_char = rx
                 self.conn = conn
@@ -350,15 +366,22 @@ class Phone:
             await self.write(bytes(payload))
 
 
+PEERS = []
+
+
+def summary(obd, phone, label="summary"):
+    t = phone.rx_totals() if phone else None
+    log(label,
+        *(f"obd_{k}={v}" for k, v in (obd.stats.items() if obd else ())),
+        *(f"phone_{k}={v}" for k, v in (phone.stats.items() if phone else ())),
+        *((f"phone_rx={t['count']}", f"phone_rx_missing={t['missing']}", f"phone_rx_dup={t['duplicate']}",
+           f"phone_rx_reorder={t['reordered']}", f"phone_rx_corrupt={t['corrupt']}") if t else ()))
+
+
 async def report(obd, phone, every):
     while True:
         await asyncio.sleep(every)
-        t = phone.tracker if phone else None
-        log("summary",
-            *(f"obd_{k}={v}" for k, v in (obd.stats.items() if obd else ())),
-            *(f"phone_{k}={v}" for k, v in (phone.stats.items() if phone else ())),
-            *((f"phone_rx={t.count}", f"phone_rx_missing={t.missing}", f"phone_rx_dup={t.duplicate}",
-               f"phone_rx_reorder={t.reordered}", f"phone_rx_corrupt={t.corrupt}") if t else ()))
+        summary(obd, phone)
 
 
 async def main():
@@ -403,6 +426,7 @@ async def main():
         await asyncio.sleep(a.start_delay)
     obd = None if a.no_obd else Obd(link, a)
     phone = None if a.no_phone else Phone(link, a)
+    PEERS[:] = [obd, phone]
     tasks = [asyncio.create_task(report(obd, phone, a.report_every))]
     if credit_task:
         tasks.append(asyncio.create_task(credit_task()))
@@ -417,4 +441,10 @@ async def main():
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    import signal
+    signal.signal(signal.SIGTERM, signal.default_int_handler)
+    try:
+        asyncio.run(main())
+    except KeyboardInterrupt:
+        if PEERS:
+            summary(*PEERS, label="summary final")

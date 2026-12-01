@@ -72,4 +72,9 @@ async def main():
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    import signal
+    signal.signal(signal.SIGTERM, signal.default_int_handler)
+    try:
+        asyncio.run(main())
+    except KeyboardInterrupt:
+        log("summary final", *(f"{k}={v}" for k, v in stats.items()))

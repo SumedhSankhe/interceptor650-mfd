@@ -66,14 +66,27 @@ def summarise(d):
         r["dma_largest_min"] = min(num(x["dma_largest"]) for x in per)
         r["psram_free_min"] = min(num(x["psram_free"]) for x in per)
         r["psram_largest_min"] = min(num(x["psram_largest"]) for x in per)
-    r["alloc_fail"] = max([num(x["alloc_fail"]) for x in mem] + [0])
+    r["alloc_fail"] = max([num(x["alloc_fail"]) for x in mem] + [len(re.findall(r"COEX alloc_fail n=", con)), 0])
     r["alloc_fail_lines"] = sum(1 for ln in lines if "COEX alloc_fail" in ln)
-    st = [kv(c) for c in coex if c.startswith("status t_s=")]
+    # Only complete status lines (interleaved output can truncate one); the last of each boot.
+    boots, cur = [], None
+    for c in coex:
+        if c.startswith("config mode="):
+            cur = None
+            boots.append(cur)
+        elif c.startswith("status t_s=") and "alloc_fail_max=" in c:
+            if not boots:
+                boots.append(None)
+            boots[-1] = kv(c)
+    st = [b for b in boots if b]
+    if len(st) > 1:
+        for k in ("t_s", "obd", "m_ok", "obd_rx", "phone", "ph_rx", "w_ok"):
+            r["boot1_last_" + k] = st[0].get(k)
     if st:
         last = st[-1]
         for k in ("t_s", "wifi", "w_ok", "w_bad", "w_timeout", "w_closed", "w_assoc", "w_drops", "obd", "obd_rx",
-                  "obd_missing", "obd_dup", "obd_reorder", "obd_corrupt", "m_ok", "m_bad", "m_timeout", "m_stale",
-                  "m_enomem", "obd_conn", "obd_drops", "obd_conn_fail", "phone", "ph_rx", "ph_missing", "ph_corrupt",
+                  "obd_missing", "obd_dup", "obd_reorder", "obd_corrupt", "m_sent", "m_ok", "m_bad", "m_timeout",
+                  "m_stale", "m_aborted", "m_enomem", "obd_conn", "obd_drops", "obd_conn_fail", "phone", "ph_rx", "ph_missing", "ph_corrupt",
                   "ph_tx_ok", "ph_tx_enomem", "ph_tx_nombuf", "ph_conn", "ph_drops", "exh_enomem", "exh_nombuf"):
             r["last_" + k] = last.get(k)
     r["transitions"] = sum(1 for c in coex if c.startswith("link "))
@@ -90,7 +103,7 @@ def summarise(d):
     r["panics"] = len(re.findall(r"Guru Meditation|abort\(\) was called|assert failed|Backtrace:", con))
     r["watchdog"] = len(re.findall(r"task_wdt: Task watchdog got triggered", con))
     r["resets_seen"] = len(re.findall(r"rst:0x", con))
-    psum = [ln for ln in peers.splitlines() if " summary " in ln]
+    psum = [ln for ln in peers.splitlines() if " summary " in ln]  # the final one when the runner stopped the peers
     if psum:
         r.update({"peer_" + k: v for k, v in kv(psum[-1]).items() if k != "t"})
     hsum = [ln for ln in hot.splitlines() if " summary " in ln]

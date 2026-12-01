@@ -70,12 +70,17 @@ args=(--chip esp32s3 --firmware /tmp/flash.bin --elf /repo/$BUILD/$ELF --psram-s
       --log-color never --net user,net=10.0.2.0/24 --wifi-auth wpa2-psk)
 if [[ "$HOTSPOT" != none ]]; then
   python -u /repo/firmware/virtual/coex_hotspot.py $HOTSPOT > /repo/$OUT/hotspot.txt 2>&1 &
+  hot_pid=$!
 fi
 if [[ "$PEERS" != none ]]; then
   /bumble/bin/python -u /repo/firmware/virtual/coex_peers.py $PEERS > /repo/$OUT/peers.txt 2>&1 &
+  peer_pid=$!
   for i in $(seq 1 120); do grep -q "Waiting for esp-emu" /repo/$OUT/peers.txt 2>/dev/null && break; sleep 0.5; done
   args+=(--ble-hci tcp:127.0.0.1:9544)
 fi
 nice -n 10 /emu/esp-emu "${args[@]}" > /repo/$OUT/console.txt 2>&1 < /dev/null || echo "esp-emu exit=$?" >> /repo/$OUT/run.txt
+# Stop the peers so they print a final summary covering the whole run.
+for p in ${peer_pid:-} ${hot_pid:-}; do kill -TERM $p 2>/dev/null || true; done
+sleep 2
 echo "finished_utc=$(date -u +%FT%TZ)" >> /repo/$OUT/run.txt
 '
