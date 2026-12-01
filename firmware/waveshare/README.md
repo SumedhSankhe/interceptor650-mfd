@@ -235,8 +235,8 @@ host is central and GATT client toward an adapter stand-in advertising `VOBD-SIM
 service UUID (on the physical bench, a Windows GATT server: `tools/ble/coex_adapter.py`), and peripheral and
 GATT server (`MFD-COEX`) toward a phone stand-in, while a Wi-Fi station exchanges verified frames
 with an echo service at its gateway. Payloads are synthetic. The endurance dashboard keeps rendering.
-It has run only in esp-emu and has never been flashed; the
-[physical plan](../../docs/research/ble-wifi-physical-plan.md) lists what it needs before bench use.
+It ran in esp-emu and, from 2026-12-01, on the board
+([physical record](../../docs/verification-coex-physical.md); [physical plan](../../docs/research/ble-wifi-physical-plan.md)).
 
 ~~~sh
 idf.py -B build-coex -DSDKCONFIG=build-coex/sdkconfig -DMFD_ENDURANCE=ON -DMFD_REDUCED_DRAW_BUFFERS=ON \

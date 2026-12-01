@@ -19,19 +19,23 @@ Carry these rules into any provider work (ADR-015, proposed):
 
 Open observations: a 15 s NimBLE stop seen twice, and one wrong-handler event during an adapter connection attempt. Concurrent BLE and Wi-Fi is physically untested; see the virtual handoff below.
 
+## Concurrent BLE and Wi-Fi handoff (physical)
+
+Session 1 (2026-12-01) ran stages 1 and 2 of the approved plan; see the [physical record](verification-coex-physical.md). Memory at boot and the adapter burst passed. Stages 3–5 are next and need the owner at the bench:
+
+- **Phone side.** The iPhone with a generic BLE app connected to `MFD-COEX`. The bench PC already plays the adapter (`tools/ble/coex_adapter.py`); one PC must not play both peers (#32).
+- **Hotspot.** The Windows Mobile Hotspot with a session password in NVS keys `ssid` and `pass`, plus a 48-byte TCP echo on port 7777 at the gateway. That echo is still to write; `tools/wifi/endpoint.py` transforms frames.
+- **Procedure.** Back up `nvs` and the app region first, flash the frozen image (ELF `4002003b…`) at 0x10000, and restore and verify both at the end. Any source change voids the freeze and needs a new image record.
+
 ## Concurrent BLE and Wi-Fi handoff (virtual)
 
 The [virtual coexistence record](verification-virtual-coex.md) has the results, the reproduction commands and the fidelity limits. Rerun with `firmware/virtual/coex_matrix.sh` against images built with `sdkconfig.coex.defaults`. BLE runs also need `../virtual/sdkconfig.virtual-ble.defaults`; never use those images for physical measurements.
 
-Before any physical run, the [physical plan](research/ble-wifi-physical-plan.md) needs owner approval of its criteria and gates:
-
-- the display-buffer configuration: #34 selected one internal 58-row buffer (owner decision 2026-12-01), now the default for the combined image;
-- hotspot credentials provisioned into NVS over USB, never committed;
-- the adapter's real GATT layout (#2, #15).
+The [physical plan](research/ble-wifi-physical-plan.md) holds the approved session 1 criteria and the owner's decisions (2026-12-01); the adapter's real GATT layout (#2, #15) is still open.
 
 Two items carry over:
 
-- **Budget the BLE controller.** Virtual BLE heap figures omit the controller, so add its internal cost (estimated in the record) when budgeting memory.
+- **Budget the BLE controller.** Virtual BLE heap figures omit the controller. On the board, NimBLE initialisation with the controller cost 38,124 B in this image ([physical record](verification-coex-physical.md)).
 - **Pacing.** Pace both links; shared-buffer starvation (#32) reproduced virtually.
 
 ## Draw-buffer qualification handoff (#34)

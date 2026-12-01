@@ -46,9 +46,23 @@ Seven of eleven pre-registered criteria FAILED, each with a recorded cause:
 
 NimBLE's default bond eviction disconnects the other link; the diagnostic replaces it. [ADR-015](adr/README.md) proposes the single-host design with these rules. The ordinary firmware is unchanged (`MAX_CONNECTIONS=1`) and was restored and flash-verified. The real adapter, an iPhone, RF loss and concurrent Wi-Fi remain untested. See the [concurrent BLE record](verification-ble-concurrent.md).
 
+## Concurrent BLE and Wi-Fi, physical session 1 (2026-12-01)
+
+Stages 1 and 2 of the owner-approved [physical plan](research/ble-wifi-physical-plan.md#physical-session-1-approved-subset) were run on the board over USB, with the owner reachable remotely. The image was the frozen `MFD_COEX_BENCH` in its production layout, with one 58-row buffer (ELF `4002003b…`). The adapter side was a Windows stand-in (`tools/ble/coex_adapter.py`). Before freezing, the image gained a service-UUID match for that stand-in and fixes for the two known residuals.
+
+- **Memory at boot: PASS.**
+  - With all three radios started, the lowest sampled free internal heap was 79,519 B (floor 24,576 B) and the smallest DMA-capable largest block 31,744 B (floor 16,384 B). No allocation failed and the board did not reset.
+  - BLE initialisation costs 38,124 B with the controller (the virtual host-only figure was 6,532 B). Wi-Fi costs 56,648 B, as virtually.
+  - The all-radio low-water was 44,332 B, 24 kB below the virtual one-buffer figure. The largest internal block was 31,744 B, equal to the virtual two-buffer figure and below the virtual one-buffer figure (36,864 B).
+- **Adapter burst: PASS, 5 of 5 runs.** A 200-frame burst caused no abort or reset, and the board's status lines showed no frame errors. The phone link was advertising and Wi-Fi was scanning; neither was connected. Isolated bursts did not abort in the emulator either. The virtual assert came only in the full scenario with all three links connected, which is still untested on the board.
+- **Not run.** Endurance, faults and iPhone cases (stages 3–5) need the iPhone and the owner at the bench.
+- **Restored.** The ordinary dashboard and NVS were restored from the session backups and verified.
+
+See the [physical coexistence record](verification-coex-physical.md).
+
 ## Concurrent BLE and Wi-Fi, virtual only (PR for this study, 2026-11-30)
 
-A diagnostic image (`-DMFD_COEX_BENCH=ON`; since PR #42 with one 58-row draw buffer by default) runs NimBLE as central toward an adapter stand-in and as peripheral toward a phone stand-in, plus a Wi-Fi station, with the endurance dashboard. It has run only in esp-emu, against two Bumble peers and an echo service behind the emulator's access point. It has never been flashed. Ordinary defaults are unchanged.
+A diagnostic image (`-DMFD_COEX_BENCH=ON`; since PR #42 with one 58-row draw buffer by default) runs NimBLE as central toward an adapter stand-in and as peripheral toward a phone stand-in, plus a Wi-Fi station, with the endurance dashboard. Virtually it ran in esp-emu against two Bumble peers and an echo service behind the emulator's access point; physical session 1 is above. Ordinary defaults are unchanged.
 
 - **Phase 2 cause found.** esp-emu 1.3.0 does not intercept BLE for these images while `CONFIG_SPIRAM_FETCH_INSTRUCTIONS` is on: 0 of 8 runs with it, 5 of 5 without. An emulator-only overlay turns it off.
 - **Fidelity limit.** Interception removes the BLE controller, so virtual BLE heap figures omit its internal memory.
@@ -61,7 +75,7 @@ Results:
 - **Bursts.** A 200-frame adapter burst aborted the firmware with a FreeRTOS scheduler assert in 5 of 6 runs of the full scenario. The cause is not established; an emulator artefact is suspected.
 - **Not measured.** RF coexistence, airtime, latency and the iPhone hotspot are not measurable virtually.
 
-See the [virtual coexistence record](verification-virtual-coex.md) and the [physical plan](research/ble-wifi-physical-plan.md), which is not executed and has owner gates.
+See the [virtual coexistence record](verification-virtual-coex.md) and the [physical plan](research/ble-wifi-physical-plan.md).
 
 ## Independent BLE bench
 
