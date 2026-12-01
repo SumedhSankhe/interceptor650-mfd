@@ -1,0 +1,6 @@
+# Probe-only additions on top of the board defaults and the QEMU console overlay.
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="../../waveshare/partitions.csv"
+# Allocation hooks let the probe observe driver-internal (hidden) allocations.
+CONFIG_HEAP_USE_HOOKS=y
+CONFIG_ESP_TASK_WDT_INIT=n
+CONFIG_ESP_INT_WDT=n

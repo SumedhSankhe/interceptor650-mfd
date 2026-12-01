@@ -17,6 +17,15 @@ if(MFD_RTC_BENCH)
     target_sources(${COMPONENT_LIB} PRIVATE rtc_bench.cpp)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_RTC_BENCH=1)
 endif()
+if(MFD_VIRTUAL_PANEL)
+    # Emulator-only image for Espressif QEMU (docs/verification-virtual.md): no panel commands and
+    # no touch polling (Touch_Init's single boot write still runs and times out). The app version
+    # reads emulator-only-do-not-flash. Never flash it; the radio, RTC and CTS benches need hardware.
+    if(MFD_WIFI_BENCH OR MFD_BLE_BENCH OR MFD_RTC_BENCH OR MFD_CTS_BENCH OR NOT CONFIG_ESP_CONSOLE_UART_DEFAULT)
+        message(FATAL_ERROR "MFD_VIRTUAL_PANEL requires ../virtual/sdkconfig.qemu.defaults and no bench option")
+    endif()
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_VIRTUAL_PANEL=1)
+endif()
 if(MFD_REDUCED_DRAW_BUFFERS)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_REDUCED_DRAW_BUFFERS=1)
 endif()

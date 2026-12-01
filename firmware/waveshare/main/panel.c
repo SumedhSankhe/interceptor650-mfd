@@ -109,6 +109,12 @@ static bool example_notify_lvgl_flush_ready(esp_lcd_panel_io_handle_t panel_io, 
 
 static void example_lvgl_flush_cb(lv_disp_drv_t *drv, const lv_area_t *area, lv_color_t *color_map)
 {
+#ifdef MFD_VIRTUAL_PANEL
+    // Emulator-only build (docs/verification-virtual.md): Espressif QEMU has no GP-SPI2
+    // model, so the rendered area is discarded and the flush completes immediately.
+    lv_disp_flush_ready(drv);
+    return;
+#endif
     esp_lcd_panel_handle_t panel_handle = (esp_lcd_panel_handle_t) drv->user_data;
     const int offsetx1 = (READ_LCD_ID == SH8601_ID) ? area->x1 : area->x1 + 0x06;
     const int offsetx2 = (READ_LCD_ID == SH8601_ID) ? area->x2 : area->x2 + 0x06;
@@ -156,7 +162,13 @@ static void example_lvgl_touch_cb(lv_indev_drv_t *drv, lv_indev_data_t *data)
 {
     uint16_t tp_x;
     uint16_t tp_y;
+#ifdef MFD_VIRTUAL_PANEL
+    // No I2C controller is emulated; each touch read would wait for the 1 s driver timeout.
+    uint8_t win = 0;
+    tp_x = tp_y = 0;
+#else
     uint8_t win = getTouch(&tp_x,&tp_y);
+#endif
     if (win)
     {
         data->point.x = tp_x;
@@ -257,6 +269,13 @@ void app_main(void)
     ESP_ERROR_CHECK(gpio_config(&bk_gpio_config));
 #endif
 
+    esp_lcd_panel_handle_t panel_handle = NULL;
+#ifdef MFD_VIRTUAL_PANEL
+    ESP_LOGW(TAG, "virtual panel: SPI bus, panel IO and SH8601 commands skipped (emulator build)");
+    (void)sh8601_lcd_init_cmds;
+    (void)co5300_lcd_init_cmds;
+    (void)example_notify_lvgl_flush_ready;
+#else
     ESP_LOGI(TAG, "Initialize SPI bus");
     const spi_bus_config_t buscfg = SH8601_PANEL_BUS_QSPI_CONFIG(EXAMPLE_PIN_NUM_LCD_PCLK,
                                                                  EXAMPLE_PIN_NUM_LCD_DATA0,
@@ -279,7 +298,6 @@ void app_main(void)
     // Attach the LCD to the SPI bus
     ESP_ERROR_CHECK(esp_lcd_new_panel_io_spi((esp_lcd_spi_bus_handle_t)LCD_HOST, &io_config, &io_handle));
 
-    esp_lcd_panel_handle_t panel_handle = NULL;
     const esp_lcd_panel_dev_config_t panel_config = {
         .reset_gpio_num = EXAMPLE_PIN_NUM_LCD_RST,
         .rgb_ele_order = LCD_RGB_ELEMENT_ORDER_RGB,
@@ -294,6 +312,7 @@ void app_main(void)
     ESP_ERROR_CHECK(esp_lcd_panel_init(panel_handle));
     // user can flush pre-defined pattern to the screen before we turn on the screen or backlight
     ESP_ERROR_CHECK(esp_lcd_panel_disp_on_off(panel_handle, true));
+#endif
 
     Touch_Init(); //Touch initialization
     // The vendor touch helper sets 600 kHz on the shared bus. The PCF85063A RTC on the same
