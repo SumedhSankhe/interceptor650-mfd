@@ -78,8 +78,35 @@ storage-adapter concerns. **Gate:** RT-001/002, V02/V05/V09, Issues #4,
 
 ## ADR-013 — NimBLE as the qualified BLE host candidate
 
-**Status:** bench-qualified 2026-11-30 in bench-only diagnostic images; production adoption awaits adapter and phone evidence and owner review. **Context:** the intended architecture needs the ESP32-S3 as a BLE central toward the OBD adapter and as a peripheral toward the phone, and PR #22 showed internal DMA-capable memory to be the limiting resource. **Alternatives:** ESP-IDF Bluedroid; Arduino wrappers around NimBLE; deferring the choice until the adapter arrives. **Decision:** use the ESP-IDF 5.5.6 NimBLE host with its dynamic memory in PSRAM, LE Secure Connections only, RAM-only bonds in the diagnostic, one connection and one role per image. Keep the NimBLE GATT server in central builds so a peer's own attribute requests are answered. **Consequences:** each role passed independently against a Windows peer with the 58-row draw buffers; BLE images cannot use the 116-row buffers; initialization costs about 37 kB of internal heap. Concurrent roles, concurrent Wi-Fi, persistent bond storage and behavior with the real adapter and an iPhone remain unqualified. **Amendment 2026-11-30:** the owner authorized one exception, the CTS phone-time bench variant `MFD_CTS_PERSIST`, which keeps bonds and a static random identity in NVS (unencrypted) to test reconnection after restarts (#28); all other BLE images remain RAM-only. **Gate:** NFR-006, V04, V06; Issues #3, #7 and #15. See the [BLE qualification](../verification-ble.md).
+**Status:** bench-qualified 2026-11-30 in bench-only diagnostic images; production adoption awaits adapter and phone evidence and owner review. **Context:** the intended architecture needs the ESP32-S3 as a BLE central toward the OBD adapter and as a peripheral toward the phone, and PR #22 showed internal DMA-capable memory to be the limiting resource. **Alternatives:** ESP-IDF Bluedroid; Arduino wrappers around NimBLE; deferring the choice until the adapter arrives. **Decision:** use the ESP-IDF 5.5.6 NimBLE host with its dynamic memory in PSRAM, LE Secure Connections only, RAM-only bonds in the diagnostic, one connection and one role per image. Keep the NimBLE GATT server in central builds so a peer's own attribute requests are answered. **Consequences:** each role passed independently against a Windows peer with the 58-row draw buffers; BLE images cannot use the 116-row buffers; initialization costs about 37 kB of internal heap. Concurrent Wi-Fi, persistent bond storage and behavior with the real adapter and an iPhone remain unqualified; concurrent roles were bench-tested in #32 (ADR-015). **Amendment 2026-11-30:** the owner authorized one exception, the CTS phone-time bench variant `MFD_CTS_PERSIST`, which keeps bonds and a static random identity in NVS (unencrypted) to test reconnection after restarts (#28); all other BLE images remain RAM-only. **Gate:** NFR-006, V04, V06; Issues #3, #7 and #15. See the [BLE qualification](../verification-ble.md).
 
 ## ADR-014 — Rider clock from trusted UTC and an independent RTC
 
 **Status:** proposed 2026-11-30 for owner review (#23); placement not selected. **Context:** the module carries a PCF85063A-family RTC on the shared I²C bus. The factory application rewrites it to 2024-09-01 on every boot, it has no backup cell fitted. On 2026-11-30 a USB interruption of at most 2.06 s stopped its oscillator, and it ran about 45–54 ppm slow against the bench PC over one hour. The portable snapshot already carries a UTC timestamp with unknown, unverified or trusted quality. **Alternatives:** display any readable RTC value; require phone or Wi-Fi time; omit the clock. **Decision:** store and record UTC only. Read the RTC once at boot and advance it with the monotonic timer. Trust a reading only when the oscillator-stop flag is clear, the registers decode, the time is not before a firmware floor and the RTC's RAM byte holds a marker written by a trusted set. RAM_byte resets with the oscillator on power-on reset, so the marker cannot outlive a loss of RTC power. Rider presentation applies a POSIX-style zone rule and a 12/24-hour preference and shows hours and minutes only. Unknown, unverified or unzoned time shows a dimmed `--:--`. The clock needs no phone, Wi-Fi or internet connection. A future phone synchronization supplies UTC and the zone rule through the same set path. **Consequences:** a board whose RTC loses power shows `--:--` until a trusted set. Flashing other firmware that writes the time without clearing RAM_byte could leave a stale marker; the bench procedure clears or rewrites it. Zone and hour-format persistence is not implemented. **Gate:** V02 host tests and clock study, V03 physical RTC results ([RTC record](../verification-rtc.md)), owner decisions on backup hardware and placement.
+
+## ADR-015 — One NimBLE host for the adapter and phone links
+
+**Status:** proposed 2026-11-30 for owner review (#32); bench evidence only.
+
+**Context:** the product needs the board to be central and GATT client toward the OBD adapter and, at the same time, peripheral (GATT server, and GATT client for phone time) toward the phone. ADR-013 qualified each role alone. #32 ran both on one NimBLE host against two Windows stand-ins, with Wi-Fi off and 58-row draw buffers.
+
+**Alternatives:**
+- One role per boot or time-sliced links: loses concurrent telemetry and navigation.
+- A second radio module: new hardware, excluded.
+- Bluedroid: not qualified on this board.
+
+**Decision:** use a single NimBLE host with `MAX_CONNECTIONS=2`, both GAP roles and both GATT roles, the host's dynamic memory in PSRAM, and these rules, each taken from a measured failure:
+1. Route every GAP and GATT callback by link, and check the connection handle in every access callback. One GATT database serves both links, and the Windows peer read the phone service over the adapter link.
+2. Replace NimBLE's round-robin bond eviction with a policy that never evicts the bond of a connected peer. The default policy disconnected the other link.
+3. Pace notifications and unacknowledged writes, and retry or queue acknowledged requests on `BLE_HS_ENOMEM`. Both links share one mbuf pool, and an unpaced flood on one link failed requests on the other.
+4. Do not drop a link after a single 3 s attribute timeout without considering peer congestion. After stress, that policy dropped both links.
+5. Leave identity-key distribution and private addresses at their product defaults. The bench's separate advertising address and absent identity keys are bench workarounds for one PC acting as two peers.
+
+**Consequences:**
+- Representative 1 Hz and 5 Hz workloads on both links ran for 30 min with the dashboard and clock unaffected and no memory degradation.
+- Static internal RAM rises 6,816 B over the central image, and initialization costs about 37.9 kB.
+- The largest free internal block stays at 31,744 B, as with one role.
+- Acknowledged 10 Hz exchanges need shorter connection intervals than were used.
+- Concurrent Wi-Fi, the real adapter, an iPhone, RF loss and persistent bonds with two peers remain unqualified.
+
+**Gate:** NFR-006, V04 and V06; issues #3, #7, #15 and #32. See the [concurrent BLE record](../verification-ble-concurrent.md).

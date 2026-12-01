@@ -108,3 +108,47 @@ class Assembler:
             return -1
         self.text += chunk
         return 1 if chunk.endswith(b">") else 0
+
+
+# Synthetic metric polling (bench-defined, not OBD-II PIDs or ELM327 commands); see ble_frames.h.
+METRIC_BATTERY, METRIC_OIL, METRIC_INTAKE, METRIC_RPM, METRIC_UNSUPPORTED, METRIC_UNAVAILABLE = range(1, 7)
+
+
+def metric_value(seq, metric):
+    return {METRIC_BATTERY: 11800 + seq % 2600, METRIC_OIL: 15 + seq % 120,
+            METRIC_INTAKE: 5 + seq % 45, METRIC_RPM: seq % 9000}.get(metric, 0)
+
+
+def metric_request(seq, metric):
+    return b"M%08X%02X\r" % (seq, metric)
+
+
+def metric_parse_request(text):
+    """Return (seq, metric) for a well-formed synthetic metric request, otherwise None."""
+    if len(text) != 12 or text[:1] != b"M" or text[11:] != b"\r":
+        return None
+    digits = text[1:11]
+    if any(c not in b"0123456789ABCDEF" for c in digits):
+        return None
+    seq, metric = int(digits[:8], 16), int(digits[8:], 16)
+    return (seq, metric) if 1 <= metric <= METRIC_UNAVAILABLE else None
+
+
+def metric_response(seq, metric):
+    value = metric_value(seq, metric)
+    if metric in (METRIC_BATTERY, METRIC_RPM):
+        raw = value if metric == METRIC_BATTERY else value * 4
+        body = b" %02X %02X" % (raw >> 8, raw & 0xFF)
+    elif metric in (METRIC_OIL, METRIC_INTAKE):
+        body = b" %02X" % (value + 40)
+    elif metric == METRIC_UNSUPPORTED:
+        body = b" ?"
+    else:
+        body = b" NA"
+    return b"R%08X" % seq + body + b"\r\r>"
+
+
+def ctime_encode(moment, fraction256=0, adjust=0):
+    """Current Time characteristic layout for a naive or aware UTC datetime."""
+    return bytes([moment.year & 0xFF, moment.year >> 8, moment.month, moment.day, moment.hour,
+                  moment.minute, moment.second, moment.isoweekday(), fraction256, adjust])
