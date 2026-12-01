@@ -18,10 +18,10 @@ The test found a notification trust bug, which was fixed and rechecked. CTS repo
 
 ## Concurrent BLE central and peripheral (#32, bench tested 2026-11-30)
 
-A bench-only image (`MFD_BLE_BENCH=dual`, PR for #32 under review) runs one NimBLE host with two links. Toward an adapter stand-in it is central and GATT client; toward a phone stand-in it is peripheral and GATT server, and also GATT client of a time service. Both peers were Windows 11 stand-ins on one PC, with Wi-Fi off and 58-row draw buffers. Both links held 1 and 5 Hz representative traffic for 1,831 s with every frame verified. The dashboard refreshed on every tick at the same median as the radio-free image, the clock held, and free heap drifted 316 B over 25 minutes. Forty reconnection cycles left the other link undisturbed. Representative load costs about 11 % of one core, mostly rendering, and leaves about 66 kB of internal heap free with a 31,744 B largest block.
+A bench-only image (`MFD_BLE_BENCH=dual`, PR for #32 under review) runs one NimBLE host with two links. Toward an adapter stand-in it is central and GATT client; toward a phone stand-in it is peripheral and GATT server, and also GATT client of a time service. Both peers were Windows 11 stand-ins on one PC, with Wi-Fi off and 58-row draw buffers. Both links held 1 and 5 Hz representative traffic for 1,831 s with every frame verified. The dashboard refreshed on every tick at the same median as the radio-free image, the clock held, and free heap drifted 316 B over 25 minutes. Forty reconnection cycles left the other link undisturbed. Representative load costs about 11 % of one core, mostly rendering, and leaves 55.5–66 kB of internal heap free at the lowest samples, with a 31,744 B largest block.
 
-Six of eleven pre-registered criteria FAILED, each with a recorded cause:
-- Unpaced floods exhaust the NimBLE buffer pool the two links share (`BLE_HS_ENOMEM` on the other link).
+Seven of eleven pre-registered criteria FAILED, each with a recorded cause:
+- Unpaced floods exhaust NimBLE buffers the two links share (`BLE_HS_ENOMEM` on the other link; also an allocation failure under M6).
 - After stress, a 3 s attribute timeout dropped links.
 - The Windows peer couples the two stand-ins.
 - Acknowledged 10 Hz exchanges reach only 8.2 Hz.

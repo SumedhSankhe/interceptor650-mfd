@@ -10,7 +10,7 @@ Both BLE roles passed independently against a Windows peer; see the [BLE qualifi
 
 The [concurrent BLE record](verification-ble-concurrent.md) has the pre-registered criteria, the PASS/FAIL/UNTESTED table and the bench procedure. Reproduce with the `MFD_BLE_BENCH=dual` image in the [target README](../firmware/waveshare/README.md) and `tools/ble/dual.py`, one fresh boot per section, then `dual_summary.py` and `dual_export.py`.
 
-The bench depends on two workarounds that a product must not copy, because one Windows PC plays both peers: a separate advertising address and no identity-key exchange. When the Vgate adapter (#15) and an iPhone (#7) are available, repeat the pairing, same-address recovery, flood-coupling and held-time-read cases with them.
+The bench depends on two workarounds that a product must not copy, because one Windows PC plays both peers: a separate advertising address and no identity-key exchange. When the Vgate adapter (#15) and an iPhone (#7) are available, repeat the pairing, recovery-after-disappearance, flood-coupling and held-time-read cases with them.
 
 Carry these rules into any provider work (ADR-015, proposed):
 - per-connection access checks;

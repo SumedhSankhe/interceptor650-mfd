@@ -1,6 +1,6 @@
 # Concurrent Bluetooth LE qualification
 
-Status: test plan pre-registered on 2026-11-30 (Pacific) before any qualification run; feasibility probes and qualification runs completed the same day. Both links held at 1 Hz and 5 Hz representative load for 30 minutes with the dashboard and clock unaffected. M4, M6, M8, M9 and M11 PASS; M1, M2, M3, M5, M7 and M10 FAIL as pre-registered, for the reasons in [acceptance results](#acceptance-results). Bench-only; Windows stand-ins, not the real adapter or phone.
+Status: test plan pre-registered on 2026-11-30 (Pacific) before any qualification run; feasibility probes and qualification runs completed the same day. Both links held at 1 Hz and 5 Hz representative load for 30 minutes with the dashboard and clock unaffected. M4, M8, M9 and M11 PASS; M1, M2, M3, M5, M6, M7 and M10 FAIL as pre-registered, for the reasons in [acceptance results](#acceptance-results). Bench-only; Windows stand-ins, not the real adapter or phone.
 
 ## Pre-registered acceptance thresholds
 
@@ -93,8 +93,8 @@ The qualification image (`dual-q`, built from b4f5668; the firmware tree is iden
 ## Findings
 
 1. **Two simultaneous links work on this hardware.** One NimBLE host held the board as central and GATT client toward the adapter stand-in and as peripheral and GATT server (and GATT client for time) toward the phone stand-in. Every configuration and section established both links with distinct connection handles and opposite roles. The ESP32-S3 imposed no connection-count, role or scheduling limit at representative load.
-2. **Representative load runs cleanly for 30 minutes.** At 5 Hz on both links for 1,831 s, every board-timed stream kept its cadence and every frame was byte-verified in sequence at the receiver. The dashboard refreshed 1,867 times with none skipped, and the clock held. Free internal heap drifted 316 B over 25 minutes; the largest internal block did not move.
-3. **The two links share one buffer pool, and an unpaced flood on either link starves the other.** During notification and write floods, operations on both links failed with `BLE_HS_ENOMEM` (status 6), including immediate failures of acknowledged requests on the other link. This is a board-side resource coupling: NimBLE's mbuf pools (MSYS_1 12 × 256 B, MSYS_2 24 × 320 B in this configuration) serve both connections. A product needs pacing, flow control or a reserved pool per link.
+2. **Representative load runs cleanly for 30 minutes.** At 5 Hz on both links for 1,831 s, every board-timed stream kept its cadence and every frame was byte-verified in sequence at the receiver. The dashboard refreshed 1,832 times in that phase with none skipped, and the clock held. Free internal heap drifted 316 B over 25 minutes; the largest internal block did not move.
+3. **The two links share one buffer pool, and an unpaced flood on either link starves the other.** During notification and write floods, operations on both links failed with `BLE_HS_ENOMEM` (status 6), including immediate failures of acknowledged requests on the other link. This is a board-side resource coupling. It is consistent with NimBLE's shared mbuf pools (MSYS_1 12 × 256 B and MSYS_2 24 × 320 B in the built configuration), which serve both connections; which pool ran out first was not isolated. A product needs pacing, flow control or a reserved pool per link.
 4. **NimBLE's default bond-store overflow policy drops the other link.** `ble_store_util_status_rr` evicts the oldest bond with `ble_gap_unpair`, which terminates that peer's connection. A new bond on one link disconnected the other in development. The diagnostic replaces the policy: evict only a bond whose peer is not connected, otherwise refuse the new bond. Product firmware needs the same.
 5. **One GATT database serves both links.** The Windows peer read the phone service over the adapter link 65 times in the first-pass runs, always just after the adapter link paired. The board refused every attempt because its access callbacks check the connection. Per-connection access control is necessary because NimBLE exposes every registered service on every connection.
 6. **Acknowledged 10 Hz exchanges do not fit the connection intervals used.** An adapter request and its reply took a median 119.5 ms at a 30 ms interval, solo or concurrent, so 10 Hz achieved 8.2 Hz either way. Concurrency did not change it. Board notifications at 10 Hz kept cadence on both links.
@@ -107,29 +107,31 @@ Each criterion is judged as pre-registered. Where a criterion passes in some con
 | ID | Result | Evidence |
 |---|---|---|
 | M1 Two links maintained | **FAIL** | Two links with distinct handles and opposite roles in every section and configuration. No unplanned disconnection at idle or representative load: B–F, workloads, the 30 min endurance and 80 reconnection cycles. Unplanned disconnections: the adapter link after stress in 3 of 4 stress blocks (both links in `dual-r`); the adapter link when a phone-link time read was held for 5 s (both runs, likely Windows serialization) |
-| M2 1 Hz and 5 Hz cadence and delivery | **FAIL** | Every board-timed stream at 1 and 5 Hz passed in every section, including 9,150 of 9,150 per stream over 30 min. Every PC frame was delivered and verified. PC-timed writes started at least one period late in 16 of 9,150 endurance slots and 13 of 150 slots in a `dual-r` 5 Hz window. Adapter requests failed during a phone-link flood (see M10) |
+| M2 1 Hz and 5 Hz cadence and delivery | **FAIL** | Outside two fault cases, every board-timed stream at 1 and 5 Hz passed, including 9,150 of 9,150 per stream over 30 min, and every receiver was at or above 0.99 × the requested rate. Every PC frame was delivered and verified. Failures: PC-timed writes started at least one period late in 16 of 9,150 endurance slots and 13 of 150 slots in a `dual-r` 5 Hz window. The 1 Hz adapter stream failed in both runs during the phone-link flood (6 of 10) and the held time read (6 of 7); see M10 |
 | M3 10 Hz characterized | **FAIL** (characterized) | Board notifications 9.994–9.997 Hz with 0 missed, solo and concurrent. Adapter request and reply 8.21 Hz solo and 8.18 Hz concurrent (round trip 120 ms at a 30 ms interval). PC acknowledged writes 7.97–8.01 Hz |
-| M4 No unexplained corruption | **PASS** | No corrupt frame or reply outside fault injection in any capture, including stress. Inside the deliberate delay-and-truncation fault, a late reply combined with the next request was detected and rejected (one per run); `dual-r` discards the plain stale case. The summary script flags these because it excludes only the malformed-frame segments |
+| M4 No unexplained corruption | **PASS** | No corrupt frame or reply outside fault injection in any capture, including stress. Inside the deliberate delay-and-truncation fault, replies mismatched by an injected late or truncated reply were detected and rejected: two in `dual-q`, one in `dual-r`, which discards the plain stale case. This exclusion follows the pre-registered wording (deliberate fault injection) and was applied after the runs. It is broader than the summary script's rule, which excludes only the malformed-frame segments and therefore flags these |
 | M5 No cross-connection contamination | **FAIL** (as worded); part UNTESTED | No frame of the other link's kinds outside injection; the `foreign` detector fired on every injected case. The phone service was read over the adapter link 115 times (65 `dual-q`, 50 `dual-r`), always by the Windows peer just after pairing; every read was refused and none granted. The wrong-handler detector was never shown firing on an injection (UNTESTED); it fired once in `dual-r` on a disconnect during an adapter connection attempt, analysed under [reconnection cycles](#reconnection-cycles) |
-| M6 No resets, watchdog or allocation failures | **PASS** | 0 in 13 captures; one commanded restart |
-| M7 No unbounded memory degradation | **FAIL** (radio cycles as worded); endurance PASS | Endurance drift +316 B over 25 min, largest block 0 B, matched median 0. Radio cycles: deviation from cycle 2 of 11,196 B and 23,424 B, caused by the dashboard's allocations, with per-cycle return within −324 to +444 B and no trend |
+| M6 No resets, watchdog or allocation failures | **FAIL** (as worded) | No reset, watchdog event or heap allocation failure in 13 captures; one commanded restart. NimBLE buffer allocations failed (`BLE_HS_ENOMEM`) during every stress block and the phone-link flood fault; none at idle or representative load |
+| M7 No unbounded memory degradation | **FAIL** (radio cycles as worded); endurance PASS | Endurance drift +316 B over 25 min, largest block 0 B, matched median 0. Radio cycles: deviation from cycle 2 of 11,196 B and 23,424 B. All but one step coincide with dashboard face or mode changes (attribution not proven); per-cycle return within −360 to +444 B and no trend |
 | M8 Rendering continues | **PASS** | Every tick produced one complete refresh in every capture (4,701 in the first pass), including during stress, faults and a 15 s radio stop. Median refresh equal to the radio-free image (50 / 50 / 74 ms, telemetry mode) |
-| M9 Clock correct | **PASS** | Device time one tick per second; displayed clock within one minute of host UTC in US Pacific time; minute changes 59.97–60.04 s apart. Unknown-time display not exercised |
-| M10 Independent recovery | **FAIL** | 40 of 40 reconnection cycles (`dual-r`) with the other link at 0 missed slots. Same-address peer silence and return recovered autonomously in 7.7–8.1 s. Failures: the other link's requests failed during a phone-link flood (`BLE_HS_ENOMEM`, board-side); the adapter link was dropped when a phone time read was held (bench coupling); autonomous recovery fails when Windows returns at a new private address (bench identity-key configuration) |
+| M9 Clock correct | **PASS** | Device time one tick per second; displayed hour and minute differ from host UTC in US Pacific time by at most one minute (compared at minute resolution); minute changes 59.97–60.04 s apart. Unknown-time display not exercised |
+| M10 Independent recovery | **FAIL** | 40 of 40 reconnection cycles (`dual-r`) with the other link at 0 missed slots. A silent adapter stand-in that kept advertising was recovered autonomously in 7.7–8.1 s. Failures: the other link's requests failed during a phone-link flood (`BLE_HS_ENOMEM`, board-side); the adapter link was dropped when a phone time read was held (likely Windows-side coupling, not isolated); autonomous recovery failed when the stand-in stopped advertising and, on return, requested pairing, which the board refuses without the user |
 | M11 Headroom quantified | **PASS** | [Results by configuration](#results-by-configuration) and [memory](#memory-and-comparison-with-single-role-ble) |
 
 ## Connection establishment
 
-Each section started from a fresh boot. All 11 qualification sections connected the adapter link first and then the phone link; both orders were shown in probe 5 and the phone-first order again after the software restart (below). The link check after setup passed every time with a 60 ms interval on both links, 1M PHY on the adapter link, 2M PHY on the phone link and an ATT MTU of 247. The adapter link later ran at a 30 ms interval after its parameter update.
+Each section started from a fresh boot. Every section's set-up connected the adapter link first and then the phone link; both orders were shown in probe 5 and the phone-first order again after the software restart (below). The link check after setup passed every time with a 60 ms interval on both links, 1M PHY on the adapter link, 2M PHY on the phone link and an ATT MTU of 247. The adapter link later ran at a 30 ms interval after its parameter update.
 
 | Step (host clock, includes pairing) | Count | Median | Maximum |
 |---|---:|---:|---:|
-| Adapter link with a fresh pairing | 41 | 4.61 s | 4.93 s |
-| Adapter link with a retained bond | 21 | 2.08 s | 3.39 s |
-| Phone link with a fresh pairing | 11 | 9.96 s | 11.10 s |
-| Phone link with a retained bond | 33 | 3.78 s | 6.55 s |
+| Adapter link with a fresh pairing | 50 | 4.61 s | 6.51 s |
+| Adapter link with a retained bond | 27 | 2.08 s | 3.39 s |
+| Phone link with a fresh pairing | 15 | 9.96 s | 11.10 s |
+| Phone link with a retained bond | 60 | 3.84 s | 8.16 s |
 
-A development image (`dual-6`, before the bond-store policy) completed 19 of 20 fresh pairings with the other link connected: 10 on the adapter link (6.7–7.0 s each) and 10 on the phone link (14.8–16.9 s). In the failure, Windows dropped the link 1 ms after it connected, about 2 s after its previous bond had been removed. The 20 later pairings in this record all succeeded.
+Counts are every link set-up in the 13 qualification captures of both images.
+
+A development image (`dual-6`, before the bond-store policy) completed 19 of 20 fresh pairings with the other link connected: 10 on the adapter link (6.7–7.0 s each) and 10 on the phone link (14.8–16.9 s). In the failure, Windows dropped the link 1 ms after it connected, about 2 s after its previous bond had been removed.
 
 ## Results by configuration
 
@@ -154,7 +156,7 @@ Board heap values are the minimum of the one-second samples in each phase; "min"
 
 Configuration A is the radio-free 58-row endurance image built from this branch (no Bluetooth linked, no diagnostic tasks), captured for 310 s with 310 complete refreshes; its heap figures are the dashboard's own samples. All other rows are the dual image's one-second monitor samples.
 
-Configurations B to G all passed M1, M4, M5 (frames and events), M6, M8 and M9 within their dwell, except the stress phase of G (see [stress](#stress)). B, C and F also passed M2. The lifetime low-water mark of 39,828 B internal and 32,040 B DMA-capable was reached during NimBLE initialization in every capture and was never lowered by connections, workloads, endurance or stress. The largest free internal and DMA-capable block was 31,744 B at every sample once the diagnostic's tasks had started, including with the radio off.
+Configurations B to G all passed M1, M4, M5 (frames and events), M6, M8 and M9 within their dwell, except the stress phase of G (see [stress](#stress)). B, C and F also passed M2. The lifetime low-water mark was 39,828 B internal and 32,040 B DMA-capable in every capture. It was reached at whichever came second: NimBLE initialization or the first render of the Instrument face (about 45 s after boot). In the configurations the face came first; in the sections, which start the radio within seconds, the face render during load set it. Neither connections, workloads, endurance nor stress ever took it lower. The largest free internal and DMA-capable block was 31,744 B at every sample once the diagnostic's tasks had started, including with the radio off.
 
 ## Workloads and cadence
 
@@ -182,15 +184,15 @@ The 10 Hz failures are round-trip limits. An acknowledged exchange needs about f
 
 ## Dashboard and clock
 
-Every dashboard tick in every capture was followed by exactly one complete 466 × 466 refresh. Across the first-pass captures that is 1,867 refreshes in endurance and 4,701 in total, with the telemetry, navigation and hybrid modes and all three faces cycling. Stale, missing, unsupported and disconnected labels appeared as the mock timeline drove them. No refresh was skipped, including during the 15 s radio stop described below. Median refresh in endurance, with both links at 5 Hz, was 50 / 50 / 74 ms for the Cool, Warm and Instrument faces in telemetry mode. That is identical to the radio-free image built from the same sources (configuration A). The maximum in any phase was 80 ms.
+Every dashboard tick in every capture was followed by exactly one complete 466 × 466 refresh. Across the first-pass captures that is 1,867 refreshes in the endurance capture and 4,701 in total, with the telemetry, navigation and hybrid modes and all three faces cycling. Stale, missing, unsupported and disconnected labels appeared as the mock timeline drove them. No refresh was skipped, including during the 15 s radio stop described below. Median refresh in endurance, with both links at 5 Hz, was 50 / 50 / 74 ms for the Cool, Warm and Instrument faces in telemetry mode. That is identical to the radio-free image built from the same sources (configuration A). The longest refresh was 80 ms in the configurations, workloads and endurance. It reached 88 ms during first-pass faults, 84 ms during `dual-r` stress and 106 ms once during `dual-r` radio cycles.
 
 The device clock advanced one tick per second throughout. The displayed rider clock matched host UTC converted to US Pacific time to the minute. Minute changes were 59.97–60.04 s apart (30 intervals in endurance). No unknown-time display occurred because the RTC was trusted at boot; unknown-time display was not exercised in these runs.
 
-Touch was polled throughout: at least 30 polls per second in every phase, with the longest poll 603 µs. Touch input and mode switching by hand were not exercised; that check is UNTESTED here.
+Touch was polled throughout: at least 28 polls per second in every capture, with the longest poll 1,975 µs (endurance). Touch input and mode switching by hand were not exercised; that check is UNTESTED here.
 
 ## CPU use
 
-The monitor derives each core's busy share from the FreeRTOS idle tasks' run-time counters once per second. In `dual-q` it read about 2–3.5 % on core 0 and 7–7.5 % on core 1 at load. In `dual-r` it read 10.7 % and 0.5 % over the same kind of window. The LVGL task is created without a core affinity, so it runs on either core, and the per-core split is not reproducible. The sum, 10–11 % of one core, is consistent across both images.
+The monitor derives each core's busy share from the FreeRTOS idle tasks' run-time counters once per second. In `dual-q` it read about 2–3.5 % on core 0 and 7–7.5 % on core 1 at load. In `dual-r` it read 10.7 % and 0.4 % over the same kind of window. The LVGL task is created without a core affinity, so it runs on either core, and the per-core split is not reproducible. The sum, 10–11 % of one core, is consistent across both images.
 
 A per-task snapshot over a 32 s window with both links at 5 Hz (`dual-r`) attributes it as follows:
 
@@ -206,14 +208,14 @@ A per-task snapshot over a 32 s window with both links at 5 Hz (`dual-r`) attrib
 | Resource monitor | 0.21 % |
 | Time-read worker | 0.02 % |
 
-Both links together cost about 1.6 % of one core at representative load, excluding the diagnostic's own logging. Stack high-water marks in every capture left at least 588 B free (monitor) and 1,812 B for the NimBLE host; no stack ran close to overflow.
+Both links together cost about 1.6 % of one core at representative load, excluding the diagnostic's own logging. Stack high-water marks in every capture left at least 580 B free (monitor) and 1,508 B for the NimBLE host; no stack ran close to overflow.
 
 ## Endurance (`dual-q`)
 
 Both links carried the representative 5 Hz load for 1,831 s:
 - adapter metric polling (9,150 of 9,150 exchanges, 4.997 Hz);
 - adapter telemetry and keepalive streams;
-- phone status notifications (9,150, 4.996 Hz);
+- phone status notifications (9,150, 4.997 Hz);
 - PC navigation, distance, keepalive and state writes;
 - time reads every 10 s (183 of 183).
 
@@ -221,12 +223,12 @@ Both links carried the representative 5 Hz load for 1,831 s:
 |---|---|
 | Least-squares drift of per-minute minimum, minutes 5–30 | Free internal +316 B over 25 min; free DMA-capable +316 B; largest internal and DMA blocks 0 B |
 | Matched positions 396 ticks apart (1,436 pairs) | Free internal median 0 B (−156 to +140 B); largest block and PSRAM 0 B |
-| Free internal at the start / end / lowest | 66,119 / 66,371 / 65,795 B |
+| Per-minute minimum of free internal at the start / end / lowest (minutes 5–30) | 66,119 / 66,371 / 65,795 B; lowest one-second sample in the phase 65,731 B |
 | Lifetime low-water mark | 39,828 B internal, 32,040 B DMA-capable, unchanged throughout |
 | Free PSRAM | 7,037,288 B, unchanged |
 | Resets, watchdog, allocation failures | 0 |
 | Unplanned disconnections | 0 |
-| Refreshes | 1,867, all complete, none skipped |
+| Refreshes | 1,832 in the endurance phase, all complete, none skipped |
 
 Every board-timed stream met the M2 rule. One board operation log line (phone notification 1,268) was lost over USB; the board's batch summary and the PC's receiver both counted all 9,150 notifications. The summary script indexes slots by sequence number so that a lost line is not counted as a missed slot. The PC-timed writes delivered all 9,150 of 9,150 in sequence, but 16 PC slots (0.17 %) started at least one period late. Their acknowledged writes took up to 523 ms on the 60 ms phone link; the cause, Windows scheduling or link retransmission, was not isolated. By the M2 rule that is a FAIL of the PC-timed streams.
 
@@ -244,7 +246,7 @@ Two rounds were run, followed by 30 s at 10 Hz on both links. Configuration G re
 - **Delivery was never silently wrong.** Every frame the board reported sent arrived intact and in order; gaps at the receiver equal the sends the board reported as failed. No corrupt frame and no cross-link frame occurred.
 - **Board sends failed with `BLE_HS_ENOMEM`.** Unacknowledged writes and notifications retry on that status for up to 400 scheduler ticks and still lost 0–18 of 400 per round. Acknowledged text requests do not retry in the diagnostic and failed immediately, 40 of 40 in every round (`last_status=6` in `dual-r`).
 - **Links were dropped during or after stress.** In 3 of the 4 stress blocks, an attribute request on the adapter link went unanswered for 3 s, and the board's policy (an unanswered request leaves the ATT bearer unusable) disconnected that link. In `dual-r` both links timed out within 17 ms of each other and both were dropped. Windows was still delivering queued stress traffic at the time: 103 stale phone writes and 102 adapter notifications arrived after the counters were cleared. That the PC's backlog delayed the responses is a hypothesis.
-- **Resources held.** Free internal heap fell by at most 3.4 kB during stress (62,439 B lowest sample). The low-water mark and the largest block did not change, and the dashboard refreshed every second.
+- **Resources held.** Free internal heap fell by at most 3.5 kB during stress (62,343 B lowest sample, `dual-r`). The low-water mark and the largest block did not change, and the dashboard refreshed every second.
 
 M1 is therefore FAIL under stress. Stress has no cadence criterion. The results show that floods must be paced, and that a 3 s ATT timeout policy turns a congested peer into a disconnection.
 
@@ -255,11 +257,11 @@ Each fault ran on one link while the other carried its 1 Hz workload (adapter me
 | Fault | `dual-q` | `dual-r` | Other link |
 |---|---|---|---|
 | Adapter: graceful disconnect, host-commanded reconnect | Recovered, 7.2 s, PC re-pairing | Recovered, 7.7 s, PC re-pairing | Unaffected |
-| Adapter: peer stops answering and notifying, keeps advertising, returns after 8 s | Silence detected in 3.0 s; autonomous recovery 7.7 s after loss (2 attempts; the first lost to a supervision timeout, HCI 0x08) | Same; autonomous recovery in 8.1 s | Unaffected |
-| Adapter: peer stops advertising too, returns | Autonomous recovery FAILED: Windows returned at a new private address, the board refused unauthenticated pairing in all 5 attempts (22.1 s); restore | Same (22.5 s); restore | Unaffected |
+| Adapter: peer stops answering and notifying, keeps advertising, returns after 8 s | Silence detected in 3.0 s; autonomous recovery 7.7 s after loss, although the stand-in was found at a different address (`same_address=0`) (2 attempts; the first lost to a supervision timeout, HCI 0x08) | Same; autonomous recovery in 8.1 s | Unaffected |
+| Adapter: peer stops advertising too, returns | Autonomous recovery FAILED: on each of 5 attempts the returning stand-in requested pairing (passkey action), which the board refuses without the user (22.1 s); restore | Same (22.5 s); restore | Unaffected |
 | Adapter: server recreated (new Windows device record), returns | Autonomous recovery FAILED as above (21.7 s); fresh pairing from the PC | Same (22.3 s) | Unaffected |
 | Adapter: wrong passkey | Pairing rejected (HCI 0x05); later pairing with the right key succeeded | Same | Unaffected |
-| Adapter: reply delayed 2.5 s, then reply truncated | Both timed out at the 2 s reply deadline; one late reply mismatched the next request and was rejected (counted corrupt) | Late reply discarded as `stale_reply`; one truncated-plus-late combination rejected (counted corrupt) | Unaffected |
+| Adapter: reply delayed 2.5 s, then reply truncated | Both timed out at the 2 s reply deadline; two replies mismatched by a late reply (one in each step) were rejected (counted corrupt) | Late reply discarded as `stale_reply`; one truncated-plus-late combination rejected (counted corrupt) | Unaffected |
 | Adapter: damaged reply, damaged frame, phone-kind frame injected | All detected (`corrupt`, `foreign`); nothing reached the phone link | Same | Unaffected |
 | Adapter: link dropped during a 200,000-write flood | Batch ended; reconnect with PC re-pairing (19.5 s) | Reconnected | Unaffected |
 | Adapter: 5 rapid reconnects | All succeeded (3 with PC re-pairing) | All succeeded, 10.3 s in total | Unaffected |
@@ -269,7 +271,7 @@ Each fault ran on one link while the other carried its 1 Hz workload (adapter me
 | Phone: wrong passkey | Rejected; right key then accepted | Same | Unaffected |
 | Phone: time read answered after 1.5 s, then after 5 s | 1.5 s read succeeded; at 5 s the board dropped the phone link after its 3 s deadline (by design) | Same | **FAILED both runs:** an adapter request outstanding at the same time also went unanswered for 3 s and the board dropped the adapter link; restore |
 | Phone: damaged, short and adapter-kind frames injected | All detected; nothing reached the adapter link | Same | Unaffected |
-| Phone: link dropped during an unpaced notification flood (736 notifications in 4.7 s) | Recovered | Recovered | **FAILED both runs:** 4 of 10 adapter requests failed immediately with `BLE_HS_ENOMEM` during the flood; the link stayed up |
+| Phone: link dropped during an unpaced notification flood (736 notifications in 4.7 s in `dual-q`, 330 in 4.7 s in `dual-r`) | Recovered | Recovered | **FAILED both runs:** 4 of 10 adapter requests failed immediately with `BLE_HS_ENOMEM` during the flood; the link stayed up |
 | Phone: 5 rapid reconnects | All succeeded | All succeeded | Unaffected |
 | Phone: 10 repeated time-service discoveries | Passed | Passed | Unaffected |
 | Both links dropped together, then restored | Both back in 7.2 s | Both back in 14.8 s (one PC re-pairing, one supervision timeout on the way) | — |
@@ -278,7 +280,7 @@ The two cross-link failures have different causes:
 - **Flood (board-side).** The adapter requests failed with `BLE_HS_ENOMEM` while the phone link's notifications held the shared buffers.
 - **Delayed time read (bench coupling, hypothesis).** In the 1.5 s step of both runs, each adapter request issued while a time read was held completed within about 40 ms of that read being answered: round trips of 0.61–0.62 s and 1.23–1.24 s, against 40–60 ms otherwise. At 5 s, the adapter request outstanding at the time also waited until the board's deadline. The time service and the adapter stand-in run in one Windows process on one Bluetooth stack, and the service's delay is a non-blocking sleep. The likely cause is therefore that Windows serializes GATT requests across the two stand-ins. The board's two GATT clients run in separate tasks on separate connections; that NimBLE does not serialize them across connections was not isolated on this bench.
 
-Autonomous recovery works when the adapter returns at the same address. It cannot work on this bench when Windows returns at a new private address: the board does not request Windows' identity key (a bench workaround), so it cannot recognize the bond and correctly refuses to pair without the user. A real adapter with a fixed address is expected to behave like the same-address case; that is not tested.
+Autonomous recovery succeeded when the stand-in kept advertising, even though the board found it at a different address. It failed when the stand-in stopped advertising and returned: Windows then requested pairing on every attempt, and the board correctly refuses to pair without the user. The board does not request Windows' identity key (a bench workaround), so it cannot recognize a rotated address as a bonded peer. Why Windows re-paired in one variant and not the other was not isolated. A real adapter with a fixed address may avoid this; that is not tested.
 
 Supervision timeouts (HCI 0x08) occurred during recoveries, when the returning Windows stand-in stopped responding at the link layer. The board treated each as a lost link and retried. They were not induced by RF loss.
 
@@ -301,14 +303,14 @@ The full NimBLE stack was stopped and started repeatedly with the dashboard runn
 
 | Run | Cycles | Stop time | Initialization cost | Free internal after shutdown |
 |---|---|---|---|---|
-| `dual-q` | 8 completed; cycle 9 took 15.0 s to stop and the harness's 15 s timeout ended the section | 1.7 ms (board), cycle 9: 15.0 s | 37,884–37,920 B | 105,691–106,083 B in cycles 1–6, 117,215 B in cycles 7–8 |
+| `dual-q` | 8 completed; cycle 9's stop gave no reply within the harness's 15 s timeout, which ended the section | 1.7 ms (board); cycle 9 see below | 37,884–37,920 B | 105,691–106,083 B in cycles 1–6, 117,215 B in cycles 7–8 |
 | `dual-r` | 20 of 20 | 1.70–1.91 ms on the board; 5–11 ms PC round trip after the first | 37,888–37,904 B, once 47,960 B | Steps between 94,251 and 117,675 B |
 
-Each step in free heap after shutdown coincides with the dashboard changing face or mode, which allocates or frees LVGL objects. Within one dashboard state, each shutdown returned the heap to within −324 to +444 B of its value just before that cycle's initialization, with no trend over 20 cycles. In cycle 8 of `dual-r` the dashboard allocated about 10.7 kB during the cycle and released it in the next. The largest internal block stayed at 31,744 B in every cycle, and PSRAM returned in full.
+All but one step in free heap after shutdown coincide with the dashboard changing face or mode, which allocates or frees LVGL objects; that attribution is likely but not proven. Each shutdown returned the heap to within −360 to +444 B of its value just before that cycle's initialization, with no trend over 20 cycles. The exception is cycle 8 of `dual-r`. There, with the face and mode unchanged, initialization cost 47,960 B, about 10.7 kB more than usual, and the next cycle returned it. What held the 10.7 kB is not known. The largest internal block stayed at 31,744 B in every cycle, and PSRAM returned in full.
 
 The pre-registered M7 rule (free heap within 256 B of cycle 2, no monotonic trend) does not separate the dashboard's allocations from the radio's. As written it is FAIL: the deviation was 11,196 B in `dual-q` and 23,424 B in `dual-r`. The per-cycle return analysis above is supplementary and does not change that verdict.
 
-The 15.0 s stop occurred once in 29 qualification cycles and once in the feasibility probes. The dashboard refreshed every second while it lasted, no reset occurred and the stop then completed normally. The `dual-r` image's added wait for the host task to exit did not reproduce it in 20 cycles, but 20 cycles cannot show that it is gone. Its cause is not known, and the board log line that would separate the host stop from the controller shutdown was lost over USB.
+In `dual-q` cycle 9, the `off` command produced none of its completion lines (stop timing, `state=off`, reply). The harness timed out after 15 s and sent its own shutdown `off`. That command completed with `state=off` 15.0 s after cycle 9's `before_off` sample. Whether the cycle 9 stop took 15 s and its lines were lost, or it never completed, was not determined. A 15 s stop was also seen once in the feasibility probes. The dashboard refreshed every second throughout and no reset occurred. `dual-r` adds a wait for the host task to exit and did not show a stall in 20 cycles, but 20 cycles cannot show that it is gone. The cause is not known.
 
 After the 20 cycles both links were re-established from fresh pairings and ran 1 Hz on both links for 20 s with every frame verified.
 
@@ -337,8 +339,8 @@ Runtime heap, measured on the board (bytes of byte-addressable internal heap):
 | Boot, before the diagnostic's tasks start | 131,163 | 49,152 | First dashboard sample |
 | Diagnostic tasks and queues created, radio off | 104,131 | 31,744 | `state=boot`, every `dual-q` capture |
 | NimBLE initialized | −37,884 to −37,920 from before initialization | 31,744 | Radio cycles, `dual-q` |
-| Both links connected, 5 Hz on both, 30 min | 65,795 lowest sample | 31,744 | Endurance |
-| Lifetime low-water mark | 39,828 (DMA-capable 32,040) | — | Reached during initialization in every capture |
+| Both links connected and loaded | 65,731 lowest one-second sample in the 30 min endurance; 55,531 lowest in any capture | 31,744 | Endurance; `dual-r` stress section |
+| Lifetime low-water mark | 39,828 (DMA-capable 32,040) | — | Same in every capture; set by initialization plus the first Instrument-face render |
 
 The diagnostic's own five tasks (stacks 6,144 + 6,144 + 4,096 + 4,096 + 3,072 B, allocated from internal RAM by default) and their queues took 27,032 B at boot and are what first reduce the largest block to 31,744 B. A product would carry its own provider tasks in their place, so this cost is a property of the diagnostic, not of the radio. NimBLE initialization with two connections configured cost 37.9 kB, against 37,044 B for one connection in PR #26. Connecting both links and running the workloads cost about a further 2.3 kB.
 
@@ -357,7 +359,7 @@ Against the radio-free image built from the same sources, the dual image with bo
 
 The 28.5 kB difference is accounted for, within measurement and version noise, by the extra diagnostic task stacks (15,360 B more than the single-role diagnostic's 8,192 B worker), the 6,816 B of extra static memory and the second connection's runtime state (the remaining about 6 kB, calculated, not measured directly). The PR #26 figures were measured on an earlier dashboard build, so small differences are not attributable to the radio.
 
-The largest free internal block, 31,744 B, is the same as in every single-radio image and did not change in any phase, so contiguous headroom is no worse than with one role. Internal headroom after a second link is about 66 kB free and a 39.8 kB lifetime minimum in the diagnostic. Without its extra tasks, a product image would have about 15–27 kB more.
+The largest free internal block, 31,744 B, is the same as in every single-radio image and did not change in any phase, so contiguous headroom is no worse than with one role. With both links up, sampled free internal heap was 65.7–66.1 kB at its lowest in the 30-minute endurance and fell to 55,531 B at its lowest in any capture (`dual-r`). The lifetime minimum was 39.8 kB in the diagnostic. Without its extra tasks, a product image would have about 15–27 kB more.
 
 ## Failed experiments and defects found
 
@@ -371,10 +373,10 @@ Failures are kept as evidence; none was rerun to replace a result.
 | NimBLE round-robin bond eviction (development) | A new bond on one link disconnected the other | Board finding 4; policy replaced in the diagnostic |
 | Unpaced notification flood (development and qualification) | Other link's requests failed with `BLE_HS_ENOMEM` | Board finding 3; recorded, not mitigated in the diagnostic |
 | Missed encryption-complete event (development, once) | Set-up hung waiting for encryption; logging was added | Not seen again in more than 50 later pairings; open observation |
-| A 15.0 s radio shutdown (probe 2 and first-pass radio cycle 9) | `off` took 15.0 s instead of about 2 ms; the dashboard kept refreshing | Open; see [radio cycles](#radio-initialization-and-shutdown-cycles) |
+| A 15 s radio shutdown (probe 2; possibly first-pass radio cycle 9) | `off` took 15 s instead of about 2 ms in probe 2; in cycle 9 no completion was logged; the dashboard kept refreshing | Open; see [radio cycles](#radio-initialization-and-shutdown-cycles) |
 | Status parsing in the harness (first-pass cycles 9 and 15) | Operation lines from the concurrent workload, which also carry `status=`, replaced the link status; KeyError | Harness defect; fixed; board log shows both links up; rerun 40 of 40 |
 | Lost USB log lines | One operation line in endurance and one dashboard tick line in configuration B never reached the PC | Summary counts slots by sequence and refreshes between ticks |
-| Stale reply counted as corrupt (`dual-q` delayed-reply fault) | A reply arriving 0.4 s after its request timed out was assembled against the next request and rejected | Detected, never accepted; `dual-r` discards it as `stale_reply` |
+| Stale reply counted as corrupt (`dual-q` delayed-reply fault) | A reply arriving 0.49 s after its request timed out was assembled against the next request and rejected | Detected, never accepted; `dual-r` discards it as `stale_reply` |
 | Harness radio-cycle timeout (first pass) | A 15 s command timeout ended the faults section during radio cycle 9; restart did not run | Timeout raised to 60 s with the stop time logged; rerun |
 | Concurrent serial writes (development) | pyserial writes from two threads collided on Windows | Writes serialized |
 
@@ -400,7 +402,7 @@ Failures are kept as evidence; none was rerun to replace a result.
 No limit of the chip, the controller or the connection count was reached. The failures are in how the two links share resources, in policy choices of the diagnostic, and in the single-PC bench.
 
 **Limiting resources.**
-- **Internal memory.** About 66 kB of internal heap stays free with both links loaded (39.8 kB lifetime minimum). Three quarters of what the dual image uses below the radio-free image is static BLE code and data plus initialization, not the second link. The largest free block, 31,744 B, is the binding constraint, as with one role. It is set by fragmentation from task stacks and the radio, and it rules out any new large internal or DMA allocation.
+- **Internal memory.** With both links loaded, 55.5–66 kB of internal heap stayed free at the lowest one-second samples (39.8 kB lifetime minimum). Three quarters of what the dual image uses below the radio-free image is static BLE code and data plus initialization, not the second link. The largest free block, 31,744 B, is the binding constraint, as with one role. It is set by fragmentation from task stacks and the radio, and it rules out any new large internal or DMA allocation.
 - **Shared buffer pool.** This is the bottleneck that matters in practice. A burst on one link starves the other, so each link's traffic must be paced.
 - **CPU** is not a constraint: about 11 % of one core, of which rendering is 7.6 % and both links about 1.6 %.
 
@@ -414,20 +416,20 @@ No limit of the chip, the controller or the connection count was reached. The fa
 - The unexplained 15 s stack stop, rare and harmless to the dashboard so far.
 
 **Recommendations.**
-- Adopt [ADR-015](adr/README.md) (proposed): one host, both roles, the five rules above.
+- Adopt [ADR-015](adr/README.md) (proposed): one host, both roles and the five rules listed there.
 - Keep the adapter poll at 1 Hz, with an interval that leaves the reply inside one period.
-- Repeat the key cases with the delivered Vgate adapter and an iPhone, which remove this bench's identity and serialization limits: pairing, same-address recovery, flood coupling and a held time read.
+- Repeat the key cases with the delivered Vgate adapter and an iPhone. Distinct peers remove this bench's identity workarounds and, if the hypothesis holds, its Windows-side coupling. The cases: pairing, recovery after the peer disappears, flood coupling and a held time read.
 - Log the handle and reason when the wrong-handler detector fires.
 
 **Readiness for Wi-Fi coexistence.** Not ready to assume; ready to test.
-- Wi-Fi start cost 47,016 B of internal heap in PR #22, against about 66 kB free and a 39.8 kB lifetime minimum here, with the diagnostic's 27 kB of tasks included.
+- Wi-Fi start cost 47,016 B of internal heap in PR #22, against 55.5–66 kB lowest sampled free and a 39.8 kB lifetime minimum here, with the diagnostic's 27 kB of tasks included.
 - In a product image without the diagnostic tasks, both radios probably fit on total heap. The largest block of 31,744 B and the DMA-capable figures, not total free, would decide it.
 - Coexistence also time-shares one radio, which this record did not touch.
 - A coexistence qualification should start from the product's real task set, measure the largest internal and DMA-capable blocks first, and keep both BLE links at 1 Hz representative load.
 
 ## Evidence and reproduction
 
-Sanitized CSV evidence is in [`evidence/ble-concurrent/`](evidence/ble-concurrent/) and was exported with `tools/ble/dual_export.py`. It contains no addresses, passkeys, service identifiers, dashboard label text or host clock values. Each row carries its public run label and segment:
+Sanitized CSV evidence is in [`evidence/ble-concurrent/`](evidence/ble-concurrent/) and was exported with `tools/ble/dual_export.py`. It contains no addresses, passkeys, service identifiers, dashboard label text or host timestamps. The dashboard file keeps the displayed time of day in minutes, `clock_minutes`, for the clock check. Each row carries its public run label and segment:
 - dashboard refreshes and clock offsets;
 - resources;
 - operations, batches and receivers;
