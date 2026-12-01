@@ -3,7 +3,8 @@
 // See docs/verification-virtual-coex.md. It has run only in esp-emu; it has never been flashed.
 //
 // One NimBLE host carries two links, and Wi-Fi runs as a station:
-//  - OBD link:   GAP central and GATT client toward a peer advertising the name "VOBD-SIM". The peer
+//  - OBD link:   GAP central and GATT client toward a peer advertising the name "VOBD-SIM" or the
+//                adapter service UUID (the physical bench's Windows stand-in, tools/ble/coex_adapter.py). The peer
 //                notifies synthetic 'B' frames and answers synthetic metric requests (ble_frames.h).
 //                These are not ELM327 commands, OBD-II PIDs or ECU values.
 //  - Phone link: GAP peripheral and GATT server ("MFD-COEX"). The phone peer writes synthetic 'N'
@@ -448,15 +449,28 @@ static void exhaust_task(void *arg) {
 
 // ---- GAP events for both links ----
 
+// The adapter stand-in is recognised by its name (the virtual peer) or by the adapter service UUID in
+// its advertisement or scan response (a Windows GATT server, which cannot set its advertised name).
+static bool obd_match(const struct ble_hs_adv_fields *f) {
+    if (f->name_len == 8 && memcmp(f->name, "VOBD-SIM", 8) == 0)
+        return true;
+    for (unsigned i = 0; i < f->num_uuids128; ++i)
+        if (ble_uuid_cmp(&f->uuids128[i].u, &obd_svc.u) == 0)
+            return true;
+    return false;
+}
+
 static int gap_event(struct ble_gap_event *event, void *arg) {
     struct ble_gap_conn_desc desc;
     switch (event->type) {
     case BLE_GAP_EVENT_DISC: {
         if (obd != L_SCAN)
             return 0; // a report queued after the match, or after a cancelled scan
+        if (event->disc.event_type == BLE_HCI_ADV_RPT_EVTYPE_NONCONN_IND ||
+            event->disc.event_type == BLE_HCI_ADV_RPT_EVTYPE_SCAN_IND)
+            return 0; // not connectable: connecting would only time out
         struct ble_hs_adv_fields f;
-        if (ble_hs_adv_parse_fields(&f, event->disc.data, event->disc.length_data) == 0 && f.name_len == 8 &&
-            memcmp(f.name, "VOBD-SIM", 8) == 0) {
+        if (ble_hs_adv_parse_fields(&f, event->disc.data, event->disc.length_data) == 0 && obd_match(&f)) {
             ble_gap_disc_cancel();
             obd = L_CONNECTING;
             int rc = ble_gap_connect(own_addr_type, &event->disc.addr, 5000, NULL, gap_event, NULL);

@@ -234,7 +234,7 @@ Run log (every run, including aborted and failed):
 
 ## Physical session 1: proposed subset (AWAITING OWNER APPROVAL)
 
-Status: proposal drafted 2026-12-01 (Pacific). **Not approved; no run may start until the owner's approval is recorded in this section.** Board on USB power only (G7); no ECU, no adapter on the bike; adapter side is a stand-in only (O1 = C), labelled STAND-IN and never counted as the Vgate. Display buffers: F58x1 (G2, owner decision 2026-12-01). Image: `MFD_COEX_BENCH` in the production layout (`sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.coex.defaults`, no virtual overlay), identified per run by the ELF SHA-256 logged at boot. Candidate build (not flashed, not frozen; superseded if decisions 3 or 5 change the source): main `989c021`, `espressif/idf:v5.5.6` (`bf72fe7a15c2`), Waveshare checkout `39154b69`, options `-DMFD_ENDURANCE=ON -DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_COEX_BENCH=ON` (resolved `MFD_SINGLE_DRAW_BUFFER=1`); resolved sdkconfig checked for `CONFIG_BT_ENABLED=y`, `CONFIG_BT_NIMBLE_MAX_CONNECTIONS=2`, `CONFIG_ESP_WIFI_ENABLED=y`, `CONFIG_ESP_COEX_SW_COEXIST_ENABLE=y`, extended advertising, SoftAP and Wi-Fi NVS off; app 1,867,440 B (41 % of the 0x300000 partition free), app SHA-256 `b7783261…43aa6a9`, ELF SHA-256 `065ecd81…2458e80`. Raw evidence stays private, one directory per run (`PRIVATE/coex/<YYYYMMDD>/<run-id>/`).
+Status: proposal drafted 2026-12-01 (Pacific). **Not approved; no run may start until the owner's approval is recorded in this section.** Board on USB power only (G7); no ECU, no adapter on the bike; adapter side is a stand-in only (O1 = C), labelled STAND-IN and never counted as the Vgate. Display buffers: F58x1 (G2, owner decision 2026-12-01). Image: `MFD_COEX_BENCH` in the production layout (`sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.coex.defaults`, no virtual overlay), identified per run by the ELF SHA-256 logged at boot. Candidate build (not flashed, not frozen; superseded if decision 5 changes the source): this branch with the decision 3 adapter-UUID match, `espressif/idf:v5.5.6` (`bf72fe7a15c2`), Waveshare checkout `39154b69`, options `-DMFD_ENDURANCE=ON -DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_COEX_BENCH=ON` (resolved `MFD_SINGLE_DRAW_BUFFER=1`); resolved sdkconfig checked for `CONFIG_BT_ENABLED=y`, `CONFIG_BT_NIMBLE_MAX_CONNECTIONS=2`, `CONFIG_ESP_WIFI_ENABLED=y`, `CONFIG_ESP_COEX_SW_COEXIST_ENABLE=y`, extended advertising, SoftAP and Wi-Fi NVS off; app SHA-256 `4cfe87e6…c33159c3`, ELF SHA-256 `dec14888…5f88455d`; 41 % of the 0x300000 app partition free. The first build from main `989c021` (ELF `065ecd81…2458e80`) is superseded and was never flashed. Raw evidence stays private, one directory per run (`PRIVATE/coex/<YYYYMMDD>/<run-id>/`).
 
 Stages run in order; a FAIL stops the session for an owner report.
 
@@ -261,9 +261,10 @@ Owner answers so far:
 
 - Decision 2 (2026-12-01): the owner reachable in the remote session is present for approvals and for runs that need no physical handling. Remote presence is not availability to handle the board, cables, peers or phone; any step that needs physical handling (re-cabling, a manual BOOT/RESET, a second device, the iPhone) waits until the owner is at the bench.
 - Decision 6 (2026-12-01): security and privacy handling is out of scope for now and will be taken up when the owner asks; C16 is not judged in this session.
-- Decision 3, partial (2026-12-01): there is no second ESP32; the bench has one board. Option (b) is out; remaining options are (a) and (c).
+- Decision 3 (2026-12-01): there is no second ESP32; the bench has one board. The owner chose option (a): the image also accepts the adapter service UUID, and this PC runs the adapter stand-in (`tools/ble/coex_adapter.py`). The phone side must then be a different device, the iPhone with a generic BLE app; such an app does not write the board's framed `N` messages, so phone-to-board traffic is not judged unless another host is used.
+- Decision 4 (2026-12-01): all backups are mandatory and approved. Before the first write, read back and keep privately the `nvs` partition (0x9000, 0x6000) and the application region; restore both at the end and flash-verify the ordinary dashboard.
 
-Owner approval of decisions 1, 3, 4 and 5: _pending_.
+Owner approval of decisions 1 and 5: _pending_.
 
 ## Remaining for motorcycle integration
 

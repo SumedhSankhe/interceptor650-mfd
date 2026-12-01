@@ -231,7 +231,8 @@ Physical qualification diagnostics ([draw-buffer record](../../docs/verification
 ## Combined-radio diagnostic build
 
 Diagnostic image for the [combined-radio record](../../docs/verification-virtual-coex.md). One NimBLE
-host is central and GATT client toward an adapter stand-in advertising `VOBD-SIM`, and peripheral and
+host is central and GATT client toward an adapter stand-in advertising `VOBD-SIM` or the adapter
+service UUID (on the physical bench, a Windows GATT server: `tools/ble/coex_adapter.py`), and peripheral and
 GATT server (`MFD-COEX`) toward a phone stand-in, while a Wi-Fi station exchanges verified frames
 with an echo service at its gateway. Payloads are synthetic. The endurance dashboard keeps rendering.
 It has run only in esp-emu and has never been flashed; the
