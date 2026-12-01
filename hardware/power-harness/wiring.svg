@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 620" font-family="DejaVu Sans, Arial, sans-serif" font-size="13">
+  <rect width="1400" height="620" fill="#ffffff"/>
+  <text x="20" y="30" font-size="20" font-weight="bold">Display power harness: wiring diagram (proposal, 2026-12-01, not yet built or measured)</text>
+  <text x="20" y="52" fill="#555">Red = switched +12 V nominal (11.8–14.8 V). Orange = regulated +5.0 V (4.8–5.2 V). Black = 0 V return. P/G cavity names are functional callouts set by measurement, not maker numbers.</text>
+
+  <!-- Bike socket -->
+  <rect x="20" y="90" width="150" height="190" rx="6" fill="#ffe680" stroke="#000"/>
+  <text x="95" y="112" text-anchor="middle" font-weight="bold">Bike socket</text>
+  <text x="95" y="130" text-anchor="middle">yellow, 2-way</text>
+  <text x="95" y="146" text-anchor="middle" fill="#555" font-size="11">(OEM, untouched)</text>
+  <text x="30" y="190">P: sw. +12 V</text>
+  <text x="30" y="206" fill="#a00" font-size="11">0 V today (#14)</text>
+  <text x="30" y="250">G: ground ref.</text>
+  <text x="30" y="266" fill="#555" font-size="11">12.5 V to batt + (#14)</text>
+
+  <!-- Joint A -->
+  <line x1="185" y1="80" x2="185" y2="300" stroke="#0a6" stroke-width="3" stroke-dasharray="8 5"/>
+  <text x="185" y="318" text-anchor="middle" fill="#0a6" font-weight="bold">JOINT A</text>
+  <text x="185" y="334" text-anchor="middle" fill="#0a6">detachable, latched</text>
+
+  <!-- Owner plug -->
+  <rect x="200" y="90" width="150" height="190" rx="6" fill="#ffe680" stroke="#000"/>
+  <text x="275" y="112" text-anchor="middle" font-weight="bold">Owner's plug</text>
+  <text x="275" y="130" text-anchor="middle">mates with bike socket</text>
+  <text x="275" y="146" text-anchor="middle" fill="#a00" font-size="11">terminals/wires: inspect</text>
+  <text x="212" y="190">P′ (mates P)</text>
+  <text x="212" y="250">G′ (mates G)</text>
+  <line x1="170" y1="186" x2="200" y2="186" stroke="#c00" stroke-width="3"/>
+  <line x1="170" y1="246" x2="200" y2="246" stroke="#000" stroke-width="3"/>
+
+  <!-- wires to splices -->
+  <line x1="350" y1="186" x2="420" y2="186" stroke="#c00" stroke-width="3"/>
+  <line x1="350" y1="246" x2="640" y2="246" stroke="#000" stroke-width="3"/>
+  <circle cx="400" cy="186" r="6" fill="#fff" stroke="#000" stroke-width="2"/>
+  <text x="392" y="174" font-size="11">S1</text>
+  <circle cx="400" cy="246" r="6" fill="#fff" stroke="#000" stroke-width="2"/>
+  <text x="392" y="234" font-size="11">S2</text>
+  <text x="355" y="275" font-size="11" fill="#555">plug leads, as found (≥20 AWG)</text>
+
+  <!-- Fuse -->
+  <rect x="420" y="170" width="90" height="32" rx="4" fill="#ddd" stroke="#000"/>
+  <text x="465" y="191" text-anchor="middle" font-weight="bold">F1 2 A</text>
+  <text x="465" y="160" text-anchor="middle" font-size="11">mini blade (ATM)</text>
+  <text x="465" y="222" text-anchor="middle" font-size="11">≤150 mm from plug</text>
+  <line x1="510" y1="186" x2="640" y2="186" stroke="#c00" stroke-width="3"/>
+  <text x="520" y="178" font-size="11">16 AWG holder lead</text>
+
+  <!-- TVS + cap -->
+  <line x1="565" y1="186" x2="565" y2="205" stroke="#c00" stroke-width="2"/>
+  <polygon points="555,225 575,225 565,207" fill="#fff" stroke="#000"/>
+  <line x1="553" y1="207" x2="577" y2="207" stroke="#000" stroke-width="2"/>
+  <line x1="565" y1="225" x2="565" y2="246" stroke="#000" stroke-width="2"/>
+  <text x="520" y="300" font-size="11">D1 P6KE27A (TVS),</text>
+  <text x="520" y="314" font-size="11">cathode to +</text>
+  <line x1="610" y1="186" x2="610" y2="210" stroke="#c00" stroke-width="2"/>
+  <line x1="598" y1="210" x2="622" y2="210" stroke="#000" stroke-width="2"/>
+  <path d="M598 220 Q610 212 622 220" fill="none" stroke="#000" stroke-width="2"/>
+  <line x1="610" y1="216" x2="610" y2="246" stroke="#000" stroke-width="2"/>
+  <text x="520" y="330" font-size="11">C1 47 µF 50 V electrolytic,</text>
+  <text x="520" y="344" font-size="11">+ to VIN, at regulator pads</text>
+
+  <!-- Regulator -->
+  <rect x="640" y="150" width="150" height="130" rx="6" fill="#cfe3ff" stroke="#000"/>
+  <text x="715" y="172" text-anchor="middle" font-weight="bold">U1 Pololu</text>
+  <text x="715" y="188" text-anchor="middle" font-weight="bold">D36V28F5</text>
+  <text x="648" y="210">VIN</text>
+  <text x="648" y="250">GND</text>
+  <text x="742" y="210">VOUT</text>
+  <text x="745" y="250">GND</text>
+  <text x="715" y="272" text-anchor="middle" font-size="11">EN, PG: no connection</text>
+  <rect x="610" y="120" width="210" height="300" fill="none" stroke="#06c" stroke-dasharray="4 4"/>
+  <text x="615" y="410" fill="#06c" font-size="11">POWER MODULE: TVS, C1, U1 inside</text>
+  <text x="615" y="396" fill="#06c" font-size="11">adhesive-lined heat shrink</text>
+
+  <!-- 5V cable -->
+  <line x1="790" y1="206" x2="1010" y2="206" stroke="#e67e00" stroke-width="4"/>
+  <line x1="790" y1="246" x2="1010" y2="246" stroke="#000" stroke-width="4"/>
+  <text x="800" y="180" font-size="12">W2: 2-cond 20 AWG jacketed cable</text><text x="800" y="196" font-size="12">red = +5 V, black = 0 V</text>
+  <text x="800" y="270" font-size="12">length = measured route + service loop (§6)</text>
+  <path d="M880 246 q15 -60 30 0" fill="none" stroke="#888" stroke-dasharray="3 3"/>
+  <text x="868" y="300" font-size="11" fill="#555">service loop for steering</text>
+
+  <!-- housing entry -->
+  <line x1="1010" y1="120" x2="1010" y2="320" stroke="#333" stroke-width="5"/>
+  <text x="1010" y="110" text-anchor="middle" font-weight="bold">Tripper housing wall</text>
+  <text x="1015" y="340" font-size="11">rear exit: gland or grommet (§6)</text>
+  <rect x="1030" y="196" width="22" height="60" fill="#bbb" stroke="#000"/>
+  <text x="1015" y="356" font-size="11">jacket anchor inside (strain relief)</text>
+
+  <!-- splices -->
+  <line x1="1052" y1="206" x2="1100" y2="206" stroke="#e67e00" stroke-width="4"/>
+  <line x1="1052" y1="246" x2="1100" y2="246" stroke="#000" stroke-width="4"/>
+  <circle cx="1100" cy="206" r="6" fill="#fff" stroke="#000" stroke-width="2"/>
+  <circle cx="1100" cy="246" r="6" fill="#fff" stroke="#000" stroke-width="2"/>
+  <text x="1092" y="196" font-size="11">S3</text>
+  <text x="1092" y="270" font-size="11">S4</text>
+  <line x1="1106" y1="206" x2="1180" y2="206" stroke="#e67e00" stroke-width="2"/>
+  <line x1="1106" y1="246" x2="1180" y2="246" stroke="#000" stroke-width="2"/>
+  <text x="1108" y="232" font-size="10">26 AWG</text>
+
+  <!-- plug + J1 -->
+  <rect x="1180" y="170" width="60" height="110" fill="#444" stroke="#000"/>
+  <text x="1210" y="300" text-anchor="middle" font-size="11">P1 plug</text>
+  <text x="1210" y="314" text-anchor="middle" font-size="11">FTSH-107-01-L-DV-K</text>
+  <rect x="1250" y="150" width="130" height="150" rx="6" fill="#d6f5d6" stroke="#000"/>
+  <text x="1315" y="170" text-anchor="middle" font-weight="bold">Waveshare J1</text>
+  <text x="1258" y="210">pin 4 "VBUS"</text>
+  <text x="1258" y="250">pin 6 "GND"</text>
+  <line x1="1240" y1="206" x2="1250" y2="206" stroke="#e67e00" stroke-width="3"/>
+  <line x1="1240" y1="246" x2="1250" y2="246" stroke="#000" stroke-width="3"/>
+  <text x="1258" y="280" font-size="10">net USB_5V / GND</text>
+
+  <!-- board internal -->
+  <rect x="880" y="440" width="500" height="160" rx="6" fill="#f4f4f4" stroke="#999"/>
+  <text x="890" y="460" font-weight="bold">On the board (Waveshare schematic, J1/J4/D2/U3/U6)</text>
+  <text x="890" y="480" font-size="12">J1 pin 4 = USB_5V = USB-C J4 VBUS (A4/B9, A9/B4), no isolation.</text>
+  <text x="890" y="498" font-size="12">USB_5V → D2 MBR230LSFT1G → VCC → U3 MP1605 → 3V3</text>
+  <text x="890" y="516" font-size="12">  (U3 VIN 2.3–5.5 V; max 2 A on 3V3).</text>
+  <text x="890" y="534" font-size="12">USB_5V → U6 ETA6098 charger (ISET 82 kΩ = 2 A).</text>
+  <text x="890" y="552" font-size="12" fill="#a00">So: no Li-ion cell on BAT, and never USB-C</text>
+  <text x="890" y="570" font-size="12" fill="#a00">with the harness powered.</text>
+  <text x="890" y="590" font-size="11" fill="#555">J1 pin 2 BAT (VBAT) is not used.</text>
+
+  <!-- legend -->
+  <rect x="20" y="440" width="560" height="160" rx="6" fill="#f4f4f4" stroke="#999"/>
+  <text x="30" y="460" font-weight="bold">Terminations</text>
+  <text x="30" y="480" font-size="12">Joint A: existing crimp contacts in the owner's plug (inspect first, §3).</text>
+  <text x="30" y="498" font-size="12">S1–S4: solder lap splice + adhesive-lined 3:1 heat shrink, staggered.</text>
+  <text x="30" y="516" font-size="12">U1: wires soldered into the module's VIN/GND/VOUT holes.</text>
+  <text x="30" y="534" font-size="12">P1: 26 AWG soldered to two adjacent through-hole tails, sleeved,</text>
+  <text x="30" y="552" font-size="12">  then potted with epoxy after checklist step 3 passes.</text>
+  <text x="30" y="570" font-size="12">D1, C1: leads soldered at U1's VIN/GND holes, inside the module boot.</text>
+  <text x="30" y="590" font-size="11" fill="#555">No crimp tool needed if the owner's plug already has terminals and wires.</text>
+</svg>

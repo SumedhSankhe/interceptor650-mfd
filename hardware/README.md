@@ -1,6 +1,6 @@
 # Hardware and bill of materials
 
-Last updated: 2026-11-30 (Pacific time). Prices in USD, before taxes and shipping. Procurement status and electrical/mechanical qualification are separate.
+Last updated: 2026-12-01 (Pacific time). Prices in USD, before taxes and shipping. Procurement status and electrical/mechanical qualification are separate.
 
 ## Installation BOM
 
@@ -9,14 +9,15 @@ Last updated: 2026-11-30 (Pacific time). Prices in USD, before taxes and shippin
 | Waveshare ESP32-S3 1.43-inch AMOLED | 1 | 33.51 | Received. USB, 16 MiB flash, 8 MiB PSRAM and clock display verified. PCB revision pending ([bench record](../docs/verification-waveshare-usb.md), #3) |
 | AMHTDOL RE six-pin to OBD-II passive adapter | 1 | 19.88 | Ordered; cavity mapping and compatibility unverified (#2) |
 | Vgate iCar Pro Bluetooth 4.0 (seller Vgatemall) | 1 | 34.99 | Ordered; exact BLE variant, GATT and diagnostic compatibility unverified (#2/#15) |
-| Three-port motorcycle USB charger, advertised 78 W, dual PD3.0 USB-C and QC3.0 USB-A | 1 | 15.98 | In cart; exact manufacturer/SKU, auto-on, 5 V output, protection and shared-load behavior unverified |
-| Xilaghy right-angle USB-C flat FPC ribbon extension, male to female | 1 | 12.99 | In cart; orientation, dimensions, 5 V compatibility and routing unverified |
-| Existing two-pin RE-compatible connector | 1 | — | Owned; owner reports physical fit with detached yellow Tripper connector; verify correct mating half for bike, terminals, polarity and locking |
+| Three-port motorcycle USB charger, advertised 78 W, dual PD3.0 USB-C and QC3.0 USB-A | 1 | 15.98 | In cart. Proposed 2026-12-01: optional phone charging only, on its own fused branch, not the display supply ([harness](power-harness.md#3-what-the-owner-already-has-and-what-can-be-reused)). Exact manufacturer/SKU, auto-on, protection and shared-load behavior unverified |
+| Xilaghy right-angle USB-C flat FPC ribbon extension, male to female | 1 | 12.99 | In cart. Proposed 2026-12-01: remove. Not needed with header power ([harness](power-harness.md)) |
+| Existing two-pin RE-compatible connector | 1 | — | Owned; owner reports physical fit with detached yellow Tripper connector. Proposed as harness Joint A, subject to inspection A3: bike-mating half, both cavities with crimped wires, latch holds. Not photographed. Polarity by measurement A1/A2 ([harness](power-harness.md#5-ambiguities-and-the-measurement-that-resolves-each)) |
 | Original Tripper housing and mount | 1 | — | Owned; historical purchase price not recorded; fit/sealing not qualified |
-| Short USB-C connecting cable | 1 | Unknown | Availability and fit unconfirmed |
-| Mounting, strain relief and sealing materials | TBD | Unknown | Pending physical fit |
+| Short USB-C connecting cable | 1 | Unknown | Bench and flashing only; not part of the installed route |
+| Display power harness | 1 | ≈73 (proposed) | Not ordered. See the [shopping list](#display-power-harness-shopping-list) |
+| Mounting and housing sealing materials | TBD | Unknown | Pending physical fit; cable-entry parts are in the harness list |
 
-Known installation subtotal: $117.35, including $88.38 ordered and $28.97 in cart. Diagnostic adapter prices are owner-supplied order line items (2026-11-29); charger/ribbon prices are owner-supplied cart line items, not confirmed purchases. Exact retail SKUs are not visible in the supplied abbreviated titles.
+Known installation subtotal: $117.35, including $88.38 ordered and $28.97 in cart. Diagnostic adapter prices are owner-supplied order line items (2026-11-29); charger/ribbon prices are owner-supplied cart line items, not confirmed purchases. Exact retail SKUs are not visible in the supplied abbreviated titles. The proposed display power harness (≈$73) is excluded until ordered.
 
 ## Development and diagnostic equipment
 
@@ -33,7 +34,7 @@ Known development subtotal: $25.08. Total known listed cost: $142.43 ($113.46 ex
 
 Photo-based estimates, not caliper-verified: outer diameter 54–55 mm; internal opening and original assembly 46–47 mm; depth approximately 25 mm. Central mounting stud and screw bosses reduce usable space. Nominal module body ~46 mm; check actual board variant, maximum width and connector clearance. Do not cut housing until test-fit. Preserve direct access to the native Waveshare touchscreen cover glass; do not reuse the original Tripper transparent lens. Housing and mount reuse remain conditional on fit. Original seal is compromised; weather protection must be restored and tested. Sunlight readability, vibration and heat require validation.
 
-The original housing has a rear cable exit, whereas the selected display has a side-facing USB-C connection (owner-reported packaging constraint; verify on delivered revision). Proposed non-destructive solution: low-profile right-angle USB-C ribbon extension routed behind the PCB toward the existing exit, with the female end accessible to the supply cable. Verify actual plug projection, bend radius, clearance, cable strain relief, and sealing before any cutting or drilling.
+The original housing has a rear cable exit; the display's USB-C faces sideways. The 2026-11-29 ribbon-extension idea is superseded by the proposed header-powered harness (2026-12-01, [power-harness.md](power-harness.md)). A 5 V cable enters through the rear exit and is anchored inside. A 26 AWG pair then runs to header J1 (pin 4 VBUS, pin 6 GND), and USB-C stays a bench port. Measure M3–M7 ([routing](power-harness.md#6-assembly-and-routing)) before any cutting or drilling.
 
 [Waveshare board documentation](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.43). Confirm exact board revision and presence of microSD/RTC before assuming features.
 
@@ -106,22 +107,83 @@ Retention with a cell is set by the total drain: the RTC's 220–450 nA plus the
 
 ## Ignition-powered design
 
-Candidate implementation (2026-11-29): use a single off-the-shelf, hardwired motorcycle USB charger rather than a custom regulator PCB or separate converters. Fit its fused 12 V input to the existing compatible mating connector (verify polarity, locking, terminal crimp and fuse/wire ratings). Preserve the motorcycle harness and original Tripper cable. One USB-C port supplies the MFD at standard 5 V via the ribbon extension; the other USB-C and USB-A ports serve phone/accessory charging. The desired operating load is modest, not the advertised 78 W maximum; fast-charge output and total input current must remain within the qualified branch capacity. Do not assume the F5 10 A fuse establishes the connector capacity or routing.
+Proposed 2026-12-01 for owner review (#5), replacing the 2026-11-29 USB-charger candidate as the display supply. The full design, evidence, wiring table, routing and checklist are in [power-harness.md](power-harness.md).
 
 ```mermaid
 flowchart LR
-    OEM["OEM switched Tripper 12 V feed"] --> PLUG["Matching two-pin plug"]
-    PLUG --> FUSE["Inline fuse"]
-    FUSE --> USB["Protected motorcycle USB charger"]
-    USB -->|"USB-C: standard 5 V"| RIBBON["Right-angle ribbon"]
-    RIBBON --> MFD["Waveshare MFD"]
-    USB -->|"USB-C"| PHONE["Phone"]
-    USB -->|"USB-A"| SPARE["Accessory"]
+    OEM["Yellow bike socket, switched 12 V (#14)"] -->|"Joint A, detachable"| PLUG["Owner's mating plug"]
+    PLUG --> FUSE["F1 2 A mini blade"]
+    FUSE --> REG["TVS + 47 µF + Pololu D36V28F5, 5 V"]
+    REG -->|"2-core 20 AWG via rear exit"| HDR["J1 pin 4 VBUS / pin 6 GND"]
+    HDR --> MFD["Waveshare USB_5V rail"]
 ```
 
-Before installation (#5/#14): restore and load-qualify the vehicle feed and ground; verify actual ignition/kill-switch behavior and polarity. Bench-test charger automatic restart after power cycling (manual switch may be present), standard 5 V MFD supply, simultaneous intended loads, voltage drop, thermal behavior, cranking tolerance and documented automotive input/transient/reverse-polarity protection. Confirm fuse and branch capacity from evidence; restrict load if necessary. The charger voltage display may serve as a secondary comparison, not a calibrated reference. Keep all connectors protected from ingress, including with cables inserted.
+Key constraints, from the Waveshare schematic and documented in the harness file:
+
+- J1 pin 4 is the same net as USB-C VBUS, so USB-C must never be connected while the harness is powered.
+- The header has no polarity protection.
+- No Li-ion cell may be fitted on BAT, because its charger could draw 2 A through the header.
+
+Before installation, the #14 repair must pass the loaded ready check, and checklist steps 0–6 must pass. Phone charging, if wanted, is a separate fused branch, priced separately below. Do not assume the F5 10 A fuse establishes the connector capacity or routing.
 
 Use integrated module functions once the delivered revision and capabilities are confirmed. The final protected supply is ignition-switched. External circuitry is limited to electrical compatibility and automotive power protection. No main backup battery, supercapacitor, external shutdown controller or custom shutdown circuitry. RTC backup is optional and deferred. Software assumes abrupt power loss and recovers on next boot. Card, RTC, regulator and cutoff behavior remain subject to bench verification.
+
+### Display power harness shopping list
+
+Proposed 2026-12-01; nothing ordered. Prices are approximate US list prices seen on 2026-12-01 or estimated (marked ≈). Check them at checkout. All "buy" lines except the Pololu regulator and the Waytek fuse holder can come from one Digi-Key order. Digi-Key Marketplace also lists Pololu.
+
+**Already owned / reuse**
+
+| Item | Qty | Use |
+|---|---:|---|
+| Owner's two-way plug that fits the yellow Tripper connector | 1 | Joint A, if inspection A3 passes |
+| AstroAI AM33D, extended needle probes, grabber clips | — | All measurements |
+| Wefomey 3–24 V supply | 1 | Harness bench test, always through F1 |
+| Bulb load from the 2026-11-28 bench test (≈0.25 A at 12 V) | 1 | #14 ready check |
+| Waveshare SH1.0 4-pin leads | 2 | Not reused for power (they reach 3V3/GND only); keep for UART/I²C |
+| OEM Tripper cable | 1 | Preserved; reference sample for A4 only |
+
+**Buy: minimum cart for the recommended build**
+
+| Item | Manufacturer part number | Qty | US link | ≈ USD |
+|---|---|---:|---|---:|
+| 5 V 3.2 A buck regulator, 50 V max in | Pololu D36V28F5 (#3782) | 1 | [pololu.com](https://www.pololu.com/product/3782) | 31.95 (other listings showed $21.95) |
+| In-line mini-blade (ATM) fuse holder, 16 AWG leads | Eaton Bussmann BK/HHL | 1 | [Waytek](https://www.waytekwire.com/item/46704/Eaton-s-Bussmann-Series-BK-HHL-ATM-In-line-Fuse/) | 3.00 |
+| Fuse, 2 A mini blade, 32 V (one fitted, two spares) | Littelfuse 0297002.WXNV | 3 | [Digi-Key F986-ND](https://www.digikey.com/en/products/detail/littelfuse-inc/0297002-WXNV/124900) | 1.35 |
+| TVS diode, 23.1 V stand-off, axial | Littelfuse P6KE27A | 1 | [Digi-Key](https://www.digikey.com/en/products/detail/littelfuse-inc/P6KE27A/285934) | 0.50 |
+| Input capacitor, 47 µF 50 V radial electrolytic | Panasonic EEU-FR1H470 | 1 | [Digi-Key search](https://www.digikey.com/en/products/result?keywords=EEU-FR1H470) | 0.45 |
+| Harness plug, 2 × 7 male, 1.27 mm (one spare) | Samtec FTSH-107-01-L-DV-K | 2 | [Digi-Key SAM9449-ND](https://www.digikey.com/en/products/detail/samtec-inc/FTSH-107-01-L-DV-K/6678186) | 7.00 |
+| Cable W2, 2-core 20 AWG, PVC jacket, 5.3 mm OD, cut to length | Alpha Wire 25052 BK199 | 4 ft (M2 + 100 mm) | [Digi-Key](https://www.digikey.com/en/products/detail/alpha-wire/25052-BK199/3703717) | ≈4.00 |
+| 26 AWG silicone wire, red and black, 2 m each | Adafruit 1877, 1881 | 1 + 1 | [red](https://www.adafruit.com/product/1877), [black](https://www.adafruit.com/product/1881) | 1.90 |
+| Adhesive-lined 3:1 heat shrink: splices, and the module boot | TE Raychem ATUM-6/2-0 and ATUM-24/8-0 (check sizes in cart) | 1 length each | [Digi-Key search](https://www.digikey.com/en/products/result?keywords=ATUM-24%2F8-0) | ≈10.00 |
+| Cable ties, 4 in. miniature, 100 pack | Panduit PLT1M-C | 1 | [Digi-Key search](https://www.digikey.com/en/products/result?keywords=PLT1M-C) | ≈6.00 |
+| 5-minute epoxy for potting the P1 tails | J-B Weld 50112 ClearWeld | 1 | [Digi-Key search](https://www.digikey.com/en/products/result?keywords=J-B%20Weld%2050112) or hardware store | ≈7.00 |
+| **Minimum cart total** | | | | **≈73** |
+
+Sleeving is not needed, because W2 is jacketed and the module is boot-covered. Splices are solder with adhesive heat shrink, which needs no crimp tool.
+
+**Conditional on inspection or measurement**
+
+| Trigger | Item | ≈ USD |
+|---|---|---:|
+| A3 fails (owner's plug has no terminals or wires, or is the wrong half) | Housing, terminals and seals of the yellow family. No SKU until A4 is measured. A pre-crimped pigtail, if one exists for that family, avoids the next row | TBD |
+| A3 fails and no pre-crimped pigtail exists | Crimp tool for that terminal type (open-barrel 090/110 class, for example Engineer PA-09) | ≈40 |
+| M4 hole suits a gland | PG7/M12 nylon cable gland, 3–6.5 mm clamping range. SKU after M4 | ≈3 |
+| M4 hole does not suit a gland | Neutral-cure, electronics-safe silicone (for example Permatex 82180) | ≈9 |
+| No boss inside the housing for the jacket anchor | Panduit ABMM-A-C adhesive tie mounts | ≈5 |
+| No soldering iron on hand | Pinecil V2 iron + rosin-core solder | ≈35 |
+| M3 < 8 mm | No plug option fits; stop and review packaging | — |
+
+**Optional phone charging (not part of the display build, priced separately)**
+
+| Item | Qty | ≈ USD |
+|---|---:|---:|
+| Three-port USB charger already in cart | 1 | 15.98 |
+| Second BK/HHL holder + fuse sized to the charger's measured input current | 1 | ≈3.50 |
+| Feed | — | A separate fused source once #14 establishes branch capacity. Not the Tripper socket, whose capacity is unverified |
+| **Optional subtotal** | | **≈19.50** + feed wiring |
+
+Removing the Xilaghy ribbon from the cart saves $12.99.
 
 ## Diagnostic candidates
 
@@ -131,8 +193,8 @@ Six-position capped diagnostic socket with five wires physically identified with
 
 - Adjustable current limiting for original Tripper powered test.
 - Diagnostic adapter/cable electrical qualification.
-- USB charger and ribbon electrical/mechanical qualification as described above; neither is a verified installed component.
-- Fuse/holder if not suitable as supplied, wire, heat shrink, mounting spacers, electronics-safe sealant after fit.
+- Display power harness build and checklist ([power-harness.md](power-harness.md)); optional phone-charger branch qualification if pursued.
+- Mounting spacers and housing perimeter sealing after fit.
 - Endurance microSD only if delivered board supports it.
 
 Power the Waveshare board over USB initially. Never connect it directly to a motorcycle 12 V supply. No road use until applicable mounting, power and environmental gates pass.
