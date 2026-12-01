@@ -85,6 +85,7 @@ struct link {
     struct seq_track rx[26];
     uint32_t tx_seq[26];
     unsigned foreign, wrong_conn, unexpected_notify, wrong_link_access;
+    int last_fail; // Host status of the most recent failed operation in the current batch (0: none).
     uint16_t svc_start, svc_end, value_handle[U_COUNT], cccd_handle[U_COUNT];
     uint8_t properties[U_COUNT];
     unsigned found;
@@ -110,6 +111,7 @@ static bool echo_good;
 static int64_t echo_us, first_chunk_us, prompt_us;
 static struct elm_assembler reply;
 static int reply_state;
+static uint32_t reply_seq; // Sequence of the outstanding adapter request; older replies are stale.
 
 // Phone (peripheral) state.
 static uint16_t ph_rx_handle, ph_tx_handle, ph_info_handle, ph_nosub_handle;
@@ -182,9 +184,10 @@ static void batch_line(struct link *l, char op, char kind, unsigned size, unsign
                        int64_t rtt_max) {
     ESP_LOGI(TAG,
              "batch=%c ln=%s kind=%c bytes=%u attempts=%u ok=%u corrupt=%u timeouts=%u elapsed_us=%lld "
-             "rtt_min_us=%lld rtt_max_us=%lld",
+             "rtt_min_us=%lld rtt_max_us=%lld last_status=%d",
              op, NAME[index_of(l)], kind, size, attempts, ok, corrupt, timeouts, (long long)elapsed_us,
-             (long long)(ok ? rtt_min : 0), (long long)rtt_max);
+             (long long)(ok ? rtt_min : 0), (long long)rtt_max, l->last_fail);
+    l->last_fail = 0;
 }
 
 static void log_link(struct link *l, const char *what) {
@@ -353,6 +356,7 @@ static bool write_unacknowledged(struct link *l, const uint8_t *data, unsigned s
         if (rc == BLE_HS_ENOMEM)
             vTaskDelay(1);
     }
+    l->op.status = rc;
     return rc == 0;
 }
 
@@ -582,6 +586,7 @@ static esp_err_t obd_exchange(char mode, char kind, unsigned size, unsigned coun
             reply.used = 0;
             reply_state = 0;
             first_chunk_us = 0;
+            reply_seq = seq;
             xEventGroupClearBits(l->ev, EV_PROMPT);
             if (write_value(l, l->value_handle[U_OBD_ELM_RX], (const uint8_t *)text, length) &&
                 wait_for(l, EV_PROMPT, 2000)) {
@@ -603,6 +608,8 @@ static esp_err_t obd_exchange(char mode, char kind, unsigned size, unsigned coun
             ++corrupt;
         else
             ++timeouts;
+        if (!good)
+            l->last_fail = l->op.status ? l->op.status : -1;
         if (period_ms >= 20 || count <= 16)
             ESP_LOGI(TAG, "op=%c ln=obd kind=%c seq=%u size=%u metric=%u ok=%d t_us=%lld rtt_us=%lld first_us=%lld status=%d",
                      mode, kind, (unsigned)seq, size, metric, good, (long long)start, (long long)elapsed,
@@ -881,7 +888,7 @@ static esp_err_t phone_notify(char kind, unsigned size, unsigned count, unsigned
         }
         if (rc == 0)
             ++ok;
-        else if (++stalled, rc != BLE_HS_ENOMEM)
+        else if (l->last_fail = rc, ++stalled, rc != BLE_HS_ENOMEM)
             break;
         if (period_ms >= 20)
             ESP_LOGI(TAG, "op=t ln=phone kind=%c seq=%u size=%u ok=%d t_us=%lld rtt_us=%lld", kind,
@@ -935,6 +942,8 @@ static esp_err_t phone_time(unsigned count, unsigned period_ms) {
             ++corrupt;
         else
             ++timeouts;
+        if (!good)
+            l->last_fail = l->op.status ? l->op.status : -1;
         ESP_LOGI(TAG, "op=g ln=phone kind=T seq=%u size=%u ok=%d t_us=%lld rtt_us=%lld unix=%lld frac=%u drift_ms=%lld",
                  attempts, CTIME_SIZE, good, (long long)start, (long long)elapsed, (long long)unix_s, fraction,
                  (long long)drift_ms);
@@ -980,6 +989,21 @@ static esp_err_t phone_command(const char *cmd, char *args) {
         ESP_LOGI(TAG, "info_size=%u ln=phone generation=%u", size, (unsigned)info_generation);
         return ESP_OK;
     }
+    if (!strcmp(cmd, "watch") || !strcmp(cmd, "auto"))
+        return watch_command(l, cmd, args);
+    if (!strcmp(cmd, "tx")) {
+        char op, kind;
+        unsigned size, count, period;
+        if (!args || sscanf(args, "%c %c %u %u %u", &op, &kind, &size, &count, &period) != 5 || op != 't')
+            return ESP_ERR_INVALID_ARG;
+        return phone_notify(kind, size, count, period);
+    }
+    return ESP_ERR_NOT_SUPPORTED;
+}
+
+// The phone link's GATT client: run only by the time worker, so its procedure state has one owner.
+static esp_err_t phone_client_command(const char *cmd, char *args) {
+    struct link *l = &links[PHONE];
     if (!strcmp(cmd, "discover")) {
         // Repeated discovery of the phone's time service over the peripheral link.
         ble_uuid128_t other;
@@ -994,15 +1018,6 @@ static esp_err_t phone_command(const char *cmd, char *args) {
         if (!args || sscanf(args, "%u %u", &count, &period) != 2)
             return ESP_ERR_INVALID_ARG;
         return phone_time(count, period);
-    }
-    if (!strcmp(cmd, "watch") || !strcmp(cmd, "auto"))
-        return watch_command(l, cmd, args);
-    if (!strcmp(cmd, "tx")) {
-        char op, kind;
-        unsigned size, count, period;
-        if (!args || sscanf(args, "%c %c %u %u %u", &op, &kind, &size, &count, &period) != 5 || op != 't')
-            return ESP_ERR_INVALID_ARG;
-        return phone_notify(kind, size, count, period);
     }
     return ESP_ERR_NOT_SUPPORTED;
 }
@@ -1060,7 +1075,15 @@ static void obd_notify(struct link *l, const struct ble_gap_event *event) {
         if (!reply.used)
             first_chunk_us = now();
         reply_state = elm_feed(&reply, data, size);
-        if (reply_state) {
+        unsigned replied = 0;
+        if (reply_state == 1 && reply.used > 9 && reply.text[0] == 'R' &&
+            sscanf(reply.text + 1, "%8x", &replied) == 1 && replied != reply_seq) {
+            // A late reply to an abandoned request: discarded, never judged against the current one.
+            ESP_LOGI(TAG, "stale_reply=1 ln=obd");
+            reply.used = 0;
+            reply_state = 0;
+            first_chunk_us = 0;
+        } else if (reply_state) {
             prompt_us = now();
             xEventGroupSetBits(l->ev, EV_PROMPT);
         }
@@ -1336,6 +1359,10 @@ static esp_err_t radio_off_locked(void) {
         if (err != ESP_OK)
             return err;
         running = false;
+        // The host task deletes itself after nimble_port_stop() returns; wait (bounded) so that no
+        // stale task handle can be inspected once the tokens are released.
+        for (unsigned i = 0; i < 50 && xTaskGetHandle("nimble_host"); ++i)
+            vTaskDelay(pdMS_TO_TICKS(10));
         ESP_LOGI(TAG, "off_us=%lld stop_us=%lld", (long long)(now() - begin), (long long)stop_us);
     }
     reset_links();
@@ -1557,7 +1584,7 @@ static void time_worker(void *arg) {
         esp_err_t err = ESP_ERR_INVALID_STATE;
         if (xSemaphoreTake(tokens, pdMS_TO_TICKS(5000)) == pdTRUE) {
             if (running && verb && (!strcmp(verb, "discover") || !strcmp(verb, "time")))
-                err = phone_command(verb, args);
+                err = phone_client_command(verb, args);
             else if (running)
                 err = ESP_ERR_NOT_SUPPORTED;
             xSemaphoreGive(tokens);
@@ -1644,6 +1671,31 @@ static esp_err_t console_command(char *line, const char **id_out) {
     }
     if (!strcmp(verb, "sample")) {
         sample("sample");
+        return ESP_OK;
+    }
+    if (!strcmp(verb, "tasks")) {
+        // Per-task run time (esp_timer microseconds), core affinity and stack high-water mark, so
+        // the host can attribute per-core CPU use from two snapshots.
+        const UBaseType_t capacity = uxTaskGetNumberOfTasks() + 4;
+        TaskStatus_t *tasks = heap_caps_malloc(capacity * sizeof(TaskStatus_t), MALLOC_CAP_SPIRAM);
+        if (!tasks)
+            return ESP_ERR_NO_MEM;
+        configRUN_TIME_COUNTER_TYPE total = 0;
+        const UBaseType_t count = uxTaskGetSystemState(tasks, capacity, &total);
+        for (UBaseType_t i = 0; i < count; ++i) {
+            char name[configMAX_TASK_NAME_LEN + 1];
+            strlcpy(name, tasks[i].pcTaskName, sizeof(name));
+            for (char *c = name; *c; ++c)
+                if (!isalnum((unsigned char)*c))
+                    *c = '_';
+            const BaseType_t core = xTaskGetCoreID(tasks[i].xHandle);
+            ESP_LOGI(TAG, "task=%s core=%d prio=%u run_us=%lu stack=%u", name,
+                     core == tskNO_AFFINITY ? -1 : (int)core,
+                     (unsigned)tasks[i].uxCurrentPriority, (unsigned long)tasks[i].ulRunTimeCounter,
+                     (unsigned)tasks[i].usStackHighWaterMark);
+        }
+        ESP_LOGI(TAG, "tasks_total=%u us=%lld", (unsigned)count, (long long)now());
+        free(tasks);
         return ESP_OK;
     }
     if (!strcmp(verb, "monitor")) {

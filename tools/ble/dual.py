@@ -8,25 +8,16 @@ recorded as a host_check line; the summarizer, not this controller, decides PASS
 import argparse
 import asyncio
 import gc
-import secrets
 import time
-import uuid
 
 import frames
 from checks import new_passkey, tracker_text
+from dual_ids import NAMES, dual_uuids
 from dual_board import DualBoard
 from windows_peer import GattClient, GattServer, TimeServer
 
-NAMES = ("service", "rx", "tx", "info", "hello", "nosub", "elm_rx", "elm_tx",
-         "ph_service", "ph_rx", "ph_tx", "ph_info", "ph_nosub", "time_service", "time_value")
 ENDURANCE = 1830  # Seconds of uninterrupted concurrent representative operation.
 CHUNK = 10  # Seconds per board batch, so background loads stop promptly.
-
-
-def dual_uuids():
-    """A random service identifier for this run; the low 16 bits of the first group select the attribute."""
-    base = secrets.randbits(128) & ~(0xFFFF << 96)
-    return {name: uuid.UUID(int=base | index << 96) for index, name in enumerate(NAMES)}
 
 
 def perf_us():
@@ -815,7 +806,10 @@ class Bench:
         count = 3 if self.smoke else count
         await self.client.disconnect()
         for cycle in range(count):
-            await self.cmd("off", timeout=15)
+            # A 15 s stop was observed (probe 2 and the first qualification run); allow it and time it.
+            begin = time.monotonic()
+            await self.cmd("off", timeout=60)
+            self.note("host_off=1 cycle=%d off_ms=%d" % (cycle, int((time.monotonic() - begin) * 1000)))
             await asyncio.sleep(1)
             await self.cmd("sample")
             await self.radio_on()
@@ -931,7 +925,7 @@ async def main():
     parser.add_argument("port")
     parser.add_argument("output")
     parser.add_argument("--smoke", action="store_true")
-    parser.add_argument("--section", choices=["probe", "pairing", "workload", "endurance", "cycles", "faults",
+    parser.add_argument("--section", choices=["probe", "pairing", "workload", "endurance", "cycles", "faults", "stress",
                                               "config-b", "config-c", "config-d", "config-e",
                                               "config-f", "config-g"], default="workload")
     parser.add_argument("--iddist", type=int, choices=[0, 1], default=0, help="board identity-key distribution")
@@ -958,6 +952,13 @@ async def main():
                 await bench.stress()
             elif args.section == "cycles":
                 await bench.cycles()
+            elif args.section == "stress":
+                # Per-task CPU attribution over a representative window, then the stress rounds.
+                bench.phase("cpu_attribution")
+                await bench.cmd("tasks")
+                await bench.concurrent("cpu_5hz", 5, bench.seconds(30))
+                await bench.cmd("tasks")
+                await bench.stress()
             elif args.section == "faults":
                 await bench.faults()
                 await bench.radio_cycles()

@@ -140,7 +140,8 @@ class DualBoard:
         result = {}
         for line in lines:
             f = fields(line)
-            if "status" in f:
+            # Only the status reply's own lines; operation lines from concurrent workloads also carry status=.
+            if line.startswith("status=") and "link" in f:
                 result[f["ln"]] = f
             elif "status_global" in f:
                 result["global"] = f

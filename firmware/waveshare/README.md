@@ -174,3 +174,23 @@ idf.py -B build-cts-persist -DSDKCONFIG=build-cts-persist/sdkconfig -DMFD_REDUCE
 
 It never erases NVS by itself; `nvs-erase` does so explicitly. Keys are stored
 unencrypted. See the [phone time record](../../docs/verification-cts.md).
+
+## Concurrent BLE qualification build
+
+Bench-only image for the [concurrent BLE record](../../docs/verification-ble-concurrent.md) (#32). One
+NimBLE host carries two links at once: central and GATT client toward an adapter stand-in, and
+peripheral and GATT server toward a phone stand-in, with GATT client reads of a time service over
+the phone link. It runs the deterministic endurance dashboard with the 58-row draw buffers and never
+initializes Wi-Fi. Inside the pinned container, from `firmware/waveshare`:
+
+~~~sh
+idf.py -B build-ble-dual -DSDKCONFIG=build-ble-dual/sdkconfig -DMFD_ENDURANCE=ON -DMFD_REDUCED_DRAW_BUFFERS=ON \
+  -DMFD_BLE_BENCH=dual "-DSDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.ble-dual.defaults" build
+~~~
+
+`sdkconfig.ble-dual.defaults` allows two connections and four controller activities, gives the
+advertiser its own static random address through one extended-advertising instance that sends legacy
+PDUs, and enables FreeRTOS run-time statistics for per-core CPU use. Bonds stay in RAM. On a full bond
+store the image evicts only bonds whose peer is not connected. Drive it with
+`tools/ble/dual.py PORT PRIVATE/LOG --section SECTION`; commands carry an id so both links run at once.
+Flash only the application at 0x10000 and restore the interactive image afterwards.
