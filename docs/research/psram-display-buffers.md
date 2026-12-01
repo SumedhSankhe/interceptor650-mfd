@@ -192,7 +192,7 @@ Not meaningful:
 6. **Optional: G, `max_transfer_sz = 32768`,** saves about 2.4 KB of descriptors; any candidate can take it.
 7. **If software rotation is ever replaced** (for example by panel-side orientation), every flush would come from the draw buffer, up to 32,768 B per transaction. The PSRAM bandwidth question then becomes central, so this study would need repeating.
 
-## Physical verification plan (prepared, not executed)
+## Physical verification plan (prepared, not executed; criteria approved)
 
 Run only after #32 releases the board and the owner approves. Use the USB bench and procedures of the [physical MFD record](../verification-physical-mfd.md). Never connect motorcycle power. Build every image of one session from one commit with the pinned container, and measure baselines in the same session as candidates.
 
@@ -233,9 +233,9 @@ Procedure per image:
 7. **Radio.** Run P-RA and P-R through the dual-role procedure of the [concurrent BLE record](../verification-ble-concurrent.md) and the Wi-Fi diagnostic, with their existing pass criteria (for example its M7 memory-drift criterion). Add NVS writes during display activity to probe the flash-write window.
 8. **Endurance.** As a proposal, run the selected candidate for 30 minutes under the radio workload, longer than the 620 s used per image elsewhere.
 
-### Proposed acceptance criteria
+### Acceptance criteria
 
-These are proposals for the owner to confirm or adjust before testing. They are not measured limits. Compare each candidate with the same-row internal double-buffer baseline measured in the same session: P-A for 58 rows, P-B for 116 rows, P-RA for radio images.
+The owner approved these criteria unchanged on 2026-11-30, before any physical test. They are design thresholds, not measured limits; change them only by a new owner decision recorded here before the affected run. Compare each candidate with the same-row internal double-buffer baseline measured in the same session: P-A for 58 rows, P-B for 116 rows, P-RA for radio images.
 
 - **Precondition.** In every PSRAM image's trace run, the PSRAM-sourced transfer count is non-zero and within 10 % of the virtual count for the same duration (477 per 120 s). Otherwise the run did not exercise the path, and no pass is recorded.
 - **No faults.** No reset, assert, watchdog, `DMA TX underflow detected` or `ESP_ERROR_CHECK failed` in any run. The verifier passes for all nine combinations.
