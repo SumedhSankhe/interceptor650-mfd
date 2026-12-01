@@ -56,7 +56,7 @@ It checks eight theme and viewport combinations (light, dark, colourblind and sy
 
 ## Content rules
 
-- Label every claim with its strongest evidence: verified on hardware, host-tested, simulated, research, or planned/open. Labels pair a symbol with text so colour is never the only cue.
+- Keep the copy short; the linked documents carry the detail. Mark anything not yet verified or implemented with an asterisk (`.mark`, with its visually hidden text) and keep the section's footnote. State plainly wherever mock data appears that it is simulated.
 - Take figures from the verification records with their dates. Do not round them into stronger claims, and do not invent values.
 - Keep identifiers, VINs, credentials, device names and location metadata out of the site. Photographs must be cropped and re-encoded without EXIF data before they are committed.
 - Do not add analytics, cookies, third-party scripts or web fonts. The site shares an origin with the portfolio and reuses its `theme` and `colorblindMode` localStorage keys so preferences carry across; it does not read or set the portfolio's analytics consent.

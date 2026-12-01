@@ -44,20 +44,6 @@
     --gauge-soft: rgba(255, 192, 128, 0.14);
     --link: #8a6008;             /* Text-contrast variant of --primary on white */
 
-    /* Evidence labels: colour is never the only cue (each label has a glyph and text) */
-    --ev-verified: #166534;
-    --ev-verified-bg: rgba(22, 101, 52, 0.09);
-    --ev-host: #155e75;
-    --ev-host-bg: rgba(21, 94, 117, 0.09);
-    --ev-sim: #9a3412;
-    --ev-sim-bg: rgba(154, 52, 18, 0.09);
-    --ev-research: #6b21a8;
-    --ev-research-bg: rgba(107, 33, 168, 0.08);
-    --ev-open: #475569;
-    --ev-open-bg: rgba(71, 85, 105, 0.09);
-    --ev-fail: #9f1239;
-    --ev-fail-bg: rgba(159, 18, 57, 0.08);
-
     --mono: ui-monospace, 'SFMono-Regular', 'Cascadia Mono', Consolas, 'Roboto Mono', monospace;
     --radius: 8px;
     --nav-height: 72px;
@@ -79,18 +65,6 @@
     --gray-700: #e2e8f0;
 
     --link: #7fb0ff;
-    --ev-verified: #6ee7a0;
-    --ev-verified-bg: rgba(110, 231, 160, 0.1);
-    --ev-host: #67d4ec;
-    --ev-host-bg: rgba(103, 212, 236, 0.1);
-    --ev-sim: #fdba74;
-    --ev-sim-bg: rgba(253, 186, 116, 0.1);
-    --ev-research: #d8b4fe;
-    --ev-research-bg: rgba(216, 180, 254, 0.1);
-    --ev-open: #cbd5e1;
-    --ev-open-bg: rgba(203, 213, 225, 0.08);
-    --ev-fail: #fda4af;
-    --ev-fail-bg: rgba(253, 164, 175, 0.1);
 }
 
 /* Portfolio colourblind palette (blue/orange), extended to the evidence labels. */
@@ -101,16 +75,6 @@
     --accent: #FF8800;
     --link: #0058b0;
     --gauge: #ffb347;
-    --ev-verified: #0058b0;
-    --ev-verified-bg: rgba(0, 88, 176, 0.09);
-    --ev-host: #333f4c;
-    --ev-host-bg: rgba(51, 63, 76, 0.09);
-    --ev-sim: #a34700;
-    --ev-sim-bg: rgba(255, 136, 0, 0.12);
-    --ev-research: #6a3d9a;
-    --ev-research-bg: rgba(106, 61, 154, 0.09);
-    --ev-fail: #a34700;
-    --ev-fail-bg: rgba(255, 136, 0, 0.12);
 }
 
 [data-theme="dark"][data-colorblind="true"] {
@@ -119,16 +83,6 @@
     --primary-light: rgba(102, 179, 255, 0.1);
     --accent: #FFB347;
     --link: #8cc6ff;
-    --ev-verified: #8cc6ff;
-    --ev-verified-bg: rgba(140, 198, 255, 0.1);
-    --ev-host: #e2e8f0;
-    --ev-host-bg: rgba(226, 232, 240, 0.08);
-    --ev-sim: #ffc27a;
-    --ev-sim-bg: rgba(255, 179, 71, 0.12);
-    --ev-research: #d4b8f0;
-    --ev-research-bg: rgba(212, 184, 240, 0.1);
-    --ev-fail: #ffc27a;
-    --ev-fail-bg: rgba(255, 179, 71, 0.12);
 }
 
 /* ==========================================================================
@@ -524,60 +478,6 @@ p + p {
 }
 
 /* ==========================================================================
-   EVIDENCE LABELS
-   ========================================================================== */
-
-.ev {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    padding: 0.15rem 0.55rem;
-    border-radius: 999px;
-    border: 1px solid currentColor;
-    line-height: 1.6;
-    white-space: nowrap;
-    vertical-align: middle;
-}
-
-.ev::before {
-    font-size: 0.8em;
-    line-height: 1;
-}
-
-.ev-verified { color: var(--ev-verified); background: var(--ev-verified-bg); }
-.ev-verified::before { content: '●'; }
-.ev-host { color: var(--ev-host); background: var(--ev-host-bg); }
-.ev-host::before { content: '■'; }
-.ev-sim { color: var(--ev-sim); background: var(--ev-sim-bg); }
-.ev-sim::before { content: '◆'; }
-.ev-research { color: var(--ev-research); background: var(--ev-research-bg); }
-.ev-research::before { content: '▲'; }
-.ev-open { color: var(--ev-open); background: var(--ev-open-bg); border-style: dashed; }
-.ev-open::before { content: '○'; }
-.ev-fail { color: var(--ev-fail); background: var(--ev-fail-bg); }
-.ev-fail::before { content: '✕'; }
-
-.legend {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
-    gap: 1rem;
-    margin-top: 1.5rem;
-}
-
-.legend-item {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.4rem;
-    font-size: 0.875rem;
-    color: var(--gray-600);
-}
-
-/* ==========================================================================
    HERO — instrument panel band (dark in both themes)
    ========================================================================== */
 
@@ -645,34 +545,6 @@ p + p {
     margin-top: 2rem;
 }
 
-.hero-facts {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1px;
-    margin-top: 2.5rem;
-    background: var(--panel-line);
-    border: 1px solid var(--panel-line);
-    border-radius: var(--radius);
-    overflow: hidden;
-}
-
-.hero-fact {
-    background: var(--panel-raised);
-    padding: 0.9rem 1rem;
-}
-
-.hero-fact .readout {
-    display: block;
-    font-size: 1.375rem;
-    color: var(--panel-text);
-    font-weight: 600;
-}
-
-.hero-fact span:last-child {
-    font-size: 0.8125rem;
-    color: var(--panel-muted);
-}
-
 .bezel {
     position: relative;
     width: min(100%, 420px);
@@ -714,15 +586,6 @@ p + p {
     color: var(--panel-muted);
 }
 
-.hero .ev-sim {
-    color: #fdba74;
-    background: rgba(253, 186, 116, 0.1);
-}
-
-[data-colorblind="true"] .hero .ev-sim {
-    color: #ffc27a;
-}
-
 /* ==========================================================================
    GALLERY
    ========================================================================== */
@@ -742,10 +605,6 @@ p + p {
     flex-direction: column;
 }
 
-.gallery figure.wide {
-    grid-column: span 2;
-}
-
 .gallery button.zoom {
     display: block;
     width: 100%;
@@ -761,7 +620,6 @@ p + p {
     object-fit: cover;
 }
 
-.gallery figure.wide img,
 .gallery figure.contain img {
     object-fit: contain;
 }
@@ -858,11 +716,6 @@ dialog.lightbox .close {
     border-bottom: 1px solid var(--panel-line);
     font-size: 0.875rem;
     color: var(--panel-muted);
-}
-
-.demo-banner .ev-sim {
-    color: #fdba74;
-    background: rgba(253, 186, 116, 0.12);
 }
 
 .demo-body {
@@ -1206,168 +1059,6 @@ li code {
 }
 
 /* ==========================================================================
-   RESOURCE METERS
-   ========================================================================== */
-
-.meters {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-    gap: 1.25rem;
-}
-
-.meter {
-    background: var(--light);
-    border: 1px solid var(--gray-200);
-    border-radius: var(--radius);
-    padding: 1.25rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-}
-
-.meter-value {
-    font-family: var(--mono);
-    font-variant-numeric: tabular-nums;
-    font-size: 1.75rem;
-    font-weight: 600;
-    color: var(--dark);
-    line-height: 1.2;
-}
-
-.meter-value small {
-    font-size: 0.9rem;
-    color: var(--gray-600);
-    font-weight: 500;
-}
-
-.meter-name {
-    font-weight: 600;
-    color: var(--dark);
-    font-size: 0.9375rem;
-}
-
-.meter-detail {
-    font-size: 0.8125rem;
-    color: var(--gray-600);
-}
-
-.bar {
-    height: 8px;
-    border-radius: 999px;
-    background: var(--gray-100);
-    overflow: hidden;
-}
-
-.bar span {
-    display: block;
-    height: 100%;
-    background: var(--primary);
-    border-radius: inherit;
-}
-
-/* ==========================================================================
-   TIMELINE
-   ========================================================================== */
-
-.timeline {
-    list-style: none;
-    position: relative;
-    padding-left: 1.75rem;
-}
-
-.timeline::before {
-    content: '';
-    position: absolute;
-    left: 0.45rem;
-    top: 0.4rem;
-    bottom: 0.4rem;
-    width: 2px;
-    background: var(--gray-200);
-}
-
-.timeline li {
-    position: relative;
-    padding: 0 0 1.5rem;
-}
-
-.timeline li::before {
-    content: '';
-    position: absolute;
-    left: -1.65rem;
-    top: 0.45rem;
-    width: 0.85rem;
-    height: 0.85rem;
-    border-radius: 50%;
-    background: var(--light);
-    border: 2px solid var(--primary);
-}
-
-.timeline li.major::before {
-    background: var(--primary);
-}
-
-.timeline time {
-    font-family: var(--mono);
-    font-size: 0.8125rem;
-    color: var(--primary);
-    font-weight: 600;
-}
-
-.timeline h3 {
-    font-size: 1.0625rem;
-    margin: 0.1rem 0 0.25rem;
-}
-
-.timeline p {
-    color: var(--gray-600);
-    font-size: 0.9375rem;
-}
-
-/* ==========================================================================
-   DOCUMENTATION LINKS
-   ========================================================================== */
-
-.doc-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
-    gap: 1rem;
-}
-
-.doc-link {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    padding: 1rem 1.15rem;
-    border: 1px solid var(--gray-200);
-    border-radius: var(--radius);
-    background: var(--light);
-    text-decoration: none;
-    color: var(--dark);
-    transition: border-color 0.2s ease, transform 0.2s ease;
-}
-
-.doc-link:hover {
-    border-color: var(--primary);
-    transform: translateY(-2px);
-    color: var(--dark);
-}
-
-.doc-link strong {
-    font-weight: 600;
-}
-
-.doc-link span {
-    font-size: 0.875rem;
-    color: var(--gray-600);
-}
-
-.doc-link code {
-    font-family: var(--mono);
-    font-size: 0.75rem;
-    color: var(--primary);
-}
-
-/* ==========================================================================
    FOOTER
    ========================================================================== */
 
@@ -1513,10 +1204,6 @@ footer p + p {
         padding: 2.5rem 1rem 3rem;
     }
 
-    .hero-facts {
-        grid-template-columns: 1fr;
-    }
-
     .section-title {
         font-size: 1.75rem;
     }
@@ -1527,10 +1214,6 @@ footer p + p {
 
     .demo-body {
         padding: 1.25rem 1rem;
-    }
-
-    .gallery figure.wide {
-        grid-column: auto;
     }
 
     .layer {
@@ -1590,7 +1273,6 @@ footer p + p {
 }
 
 /* Spacing helpers */
-.mt-legend { margin-top: 3rem; }
 .mt-table { margin-top: 1.5rem; }
 .mt-sub { margin-top: 1.25rem; }
 .mt-note { margin-top: 1rem; }
@@ -1611,15 +1293,196 @@ footer p + p {
 .section-label,
 .nav-links a:hover,
 .nav-links a.active,
-.timeline time,
-.layer-name,
-.doc-link code {
+.layer-name {
     color: var(--link);
 }
 
-.legend-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
+/* Asterisk for items not yet verified or implemented, explained by a footnote. */
+.mark {
+    color: var(--link);
+    font-weight: 700;
+    margin-left: 0.1em;
+}
+
+.footnote {
+    margin-top: 1rem;
+    font-size: 0.8125rem;
+    color: var(--gray-600);
+}
+
+/* ==========================================================================
+   NEXT — four stops along a winding road (not a straight timeline)
+   ========================================================================== */
+
+.route-wrap {
+    position: relative;
+    --road: var(--gray-300);
+    --road-line: #f2c14e;
+}
+
+[data-theme="dark"] .route-wrap {
+    --road: var(--gray-100);
+}
+
+.road {
+    position: absolute;
+    overflow: visible;
+}
+
+.road-surface,
+.road-line {
+    fill: none;
+    vector-effect: non-scaling-stroke;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.road-surface {
+    stroke: var(--road);
+    stroke-width: 18;
+}
+
+.road-line {
+    stroke: var(--road-line);
+    stroke-width: 2;
+    stroke-dasharray: 10 9;
+}
+
+.road-h {
+    top: 40px;
+    left: 0;
+    width: 100%;
+    height: 140px;
+}
+
+.road-v {
+    display: none;
+}
+
+.route {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    position: relative;
+}
+
+.route li {
+    position: relative;
+    min-height: 230px;
+}
+
+/* Stops sit on peaks and dips at their own heights; the last one is the end of the road. */
+.route li::before {
+    content: '';
+    position: absolute;
+    top: calc(40px + var(--y, 70px));
+    left: 50%;
+    width: 1.3rem;
+    height: 1.3rem;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: var(--light);
+    border: 3px solid var(--primary);
+    box-shadow: 0 0 0 3px var(--road);
+    z-index: 1;
+}
+
+.route li:first-child::before {
+    background: var(--primary);
+}
+
+/* Titles go on the open side of each stop: below a dip, above a peak. */
+.route li h3 {
+    position: absolute;
+    left: 0.25rem;
+    right: 0.25rem;
+    text-align: center;
+    top: calc(40px + var(--y, 70px) + 16px);
+}
+
+.route li.above h3 {
+    top: calc(40px + var(--y, 70px) - 16px);
+    translate: 0 -100%;
+}
+
+@media (max-width: 768px) {
+    .road-h {
+        display: none;
+    }
+
+    .road-v {
+        display: block;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 110px;
+        height: 100%;
+    }
+
+    .route {
+        grid-template-columns: 1fr;
+        grid-auto-rows: 1fr;
+    }
+
+    .route li {
+        min-height: 110px;
+        padding-left: 128px;
+        display: flex;
+        align-items: center;
+    }
+
+    .route li::before {
+        top: 50%;
+        left: var(--vx, 55px);
+    }
+
+    .route li h3,
+    .route li.above h3 {
+        position: static;
+        translate: none;
+        text-align: left;
+    }
+}
+
+.next-cta {
+    margin-top: 3rem;
+    text-align: center;
+}
+
+/* Renders and photos are separate groups: one row of three, one row of four. */
+.gallery-label {
+    font-size: 0.8125rem;
+    font-family: var(--mono);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--gray-600);
+    margin: 0 0 0.75rem;
+}
+
+.gallery + .gallery-label {
     margin-top: 2rem;
 }
+
+@media (min-width: 961px) {
+    .gallery-renders {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .gallery-photos {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+/* Hand-drawn titles to match the scribbled road; each tilts a little differently. */
+.route-hand .route li h3 {
+    font-family: 'Comic Sans MS', 'Chalkboard SE', 'Marker Felt', 'Comic Neue', cursive;
+    font-size: 1.25rem;
+    font-weight: 700;
+    display: inline-block;
+}
+
+.route-hand .route li:nth-child(1) h3 { transform: rotate(-3deg); }
+.route-hand .route li:nth-child(2) h3 { transform: rotate(2deg); }
+.route-hand .route li:nth-child(3) h3 { transform: rotate(-1.5deg); }
+.route-hand .route li:nth-child(4) h3 { transform: rotate(3deg); }
+

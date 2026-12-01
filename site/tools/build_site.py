@@ -41,6 +41,7 @@ SELF = "https://sumedhsankhe.github.io/interceptor650-mfd/"
 # Site path -> repository path. Images stay in one place in the repository and are copied
 # only into the deployed artifact.
 ASSETS = {
+    "assets/evidence/board-component-side.jpg": "docs/evidence/waveshare-board/board-component-side.jpg",
     "assets/evidence/tripper-navigation-bench.jpg": "docs/evidence/2026-11-28/tripper-navigation-bench.jpg",
     "assets/evidence/ecu-dual-connectors.jpg": "docs/evidence/2026-11-28/ecu-dual-connectors.jpg",
     "assets/evidence/diagnostic-connector-face.jpg": "docs/evidence/2026-11-28/diagnostic-connector-face.jpg",
