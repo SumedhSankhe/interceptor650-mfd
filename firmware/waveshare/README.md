@@ -211,3 +211,14 @@ none of them set, the image keeps two internal DMA-capable draw buffers; every i
   alone never sends from a draw buffer, so PSRAM timing runs need it.
 
 These are study images. None is physically verified; follow the study's physical plan before use.
+
+Physical qualification diagnostics ([draw-buffer record](../../docs/verification-draw-buffers.md)):
+
+- `-DMFD_RESOURCE_MONITOR=ON` with `sdkconfig.resource-monitor.defaults` appended: a 1 Hz `res:` line with
+  CPU busy share per core and in total, internal, DMA-capable and PSRAM heap, and task stack high-water marks.
+- `-DMFD_NVS_STRESS=ON`: writes and commits a 512 B blob in NVS namespace `drawbufq` every 500 ms during
+  display activity. It never erases the partition.
+
+`tools/draw_buffers/matrix.py` defines every qualification image; inside the pinned container, from
+`firmware/waveshare`, `python ../../tools/draw_buffers/matrix.py build A58x2-T` builds one into
+`build-dbq/A58x2-T`. Builds share `managed_components`, so let the first one finish before starting parallel builds.

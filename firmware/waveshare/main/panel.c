@@ -35,6 +35,9 @@ extern void rtc_bench_start(void);
 #ifdef MFD_FLUSH_TRACE
 #include "flush_trace.h"
 #endif
+#if defined(MFD_RESOURCE_MONITOR) || defined(MFD_NVS_STRESS)
+#include "resource_monitor.h"
+#endif
 extern void dashboard_start(void);
 #include "esp_lcd_sh8601.h"
 #include "touch_bsp.h"
@@ -306,10 +309,35 @@ static void trace_partial_invalidate(lv_timer_t *timer)
 {
     const lv_area_t narrow = {.x1 = 100, .y1 = 60, .x2 = 139, .y2 = 179};
     lv_obj_invalidate_area(lv_scr_act(), &narrow);
+#ifdef MFD_NVS_STRESS
+    // Every second invalidation (500 ms): start an NVS write just before LVGL flushes this region.
+    static unsigned count;
+    if (++count % 2 == 0) {
+        resource_monitor_nvs_kick();
+    }
+#endif
+}
+
+// Physical qualification addition: a region as wide as the draw buffer is tall and twice as high,
+// once per second. Its first square, rows x rows pixels, is the largest LVGL sends straight from a
+// draw buffer (6,728 B for 58 rows, 26,912 B for 116), so 116-row images exercise their full-size
+// transfer. The narrow region above keeps the virtual study's count.
+static void trace_rows_invalidate(lv_timer_t *timer)
+{
+    const lv_area_t wide = {.x1 = 300, .y1 = 60, .x2 = 300 + EXAMPLE_LVGL_BUF_HEIGHT - 1,
+                            .y2 = 60 + 2 * EXAMPLE_LVGL_BUF_HEIGHT - 1};
+    lv_obj_invalidate_area(lv_scr_act(), &wide);
 }
 #endif
 
 static bool dashboard_ready;
+// LVGL's own elapsed time has the 2 ms tick resolution; time render and flush with esp_timer.
+static int64_t render_start_us;
+
+static void render_started(lv_disp_drv_t *driver)
+{
+    render_start_us = esp_timer_get_time();
+}
 static uint32_t first_dashboard_ms;
 
 uint32_t dashboard_boot_ms(void)
@@ -322,7 +350,8 @@ static void monitor_refresh(lv_disp_drv_t *driver, uint32_t elapsed_ms, uint32_t
     flush_trace_report();
 #endif
 #ifdef MFD_ENDURANCE
-    ESP_LOGI(TAG, "refresh_ms=%lu pixels=%lu", (unsigned long)elapsed_ms, (unsigned long)pixels);
+    ESP_LOGI(TAG, "refresh_ms=%lu pixels=%lu refresh_us=%lu", (unsigned long)elapsed_ms, (unsigned long)pixels,
+             (unsigned long)(esp_timer_get_time() - render_start_us));
 #endif
     static bool first = true;
     if (first && dashboard_ready && pixels > 0) {
@@ -451,6 +480,7 @@ void app_main(void)
     disp_drv.rounder_cb = example_lvgl_rounder_cb;
     disp_drv.draw_buf = &disp_buf;
     disp_drv.monitor_cb = monitor_refresh;
+    disp_drv.render_start_cb = render_started;
     disp_drv.user_data = panel_handle;
 #ifdef EXAMPLE_Rotate_90
     disp_drv.sw_rotate = 1;
@@ -459,6 +489,7 @@ void app_main(void)
     lv_disp_t *disp = lv_disp_drv_register(&disp_drv);
 #if defined(MFD_FLUSH_TRACE) || defined(MFD_PARTIAL_STRESS)
     lv_timer_create(trace_partial_invalidate, 250, NULL);
+    lv_timer_create(trace_rows_invalidate, 1000, NULL);
 #endif
 
     ESP_LOGI(TAG, "Install LVGL tick timer");
@@ -496,6 +527,9 @@ void app_main(void)
         // Release the mutex
         example_lvgl_unlock();
     }
+#if defined(MFD_RESOURCE_MONITOR) || defined(MFD_NVS_STRESS)
+    resource_monitor_start();
+#endif
 #ifdef MFD_WIFI_BENCH
 
     wifi_bench_start();

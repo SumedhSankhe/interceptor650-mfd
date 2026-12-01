@@ -1,0 +1,5 @@
+# Draw-buffer physical qualification (#34): FreeRTOS run-time statistics for the 1 Hz resource
+# monitor (MFD_RESOURCE_MONITOR), as in sdkconfig.ble-dual.defaults. Apply to the baseline and every
+# candidate of one comparison so the statistics overhead is the same.
+CONFIG_FREERTOS_USE_TRACE_FACILITY=y
+CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS=y
