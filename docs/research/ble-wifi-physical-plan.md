@@ -232,6 +232,33 @@ Run log (every run, including aborted and failed):
 | Run ID | Date | Case | Image commit and SHA-256 prefix | Config (A/B/C, buffers) | Result | Evidence directory | Cause if not PASS |
 |---|---|---|---|---|---|---|---|
 
+## Physical session 1: proposed subset (AWAITING OWNER APPROVAL)
+
+Status: proposal drafted 2026-12-01 (Pacific). **Not approved; no run may start until the owner's approval is recorded in this section.** Board on USB power only (G7); no ECU, no adapter on the bike; adapter side is a stand-in only (O1 = C), labelled STAND-IN and never counted as the Vgate. Display buffers: F58x1 (G2, owner decision 2026-12-01). Image: `MFD_COEX_BENCH` in the production layout (`sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.coex.defaults`, no virtual overlay), identified per run by the ELF SHA-256 logged at boot. Candidate build (not flashed, not frozen; superseded if decisions 3 or 5 change the source): main `989c021`, `espressif/idf:v5.5.6` (`bf72fe7a15c2`), Waveshare checkout `39154b69`, options `-DMFD_ENDURANCE=ON -DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_COEX_BENCH=ON` (resolved `MFD_SINGLE_DRAW_BUFFER=1`); resolved sdkconfig checked for `CONFIG_BT_ENABLED=y`, `CONFIG_BT_NIMBLE_MAX_CONNECTIONS=2`, `CONFIG_ESP_WIFI_ENABLED=y`, `CONFIG_ESP_COEX_SW_COEXIST_ENABLE=y`, extended advertising, SoftAP and Wi-Fi NVS off; app 1,867,440 B (41 % of the 0x300000 partition free), app SHA-256 `b7783261…43aa6a9`, ELF SHA-256 `065ecd81…2458e80`. Raw evidence stays private, one directory per run (`PRIVATE/coex/<YYYYMMDD>/<run-id>/`).
+
+Stages run in order; a FAIL stops the session for an owner report.
+
+| Stage | What | Criteria used today | Proposed thresholds (owner to approve or change) |
+|---|---|---|---|
+| S1 Memory at boot | One fresh boot each: NVS `mode` 0 (radio-free baseline), 6 (BLE only), 1 (Wi-Fi only), 7 (all). No peers and no hotspot; Wi-Fi modes measure initialisation and scanning, not association | C8 floors, C9 (boot and idle), C16 | Free internal >= 24,576 B and largest DMA-capable block >= 16,384 B at every `COEX mem` sample in the first 120 s; zero `COEX alloc_fail`; zero resets. Reported, not judged: BLE cost with controller (mode 6 minus mode 0) against the virtual host-only 6,532 B and the ~30 kB inference; mode 7 low-water and largest block against virtual F (68,408 B / 36,864 B) |
+| S2 Burst | Adapter stand-in sends a bounded 200-frame notification burst; at least 5 repetitions, fresh boot each | C9 (burst rule) | Zero aborts, asserts or resets in every repetition; any abort is FAIL with the full backtrace kept |
+| S3 Endurance | 30 min, mode 7, adapter and phone stand-ins on separate hosts or devices, hotspot plus TCP 7777 echo, dashboard running | C1 (stand-in), C5 and C6 (adapted, below), C7 (30 min only), C8, C9, C10 (continuity only), C15, C16 | C1 as written; C5: zero missing, duplicate, reordered or corrupt `B`/`S`/`N` frames, `m_timeout` + `m_bad` = 0, board-to-peer counts reconciled within 2 at run edges; C6: >= 99 % of 48-byte echoes verified, zero corrupt (the image's timeout is 3 s, not C6's 2 s); C8 drift <= 512 B over 25 min (first 5 min excluded) plus the S1 floors; C9 zero `alloc_fail`, zero `BLE_HS_ENOMEM`, zero resets; C10: one `bench:` tick per second with none skipped (refresh-time thresholds not judged today) |
+| S4 Faults | `f_wcyc` Wi-Fi cycling, `f_rst` restart, adapter stand-in disappearance and return, wrong Wi-Fi password, `f_exh` phone-link flood | C11, C12 (subset), C9 (burst rule) | Faulted link back to ready within 30 s of the cause ending; other links keep zero frame errors; zero aborts. Flood: `BLE_HS_ENOMEM` on the adapter link is **expected** (reproduces #32) and recorded with the flood size at onset; owner to decide before the run whether that is judged FAIL of C9's cross-link rule (as written) or recorded as a known pre-existing FAIL |
+| S5 iPhone | Only if S1-S4 pass and the owner continues: T2 (Maximize Compatibility), T4, T6, one bounded T5 probe | per the test cases above | per the criteria above; iOS version only |
+
+UNTESTED today: C2, C3 and C4 (unless S5 runs), C13, C14 (no adapter on a bike).
+
+Decisions needed before the first run:
+
+1. Approve or change the stages, criteria and thresholds above.
+2. Owner presence: whether the owner reachable in the remote session counts as present (G8) for runs that need no hands on the hardware (S1, and S2 if the adapter stand-in runs on this PC).
+3. Adapter stand-in: this image matches the adapter only by the advertised name `VOBD-SIM`, which a Windows GATT server cannot set. Options: (a) a bench-only firmware change to also accept the adapter service UUID (as the dual image does), reviewed and frozen before any run; (b) a second ESP32 as the stand-in; (c) a Linux host with Bumble and a USB Bluetooth adapter. The phone stand-in must be on a different host or device from the adapter stand-in (#32).
+4. NVS: writing the session image replaces the whole `nvs` partition (0x9000, 0x6000), including other namespaces (CTS bonds, `drawbufq`). Proposed: read the partition back to a private file first and write it back at the end, with the ordinary dashboard restore.
+5. Known residuals (`ph_advertise` state race, `exh_active` on failed task creation): fix both before freezing the image, rather than only if hit mid-session.
+6. The image logs the hotspot-assigned IPv4 address and gateway. Proposed: acceptable (private addresses), but redacted from any public export (C16).
+
+Owner approval: _pending_.
+
 ## Remaining for motorcycle integration
 
 Not covered here; plan separately after this plan passes:
