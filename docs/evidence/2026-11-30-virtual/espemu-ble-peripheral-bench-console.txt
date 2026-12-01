@@ -1,0 +1,182 @@
+
+    ╻ ╻ ╻ ╻
+   ┏┻━┻━┻━┻┓    ┏━╸┏━┓┏━┓   ┏━╸┏┳┓╻ ╻
+  ━┫       ┣━   ┣╸ ┗━┓┣━┛╺━╸┣╸ ┃┃┃┃ ┃
+  ━┫ ESP32 ┣━   ┗━╸┗━┛╹     ┗━╸╹ ╹┗━┛
+  ━┫       ┣━
+   ┗┳━┳━┳━┳┛    ESP32 series emulator · v1.3.0
+    ╹ ╹ ╹ ╹     https://github.com/espressif/esp-emulator
+
+[INFO  cli::run] Loaded firmware: 16777216 bytes
+[INFO  machine] WiFi SoftAP: WPA2/WPA3 transition enabled (PWE Both) for SSID 'myssid'
+[INFO  cli::run] TAP auto-probe failed (Failed to open /dev/net/tun: No such file or directory (os error 2)); falling back to --net user
+[INFO  host::net_user] user-net: DNS forwarder upstream [192.168.65.7:53], restrict=false
+[INFO  host::net_user] user-net: backend ready (192.168.4.0/24 (gateway 192.168.4.1, firmware 192.168.4.2), 0 hostfwd rules)
+[INFO  cli::run] Network backend: user-mode (smoltcp NAT, 192.168.4.0/24 (gateway 192.168.4.1, firmware 192.168.4.2); the gateway is host loopback)
+[WARN  cli::run] the emulator's network defaults to 192.168.4.0/24, the subnet ESP-IDF gives a firmware's own soft AP; a future release changes the default to 10.0.2.0/24. Add net=192.168.4.0/24 to --net to keep it, or net=10.0.2.0/24 to switch now
+[INFO  cli::run] Loaded ROM ELF: <embedded esp32s3> (949552 bytes)
+[INFO  cli::run] Booting from real ROM reset vector (use --skip-rom to bypass)
+[INFO  machine] ROM ELF: 5227 symbols loaded
+[INFO  machine] ROM ELF loaded, 9 functions patched for interception
+[INFO  machine] PSRAM configured as 8192 KB
+[INFO  machine] CPU reset at ROM entry: PC=0x40000400, SP=0x3FCEB710
+[INFO  host::net] HCI TCP transport connected to 127.0.0.1:9544
+[INFO  cli::run] Loaded application ELF /repo/firmware/waveshare/build-virtual-ble-peripheral/interceptor650_mfd.elf: 17229296 bytes
+[INFO  machine] DWARF line info loaded from application ELF #1
+[INFO  cli::run] Starting emulation (chip=esp32s3, batch_size=50000)
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0x8 (SPI_FAST_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x15a0
+load:0x403c8700,len:0xe30
+load:0x403cb700,len:0x3174
+entry 0x403c893c
+[INFO  periph::hub::console] Console: firmware selected USB-Serial/JTAG (EP1)
+I (3) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (3) boot: compile time Nov 30 2026 23:10:16
+I (3) boot: chip revision: v0.0
+I (3) qio_mode: Enabling default flash chip QIO
+I (4) boot.esp32s3: Boot SPI Speed : 80MHz
+I (4) boot.esp32s3: SPI Mode       : SLOW READ
+I (4) boot.esp32s3: SPI Flash Size : 16MB
+I (4) boot: Partition Table:
+I (4) boot: ## Label            Usage          Type ST Offset   Length
+I (4) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (4) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (4) boot:  2 factory          factory app      00 00 00010000 00300000
+I (4) esp_image: segment 0: paddr=00010020 vaddr=3c0c0020 size=7ed0ch (519436) map
+I (37) esp_image: segment 1: paddr=0008ed34 vaddr=3fca3d00 size=012e4h (  4836) load
+I (38) esp_image: segment 2: paddr=00090020 vaddr=42000020 size=b5430h (742448) map
+I (85) esp_image: segment 3: paddr=00145458 vaddr=3fca4fe4 size=03828h ( 14376) load
+I (87) esp_image: segment 4: paddr=00148c88 vaddr=40374000 size=1fca4h (130212) load
+I (98) esp_image: segment 5: paddr=00168934 vaddr=50000000 size=00020h (    32) load
+I (103) boot: Loaded app from partition at offset 0x10000
+I (104) octal_psram: vendor id    : 0x0d (AP)
+I (104) octal_psram: dev id       : 0x01 (generation 2)
+I (104) octal_psram: density      : 0x03 (64 Mbit)
+I (104) octal_psram: good-die     : 0x01 (Pass)
+I (104) octal_psram: Latency      : 0x00 (Variable)
+I (104) octal_psram: VCC          : 0x01 (3V)
+I (104) octal_psram: SRF          : 0x01 (Fast Refresh)
+I (104) octal_psram: BurstType    : 0x00 ( Wrap)
+I (104) octal_psram: BurstLen     : 0x00 (16 Byte)
+I (104) octal_psram: Readlatency  : 0x00 (6 cycles@Variable)
+I (104) octal_psram: DriveStrength: 0x00 (1/1)
+I (104) MSPI Timing: Enter psram timing tuning
+W MSPI Timing: tuning fail, best point is fallen back to index 5
+I (105) esp_psram: Found 8MB PSRAM device
+I (105) esp_psram: Speed: 80MHz
+I (109) mmu_psram: Read only data copied and mapped to SPIRAM
+I (115) mmu_psram: Instructions copied and mapped to SPIRAM
+I (116) cpu_start: Multicore app
+I (149) esp_psram: SPI SRAM memory test OK
+I (157) cpu_start: Pro cpu start user code
+I (157) cpu_start: cpu freq: 240000000 Hz
+I (157) app_init: Application information:
+I (157) app_init: Project name:     interceptor650_mfd
+I (157) app_init: App version:      1
+I (157) app_init: Compile time:     Nov 30 2026 23:09:36
+I (157) app_init: ELF file SHA256:  1d5d0f918...
+I (157) app_init: ESP-IDF:          v5.5.6
+I (157) efuse_init: Min chip rev:     v0.0
+I (157) efuse_init: Max chip rev:     v0.99 
+I (157) efuse_init: Chip rev:         v0.0
+I (157) heap_init: Initializing. RAM available for dynamic allocation:
+I (157) heap_init: At 3FCACF80 len 0003C790 (241 KiB): RAM
+I (157) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (157) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (157) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (158) esp_psram: Adding pool of 6912K of PSRAM memory to heap allocator
+I (158) esp_psram: Adding pool of 4K of PSRAM memory gap generated due to end address alignment of drom to the heap allocator
+I (158) spi_flash: detected chip: gd
+I (158) spi_flash: flash io: qio
+W (158) i2c: This driver is an old driver, please migrate your application code to adapt `driver/i2c_master.h`
+I (158) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (158) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (158) main_task: Started on CPU0
+I (158) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (158) main_task: Calling app_main()
+I (518) lcd_Model: 0xff
+I (518) example: panel selector=0xff
+I (518) example: Initialize SPI bus
+I (518) example: Install panel IO
+I (518) example: Install SH8601 panel driver
+I (518) sh8601: LCD panel create success, version: 2.0.1
+I (771) example: shared I2C 400 kHz: ESP_OK
+I (771) example: Initialize LVGL library
+I (771) example: Register display driver to LVGL
+I (772) example: Install LVGL tick timer
+I (772) example: Starting LVGL task
+I (804) example: refresh_ms=32 pixels=217156
+I (804) example: Start MFD mock timeline
+I (804) clock: rtc=bus-error error=ESP_FAIL unix=-1 quality=0 raw=00 00 00 00 00 00 00 00 00 00 00 us=804874
+I (811) bench: tick=0 design=0 mode=0 us=811565 rtc=0 layout=0 free=140739 min=101588 largest=59392 psram=7079688 psmin=7079688 pslargest=6946816 reset=1 labels=|--:--|Oil temp|95|°C / mock|INTAKE|32°C|mock|VOLTAGE|12.6V|mock|ECU ON / PHONE OFF|MOCK / COOL
+I (851) example: refresh_ms=40 pixels=217156
+I (851) example: first dashboard refresh: uptime_us=851364 render_ms=40 pixels=217156
+I (851) main_task: Returned from app_main()
+[INFO  cli::run] Inject trigger 'first dashboard refresh' found, injecting 36 bytes
+I (856) bleq: state=before_init us=856892 free=145503 min=89688 largest=59392 psram=7079688 psmin=7079688 pslargest=6946816
+E (10854) task_wdt: Task watchdog got triggered. The following tasks/users did not reset the watchdog in time:
+E (10854) task_wdt:  - IDLE0 (CPU 0)
+E (10854) task_wdt: Tasks currently running:
+E (10854) task_wdt: CPU 0: btController
+E (10854) task_wdt: CPU 1: IDLE1
+E (10854) task_wdt: Print CPU 0 (current core) backtrace
+
+
+Backtrace: 0x42064123:0x3FCA54C0 0x4038210D:0x3FCA54F0 0x4002BD70:0x3FCDDB20 0x42037029:0x3FCDDB50 0x42037282:0x3FCDDB80 0x4202A26D:0x3FCDDBA0 0x40377B73:0x3FCDDBC0
+
+E (10857) phy_init: esp_phy_load_cal_data_from_nvs: NVS has not been initialized. Call nvs_flash_init before starting WiFi/BT.
+E (20854) task_wdt: Task watchdog got triggered. The following tasks/users did not reset the watchdog in time:
+E (20854) task_wdt:  - IDLE0 (CPU 0)
+E (20854) task_wdt: Tasks currently running:
+E (20854) task_wdt: CPU 0: btController
+E (20854) task_wdt: CPU 1: IDLE1
+E (20854) task_wdt: Print CPU 0 (current core) backtrace
+
+
+Backtrace: 0x42064123:0x3FCA54C0 0x4038210D:0x3FCA54F0 0x4002BD72:0x3FCDDB20 0x42037029:0x3FCDDB50 0x42037282:0x3FCDDB80 0x4202A26D:0x3FCDDBA0 0x40377B73:0x3FCDDBC0
+
+E (30854) task_wdt: Task watchdog got triggered. The following tasks/users did not reset the watchdog in time:
+E (30854) task_wdt:  - IDLE0 (CPU 0)
+E (30854) task_wdt: Tasks currently running:
+E (30854) task_wdt: CPU 0: btController
+E (30854) task_wdt: CPU 1: IDLE1
+E (30854) task_wdt: Print CPU 0 (current core) backtrace
+
+
+Backtrace: 0x42064123:0x3FCA54C0 0x4038210D:0x3FCA54F0 0x4002BD6D:0x3FCDDB20 0x42037029:0x3FCDDB50 0x42037282:0x3FCDDB80 0x4202A26D:0x3FCDDBA0 0x40377B73:0x3FCDDBC0
+
+E (40854) task_wdt: Task watchdog got triggered. The following tasks/users did not reset the watchdog in time:
+E (40854) task_wdt:  - IDLE0 (CPU 0)
+E (40854) task_wdt: Tasks currently running:
+E (40854) task_wdt: CPU 0: btController
+E (40854) task_wdt: CPU 1: IDLE1
+E (40854) task_wdt: Print CPU 0 (current core) backtrace
+
+
+Backtrace: 0x42064123:0x3FCA54C0 0x4038210D:0x3FCA54F0 0x4002BD6D:0x3FCDDB20 0x42037029:0x3FCDDB50 0x42037282:0x3FCDDB80 0x4202A26D:0x3FCDDBA0 0x40377B73:0x3FCDDBC0
+
+E (50854) task_wdt: Task watchdog got triggered. The following tasks/users did not reset the watchdog in time:
+E (50854) task_wdt:  - IDLE0 (CPU 0)
+E (50854) task_wdt: Tasks currently running:
+E (50854) task_wdt: CPU 0: btController
+E (50854) task_wdt: CPU 1: IDLE1
+E (50854) task_wdt: Print CPU 0 (current core) backtrace
+
+
+Backtrace: 0x42064123:0x3FCA54C0 0x4038210D:0x3FCA54F0 0x4002BD6D:0x3FCDDB20 0x42037029:0x3FCDDB50 0x42037282:0x3FCDDB80 0x4202A26D:0x3FCDDBA0 0x40377B73:0x3FCDDBC0
+
+E (60854) task_wdt: Task watchdog got triggered. The following tasks/users did not reset the watchdog in time:
+E (60854) task_wdt:  - IDLE0 (CPU 0)
+E (60854) task_wdt: Tasks currently running:
+E (60854) task_wdt: CPU 0: btController
+E (60854) task_wdt: CPU 1: IDLE1
+E (60854) task_wdt: Print CPU 0 (current core) backtrace
+
+
+Backtrace: 0x42064123:0x3FCA54C0 0x4038210D:0x3FCA54F0 0x4002BD70:0x3FCDDB20 0x42037029:0x3FCDDB50 0x42037282:0x3FCDDB80 0x4202A26D:0x3FCDDBA0 0x40377B73:0x3FCDDBC0
+
+[INFO  cli::run] Timeout reached after 150.000457624s

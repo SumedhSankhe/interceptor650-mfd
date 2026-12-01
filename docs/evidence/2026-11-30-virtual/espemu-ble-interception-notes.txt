@@ -1,0 +1,44 @@
+esp-emu 1.3.0 BLE interception record, 2026-11-30 (Pacific time)
+
+esp-emu replaces the ESP32-S3 BLE controller only after it associates the running
+application with the ELF passed by --elf. It logs the association as
+"App <name> <ver> from flash offset 0x10000: application ELF #1 is its build",
+followed by "BLE: N functions intercepted" and "Panic intercept" lines.
+
+Retained logs (this directory):
+- espemu-dashboard-unmodified-console.txt: association present (1 line), 3 panic intercepts.
+- espemu-probe-console.txt, espemu-probe-wifi-console.txt, espemu-probe-i2cdev-console.txt,
+  espemu-endurance-console.txt: no association line. These runs do not use BLE.
+- espemu-ble-peripheral-bench-console.txt (+ .peer): project BLE peripheral bench image.
+  No association; the real controller task ran on CPU 0 and starved IDLE0 (task watchdog every
+  10 s). The image also logs "NVS has not been initialized" from phy_init. Two hypotheses remain:
+  (1) no interception because esp-emu did not associate the ELF; (2) the real controller or PHY
+  initialization stalls without NVS, as Wi-Fi did in esp-emu without nvs_flash_init. Neither
+  was confirmed. Reproduced in 3 runs on 2026-11-30. App-descriptor ELF SHA-256 prefix
+  1d5d0f918 equals the host sha256sum of the ELF (prefix 1d5d0f9188a120cf).
+- espemu-probe-ble-console.txt (+ .peer) and espemu-ble-repeat/probe-ble-run1..4.txt:
+  final probe build (descriptor SHA-256 prefix 343969353, equal to the ELF file).
+  No association in 5 of 5 runs; NimBLE went through real controller and PHY calibration;
+  the Bumble peer found no device.
+
+Not retained:
+Two earlier esp-emu runs of earlier probe builds on 2026-11-30 did associate the ELF and
+intercepted 7 controller functions ("BLE: 7 functions intercepted (C3)"). The second of them
+completed a full session against the Bumble 0.0.236 peer. Their log files were overwritten
+when the evidence set was regenerated. The lines below are transcribed from that session's
+terminal output, not from a retained file:
+
+  PROBE radio.ble_advertise PASS rc=0
+  PROBE radio.nimble_port_init PASS err=ESP_OK
+  PROBE radio.ble_host_sync PASS waited_s=20
+  PROBE radio.ble_connect PASS status=0
+  PROBE radio.ble_gatt_read PASS conn=1 count=1
+  PROBE radio.ble_peer_session PASS connects=1 reads=1
+  PROBE radio.ble_disconnect INFO reason=0x213
+  peer: [+] Found: 00:11:22:33:44:55/P name='MFD-PROBE'
+  peer: [+] Connected!  Service 00000010-5A5A-5A5A-5A5A-5A5A5A5A0001 read 4d46442d50524f4245
+  peer: [+] GATT discovery complete!  2B29 Write OK, read-back 01  [*] Disconnected
+
+Conclusion: in esp-emu 1.3.0 the ELF association that BLE interception depends on was not
+reliable for these images. What makes it succeed or fail was not established. BLE results from
+esp-emu are therefore UNRELIABLE until this is understood or fixed upstream.

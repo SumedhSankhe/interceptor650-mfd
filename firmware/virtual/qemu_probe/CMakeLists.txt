@@ -1,0 +1,16 @@
+# Targeted virtual-hardware probe for Espressif QEMU. Not a board image; never flash it.
+cmake_minimum_required(VERSION 3.16)
+set(SDKCONFIG_DEFAULTS "${CMAKE_CURRENT_LIST_DIR}/../../waveshare/sdkconfig.defaults;${CMAKE_CURRENT_LIST_DIR}/../sdkconfig.qemu.defaults;${CMAKE_CURRENT_LIST_DIR}/sdkconfig.probe.defaults")
+if(PROBE_RADIO)
+    list(APPEND SDKCONFIG_DEFAULTS "${CMAKE_CURRENT_LIST_DIR}/sdkconfig.radio.defaults")
+endif()
+include($ENV{IDF_PATH}/tools/cmake/project.cmake)
+# PROBE_RADIO=ble or wifi selects one stack per image, so a fault in one cannot hide the other.
+if(PROBE_RADIO STREQUAL "ble")
+    idf_build_set_property(COMPILE_DEFINITIONS "PROBE_RADIO_BLE=1" APPEND)
+elseif(PROBE_RADIO STREQUAL "wifi")
+    idf_build_set_property(COMPILE_DEFINITIONS "PROBE_RADIO_WIFI=1" APPEND)
+elseif(PROBE_RADIO)
+    message(FATAL_ERROR "PROBE_RADIO must be ble or wifi")
+endif()
+project(mfd_qemu_probe)

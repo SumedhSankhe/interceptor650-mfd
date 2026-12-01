@@ -1,0 +1,6 @@
+# Virtual-target overlay. Apply after the board defaults; never flash these images.
+# Espressif QEMU (esp_develop_9.2.2_20260417) has no ESP32-S3 USB Serial/JTAG model,
+# so the console moves to UART0. Everything else follows sdkconfig.defaults.
+CONFIG_ESP_CONSOLE_UART_DEFAULT=y
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=n
+CONFIG_ESP_CONSOLE_SECONDARY_NONE=y

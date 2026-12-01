@@ -1,0 +1,16 @@
+PING PASS 5/5
+FRAME valid ACK valid=1 kind=B seq=1 size=20
+FRAME valid ACK valid=1 kind=B seq=2 size=20
+FRAME valid ACK valid=1 kind=B seq=3 size=20
+FRAME duplicate ACK valid=1 kind=B seq=3 size=20
+FRAME gap ACK valid=1 kind=B seq=5 size=20
+FRAME reordered ACK valid=1 kind=B seq=4 size=20
+FRAME bit-flip ACK valid=0 kind=- seq=7 size=20
+FRAME truncated ACK valid=0 kind=- seq=0 size=4
+FRAME valid ACK valid=1 kind=B seq=8 size=20
+FRAME echo-kind ACK valid=1 kind=b seq=9 size=20
+FRAME valid ACK valid=1 kind=B seq=10 size=20
+FAULTS PASS
+  device  : SUMMARY count=7 missing=3 duplicate=1 reordered=1 corrupt=2 bytes=140
+  expected: SUMMARY count=7 missing=3 duplicate=1 reordered=1 corrupt=2 bytes=140
+harness-exit=0
