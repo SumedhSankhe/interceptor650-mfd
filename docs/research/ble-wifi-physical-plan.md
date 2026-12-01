@@ -257,7 +257,11 @@ Decisions needed before the first run:
 5. Known residuals (`ph_advertise` state race, `exh_active` on failed task creation): fix both before freezing the image, rather than only if hit mid-session.
 6. The image logs the hotspot-assigned IPv4 address and gateway. Proposed: acceptable (private addresses), but redacted from any public export (C16).
 
-Owner approval: _pending_.
+Owner answers so far:
+
+- Decision 2 (2026-12-01): the owner reachable in the remote session is present for approvals and for runs that need no physical handling. Remote presence is not availability to handle the board, cables, peers or phone; any step that needs physical handling (re-cabling, a manual BOOT/RESET, a second device, the iPhone) waits until the owner is at the bench.
+
+Owner approval of decisions 1 and 3-6: _pending_.
 
 ## Remaining for motorcycle integration
 
