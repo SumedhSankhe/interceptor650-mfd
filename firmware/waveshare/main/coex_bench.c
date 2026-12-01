@@ -309,14 +309,19 @@ static void obd_rx_reply(const uint8_t *data, uint16_t len) {
         ++m_ok;
     } else {
         uint32_t seq = 0;
-        // A complete reply naming an earlier sequence is stale; anything else is malformed.
-        if (done == 1 && reply.used > 9 && reply.text[0] == 'R' && sscanf(reply.text + 1, "%8" SCNx32, &seq) == 1 &&
-            seq != req_seq)
+        // A complete reply naming an earlier sequence is stale: discard it and keep waiting for the
+        // current one, which then arrives or times out. Anything else ends the request as malformed.
+        const bool stale = done == 1 && reply.used > 9 && reply.text[0] == 'R' &&
+                           sscanf(reply.text + 1, "%8" SCNx32, &seq) == 1 && seq != req_seq;
+        if (m_bad + m_stale < 10)
+            LOG("link name=obd event=reply_%s seq=%" PRIu32 " got_len=%u", stale ? "stale" : "malformed", req_seq,
+                (unsigned)reply.used);
+        if (stale) {
             ++m_stale;
-        else
-            ++m_bad;
-        if (m_bad + m_stale <= 10)
-            LOG("link name=obd event=reply_reject seq=%" PRIu32 " got_len=%u", req_seq, (unsigned)reply.used);
+            reply.used = 0;
+            return;
+        }
+        ++m_bad;
     }
     req_us = 0;
 }
