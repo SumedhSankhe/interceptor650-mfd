@@ -7,7 +7,8 @@ A framework-free static site (HTML, CSS and JavaScript) that presents the projec
 | Path | Purpose |
 |---|---|
 | `index.html` | Single page: overview, gallery, demo, hardware, architecture, verification, timeline, roadmap and documentation links |
-| `assets/css/site.css` | Styles. Colour tokens, theme attributes, font stack, container and breakpoint follow the [portfolio](https://github.com/SumedhSankhe/sumedhsankhe.github.io) stylesheet |
+| `assets/css/site.css` | Styles. Colour tokens, theme attributes, container and breakpoint follow the [portfolio](https://github.com/SumedhSankhe/sumedhsankhe.github.io) stylesheet |
+| `assets/fonts/` | Self-hosted Fredoka (display) and Nunito (body) latin variable subsets from Fontsource 5.3.0, with their SIL Open Font License 1.1 texts |
 | `assets/js/site.js` | Theme, colourblind mode, mobile menu, section highlighting, fade-in and image lightbox |
 | `assets/js/demo.js` | Viewer for `data/demo.json`; it does not compute telemetry |
 | `data/demo.json` | Generated frames for the interactive demonstration |
@@ -59,5 +60,5 @@ It checks eight theme and viewport combinations (light, dark, colourblind and sy
 - Keep the copy short; the linked documents carry the detail. Mark anything not yet verified or implemented with an asterisk (`.mark`, with its visually hidden text) and keep the section's footnote. State plainly wherever mock data appears that it is simulated.
 - Take figures from the verification records with their dates. Do not round them into stronger claims, and do not invent values.
 - Keep identifiers, VINs, credentials, device names and location metadata out of the site. Photographs must be cropped and re-encoded without EXIF data before they are committed.
-- Do not add analytics, cookies, third-party scripts or web fonts. The site shares an origin with the portfolio and reuses its `theme` and `colorblindMode` localStorage keys so preferences carry across; it does not read or set the portfolio's analytics consent.
+- Do not add analytics, cookies, third-party scripts or externally hosted fonts. Fonts are self-hosted under `assets/fonts/` with their licences; keep any new font openly licensed and local. The site shares an origin with the portfolio and reuses its `theme` and `colorblindMode` localStorage keys so preferences carry across; it does not read or set the portfolio's analytics consent.
 - When the project state changes materially, update the affected sections here with the dated records, not in the root README.
