@@ -110,6 +110,8 @@ The three configurations from PR #40 that fit the 58-row radio images were built
 | F | `-DMFD_SINGLE_DRAW_BUFFER=ON` | 58-row internal × 1 |
 | C | `-DMFD_DRAW_BUFFERS=psram -DMFD_PSRAM_TX=direct` | 58-row PSRAM × 2, `psram_dma_direct` |
 
+Since PR #42, 58-row images default to one draw buffer. To rebuild A or C, also add `-DMFD_DOUBLE_DRAW_BUFFER=ON`; F needs no option.
+
 ### Image size
 
 [sizes/summary.md](evidence/2026-11-30-coex-virtual/sizes/summary.md) has the raw `esp_idf_size` output.
@@ -324,7 +326,8 @@ export ESP_EMU_DIR=... BUMBLE_VENV=... WAVESHARE_VENDOR_HOST=...
 COEX="-DMFD_ENDURANCE=ON -DMFD_COEX_BENCH=ON -DMFD_REDUCED_DRAW_BUFFERS=ON"
 V="sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.coex.defaults;../virtual/sdkconfig.virtual-ble.defaults"
 firmware/virtual/idf.sh firmware/waveshare -B build-coex-A -DSDKCONFIG=build-coex-A/sdkconfig "-DSDKCONFIG_DEFAULTS=$V" $COEX build
-# F: add -DMFD_SINGLE_DRAW_BUFFER=ON; C: add -DMFD_DRAW_BUFFERS=psram -DMFD_PSRAM_TX=direct;
+# Since PR #42 this line builds F. A: add -DMFD_DOUBLE_DRAW_BUFFER=ON;
+# C: add -DMFD_DOUBLE_DRAW_BUFFER=ON -DMFD_DRAW_BUFFERS=psram -DMFD_PSRAM_TX=direct;
 # production layout: drop the last file from SDKCONFIG_DEFAULTS.
 firmware/virtual/coex_matrix.sh firmware/waveshare/build-coex-A docs/evidence/<new-root> A
 python firmware/virtual/coex_summary.py docs/evidence/<new-root>/* --csv summary.csv

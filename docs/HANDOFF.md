@@ -4,7 +4,7 @@ GitHub is the shared, durable engineering record. ChatGPT Project chats and Code
 
 ## Independent BLE bench
 
-Both BLE roles passed independently against a Windows peer; see the [BLE qualification report](verification-ble.md) for the bench procedure, measurements and the PASS/FAIL/UNTESTED table. Reproduce with `tools/ble/central.py` and `tools/ble/peripheral.py` and the two diagnostic images described in the [target README](../firmware/waveshare/README.md). The diagnostic is not a provider: #15 still needs the delivered adapter's GATT layout, pairing model and timing after #2, and #7 needs an iPhone. Do not infer BLE with Wi-Fi from these results; concurrent central and peripheral operation is covered by #32 below. Keep the 58-row draw buffers in any radio image until a measurement supports a change.
+Both BLE roles passed independently against a Windows peer; see the [BLE qualification report](verification-ble.md) for the bench procedure, measurements and the PASS/FAIL/UNTESTED table. Reproduce with `tools/ble/central.py` and `tools/ble/peripheral.py` and the two diagnostic images described in the [target README](../firmware/waveshare/README.md). The diagnostic is not a provider: #15 still needs the delivered adapter's GATT layout, pairing model and timing after #2, and #7 needs an iPhone. Do not infer BLE with Wi-Fi from these results; concurrent central and peripheral operation is covered by #32 below. Radio images keep 58-row draw buffers; since 2026-12-01 they allocate one ([draw-buffer record](verification-draw-buffers.md#owner-decision)).
 
 ## Concurrent BLE handoff (#32)
 
@@ -25,7 +25,7 @@ The [virtual coexistence record](verification-virtual-coex.md) has the results, 
 
 Before any physical run, the [physical plan](research/ble-wifi-physical-plan.md) needs owner approval of its criteria and gates:
 
-- the selected display-buffer configuration from #34;
+- the display-buffer configuration: #34 selected one internal 58-row buffer (owner decision 2026-12-01), now the default for the combined image;
 - hotspot credentials provisioned into NVS over USB, never committed;
 - the adapter's real GATT layout (#2, #15).
 
@@ -33,6 +33,20 @@ Two items carry over:
 
 - **Budget the BLE controller.** Virtual BLE heap figures omit the controller, so add its internal cost (estimated in the record) when budgeting memory.
 - **Pacing.** Pace both links; shared-buffer starvation (#32) reproduced virtually.
+
+## Draw-buffer qualification handoff (#34)
+
+The [draw-buffer record](verification-draw-buffers.md) holds the revised, pre-registered criteria, the configuration comparison and the PASS/FAIL/UNTESTED table. The image matrix is in `tools/draw_buffers/matrix.py`; judge captures with `tools/draw_buffers/judge.py`. Open items:
+
+- Decided 2026-12-01: 58-row radio images use one buffer (`MFD_DOUBLE_DRAW_BUFFER=ON` restores two). Still open: whether the ordinary image moves to one 116-row buffer, which failed the lifetime low-water threshold.
+- Run the Wi-Fi station bench with the single buffer when the owner can approve the prompts; the Wi-Fi diagnostic keeps two buffers until then.
+- Run the CTS image with one buffer at its next bench session; it was built, not run, with it.
+- If BLE and Wi-Fi together need contiguous memory, try an allocation order that keeps the freed buffer contiguous.
+
+Two rules carry forward:
+
+- Never send DMA straight from PSRAM in an image that writes flash.
+- Size any bounce or staging buffer from LVGL's real draw-buffer geometry, not from rows × rows.
 
 ## Independent Wi-Fi bench
 

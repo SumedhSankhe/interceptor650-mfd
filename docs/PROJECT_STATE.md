@@ -1,6 +1,22 @@
 # Project state — hardware-validation checkpoint
 
-Last updated: 2026-11-30 (Pacific time). This is a dated checkpoint, not a substitute for inspecting live repository state.
+Last updated: 2026-12-01 (Pacific time). This is a dated checkpoint, not a substitute for inspecting live repository state.
+
+## Draw-buffer physical qualification (#34, PR #42)
+
+On 2026-11-30/12-01 the configurations from the PSRAM display-buffer study (PR #40) were qualified on the board against criteria revised and pushed before any run. Results:
+
+- **Single internal 58-row buffer: no instrumented failure and no new radio failure, but not a clean pass.** It recovered 54,276 B of internal and DMA-capable heap with no measurable refresh, CPU or first-dashboard cost. The owner's swipe check passed and a partial visual check (one cycle) found nothing. Its dual, central and peripheral BLE results show only the failures the same-session baseline also shows, which remain FAIL (pre-existing).
+- **A second buffer adds nothing,** because LVGL's software rotation serializes drawing and sending. This was confirmed within 0.35 %.
+- **The single 116-row buffer** kept its refresh time, but failed the pre-registered lifetime low-water threshold.
+- **PSRAM draw buffers were rejected.**
+  - Drawing into PSRAM made full refreshes 12–22 % slower.
+  - `psram_dma_direct` underflowed and aborted in every run with NVS writes (1–249 resets per 630 s) and in none without.
+  - The fixed bounce buffer avoided the underflow but not the slowdown. At 116 rows it asserted, because LVGL's in-place square is larger than the study's rows × rows bound.
+- **In the dual BLE image only 5,120 B of the recovery became contiguous.**
+- **Wi-Fi was not run;** it needs the owner present for UAC prompts.
+
+**Owner decision, 2026-12-01:** 58-row radio images (BLE central, peripheral and dual, CTS and the combined-radio diagnostic) now allocate one internal draw buffer; `-DMFD_DOUBLE_DRAW_BUFFER=ON` restores two for baselines. The ordinary 116-row image and the Wi-Fi diagnostic are unchanged. Only the BLE images ran on the board with one buffer; the CTS image has not run with it, and the combined-radio image only in esp-emu (configuration F). Whether the ordinary image moves to one 116-row buffer is still open. See the [draw-buffer record](verification-draw-buffers.md#owner-decision).
 
 ## Rider clock and RTC (#23, merged 2026-11-30)
 
@@ -32,7 +48,7 @@ NimBLE's default bond eviction disconnects the other link; the diagnostic replac
 
 ## Concurrent BLE and Wi-Fi, virtual only (PR for this study, 2026-11-30)
 
-A diagnostic image (`-DMFD_COEX_BENCH=ON`) runs NimBLE as central toward an adapter stand-in and as peripheral toward a phone stand-in, plus a Wi-Fi station, with the endurance dashboard. It has run only in esp-emu, against two Bumble peers and an echo service behind the emulator's access point. It has never been flashed. Ordinary defaults are unchanged.
+A diagnostic image (`-DMFD_COEX_BENCH=ON`; since PR #42 with one 58-row draw buffer by default) runs NimBLE as central toward an adapter stand-in and as peripheral toward a phone stand-in, plus a Wi-Fi station, with the endurance dashboard. It has run only in esp-emu, against two Bumble peers and an echo service behind the emulator's access point. It has never been flashed. Ordinary defaults are unchanged.
 
 - **Phase 2 cause found.** esp-emu 1.3.0 does not intercept BLE for these images while `CONFIG_SPIRAM_FETCH_INSTRUCTIONS` is on: 0 of 8 runs with it, 5 of 5 without. An emulator-only overlay turns it off.
 - **Fidelity limit.** Interception removes the BLE controller, so virtual BLE heap figures omit its internal memory.

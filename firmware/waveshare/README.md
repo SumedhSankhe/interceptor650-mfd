@@ -136,8 +136,11 @@ for role in central peripheral; do
 done
 ~~~
 
-`MFD_REDUCED_DRAW_BUFFERS` selects the 58-row draw buffers also used by the Wi-Fi
-diagnostic. Without it the BLE images assert at the second draw-buffer allocation.
+`MFD_REDUCED_DRAW_BUFFERS` selects 58-row draw buffers. Since the
+[draw-buffer qualification](../../docs/verification-draw-buffers.md) it allocates one internal
+buffer, not two (owner-approved 2026-12-01); add `-DMFD_DOUBLE_DRAW_BUFFER=ON` for the earlier two-buffer
+layout, as the study baselines do. The Wi-Fi diagnostic keeps two 58-row buffers until its one-buffer run.
+Without the option the BLE images assert at the second draw-buffer allocation.
 The option also builds a radio-free 58-row endurance baseline when used with
 `MFD_ENDURANCE` alone. NimBLE keeps bonds in RAM, pairing is LE Secure Connections
 only, and the build rejects persistent bonds. Flash only the application at
@@ -201,7 +204,8 @@ Options for the [PSRAM display-buffer study](../../docs/research/psram-display-b
 none of them set, the image keeps two internal DMA-capable draw buffers; every image logs one
 `draw buffers:` line with the rows, count, location and internal bytes used.
 
-- `-DMFD_SINGLE_DRAW_BUFFER=ON`: one draw buffer.
+- `-DMFD_SINGLE_DRAW_BUFFER=ON`: one draw buffer. 58-row images (`MFD_REDUCED_DRAW_BUFFERS`) already have one.
+- `-DMFD_DOUBLE_DRAW_BUFFER=ON`: two draw buffers in a 58-row image (the pre-2026-12-01 radio layout).
 - `-DMFD_DRAW_BUFFERS=psram`: draw buffers in PSRAM, with `-DMFD_PSRAM_TX=direct` (esp_lcd
   `psram_dma_direct`), `bounce` (one fixed internal bounce buffer) or `staged` (ESP-IDF's per-transfer copy).
 - `-DMFD_FLUSH_TRACE=ON` with `sdkconfig.flush-trace.defaults` appended to `SDKCONFIG_DEFAULTS`: logs
@@ -210,7 +214,19 @@ none of them set, the image keeps two internal DMA-capable draw buffers; every i
 - `-DMFD_PARTIAL_STRESS=ON`: the same narrow-area invalidation in a plain build. The mock dashboard
   alone never sends from a draw buffer, so PSRAM timing runs need it.
 
-These are study images. None is physically verified; follow the study's physical plan before use.
+These are study images. The [draw-buffer record](../../docs/verification-draw-buffers.md) has the physical
+results: only one internal 58-row buffer was adopted, and the PSRAM options are not for use on hardware.
+
+Physical qualification diagnostics ([draw-buffer record](../../docs/verification-draw-buffers.md)):
+
+- `-DMFD_RESOURCE_MONITOR=ON` with `sdkconfig.resource-monitor.defaults` appended: a 1 Hz `res:` line with
+  CPU busy share per core and in total, internal, DMA-capable and PSRAM heap, and task stack high-water marks.
+- `-DMFD_NVS_STRESS=ON`: writes and commits a 512 B blob in NVS namespace `drawbufq` every 500 ms during
+  display activity. It never erases the partition.
+
+`tools/draw_buffers/matrix.py` defines every qualification image; inside the pinned container, from
+`firmware/waveshare`, `python ../../tools/draw_buffers/matrix.py build A58x2-T` builds one into
+`build-dbq/A58x2-T`. Builds share `managed_components`, so let the first one finish before starting parallel builds.
 
 ## Combined-radio diagnostic build
 
@@ -226,8 +242,8 @@ idf.py -B build-coex -DSDKCONFIG=build-coex/sdkconfig -DMFD_ENDURANCE=ON -DMFD_R
   -DMFD_COEX_BENCH=ON "-DSDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.coex.defaults" build
 ~~~
 
-Add `-DMFD_SINGLE_DRAW_BUFFER=ON`, or `-DMFD_DRAW_BUFFERS=psram -DMFD_PSRAM_TX=direct`, for the
-other draw-buffer configurations. The radios, start delays and fault schedule are read at boot from
+This builds one 58-row internal draw buffer. Add `-DMFD_DOUBLE_DRAW_BUFFER=ON` for the two-buffer
+record configuration A, or with it `-DMFD_DRAW_BUFFERS=psram -DMFD_PSRAM_TX=direct` for C. The radios, start delays and fault schedule are read at boot from
 NVS namespace `coex` (keys in `main/coex_bench.c`), so one image covers every combination. Without
 NVS entries, all three radios start at once and the station joins the esp-emu default access point.
 Emulator BLE runs also append `../virtual/sdkconfig.virtual-ble.defaults`; never use such an image for

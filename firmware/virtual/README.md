@@ -98,7 +98,7 @@ the BLE controller, so the controller's own internal memory is absent from every
 ~~~sh
 export ESP_EMU_DIR=... BUMBLE_VENV=... WAVESHARE_VENDOR_HOST=...
 firmware/virtual/idf.sh firmware/waveshare -B build-coex-A -DSDKCONFIG=build-coex-A/sdkconfig \
-  -DMFD_ENDURANCE=ON -DMFD_COEX_BENCH=ON -DMFD_REDUCED_DRAW_BUFFERS=ON \
+  -DMFD_ENDURANCE=ON -DMFD_COEX_BENCH=ON -DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_DOUBLE_DRAW_BUFFER=ON \
   "-DSDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.coex.defaults;../virtual/sdkconfig.virtual-ble.defaults" build
 firmware/virtual/coex_matrix.sh firmware/waveshare/build-coex-A docs/evidence/2026-11-30-coex-virtual/A A
 python firmware/virtual/coex_summary.py docs/evidence/2026-11-30-coex-virtual/A/*

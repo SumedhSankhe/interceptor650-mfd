@@ -28,7 +28,7 @@ if(MFD_VIRTUAL_PANEL)
 endif()
 # Draw-buffer study (#34, docs/research/psram-display-buffers.md). Defaults keep the reviewed
 # layout: two internal DMA-capable draw buffers.
-#   MFD_DRAW_BUFFERS=internal|psram   MFD_SINGLE_DRAW_BUFFER=ON
+#   MFD_DRAW_BUFFERS=internal|psram   MFD_SINGLE_DRAW_BUFFER=ON   MFD_DOUBLE_DRAW_BUFFER=ON
 #   MFD_PSRAM_TX=staged|direct|bounce (psram only; staged = ESP-IDF driver copy per transfer)
 #   MFD_FLUSH_TRACE=ON (needs sdkconfig.flush-trace.defaults; includes the partial-update workload)
 #   MFD_PARTIAL_STRESS=ON (the narrow-area workload alone, for plain timing builds)
@@ -47,7 +47,13 @@ elseif(MFD_PSRAM_TX STREQUAL "bounce")
 elseif(MFD_PSRAM_TX AND NOT MFD_PSRAM_TX STREQUAL "staged")
     message(FATAL_ERROR "MFD_PSRAM_TX must be staged, direct or bounce")
 endif()
-if(MFD_SINGLE_DRAW_BUFFER)
+# The 58-row radio images (MFD_REDUCED_DRAW_BUFFERS) use one draw buffer, owner-approved on 2026-12-01 after
+# the physical qualification (docs/verification-draw-buffers.md). MFD_DOUBLE_DRAW_BUFFER=ON restores two,
+# for baselines and the study matrix.
+if(MFD_DOUBLE_DRAW_BUFFER AND MFD_SINGLE_DRAW_BUFFER)
+    message(FATAL_ERROR "MFD_DOUBLE_DRAW_BUFFER and MFD_SINGLE_DRAW_BUFFER are exclusive")
+endif()
+if(MFD_SINGLE_DRAW_BUFFER OR (MFD_REDUCED_DRAW_BUFFERS AND NOT MFD_DOUBLE_DRAW_BUFFER))
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_SINGLE_DRAW_BUFFER=1)
 endif()
 if(MFD_PARTIAL_STRESS)
@@ -59,6 +65,28 @@ if(MFD_FLUSH_TRACE)
     endif()
     target_sources(${COMPONENT_LIB} PRIVATE flush_trace.c)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_FLUSH_TRACE=1)
+endif()
+# Physical qualification diagnostics for the draw-buffer study (docs/verification-draw-buffers.md).
+#   MFD_RESOURCE_MONITOR=ON (needs sdkconfig.resource-monitor.defaults): 1 Hz CPU, heap and stack line
+#   MFD_NVS_STRESS=ON: an NVS write and commit about every 500 ms, next to workload flushes
+#   MFD_CPU_CALIBRATE=ON (with MFD_RESOURCE_MONITOR): a known 50 % load on core 1
+if(MFD_RESOURCE_MONITOR OR MFD_NVS_STRESS)
+    if(MFD_RESOURCE_MONITOR AND NOT CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS)
+        message(FATAL_ERROR "MFD_RESOURCE_MONITOR requires sdkconfig.resource-monitor.defaults")
+    endif()
+    if(MFD_BLE_BENCH STREQUAL "dual" OR MFD_CTS_BENCH OR MFD_RTC_BENCH)
+        message(FATAL_ERROR "MFD_RESOURCE_MONITOR and MFD_NVS_STRESS are not used with the dual BLE (own monitor), CTS or RTC benches")
+    endif()
+    target_sources(${COMPONENT_LIB} PRIVATE resource_monitor.c)
+    if(MFD_RESOURCE_MONITOR)
+        target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_RESOURCE_MONITOR=1)
+    endif()
+    if(MFD_NVS_STRESS)
+        target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_NVS_STRESS=1)
+    endif()
+    if(MFD_CPU_CALIBRATE)
+        target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_CPU_CALIBRATE=1)
+    endif()
 endif()
 if(MFD_REDUCED_DRAW_BUFFERS)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_REDUCED_DRAW_BUFFERS=1)

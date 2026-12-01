@@ -15,6 +15,18 @@
 
 static const char *TAG = "flush";
 
+// Set by the NVS load (resource_monitor.c, MFD_NVS_STRESS) while a write and commit is in progress.
+// Weak, so trace images without the NVS load still link.
+extern volatile bool mfd_nvs_busy __attribute__((weak));
+static bool nvs_busy(void)
+{
+    return &mfd_nvs_busy != NULL && mfd_nvs_busy;
+}
+
+// Draw-buffer flushes are split at this size: the narrow 40-column workload region sends squares of
+// at most 5,408 B (virtual study); the rows-wide region sends rows x rows squares (6,728 B or more).
+#define LARGE_SQUARE_BYTES 6000
+
 static const uint8_t *buf[2];
 static size_t buf_bytes;
 
@@ -23,7 +35,12 @@ static struct {
     uint32_t max_bytes_buf, max_bytes_other, unaligned16, unaligned64, tx_psram, bounced;
     uint32_t stage_count, stage_max, stage_internal_bytes;
     uint32_t flush_us_max;  // 32-bit so the ISR writer and the task reader cannot tear it
+    uint32_t buf_large;     // draw-buffer flushes larger than LARGE_SQUARE_BYTES
+    uint32_t buf_flush_us_max;
+    uint32_t nvs_overlap;   // draw-buffer flushes with an NVS write in progress at start or completion
 } t;
+
+static volatile bool in_flight_buf, in_flight_overlap;
 
 static volatile bool armed;
 static TaskHandle_t armed_task;  // only allocations by the flushing task count as staging
@@ -76,9 +93,18 @@ void flush_trace_begin(const void *src, const void *tx, size_t bytes)
             in_buf = true;
         }
     }
+    in_flight_buf = in_buf;
+    in_flight_overlap = false;
     if (in_buf) {
         if (bytes > t.max_bytes_buf) {
             t.max_bytes_buf = bytes;
+        }
+        if (bytes > LARGE_SQUARE_BYTES) {
+            t.buf_large++;
+        }
+        if (nvs_busy()) {
+            in_flight_overlap = true;
+            t.nvs_overlap++;
         }
     } else {
         if (esp_ptr_external_ram(p)) {
@@ -119,6 +145,15 @@ void flush_trace_done(void)
     if (us > t.flush_us_max) {
         t.flush_us_max = us;
     }
+    if (in_flight_buf) {
+        if (us > t.buf_flush_us_max) {
+            t.buf_flush_us_max = us;
+        }
+        if (!in_flight_overlap && nvs_busy()) {
+            t.nvs_overlap++;
+        }
+        in_flight_buf = false;
+    }
 }
 
 static size_t dma_largest_min = SIZE_MAX;
@@ -134,8 +169,9 @@ void flush_trace_report(void)
              " max_buf_bytes=%" PRIu32 " max_other_bytes=%" PRIu32 " tx_psram=%" PRIu32 " bounced=%" PRIu32
              " unaligned16=%" PRIu32 " unaligned64=%" PRIu32
              " staged=%" PRIu32 " stage_max=%" PRIu32 " stage_internal_total=%" PRIu32
-             " flush_us_max=%" PRIu32 " dma_free=%u dma_largest=%u dma_largest_min=%u",
+             " flush_us_max=%" PRIu32 " buf_large=%" PRIu32 " buf_flush_us_max=%" PRIu32 " nvs_overlap=%" PRIu32
+             " dma_free=%u dma_largest=%u dma_largest_min=%u",
              t.flushes, t.from_buf[0], t.from_buf[1], t.from_other_internal, t.from_other_psram, t.max_bytes_buf,
              t.max_bytes_other, t.tx_psram, t.bounced, t.unaligned16, t.unaligned64, t.stage_count, t.stage_max, t.stage_internal_bytes,
-             t.flush_us_max, (unsigned)heap_caps_get_free_size(MALLOC_CAP_DMA), (unsigned)dma_largest, (unsigned)dma_largest_min);
+             t.flush_us_max, t.buf_large, t.buf_flush_us_max, t.nvs_overlap, (unsigned)heap_caps_get_free_size(MALLOC_CAP_DMA), (unsigned)dma_largest, (unsigned)dma_largest_min);
 }

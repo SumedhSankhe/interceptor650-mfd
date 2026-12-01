@@ -55,9 +55,18 @@ def verify_labels(row):
             raise ValueError(f"tick {tick}: {nav}")
 
 
-def read_run(path):
+FULL_PANEL = 466 * 466
+
+
+def read_run(path, partial_stress=False):
+    """With partial_stress, the draw-buffer study's narrow-area workload (MFD_PARTIAL_STRESS or
+    MFD_FLUSH_TRACE) adds small refreshes between ticks. They are kept in each row's
+    partial_ms list instead of being rejected; every tick still needs exactly one full refresh."""
     rows = []
     text = path.read_text(encoding="utf-8", errors="replace")
+    if partial_stress and not text.endswith("\n"):
+        # A timed capture can stop mid-line; drop the cut line rather than misread a partial field.
+        text = text[:text.rfind("\n") + 1]
     if re.search(r"Guru Meditation|assert failed|abort\(\) was called|Task watchdog got triggered"
                  r"|DMA TX underflow detected|ESP_ERROR_CHECK failed", text, re.I):
         raise ValueError("Firmware fault in capture")
@@ -78,15 +87,23 @@ def read_run(path):
             verify_labels(row)
             rows.append(row)
         elif rows and (refresh := re.search(r"refresh_ms=(\d+) pixels=(\d+)", line)):
+            us = re.search(r"refresh_us=(\d+)", line)
+            if partial_stress and int(refresh.group(2)) < FULL_PANEL:
+                rows[-1].setdefault("partial_ms", []).append(int(refresh.group(1)))
+                if us:
+                    rows[-1].setdefault("partial_us", []).append(int(us.group(1)))
+                continue
             if "refresh_ms" in rows[-1]:
                 raise ValueError("Unexpected second refresh for tick")
             rows[-1]["refresh_ms"], rows[-1]["pixels"] = map(int, refresh.groups())
+            if us:
+                rows[-1]["refresh_us"] = int(us.group(1))
     # A timed serial capture may end between render and flush.
     if rows and "refresh_ms" not in rows[-1]:
         rows.pop()
     if not rows or rows[-1]["us"] - rows[0]["us"] < 600_000_000:
         raise ValueError("Less than ten continuous minutes")
-    if any(row.get("pixels") != 466 * 466 for row in rows):
+    if any(row.get("pixels") != FULL_PANEL for row in rows):
         raise ValueError("Missing complete display refresh")
     covered = {(r["design"], r["mode"], r["tick"] % 22) for r in rows}
     if not all((d, m, s) in covered for d in range(3) for m in range(3) for s in range(18, 22)):
@@ -98,8 +115,15 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("capture", type=Path)
     parser.add_argument("csv", type=Path)
+    parser.add_argument("--partial-stress", action="store_true",
+                        help="accept the draw-buffer study's small refreshes between ticks")
     args = parser.parse_args()
-    samples = read_run(args.capture)
+    samples = read_run(args.capture, args.partial_stress)
+    for row in samples:
+        partial = row.pop("partial_ms", [])
+        row.pop("partial_us", None)
+        if args.partial_stress:
+            row["partial_count"] = len(partial)
     with args.csv.open("w", newline="", encoding="utf-8") as out:
         writer = csv.DictWriter(out, fieldnames=samples[0].keys(), lineterminator="\n")
         writer.writeheader()
