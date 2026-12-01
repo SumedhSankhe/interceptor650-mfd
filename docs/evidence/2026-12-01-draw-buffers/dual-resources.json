@@ -1,0 +1,117 @@
+[
+ {
+  "capture": "dual-A58x2.jsonl",
+  "faults": 0,
+  "samples": 465,
+  "dma_largest_window": {
+   "first5_min": 31744,
+   "last5_min": 31744,
+   "span_s": 464.0
+  },
+  "internal_free_min_sampled": 55559,
+  "dma_free_min_sampled": 47771,
+  "internal_lifetime_min": 39828,
+  "dma_lifetime_min": 32040,
+  "internal_largest_min": 31744,
+  "dma_largest_min": 31744,
+  "cpu_sum_permille": {
+   "n": 464,
+   "median": 108.0,
+   "p95": 166,
+   "max": 236,
+   "min": 78
+  }
+ },
+ {
+  "capture": "dual-F58x1.jsonl",
+  "faults": 0,
+  "samples": 469,
+  "dma_largest_window": {
+   "first5_min": 36864,
+   "last5_min": 36864,
+   "span_s": 468.0
+  },
+  "internal_free_min_sampled": 110851,
+  "dma_free_min_sampled": 103063,
+  "internal_lifetime_min": 78288,
+  "dma_lifetime_min": 70500,
+  "internal_largest_min": 36864,
+  "dma_largest_min": 36864,
+  "cpu_sum_permille": {
+   "n": 468,
+   "median": 108.5,
+   "p95": 166,
+   "max": 188,
+   "min": 78
+  }
+ },
+ {
+  "capture": "dual-E58x2b.jsonl",
+  "faults": 0,
+  "samples": 465,
+  "dma_largest_window": {
+   "first5_min": 90112,
+   "last5_min": 90112,
+   "span_s": 464.0
+  },
+  "internal_free_min_sampled": 165331,
+  "dma_free_min_sampled": 156923,
+  "internal_lifetime_min": 123324,
+  "dma_lifetime_min": 115536,
+  "internal_largest_min": 90112,
+  "dma_largest_min": 90112,
+  "cpu_sum_permille": {
+   "n": 464,
+   "median": 118.0,
+   "p95": 175,
+   "max": 254,
+   "min": 88
+  }
+ },
+ {
+  "capture": "dual-A58x2-endurance.jsonl",
+  "faults": 0,
+  "samples": 1887,
+  "dma_largest_window": {
+   "first5_min": 31744,
+   "last5_min": 31744,
+   "span_s": 1886.0
+  },
+  "internal_free_min_sampled": 55519,
+  "dma_free_min_sampled": 47731,
+  "internal_lifetime_min": 39828,
+  "dma_lifetime_min": 32040,
+  "internal_largest_min": 31744,
+  "dma_largest_min": 31744,
+  "cpu_sum_permille": {
+   "n": 1886,
+   "median": 112.0,
+   "p95": 167,
+   "max": 245,
+   "min": 85
+  }
+ },
+ {
+  "capture": "dual-F58x1-endurance.jsonl",
+  "faults": 0,
+  "samples": 1930,
+  "dma_largest_window": {
+   "first5_min": 36864,
+   "last5_min": 36864,
+   "span_s": 1929.0
+  },
+  "internal_free_min_sampled": 108931,
+  "dma_free_min_sampled": 101143,
+  "internal_lifetime_min": 76436,
+  "dma_lifetime_min": 68648,
+  "internal_largest_min": 36864,
+  "dma_largest_min": 36864,
+  "cpu_sum_permille": {
+   "n": 1929,
+   "median": 112,
+   "p95": 165,
+   "max": 249,
+   "min": 86
+  }
+ }
+]

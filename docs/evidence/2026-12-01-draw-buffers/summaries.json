@@ -1,0 +1,4595 @@
+{
+ "A58x2-K": {
+  "capture": "A58x2-K.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 721.8,
+  "draw_buffers": {
+   "rows": 58,
+   "count": 2,
+   "bytes": 54056,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 108552
+  },
+  "verifier": "FAIL: Less than ten continuous minutes",
+  "res_samples": 119,
+  "cpu_sum_permille": {
+   "n": 118,
+   "median": 592.0,
+   "p95": 657,
+   "max": 662,
+   "min": 572
+  },
+  "cpu0_permille": {
+   "n": 118,
+   "median": 90.0,
+   "p95": 156,
+   "max": 160,
+   "min": 71
+  },
+  "cpu1_permille": {
+   "n": 118,
+   "median": 502.0,
+   "p95": 502,
+   "max": 502,
+   "min": 502
+  },
+  "internal": {
+   "free_min_sampled": 175327,
+   "lifetime_min": 129888,
+   "largest_min": 98304,
+   "largest_last": 98304
+  },
+  "dma": {
+   "free_min_sampled": 167039,
+   "lifetime_min": 122100,
+   "largest_min": 98304,
+   "largest_last": 98304
+  },
+  "psram": {
+   "free_min_sampled": 7310988,
+   "lifetime_min": 7310988
+  },
+  "stack_min_bytes": {
+   "st_lvgl": 9924,
+   "st_timer": 3364,
+   "st_idle0": 732,
+   "st_idle1": 820,
+   "st_res": 832,
+   "st_nvs": -1
+  },
+  "dma_largest_window": {
+   "first5_min": 98304,
+   "last5_min": 98304,
+   "span_s": 118.0
+  },
+  "nvs": {
+   "state": 0,
+   "writes": 0,
+   "errors": 0,
+   "max_us": 0
+  }
+ },
+ "A58x2-O": {
+  "capture": "A58x2-O.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 721.8,
+  "draw_buffers": {
+   "rows": 58,
+   "count": 2,
+   "bytes": 54056,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 108552
+  },
+  "verifier": "PASS",
+  "ticks": 630,
+  "seconds": 629.017,
+  "refresh_us_by_design": {
+   "0": {
+    "n": 220,
+    "median": 48387.0,
+    "p95": 55746,
+    "max": 56264,
+    "min": 43238
+   },
+   "1": {
+    "n": 212,
+    "median": 48475.0,
+    "p95": 55785,
+    "max": 56313,
+    "min": 43276
+   },
+   "2": {
+    "n": 198,
+    "median": 72345.0,
+    "p95": 77807,
+    "max": 78111,
+    "min": 67768
+   }
+  },
+  "refresh_us_all": {
+   "n": 630,
+   "median": 49391.0,
+   "p95": 77073,
+   "max": 78111,
+   "min": 43238
+  },
+  "refresh_ms_by_design": {
+   "0": {
+    "n": 220,
+    "median": 48.0,
+    "p95": 56,
+    "max": 58,
+    "min": 42
+   },
+   "1": {
+    "n": 212,
+    "median": 48.0,
+    "p95": 56,
+    "max": 58,
+    "min": 42
+   },
+   "2": {
+    "n": 198,
+    "median": 72.0,
+    "p95": 78,
+    "max": 78,
+    "min": 68
+   }
+  },
+  "refresh_ms_all": {
+   "n": 630,
+   "median": 50.0,
+   "p95": 78,
+   "max": 78,
+   "min": 42
+  },
+  "partial_refresh_us": null,
+  "partial_refresh_count": 0,
+  "res_samples": 629,
+  "cpu_sum_permille": {
+   "n": 628,
+   "median": 81.0,
+   "p95": 133,
+   "max": 137,
+   "min": 62
+  },
+  "cpu0_permille": {
+   "n": 628,
+   "median": 80.0,
+   "p95": 131,
+   "max": 135,
+   "min": 61
+  },
+  "cpu1_permille": {
+   "n": 628,
+   "median": 2.0,
+   "p95": 2,
+   "max": 2,
+   "min": 2
+  },
+  "internal": {
+   "free_min_sampled": 177815,
+   "lifetime_min": 129888,
+   "largest_min": 98304,
+   "largest_last": 98304
+  },
+  "dma": {
+   "free_min_sampled": 169527,
+   "lifetime_min": 122100,
+   "largest_min": 98304,
+   "largest_last": 98304
+  },
+  "psram": {
+   "free_min_sampled": 7311020,
+   "lifetime_min": 7311020
+  },
+  "stack_min_bytes": {
+   "st_lvgl": 9924,
+   "st_timer": 3364,
+   "st_idle0": 732,
+   "st_idle1": 820,
+   "st_res": 840,
+   "st_nvs": -1
+  },
+  "dma_largest_window": {
+   "first5_min": 98304,
+   "last5_min": 98304,
+   "span_s": 628.0
+  },
+  "nvs": {
+   "state": 0,
+   "writes": 0,
+   "errors": 0,
+   "max_us": 0
+  }
+ },
+ "A58x2-T-boot1": {
+  "capture": "A58x2-T-boot1.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 721.8,
+  "draw_buffers": {
+   "rows": 58,
+   "count": 2,
+   "bytes": 54056,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 108552
+  }
+ },
+ "A58x2-T-boot2": {
+  "capture": "A58x2-T-boot2.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 721.5,
+  "draw_buffers": {
+   "rows": 58,
+   "count": 2,
+   "bytes": 54056,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 108552
+  }
+ },
+ "A58x2-T-boot3": {
+  "capture": "A58x2-T-boot3.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 721.7,
+  "draw_buffers": {
+   "rows": 58,
+   "count": 2,
+   "bytes": 54056,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 108552
+  }
+ },
+ "A58x2-T-boot4": {
+  "capture": "A58x2-T-boot4.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 721.5,
+  "draw_buffers": {
+   "rows": 58,
+   "count": 2,
+   "bytes": 54056,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 108552
+  }
+ },
+ "A58x2-T-boot5": {
+  "capture": "A58x2-T-boot5.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 721.7,
+  "draw_buffers": {
+   "rows": 58,
+   "count": 2,
+   "bytes": 54056,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 108552
+  }
+ },
+ "A58x2-T-repeat-boot1": {
+  "capture": "A58x2-T-repeat-boot1.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 722.1,
+  "draw_buffers": {
+   "rows": 58,
+   "count": 2,
+   "bytes": 54056,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 108552
+  }
+ },
+ "A58x2-T-repeat-boot2": {
+  "capture": "A58x2-T-repeat-boot2.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 721.6,
+  "draw_buffers": {
+   "rows": 58,
+   "count": 2,
+   "bytes": 54056,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 108552
+  }
+ },
+ "A58x2-T-repeat-boot3": {
+  "capture": "A58x2-T-repeat-boot3.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 721.4,
+  "draw_buffers": {
+   "rows": 58,
+   "count": 2,
+   "bytes": 54056,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 108552
+  }
+ },
+ "A58x2-T-repeat-boot4": {
+  "capture": "A58x2-T-repeat-boot4.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 721.6,
+  "draw_buffers": {
+   "rows": 58,
+   "count": 2,
+   "bytes": 54056,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 108552
+  }
+ },
+ "A58x2-T-repeat-boot5": {
+  "capture": "A58x2-T-repeat-boot5.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 721.6,
+  "draw_buffers": {
+   "rows": 58,
+   "count": 2,
+   "bytes": 54056,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 108552
+  }
+ },
+ "A58x2-T-repeat": {
+  "capture": "A58x2-T-repeat.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 721.8,
+  "draw_buffers": {
+   "rows": 58,
+   "count": 2,
+   "bytes": 54056,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 108552
+  },
+  "verifier": "PASS",
+  "ticks": 630,
+  "seconds": 629.018,
+  "refresh_us_by_design": {
+   "0": {
+    "n": 220,
+    "median": 48249.0,
+    "p95": 55641,
+    "max": 56167,
+    "min": 43147
+   },
+   "1": {
+    "n": 212,
+    "median": 48345.0,
+    "p95": 55678,
+    "max": 56205,
+    "min": 43185
+   },
+   "2": {
+    "n": 198,
+    "median": 72262.5,
+    "p95": 77803,
+    "max": 78102,
+    "min": 67700
+   }
+  },
+  "refresh_us_all": {
+   "n": 630,
+   "median": 49240.0,
+   "p95": 77038,
+   "max": 78102,
+   "min": 43147
+  },
+  "refresh_ms_by_design": {
+   "0": {
+    "n": 220,
+    "median": 48.0,
+    "p95": 56,
+    "max": 58,
+    "min": 42
+   },
+   "1": {
+    "n": 212,
+    "median": 48.0,
+    "p95": 56,
+    "max": 58,
+    "min": 42
+   },
+   "2": {
+    "n": 198,
+    "median": 72.0,
+    "p95": 78,
+    "max": 78,
+    "min": 68
+   }
+  },
+  "refresh_ms_all": {
+   "n": 630,
+   "median": 50.0,
+   "p95": 76,
+   "max": 78,
+   "min": 42
+  },
+  "partial_refresh_us": {
+   "n": 2517,
+   "median": 2021,
+   "p95": 8594,
+   "max": 9337,
+   "min": 1471
+  },
+  "partial_refresh_count": 2517,
+  "res_samples": 629,
+  "cpu_sum_permille": {
+   "n": 628,
+   "median": 91.0,
+   "p95": 157,
+   "max": 160,
+   "min": 71
+  },
+  "cpu0_permille": {
+   "n": 628,
+   "median": 89.0,
+   "p95": 155,
+   "max": 158,
+   "min": 69
+  },
+  "cpu1_permille": {
+   "n": 628,
+   "median": 2.0,
+   "p95": 2,
+   "max": 2,
+   "min": 2
+  },
+  "internal": {
+   "free_min_sampled": 177667,
+   "lifetime_min": 129888,
+   "largest_min": 98304,
+   "largest_last": 98304
+  },
+  "dma": {
+   "free_min_sampled": 169403,
+   "lifetime_min": 122100,
+   "largest_min": 98304,
+   "largest_last": 98304
+  },
+  "psram": {
+   "free_min_sampled": 7311004,
+   "lifetime_min": 7311004
+  },
+  "stack_min_bytes": {
+   "st_lvgl": 9956,
+   "st_timer": 3364,
+   "st_idle0": 732,
+   "st_idle1": 820,
+   "st_res": 832,
+   "st_nvs": -1
+  },
+  "dma_largest_window": {
+   "first5_min": 98304,
+   "last5_min": 98304,
+   "span_s": 628.0
+  },
+  "nvs": {
+   "state": 0,
+   "writes": 0,
+   "errors": 0,
+   "max_us": 0
+  }
+ },
+ "A58x2-T-smoke-boot1": {
+  "capture": "A58x2-T-smoke-boot1.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 721.5,
+  "draw_buffers": {
+   "rows": 58,
+   "count": 2,
+   "bytes": 54056,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 108552
+  }
+ },
+ "A58x2-T-smoke": {
+  "capture": "A58x2-T-smoke.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 721.6,
+  "draw_buffers": {
+   "rows": 58,
+   "count": 2,
+   "bytes": 54056,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 108552
+  },
+  "verifier": "FAIL: Less than ten continuous minutes",
+  "res_samples": 49,
+  "cpu_sum_permille": {
+   "n": 48,
+   "median": 44.0,
+   "p95": 73,
+   "max": 73,
+   "min": 41
+  },
+  "cpu0_permille": {
+   "n": 48,
+   "median": 86.5,
+   "p95": 143,
+   "max": 145,
+   "min": 80
+  },
+  "cpu1_permille": {
+   "n": 48,
+   "median": 2.0,
+   "p95": 2,
+   "max": 2,
+   "min": 2
+  },
+  "internal": {
+   "free_min_sampled": 178067,
+   "lifetime_min": 129896,
+   "largest_min": 98304,
+   "largest_last": 98304
+  },
+  "dma": {
+   "free_min_sampled": 169643,
+   "lifetime_min": 122108,
+   "largest_min": 98304,
+   "largest_last": 98304
+  },
+  "psram": {
+   "free_min_sampled": 7311020,
+   "lifetime_min": 7311020
+  },
+  "stack_min_bytes": {
+   "st_lvgl": 9980,
+   "st_timer": 3372,
+   "st_idle0": 724,
+   "st_idle1": 828,
+   "st_res": 836,
+   "st_nvs": -1
+  },
+  "dma_largest_window": {
+   "first5_min": 98304,
+   "last5_min": 98304,
+   "span_s": 48.0
+  },
+  "nvs": {
+   "state": 0,
+   "writes": 0,
+   "errors": 0,
+   "max_us": 0
+  }
+ },
+ "A58x2-T-smoke2": {
+  "capture": "A58x2-T-smoke2.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 721.6,
+  "draw_buffers": {
+   "rows": 58,
+   "count": 2,
+   "bytes": 54056,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 108552
+  },
+  "verifier": "FAIL: Less than ten continuous minutes",
+  "res_samples": 39,
+  "cpu_sum_permille": {
+   "n": 38,
+   "median": 90.0,
+   "p95": 95,
+   "max": 95,
+   "min": 84
+  },
+  "cpu0_permille": {
+   "n": 38,
+   "median": 88.5,
+   "p95": 93,
+   "max": 93,
+   "min": 82
+  },
+  "cpu1_permille": {
+   "n": 38,
+   "median": 2.0,
+   "p95": 2,
+   "max": 2,
+   "min": 2
+  },
+  "internal": {
+   "free_min_sampled": 190159,
+   "lifetime_min": 131896,
+   "largest_min": 98304,
+   "largest_last": 98304
+  },
+  "dma": {
+   "free_min_sampled": 182347,
+   "lifetime_min": 124108,
+   "largest_min": 98304,
+   "largest_last": 98304
+  },
+  "psram": {
+   "free_min_sampled": 7311004,
+   "lifetime_min": 7311004
+  },
+  "stack_min_bytes": {
+   "st_lvgl": 9988,
+   "st_timer": 3364,
+   "st_idle0": 828,
+   "st_idle1": 820,
+   "st_res": 832,
+   "st_nvs": -1
+  },
+  "dma_largest_window": {
+   "first5_min": 98304,
+   "last5_min": 98304,
+   "span_s": 38.0
+  },
+  "nvs": {
+   "state": 0,
+   "writes": 0,
+   "errors": 0,
+   "max_us": 0
+  }
+ },
+ "A58x2-T": {
+  "capture": "A58x2-T.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 721.8,
+  "draw_buffers": {
+   "rows": 58,
+   "count": 2,
+   "bytes": 54056,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 108552
+  },
+  "verifier": "PASS",
+  "ticks": 630,
+  "seconds": 629.017,
+  "refresh_us_by_design": {
+   "0": {
+    "n": 220,
+    "median": 48256.5,
+    "p95": 55641,
+    "max": 56148,
+    "min": 43155
+   },
+   "1": {
+    "n": 212,
+    "median": 48335.5,
+    "p95": 55678,
+    "max": 56171,
+    "min": 43186
+   },
+   "2": {
+    "n": 198,
+    "median": 72264.0,
+    "p95": 77796,
+    "max": 78094,
+    "min": 67688
+   }
+  },
+  "refresh_us_all": {
+   "n": 630,
+   "median": 49246.5,
+   "p95": 77031,
+   "max": 78094,
+   "min": 43155
+  },
+  "refresh_ms_by_design": {
+   "0": {
+    "n": 220,
+    "median": 48.0,
+    "p95": 56,
+    "max": 58,
+    "min": 42
+   },
+   "1": {
+    "n": 212,
+    "median": 48.0,
+    "p95": 56,
+    "max": 58,
+    "min": 42
+   },
+   "2": {
+    "n": 198,
+    "median": 72.0,
+    "p95": 78,
+    "max": 78,
+    "min": 68
+   }
+  },
+  "refresh_ms_all": {
+   "n": 630,
+   "median": 50.0,
+   "p95": 76,
+   "max": 78,
+   "min": 42
+  },
+  "partial_refresh_us": {
+   "n": 2517,
+   "median": 2021,
+   "p95": 8594,
+   "max": 9337,
+   "min": 1471
+  },
+  "partial_refresh_count": 2517,
+  "res_samples": 629,
+  "cpu_sum_permille": {
+   "n": 628,
+   "median": 91.0,
+   "p95": 157,
+   "max": 160,
+   "min": 71
+  },
+  "cpu0_permille": {
+   "n": 628,
+   "median": 89.0,
+   "p95": 155,
+   "max": 158,
+   "min": 69
+  },
+  "cpu1_permille": {
+   "n": 628,
+   "median": 2.0,
+   "p95": 2,
+   "max": 2,
+   "min": 2
+  },
+  "internal": {
+   "free_min_sampled": 177667,
+   "lifetime_min": 129888,
+   "largest_min": 98304,
+   "largest_last": 98304
+  },
+  "dma": {
+   "free_min_sampled": 169403,
+   "lifetime_min": 122100,
+   "largest_min": 98304,
+   "largest_last": 98304
+  },
+  "psram": {
+   "free_min_sampled": 7311004,
+   "lifetime_min": 7311004
+  },
+  "stack_min_bytes": {
+   "st_lvgl": 9956,
+   "st_timer": 3364,
+   "st_idle0": 732,
+   "st_idle1": 820,
+   "st_res": 832,
+   "st_nvs": -1
+  },
+  "dma_largest_window": {
+   "first5_min": 98304,
+   "last5_min": 98304,
+   "span_s": 628.0
+  },
+  "nvs": {
+   "state": 0,
+   "writes": 0,
+   "errors": 0,
+   "max_us": 0
+  }
+ },
+ "A58x2-X": {
+  "capture": "A58x2-X.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 724.2,
+  "draw_buffers": {
+   "rows": 58,
+   "count": 2,
+   "bytes": 54056,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 108552
+  },
+  "verifier": "PASS",
+  "ticks": 630,
+  "seconds": 629.018,
+  "refresh_us_by_design": {
+   "0": {
+    "n": 220,
+    "median": 49632.0,
+    "p95": 57026,
+    "max": 57623,
+    "min": 44352
+   },
+   "1": {
+    "n": 212,
+    "median": 49728.0,
+    "p95": 57038,
+    "max": 57588,
+    "min": 44384
+   },
+   "2": {
+    "n": 198,
+    "median": 73723.5,
+    "p95": 79191,
+    "max": 79462,
+    "min": 69100
+   }
+  },
+  "refresh_us_all": {
+   "n": 630,
+   "median": 50674.5,
+   "p95": 78456,
+   "max": 79462,
+   "min": 44352
+  },
+  "refresh_ms_by_design": {
+   "0": {
+    "n": 220,
+    "median": 48.0,
+    "p95": 56,
+    "max": 58,
+    "min": 42
+   },
+   "1": {
+    "n": 212,
+    "median": 48.0,
+    "p95": 56,
+    "max": 58,
+    "min": 42
+   },
+   "2": {
+    "n": 198,
+    "median": 74.0,
+    "p95": 78,
+    "max": 80,
+    "min": 68
+   }
+  },
+  "refresh_ms_all": {
+   "n": 630,
+   "median": 50.0,
+   "p95": 78,
+   "max": 80,
+   "min": 42
+  },
+  "partial_refresh_us": {
+   "n": 2517,
+   "median": 3087,
+   "p95": 9854,
+   "max": 10682,
+   "min": 2377
+  },
+  "partial_refresh_count": 2517,
+  "res_samples": 629,
+  "cpu_sum_permille": {
+   "n": 628,
+   "median": 105.0,
+   "p95": 180,
+   "max": 187,
+   "min": 81
+  },
+  "cpu0_permille": {
+   "n": 628,
+   "median": 96.0,
+   "p95": 162,
+   "max": 165,
+   "min": 75
+  },
+  "cpu1_permille": {
+   "n": 628,
+   "median": 7.0,
+   "p95": 22,
+   "max": 23,
+   "min": 6
+  },
+  "internal": {
+   "free_min_sampled": 167843,
+   "lifetime_min": 126112,
+   "largest_min": 94208,
+   "largest_last": 96256
+  },
+  "dma": {
+   "free_min_sampled": 159667,
+   "lifetime_min": 118324,
+   "largest_min": 94208,
+   "largest_last": 96256
+  },
+  "psram": {
+   "free_min_sampled": 7309524,
+   "lifetime_min": 7309524
+  },
+  "stack_min_bytes": {
+   "st_lvgl": 9924,
+   "st_timer": 3364,
+   "st_idle0": 732,
+   "st_idle1": 772,
+   "st_res": 688,
+   "st_nvs": 2120
+  },
+  "dma_largest_window": {
+   "first5_min": 94208,
+   "last5_min": 94208,
+   "span_s": 628.0
+  },
+  "nvs": {
+   "state": 1,
+   "writes": 1258,
+   "errors": 0,
+   "max_us": 20430
+  },
+  "trace": {
+   "flushes": 37211,
+   "buf1": 1888,
+   "buf2": 1258,
+   "other_int": 34065,
+   "other_psram": 0,
+   "max_buf_bytes": 9800,
+   "max_other_bytes": 9320,
+   "tx_psram": 0,
+   "bounced": 0,
+   "staged": 0,
+   "stage_max": 0,
+   "flush_us_max": 689,
+   "buf_large": 629,
+   "buf_flush_us_max": 689,
+   "nvs_overlap": 1347,
+   "dma_largest_min": 83968,
+   "refreshes": 3148,
+   "span_s": 629.149,
+   "small_per_s": 4.0006,
+   "large_per_s": 0.9998,
+   "tx_psram_per_s": 0.0,
+   "bounced_per_s": 0.0
+  }
+ },
+ "B116x2-O": {
+  "capture": "B116x2-O.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 719.7,
+  "draw_buffers": {
+   "rows": 116,
+   "count": 2,
+   "bytes": 108112,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 217096
+  },
+  "verifier": "PASS",
+  "ticks": 630,
+  "seconds": 629.018,
+  "refresh_us_by_design": {
+   "0": {
+    "n": 220,
+    "median": 46745.0,
+    "p95": 53996,
+    "max": 54479,
+    "min": 42105
+   },
+   "1": {
+    "n": 212,
+    "median": 46818.5,
+    "p95": 54067,
+    "max": 54547,
+    "min": 42150
+   },
+   "2": {
+    "n": 198,
+    "median": 62215.5,
+    "p95": 67541,
+    "max": 67811,
+    "min": 57638
+   }
+  },
+  "refresh_us_all": {
+   "n": 630,
+   "median": 47727.5,
+   "p95": 66918,
+   "max": 67811,
+   "min": 42105
+  },
+  "refresh_ms_by_design": {
+   "0": {
+    "n": 220,
+    "median": 46.0,
+    "p95": 54,
+    "max": 54,
+    "min": 42
+   },
+   "1": {
+    "n": 212,
+    "median": 46.0,
+    "p95": 54,
+    "max": 54,
+    "min": 42
+   },
+   "2": {
+    "n": 198,
+    "median": 62.0,
+    "p95": 68,
+    "max": 68,
+    "min": 58
+   }
+  },
+  "refresh_ms_all": {
+   "n": 630,
+   "median": 48.0,
+   "p95": 66,
+   "max": 68,
+   "min": 42
+  },
+  "partial_refresh_us": null,
+  "partial_refresh_count": 0,
+  "res_samples": 629,
+  "cpu_sum_permille": {
+   "n": 628,
+   "median": 79.0,
+   "p95": 123,
+   "max": 126,
+   "min": 62
+  },
+  "cpu0_permille": {
+   "n": 628,
+   "median": 77.0,
+   "p95": 121,
+   "max": 124,
+   "min": 60
+  },
+  "cpu1_permille": {
+   "n": 628,
+   "median": 2.0,
+   "p95": 2,
+   "max": 2,
+   "min": 2
+  },
+  "internal": {
+   "free_min_sampled": 69407,
+   "lifetime_min": 43928,
+   "largest_min": 31744,
+   "largest_last": 31744
+  },
+  "dma": {
+   "free_min_sampled": 60983,
+   "lifetime_min": 36140,
+   "largest_min": 31744,
+   "largest_last": 31744
+  },
+  "psram": {
+   "free_min_sampled": 7311020,
+   "lifetime_min": 7311020
+  },
+  "stack_min_bytes": {
+   "st_lvgl": 9932,
+   "st_timer": 3364,
+   "st_idle0": 732,
+   "st_idle1": 820,
+   "st_res": 840,
+   "st_nvs": -1
+  },
+  "dma_largest_window": {
+   "first5_min": 31744,
+   "last5_min": 31744,
+   "span_s": 628.0
+  },
+  "nvs": {
+   "state": 0,
+   "writes": 0,
+   "errors": 0,
+   "max_us": 0
+  }
+ },
+ "B116x2-T-boot1": {
+  "capture": "B116x2-T-boot1.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 719.6,
+  "draw_buffers": {
+   "rows": 116,
+   "count": 2,
+   "bytes": 108112,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 217096
+  }
+ },
+ "B116x2-T-boot2": {
+  "capture": "B116x2-T-boot2.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 735.1,
+  "draw_buffers": {
+   "rows": 116,
+   "count": 2,
+   "bytes": 108112,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 217096
+  }
+ },
+ "B116x2-T-boot3": {
+  "capture": "B116x2-T-boot3.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 735.0,
+  "draw_buffers": {
+   "rows": 116,
+   "count": 2,
+   "bytes": 108112,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 217096
+  }
+ },
+ "B116x2-T-boot4": {
+  "capture": "B116x2-T-boot4.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 735.1,
+  "draw_buffers": {
+   "rows": 116,
+   "count": 2,
+   "bytes": 108112,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 217096
+  }
+ },
+ "B116x2-T-boot5": {
+  "capture": "B116x2-T-boot5.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 719.6,
+  "draw_buffers": {
+   "rows": 116,
+   "count": 2,
+   "bytes": 108112,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 217096
+  }
+ },
+ "B116x2-T-repeat-boot1": {
+  "capture": "B116x2-T-repeat-boot1.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 719.8,
+  "draw_buffers": {
+   "rows": 116,
+   "count": 2,
+   "bytes": 108112,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 217096
+  }
+ },
+ "B116x2-T-repeat-boot2": {
+  "capture": "B116x2-T-repeat-boot2.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 735.0,
+  "draw_buffers": {
+   "rows": 116,
+   "count": 2,
+   "bytes": 108112,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 217096
+  }
+ },
+ "B116x2-T-repeat-boot3": {
+  "capture": "B116x2-T-repeat-boot3.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 719.9,
+  "draw_buffers": {
+   "rows": 116,
+   "count": 2,
+   "bytes": 108112,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 217096
+  }
+ },
+ "B116x2-T-repeat-boot4": {
+  "capture": "B116x2-T-repeat-boot4.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 735.3,
+  "draw_buffers": {
+   "rows": 116,
+   "count": 2,
+   "bytes": 108112,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 217096
+  }
+ },
+ "B116x2-T-repeat-boot5": {
+  "capture": "B116x2-T-repeat-boot5.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 719.7,
+  "draw_buffers": {
+   "rows": 116,
+   "count": 2,
+   "bytes": 108112,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 217096
+  }
+ },
+ "B116x2-T-repeat-interrupted": {
+  "capture": "B116x2-T-repeat-interrupted.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 719.7,
+  "draw_buffers": {
+   "rows": 116,
+   "count": 2,
+   "bytes": 108112,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 217096
+  },
+  "verifier": "FAIL: Less than ten continuous minutes",
+  "res_samples": 157,
+  "cpu_sum_permille": {
+   "n": 156,
+   "median": 93.0,
+   "p95": 149,
+   "max": 153,
+   "min": 75
+  },
+  "cpu0_permille": {
+   "n": 156,
+   "median": 92.0,
+   "p95": 147,
+   "max": 151,
+   "min": 73
+  },
+  "cpu1_permille": {
+   "n": 156,
+   "median": 2.0,
+   "p95": 2,
+   "max": 2,
+   "min": 2
+  },
+  "internal": {
+   "free_min_sampled": 69283,
+   "lifetime_min": 44072,
+   "largest_min": 31744,
+   "largest_last": 31744
+  },
+  "dma": {
+   "free_min_sampled": 60859,
+   "lifetime_min": 36284,
+   "largest_min": 31744,
+   "largest_last": 31744
+  },
+  "psram": {
+   "free_min_sampled": 7311004,
+   "lifetime_min": 7311004
+  },
+  "stack_min_bytes": {
+   "st_lvgl": 9932,
+   "st_timer": 3364,
+   "st_idle0": 732,
+   "st_idle1": 820,
+   "st_res": 704,
+   "st_nvs": -1
+  },
+  "dma_largest_window": {
+   "first5_min": 31744,
+   "last5_min": 31744,
+   "span_s": 156.0
+  },
+  "nvs": {
+   "state": 0,
+   "writes": 0,
+   "errors": 0,
+   "max_us": 0
+  }
+ },
+ "B116x2-T-repeat": {
+  "capture": "B116x2-T-repeat.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 735.1,
+  "draw_buffers": {
+   "rows": 116,
+   "count": 2,
+   "bytes": 108112,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 217096
+  },
+  "verifier": "FAIL: not enough values to unpack (expected 2, got 1)",
+  "res_samples": 629,
+  "cpu_sum_permille": {
+   "n": 628,
+   "median": 97.0,
+   "p95": 154,
+   "max": 157,
+   "min": 78
+  },
+  "cpu0_permille": {
+   "n": 628,
+   "median": 95.0,
+   "p95": 153,
+   "max": 155,
+   "min": 76
+  },
+  "cpu1_permille": {
+   "n": 628,
+   "median": 2.0,
+   "p95": 2,
+   "max": 2,
+   "min": 2
+  },
+  "internal": {
+   "free_min_sampled": 69283,
+   "lifetime_min": 43800,
+   "largest_min": 31744,
+   "largest_last": 31744
+  },
+  "dma": {
+   "free_min_sampled": 60859,
+   "lifetime_min": 36012,
+   "largest_min": 31744,
+   "largest_last": 31744
+  },
+  "psram": {
+   "free_min_sampled": 7311004,
+   "lifetime_min": 7311004
+  },
+  "stack_min_bytes": {
+   "st_lvgl": 9932,
+   "st_timer": 3364,
+   "st_idle0": 732,
+   "st_idle1": 820,
+   "st_res": 704,
+   "st_nvs": -1
+  },
+  "dma_largest_window": {
+   "first5_min": 31744,
+   "last5_min": 31744,
+   "span_s": 628.0
+  },
+  "nvs": {
+   "state": 0,
+   "writes": 0,
+   "errors": 0,
+   "max_us": 0
+  }
+ },
+ "B116x2-T": {
+  "capture": "B116x2-T.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 719.7,
+  "draw_buffers": {
+   "rows": 116,
+   "count": 2,
+   "bytes": 108112,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 217096
+  },
+  "verifier": "PASS",
+  "ticks": 630,
+  "seconds": 629.019,
+  "refresh_us_by_design": {
+   "0": {
+    "n": 220,
+    "median": 46675.5,
+    "p95": 53926,
+    "max": 54446,
+    "min": 42078
+   },
+   "1": {
+    "n": 212,
+    "median": 46755.0,
+    "p95": 53975,
+    "max": 54481,
+    "min": 42140
+   },
+   "2": {
+    "n": 198,
+    "median": 62175.5,
+    "p95": 67503,
+    "max": 67741,
+    "min": 57565
+   }
+  },
+  "refresh_us_all": {
+   "n": 630,
+   "median": 47658.5,
+   "p95": 66944,
+   "max": 67741,
+   "min": 42078
+  },
+  "refresh_ms_by_design": {
+   "0": {
+    "n": 220,
+    "median": 46.0,
+    "p95": 54,
+    "max": 56,
+    "min": 42
+   },
+   "1": {
+    "n": 212,
+    "median": 46.0,
+    "p95": 54,
+    "max": 56,
+    "min": 42
+   },
+   "2": {
+    "n": 198,
+    "median": 62.0,
+    "p95": 68,
+    "max": 68,
+    "min": 58
+   }
+  },
+  "refresh_ms_all": {
+   "n": 630,
+   "median": 48.0,
+   "p95": 66,
+   "max": 68,
+   "min": 42
+  },
+  "partial_refresh_us": {
+   "n": 2517,
+   "median": 2019,
+   "p95": 13147,
+   "max": 14671,
+   "min": 1472
+  },
+  "partial_refresh_count": 2517,
+  "res_samples": 629,
+  "cpu_sum_permille": {
+   "n": 628,
+   "median": 94.0,
+   "p95": 152,
+   "max": 154,
+   "min": 75
+  },
+  "cpu0_permille": {
+   "n": 628,
+   "median": 92.0,
+   "p95": 150,
+   "max": 152,
+   "min": 73
+  },
+  "cpu1_permille": {
+   "n": 628,
+   "median": 2.0,
+   "p95": 2,
+   "max": 2,
+   "min": 2
+  },
+  "internal": {
+   "free_min_sampled": 69283,
+   "lifetime_min": 43800,
+   "largest_min": 31744,
+   "largest_last": 31744
+  },
+  "dma": {
+   "free_min_sampled": 60859,
+   "lifetime_min": 36012,
+   "largest_min": 31744,
+   "largest_last": 31744
+  },
+  "psram": {
+   "free_min_sampled": 7311004,
+   "lifetime_min": 7311004
+  },
+  "stack_min_bytes": {
+   "st_lvgl": 9932,
+   "st_timer": 3364,
+   "st_idle0": 732,
+   "st_idle1": 820,
+   "st_res": 704,
+   "st_nvs": -1
+  },
+  "dma_largest_window": {
+   "first5_min": 31744,
+   "last5_min": 31744,
+   "span_s": 628.0
+  },
+  "nvs": {
+   "state": 0,
+   "writes": 0,
+   "errors": 0,
+   "max_us": 0
+  }
+ },
+ "B116x2-X-first": {
+  "capture": "B116x2-X-first.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 722.0,
+  "draw_buffers": {
+   "rows": 116,
+   "count": 2,
+   "bytes": 108112,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 217096
+  },
+  "verifier": "FAIL: Missing complete display refresh",
+  "res_samples": 629,
+  "cpu_sum_permille": {
+   "n": 628,
+   "median": 107.0,
+   "p95": 173,
+   "max": 181,
+   "min": 84
+  },
+  "cpu0_permille": {
+   "n": 628,
+   "median": 98.0,
+   "p95": 157,
+   "max": 159,
+   "min": 78
+  },
+  "cpu1_permille": {
+   "n": 628,
+   "median": 7.0,
+   "p95": 23,
+   "max": 24,
+   "min": 6
+  },
+  "internal": {
+   "free_min_sampled": 59547,
+   "lifetime_min": 41364,
+   "largest_min": 31744,
+   "largest_last": 31744
+  },
+  "dma": {
+   "free_min_sampled": 51191,
+   "lifetime_min": 33576,
+   "largest_min": 31744,
+   "largest_last": 31744
+  },
+  "psram": {
+   "free_min_sampled": 7309524,
+   "lifetime_min": 7309524
+  },
+  "stack_min_bytes": {
+   "st_lvgl": 9932,
+   "st_timer": 3364,
+   "st_idle0": 732,
+   "st_idle1": 724,
+   "st_res": 816,
+   "st_nvs": 2120
+  },
+  "dma_largest_window": {
+   "first5_min": 31744,
+   "last5_min": 31744,
+   "span_s": 628.0
+  },
+  "nvs": {
+   "state": 1,
+   "writes": 1258,
+   "errors": 0,
+   "max_us": 21091
+  },
+  "trace": {
+   "flushes": 38469,
+   "buf1": 1888,
+   "buf2": 1258,
+   "other_int": 35323,
+   "other_psram": 0,
+   "max_buf_bytes": 32768,
+   "max_other_bytes": 10240,
+   "tx_psram": 0,
+   "bounced": 0,
+   "staged": 0,
+   "stage_max": 0,
+   "flush_us_max": 1851,
+   "buf_large": 629,
+   "buf_flush_us_max": 1851,
+   "nvs_overlap": 992,
+   "dma_largest_min": 31744,
+   "refreshes": 3148,
+   "span_s": 629.151,
+   "small_per_s": 4.0006,
+   "large_per_s": 0.9998,
+   "tx_psram_per_s": 0.0,
+   "bounced_per_s": 0.0
+  }
+ },
+ "B116x2-X-rerun": {
+  "capture": "B116x2-X-rerun.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 722.1,
+  "draw_buffers": {
+   "rows": 116,
+   "count": 2,
+   "bytes": 108112,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 217096
+  },
+  "verifier": "PASS",
+  "ticks": 630,
+  "seconds": 629.017,
+  "refresh_us_by_design": {
+   "0": {
+    "n": 220,
+    "median": 47428.5,
+    "p95": 54504,
+    "max": 55058,
+    "min": 42776
+   },
+   "1": {
+    "n": 212,
+    "median": 47427.0,
+    "p95": 54573,
+    "max": 55030,
+    "min": 42807
+   },
+   "2": {
+    "n": 198,
+    "median": 62774.5,
+    "p95": 67971,
+    "max": 68269,
+    "min": 58149
+   }
+  },
+  "refresh_us_all": {
+   "n": 630,
+   "median": 48435.0,
+   "p95": 67443,
+   "max": 68269,
+   "min": 42776
+  },
+  "refresh_ms_by_design": {
+   "0": {
+    "n": 220,
+    "median": 46.0,
+    "p95": 54,
+    "max": 54,
+    "min": 40
+   },
+   "1": {
+    "n": 212,
+    "median": 46.0,
+    "p95": 54,
+    "max": 54,
+    "min": 40
+   },
+   "2": {
+    "n": 198,
+    "median": 62.0,
+    "p95": 68,
+    "max": 68,
+    "min": 58
+   }
+  },
+  "refresh_ms_all": {
+   "n": 630,
+   "median": 48.0,
+   "p95": 66,
+   "max": 68,
+   "min": 40
+  },
+  "partial_refresh_us": {
+   "n": 2516,
+   "median": 2978.5,
+   "p95": 14119,
+   "max": 15584,
+   "min": 2382
+  },
+  "partial_refresh_count": 2516,
+  "res_samples": 629,
+  "cpu_sum_permille": {
+   "n": 628,
+   "median": 113.5,
+   "p95": 174,
+   "max": 181,
+   "min": 51
+  },
+  "cpu0_permille": {
+   "n": 628,
+   "median": 9.0,
+   "p95": 9,
+   "max": 100,
+   "min": 8
+  },
+  "cpu1_permille": {
+   "n": 628,
+   "median": 104.5,
+   "p95": 166,
+   "max": 172,
+   "min": 6
+  },
+  "internal": {
+   "free_min_sampled": 60123,
+   "lifetime_min": 41332,
+   "largest_min": 31744,
+   "largest_last": 31744
+  },
+  "dma": {
+   "free_min_sampled": 52335,
+   "lifetime_min": 33544,
+   "largest_min": 31744,
+   "largest_last": 31744
+  },
+  "psram": {
+   "free_min_sampled": 7309524,
+   "lifetime_min": 7309524
+  },
+  "stack_min_bytes": {
+   "st_lvgl": 9996,
+   "st_timer": 3364,
+   "st_idle0": 732,
+   "st_idle1": 724,
+   "st_res": 592,
+   "st_nvs": 2120
+  },
+  "dma_largest_window": {
+   "first5_min": 31744,
+   "last5_min": 31744,
+   "span_s": 628.1
+  },
+  "nvs": {
+   "state": 1,
+   "writes": 1258,
+   "errors": 0,
+   "max_us": 22767
+  },
+  "trace": {
+   "flushes": 38469,
+   "buf1": 1888,
+   "buf2": 1258,
+   "other_int": 35323,
+   "other_psram": 0,
+   "max_buf_bytes": 32768,
+   "max_other_bytes": 10240,
+   "tx_psram": 0,
+   "bounced": 0,
+   "staged": 0,
+   "stage_max": 0,
+   "flush_us_max": 1824,
+   "buf_large": 629,
+   "buf_flush_us_max": 1824,
+   "nvs_overlap": 37,
+   "dma_largest_min": 31744,
+   "refreshes": 3147,
+   "span_s": 629.15,
+   "small_per_s": 4.0006,
+   "large_per_s": 0.9998,
+   "tx_psram_per_s": 0.0,
+   "bounced_per_s": 0.0
+  }
+ },
+ "B116x2-X": {
+  "capture": "B116x2-X.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 722.1,
+  "draw_buffers": {
+   "rows": 116,
+   "count": 2,
+   "bytes": 108112,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 217096
+  },
+  "verifier": "PASS",
+  "ticks": 630,
+  "seconds": 629.017,
+  "refresh_us_by_design": {
+   "0": {
+    "n": 220,
+    "median": 47428.5,
+    "p95": 54504,
+    "max": 55058,
+    "min": 42776
+   },
+   "1": {
+    "n": 212,
+    "median": 47427.0,
+    "p95": 54573,
+    "max": 55030,
+    "min": 42807
+   },
+   "2": {
+    "n": 198,
+    "median": 62774.5,
+    "p95": 67971,
+    "max": 68269,
+    "min": 58149
+   }
+  },
+  "refresh_us_all": {
+   "n": 630,
+   "median": 48435.0,
+   "p95": 67443,
+   "max": 68269,
+   "min": 42776
+  },
+  "refresh_ms_by_design": {
+   "0": {
+    "n": 220,
+    "median": 46.0,
+    "p95": 54,
+    "max": 54,
+    "min": 40
+   },
+   "1": {
+    "n": 212,
+    "median": 46.0,
+    "p95": 54,
+    "max": 54,
+    "min": 40
+   },
+   "2": {
+    "n": 198,
+    "median": 62.0,
+    "p95": 68,
+    "max": 68,
+    "min": 58
+   }
+  },
+  "refresh_ms_all": {
+   "n": 630,
+   "median": 48.0,
+   "p95": 66,
+   "max": 68,
+   "min": 40
+  },
+  "partial_refresh_us": {
+   "n": 2516,
+   "median": 2978.5,
+   "p95": 14119,
+   "max": 15584,
+   "min": 2382
+  },
+  "partial_refresh_count": 2516,
+  "res_samples": 629,
+  "cpu_sum_permille": {
+   "n": 628,
+   "median": 113.5,
+   "p95": 174,
+   "max": 181,
+   "min": 51
+  },
+  "cpu0_permille": {
+   "n": 628,
+   "median": 9.0,
+   "p95": 9,
+   "max": 100,
+   "min": 8
+  },
+  "cpu1_permille": {
+   "n": 628,
+   "median": 104.5,
+   "p95": 166,
+   "max": 172,
+   "min": 6
+  },
+  "internal": {
+   "free_min_sampled": 60123,
+   "lifetime_min": 41332,
+   "largest_min": 31744,
+   "largest_last": 31744
+  },
+  "dma": {
+   "free_min_sampled": 52335,
+   "lifetime_min": 33544,
+   "largest_min": 31744,
+   "largest_last": 31744
+  },
+  "psram": {
+   "free_min_sampled": 7309524,
+   "lifetime_min": 7309524
+  },
+  "stack_min_bytes": {
+   "st_lvgl": 9996,
+   "st_timer": 3364,
+   "st_idle0": 732,
+   "st_idle1": 724,
+   "st_res": 592,
+   "st_nvs": 2120
+  },
+  "dma_largest_window": {
+   "first5_min": 31744,
+   "last5_min": 31744,
+   "span_s": 628.1
+  },
+  "nvs": {
+   "state": 1,
+   "writes": 1258,
+   "errors": 0,
+   "max_us": 22767
+  },
+  "trace": {
+   "flushes": 38469,
+   "buf1": 1888,
+   "buf2": 1258,
+   "other_int": 35323,
+   "other_psram": 0,
+   "max_buf_bytes": 32768,
+   "max_other_bytes": 10240,
+   "tx_psram": 0,
+   "bounced": 0,
+   "staged": 0,
+   "stage_max": 0,
+   "flush_us_max": 1824,
+   "buf_large": 629,
+   "buf_flush_us_max": 1824,
+   "nvs_overlap": 37,
+   "dma_largest_min": 31744,
+   "refreshes": 3147,
+   "span_s": 629.15,
+   "small_per_s": 4.0006,
+   "large_per_s": 0.9998,
+   "tx_psram_per_s": 0.0,
+   "bounced_per_s": 0.0
+  }
+ },
+ "C58x2d-T-boot1": {
+  "capture": "C58x2d-T-boot1.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 738.6,
+  "draw_buffers": {
+   "rows": 58,
+   "count": 2,
+   "bytes": 54056,
+   "where": "psram",
+   "psram_tx": "direct",
+   "internal_used": 0
+  }
+ },
+ "C58x2d-T-boot2": {
+  "capture": "C58x2d-T-boot2.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 738.9,
+  "draw_buffers": {
+   "rows": 58,
+   "count": 2,
+   "bytes": 54056,
+   "where": "psram",
+   "psram_tx": "direct",
+   "internal_used": 0
+  }
+ },
+ "C58x2d-T-boot3": {
+  "capture": "C58x2d-T-boot3.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 738.6,
+  "draw_buffers": {
+   "rows": 58,
+   "count": 2,
+   "bytes": 54056,
+   "where": "psram",
+   "psram_tx": "direct",
+   "internal_used": 0
+  }
+ },
+ "C58x2d-T-boot4": {
+  "capture": "C58x2d-T-boot4.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 738.7,
+  "draw_buffers": {
+   "rows": 58,
+   "count": 2,
+   "bytes": 54056,
+   "where": "psram",
+   "psram_tx": "direct",
+   "internal_used": 0
+  }
+ },
+ "C58x2d-T-boot5": {
+  "capture": "C58x2d-T-boot5.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 738.8,
+  "draw_buffers": {
+   "rows": 58,
+   "count": 2,
+   "bytes": 54056,
+   "where": "psram",
+   "psram_tx": "direct",
+   "internal_used": 0
+  }
+ },
+ "C58x2d-T": {
+  "capture": "C58x2d-T.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 738.6,
+  "draw_buffers": {
+   "rows": 58,
+   "count": 2,
+   "bytes": 54056,
+   "where": "psram",
+   "psram_tx": "direct",
+   "internal_used": 0
+  },
+  "verifier": "PASS",
+  "ticks": 630,
+  "seconds": 629.017,
+  "refresh_us_by_design": {
+   "0": {
+    "n": 220,
+    "median": 56900.5,
+    "p95": 64230,
+    "max": 64817,
+    "min": 51532
+   },
+   "1": {
+    "n": 212,
+    "median": 56964.0,
+    "p95": 64290,
+    "max": 64820,
+    "min": 51584
+   },
+   "2": {
+    "n": 198,
+    "median": 81025.0,
+    "p95": 86404,
+    "max": 86675,
+    "min": 76379
+   }
+  },
+  "refresh_us_all": {
+   "n": 630,
+   "median": 57942.5,
+   "p95": 85719,
+   "max": 86675,
+   "min": 51532
+  },
+  "refresh_ms_by_design": {
+   "0": {
+    "n": 220,
+    "median": 56.0,
+    "p95": 64,
+    "max": 66,
+    "min": 50
+   },
+   "1": {
+    "n": 212,
+    "median": 56.0,
+    "p95": 64,
+    "max": 66,
+    "min": 50
+   },
+   "2": {
+    "n": 198,
+    "median": 82.0,
+    "p95": 86,
+    "max": 88,
+    "min": 76
+   }
+  },
+  "refresh_ms_all": {
+   "n": 630,
+   "median": 58.0,
+   "p95": 86,
+   "max": 88,
+   "min": 50
+  },
+  "partial_refresh_us": {
+   "n": 2516,
+   "median": 2218.0,
+   "p95": 8909,
+   "max": 9691,
+   "min": 1551
+  },
+  "partial_refresh_count": 2516,
+  "res_samples": 629,
+  "cpu_sum_permille": {
+   "n": 628,
+   "median": 102.0,
+   "p95": 166,
+   "max": 169,
+   "min": 81
+  },
+  "cpu0_permille": {
+   "n": 628,
+   "median": 100.0,
+   "p95": 164,
+   "max": 168,
+   "min": 79
+  },
+  "cpu1_permille": {
+   "n": 628,
+   "median": 2.0,
+   "p95": 2,
+   "max": 2,
+   "min": 2
+  },
+  "internal": {
+   "free_min_sampled": 286219,
+   "lifetime_min": 238440,
+   "largest_min": 204800,
+   "largest_last": 204800
+  },
+  "dma": {
+   "free_min_sampled": 277955,
+   "lifetime_min": 230652,
+   "largest_min": 204800,
+   "largest_last": 204800
+  },
+  "psram": {
+   "free_min_sampled": 7202852,
+   "lifetime_min": 7202852
+  },
+  "stack_min_bytes": {
+   "st_lvgl": 9932,
+   "st_timer": 3364,
+   "st_idle0": 732,
+   "st_idle1": 772,
+   "st_res": 832,
+   "st_nvs": -1
+  },
+  "dma_largest_window": {
+   "first5_min": 204800,
+   "last5_min": 204800,
+   "span_s": 628.0
+  },
+  "nvs": {
+   "state": 0,
+   "writes": 0,
+   "errors": 0,
+   "max_us": 0
+  }
+ },
+ "C58x2d-X": {
+  "capture": "C58x2d-X.log",
+  "faults": 750,
+  "dashboard_boots": 250,
+  "first_dashboard_ms": 754.5,
+  "draw_buffers": {
+   "rows": 58,
+   "count": 2,
+   "bytes": 54056,
+   "where": "psram",
+   "psram_tx": "direct",
+   "internal_used": 0
+  },
+  "verifier": "FAIL: Firmware fault in capture",
+  "res_samples": 86,
+  "cpu_sum_permille": {
+   "n": 42,
+   "median": 111.0,
+   "p95": 127,
+   "max": 129,
+   "min": 104
+  },
+  "cpu0_permille": {
+   "n": 42,
+   "median": 104.0,
+   "p95": 109,
+   "max": 110,
+   "min": 93
+  },
+  "cpu1_permille": {
+   "n": 42,
+   "median": 7.0,
+   "p95": 24,
+   "max": 27,
+   "min": 6
+  },
+  "internal": {
+   "free_min_sampled": 289711,
+   "lifetime_min": 235240,
+   "largest_min": 204800,
+   "largest_last": 204800
+  },
+  "dma": {
+   "free_min_sampled": 281923,
+   "lifetime_min": 227452,
+   "largest_min": 204800,
+   "largest_last": 204800
+  },
+  "psram": {
+   "free_min_sampled": 7201372,
+   "lifetime_min": 7201372
+  },
+  "stack_min_bytes": {
+   "st_lvgl": 9964,
+   "st_timer": 3364,
+   "st_idle0": 732,
+   "st_idle1": 724,
+   "st_res": 816,
+   "st_nvs": 2120
+  },
+  "dma_largest_window": {
+   "first5_min": 204800,
+   "last5_min": 204800,
+   "span_s": 3.0
+  },
+  "nvs": {
+   "state": 1,
+   "writes": 8,
+   "errors": 0,
+   "max_us": 19113
+  },
+  "trace": {
+   "flushes": 104,
+   "buf1": 2,
+   "buf2": 1,
+   "other_int": 101,
+   "other_psram": 0,
+   "max_buf_bytes": 5408,
+   "max_other_bytes": 9320,
+   "tx_psram": 3,
+   "bounced": 0,
+   "staged": 0,
+   "stage_max": 0,
+   "flush_us_max": 621,
+   "buf_large": 0,
+   "buf_flush_us_max": 505,
+   "nvs_overlap": 1,
+   "dma_largest_min": 192512,
+   "refreshes": 1719,
+   "span_s": 0.62,
+   "small_per_s": 4.8387,
+   "large_per_s": 0.0,
+   "tx_psram_per_s": 4.8387,
+   "bounced_per_s": 0.0
+  }
+ },
+ "D116x2d-T-boot1": {
+  "capture": "D116x2d-T-boot1.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 739.4,
+  "draw_buffers": {
+   "rows": 116,
+   "count": 2,
+   "bytes": 108112,
+   "where": "psram",
+   "psram_tx": "direct",
+   "internal_used": 0
+  }
+ },
+ "D116x2d-T-boot2": {
+  "capture": "D116x2d-T-boot2.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 739.3,
+  "draw_buffers": {
+   "rows": 116,
+   "count": 2,
+   "bytes": 108112,
+   "where": "psram",
+   "psram_tx": "direct",
+   "internal_used": 0
+  }
+ },
+ "D116x2d-T-boot3": {
+  "capture": "D116x2d-T-boot3.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 739.5,
+  "draw_buffers": {
+   "rows": 116,
+   "count": 2,
+   "bytes": 108112,
+   "where": "psram",
+   "psram_tx": "direct",
+   "internal_used": 0
+  }
+ },
+ "D116x2d-T-boot4": {
+  "capture": "D116x2d-T-boot4.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 739.6,
+  "draw_buffers": {
+   "rows": 116,
+   "count": 2,
+   "bytes": 108112,
+   "where": "psram",
+   "psram_tx": "direct",
+   "internal_used": 0
+  }
+ },
+ "D116x2d-T-boot5": {
+  "capture": "D116x2d-T-boot5.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 739.3,
+  "draw_buffers": {
+   "rows": 116,
+   "count": 2,
+   "bytes": 108112,
+   "where": "psram",
+   "psram_tx": "direct",
+   "internal_used": 0
+  }
+ },
+ "D116x2d-T": {
+  "capture": "D116x2d-T.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 739.3,
+  "draw_buffers": {
+   "rows": 116,
+   "count": 2,
+   "bytes": 108112,
+   "where": "psram",
+   "psram_tx": "direct",
+   "internal_used": 0
+  },
+  "verifier": "PASS",
+  "ticks": 630,
+  "seconds": 629.019,
+  "refresh_us_by_design": {
+   "0": {
+    "n": 220,
+    "median": 56969.5,
+    "p95": 64178,
+    "max": 64767,
+    "min": 51918
+   },
+   "1": {
+    "n": 212,
+    "median": 57036.5,
+    "p95": 64233,
+    "max": 64791,
+    "min": 51967
+   },
+   "2": {
+    "n": 198,
+    "median": 72801.0,
+    "p95": 78052,
+    "max": 78354,
+    "min": 67897
+   }
+  },
+  "refresh_us_all": {
+   "n": 630,
+   "median": 58030.0,
+   "p95": 77446,
+   "max": 78354,
+   "min": 51918
+  },
+  "refresh_ms_by_design": {
+   "0": {
+    "n": 220,
+    "median": 56.0,
+    "p95": 64,
+    "max": 66,
+    "min": 52
+   },
+   "1": {
+    "n": 212,
+    "median": 57.0,
+    "p95": 64,
+    "max": 66,
+    "min": 52
+   },
+   "2": {
+    "n": 198,
+    "median": 72.0,
+    "p95": 78,
+    "max": 78,
+    "min": 68
+   }
+  },
+  "refresh_ms_all": {
+   "n": 630,
+   "median": 58.0,
+   "p95": 78,
+   "max": 78,
+   "min": 52
+  },
+  "partial_refresh_us": {
+   "n": 2514,
+   "median": 2239.0,
+   "p95": 15279,
+   "max": 16719,
+   "min": 1562
+  },
+  "partial_refresh_count": 2514,
+  "res_samples": 629,
+  "cpu_sum_permille": {
+   "n": 628,
+   "median": 107.0,
+   "p95": 165,
+   "max": 167,
+   "min": 88
+  },
+  "cpu0_permille": {
+   "n": 628,
+   "median": 105.0,
+   "p95": 163,
+   "max": 165,
+   "min": 86
+  },
+  "cpu1_permille": {
+   "n": 628,
+   "median": 2.0,
+   "p95": 2,
+   "max": 2,
+   "min": 2
+  },
+  "internal": {
+   "free_min_sampled": 286379,
+   "lifetime_min": 238440,
+   "largest_min": 204800,
+   "largest_last": 204800
+  },
+  "dma": {
+   "free_min_sampled": 277955,
+   "lifetime_min": 230652,
+   "largest_min": 204800,
+   "largest_last": 204800
+  },
+  "psram": {
+   "free_min_sampled": 7094692,
+   "lifetime_min": 7094692
+  },
+  "stack_min_bytes": {
+   "st_lvgl": 9932,
+   "st_timer": 3364,
+   "st_idle0": 684,
+   "st_idle1": 820,
+   "st_res": 832,
+   "st_nvs": -1
+  },
+  "dma_largest_window": {
+   "first5_min": 204800,
+   "last5_min": 204800,
+   "span_s": 628.0
+  },
+  "nvs": {
+   "state": 0,
+   "writes": 0,
+   "errors": 0,
+   "max_us": 0
+  }
+ },
+ "D116x2d-X": {
+  "capture": "D116x2d-X.log",
+  "faults": 15,
+  "dashboard_boots": 6,
+  "first_dashboard_ms": 742.4,
+  "draw_buffers": {
+   "rows": 116,
+   "count": 2,
+   "bytes": 108112,
+   "where": "psram",
+   "psram_tx": "direct",
+   "internal_used": 0
+  },
+  "verifier": "FAIL: Firmware fault in capture",
+  "res_samples": 620,
+  "cpu_sum_permille": {
+   "n": 615,
+   "median": 120,
+   "p95": 184,
+   "max": 193,
+   "min": 97
+  },
+  "cpu0_permille": {
+   "n": 615,
+   "median": 110,
+   "p95": 167,
+   "max": 170,
+   "min": 51
+  },
+  "cpu1_permille": {
+   "n": 615,
+   "median": 7,
+   "p95": 24,
+   "max": 65,
+   "min": 6
+  },
+  "internal": {
+   "free_min_sampled": 276687,
+   "lifetime_min": 235240,
+   "largest_min": 200704,
+   "largest_last": 204800
+  },
+  "dma": {
+   "free_min_sampled": 268275,
+   "lifetime_min": 227452,
+   "largest_min": 200704,
+   "largest_last": 204800
+  },
+  "psram": {
+   "free_min_sampled": 7093212,
+   "lifetime_min": 7093212
+  },
+  "stack_min_bytes": {
+   "st_lvgl": 9932,
+   "st_timer": 3364,
+   "st_idle0": 732,
+   "st_idle1": 724,
+   "st_res": 752,
+   "st_nvs": 2088
+  },
+  "dma_largest_window": {
+   "first5_min": 200704,
+   "last5_min": 200704,
+   "span_s": 28.0
+  },
+  "nvs": {
+   "state": 1,
+   "writes": 58,
+   "errors": 0,
+   "max_us": 22634
+  },
+  "trace": {
+   "flushes": 1879,
+   "buf1": 90,
+   "buf2": 60,
+   "other_int": 1729,
+   "other_psram": 0,
+   "max_buf_bytes": 32768,
+   "max_other_bytes": 10240,
+   "tx_psram": 150,
+   "bounced": 0,
+   "staged": 0,
+   "stage_max": 0,
+   "flush_us_max": 2215,
+   "buf_large": 30,
+   "buf_flush_us_max": 2215,
+   "nvs_overlap": 44,
+   "dma_largest_min": 192512,
+   "refreshes": 3119,
+   "span_s": 29.888,
+   "small_per_s": 4.015,
+   "large_per_s": 1.0037,
+   "tx_psram_per_s": 5.0187,
+   "bounced_per_s": 0.0
+  }
+ },
+ "dual-A58x2-endurance.raw": {
+  "capture": "dual-A58x2-endurance.raw.log",
+  "faults": 0,
+  "samples": 1887,
+  "dma_largest_window": {
+   "first5_min": 31744,
+   "last5_min": 31744,
+   "span_s": 1886.0
+  },
+  "internal_free_min_sampled": 55519,
+  "dma_free_min_sampled": 47731,
+  "internal_lifetime_min": 39828,
+  "dma_lifetime_min": 32040,
+  "internal_largest_min": 31744,
+  "dma_largest_min": 31744,
+  "cpu_sum_permille": {
+   "n": 1886,
+   "median": 112.0,
+   "p95": 167,
+   "max": 245,
+   "min": 85
+  }
+ },
+ "dual-A58x2.raw": {
+  "capture": "dual-A58x2.raw.log",
+  "faults": 0,
+  "samples": 465,
+  "dma_largest_window": {
+   "first5_min": 31744,
+   "last5_min": 31744,
+   "span_s": 464.0
+  },
+  "internal_free_min_sampled": 55559,
+  "dma_free_min_sampled": 47771,
+  "internal_lifetime_min": 39828,
+  "dma_lifetime_min": 32040,
+  "internal_largest_min": 31744,
+  "dma_largest_min": 31744,
+  "cpu_sum_permille": {
+   "n": 464,
+   "median": 108.0,
+   "p95": 166,
+   "max": 236,
+   "min": 78
+  }
+ },
+ "dual-E58x2b.raw": {
+  "capture": "dual-E58x2b.raw.log",
+  "faults": 0,
+  "samples": 465,
+  "dma_largest_window": {
+   "first5_min": 90112,
+   "last5_min": 90112,
+   "span_s": 464.0
+  },
+  "internal_free_min_sampled": 165331,
+  "dma_free_min_sampled": 156923,
+  "internal_lifetime_min": 123324,
+  "dma_lifetime_min": 115536,
+  "internal_largest_min": 90112,
+  "dma_largest_min": 90112,
+  "cpu_sum_permille": {
+   "n": 464,
+   "median": 118.0,
+   "p95": 175,
+   "max": 254,
+   "min": 88
+  }
+ },
+ "dual-F58x1-endurance.raw": {
+  "capture": "dual-F58x1-endurance.raw.log",
+  "faults": 0,
+  "samples": 1930,
+  "dma_largest_window": {
+   "first5_min": 36864,
+   "last5_min": 36864,
+   "span_s": 1929.0
+  },
+  "internal_free_min_sampled": 108931,
+  "dma_free_min_sampled": 101143,
+  "internal_lifetime_min": 76436,
+  "dma_lifetime_min": 68648,
+  "internal_largest_min": 36864,
+  "dma_largest_min": 36864,
+  "cpu_sum_permille": {
+   "n": 1929,
+   "median": 112,
+   "p95": 165,
+   "max": 249,
+   "min": 86
+  }
+ },
+ "dual-F58x1.raw": {
+  "capture": "dual-F58x1.raw.log",
+  "faults": 0,
+  "samples": 469,
+  "dma_largest_window": {
+   "first5_min": 36864,
+   "last5_min": 36864,
+   "span_s": 468.0
+  },
+  "internal_free_min_sampled": 110851,
+  "dma_free_min_sampled": 103063,
+  "internal_lifetime_min": 78288,
+  "dma_lifetime_min": 70500,
+  "internal_largest_min": 36864,
+  "dma_largest_min": 36864,
+  "cpu_sum_permille": {
+   "n": 468,
+   "median": 108.5,
+   "p95": 166,
+   "max": 188,
+   "min": 78
+  }
+ },
+ "E116x2b-T-boot1": {
+  "capture": "E116x2b-T-boot1.log",
+  "faults": 7,
+  "dashboard_boots": 7,
+  "first_dashboard_ms": 739.3,
+  "draw_buffers": {
+   "rows": 116,
+   "count": 2,
+   "bytes": 108112,
+   "where": "psram",
+   "psram_tx": "bounce",
+   "internal_used": 27140
+  }
+ },
+ "E116x2b-T-boot2": {
+  "capture": "E116x2b-T-boot2.log",
+  "faults": 7,
+  "dashboard_boots": 7,
+  "first_dashboard_ms": 739.4,
+  "draw_buffers": {
+   "rows": 116,
+   "count": 2,
+   "bytes": 108112,
+   "where": "psram",
+   "psram_tx": "bounce",
+   "internal_used": 27140
+  }
+ },
+ "E116x2b-T-boot3": {
+  "capture": "E116x2b-T-boot3.log",
+  "faults": 7,
+  "dashboard_boots": 7,
+  "first_dashboard_ms": 739.3,
+  "draw_buffers": {
+   "rows": 116,
+   "count": 2,
+   "bytes": 108112,
+   "where": "psram",
+   "psram_tx": "bounce",
+   "internal_used": 27140
+  }
+ },
+ "E116x2b-T-boot4": {
+  "capture": "E116x2b-T-boot4.log",
+  "faults": 7,
+  "dashboard_boots": 7,
+  "first_dashboard_ms": 739.3,
+  "draw_buffers": {
+   "rows": 116,
+   "count": 2,
+   "bytes": 108112,
+   "where": "psram",
+   "psram_tx": "bounce",
+   "internal_used": 27140
+  }
+ },
+ "E116x2b-T-boot5": {
+  "capture": "E116x2b-T-boot5.log",
+  "faults": 7,
+  "dashboard_boots": 7,
+  "first_dashboard_ms": 739.5,
+  "draw_buffers": {
+   "rows": 116,
+   "count": 2,
+   "bytes": 108112,
+   "where": "psram",
+   "psram_tx": "bounce",
+   "internal_used": 27140
+  }
+ },
+ "E116x2b-T": {
+  "capture": "E116x2b-T.log",
+  "faults": 290,
+  "dashboard_boots": 291,
+  "first_dashboard_ms": 739.4,
+  "draw_buffers": {
+   "rows": 116,
+   "count": 2,
+   "bytes": 108112,
+   "where": "psram",
+   "psram_tx": "bounce",
+   "internal_used": 27140
+  },
+  "verifier": "FAIL: Firmware fault in capture"
+ },
+ "E116x2b-X": {
+  "capture": "E116x2b-X.log",
+  "faults": 289,
+  "dashboard_boots": 290,
+  "first_dashboard_ms": 741.8,
+  "draw_buffers": {
+   "rows": 116,
+   "count": 2,
+   "bytes": 108112,
+   "where": "psram",
+   "psram_tx": "bounce",
+   "internal_used": 27140
+  },
+  "verifier": "FAIL: Firmware fault in capture",
+  "trace": {
+   "flushes": 102,
+   "buf1": 1,
+   "buf2": 1,
+   "other_int": 100,
+   "other_psram": 0,
+   "max_buf_bytes": 5408,
+   "max_other_bytes": 9320,
+   "tx_psram": 0,
+   "bounced": 2,
+   "staged": 0,
+   "stage_max": 0,
+   "flush_us_max": 626,
+   "buf_large": 0,
+   "buf_flush_us_max": 426,
+   "nvs_overlap": 1,
+   "dma_largest_min": 167936,
+   "refreshes": 1449,
+   "span_s": 0.383,
+   "small_per_s": 5.2219,
+   "large_per_s": 0.0,
+   "tx_psram_per_s": 0.0,
+   "bounced_per_s": 5.2219
+  }
+ },
+ "E58x2b-T-boot1": {
+  "capture": "E58x2b-T-boot1.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 739.1,
+  "draw_buffers": {
+   "rows": 58,
+   "count": 2,
+   "bytes": 54056,
+   "where": "psram",
+   "psram_tx": "bounce",
+   "internal_used": 10244
+  }
+ },
+ "E58x2b-T-boot2": {
+  "capture": "E58x2b-T-boot2.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 739.0,
+  "draw_buffers": {
+   "rows": 58,
+   "count": 2,
+   "bytes": 54056,
+   "where": "psram",
+   "psram_tx": "bounce",
+   "internal_used": 10244
+  }
+ },
+ "E58x2b-T-boot3": {
+  "capture": "E58x2b-T-boot3.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 739.0,
+  "draw_buffers": {
+   "rows": 58,
+   "count": 2,
+   "bytes": 54056,
+   "where": "psram",
+   "psram_tx": "bounce",
+   "internal_used": 10244
+  }
+ },
+ "E58x2b-T-boot4": {
+  "capture": "E58x2b-T-boot4.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 739.0,
+  "draw_buffers": {
+   "rows": 58,
+   "count": 2,
+   "bytes": 54056,
+   "where": "psram",
+   "psram_tx": "bounce",
+   "internal_used": 10244
+  }
+ },
+ "E58x2b-T-boot5": {
+  "capture": "E58x2b-T-boot5.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 738.9,
+  "draw_buffers": {
+   "rows": 58,
+   "count": 2,
+   "bytes": 54056,
+   "where": "psram",
+   "psram_tx": "bounce",
+   "internal_used": 10244
+  }
+ },
+ "E58x2b-T": {
+  "capture": "E58x2b-T.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 739.1,
+  "draw_buffers": {
+   "rows": 58,
+   "count": 2,
+   "bytes": 54056,
+   "where": "psram",
+   "psram_tx": "bounce",
+   "internal_used": 10244
+  },
+  "verifier": "PASS",
+  "ticks": 630,
+  "seconds": 629.018,
+  "refresh_us_by_design": {
+   "0": {
+    "n": 220,
+    "median": 57100.5,
+    "p95": 64452,
+    "max": 64986,
+    "min": 51694
+   },
+   "1": {
+    "n": 212,
+    "median": 57170.0,
+    "p95": 64524,
+    "max": 65040,
+    "min": 51754
+   },
+   "2": {
+    "n": 198,
+    "median": 81232.5,
+    "p95": 86647,
+    "max": 86902,
+    "min": 76558
+   }
+  },
+  "refresh_us_all": {
+   "n": 630,
+   "median": 58171.0,
+   "p95": 85912,
+   "max": 86902,
+   "min": 51694
+  },
+  "refresh_ms_by_design": {
+   "0": {
+    "n": 220,
+    "median": 56.0,
+    "p95": 64,
+    "max": 66,
+    "min": 50
+   },
+   "1": {
+    "n": 212,
+    "median": 56.0,
+    "p95": 64,
+    "max": 66,
+    "min": 50
+   },
+   "2": {
+    "n": 198,
+    "median": 82.0,
+    "p95": 88,
+    "max": 88,
+    "min": 76
+   }
+  },
+  "refresh_ms_all": {
+   "n": 630,
+   "median": 58.0,
+   "p95": 86,
+   "max": 88,
+   "min": 50
+  },
+  "partial_refresh_us": {
+   "n": 2517,
+   "median": 2171,
+   "p95": 8770,
+   "max": 9623,
+   "min": 1501
+  },
+  "partial_refresh_count": 2517,
+  "res_samples": 629,
+  "cpu_sum_permille": {
+   "n": 628,
+   "median": 101.5,
+   "p95": 166,
+   "max": 170,
+   "min": 81
+  },
+  "cpu0_permille": {
+   "n": 628,
+   "median": 99.5,
+   "p95": 164,
+   "max": 168,
+   "min": 79
+  },
+  "cpu1_permille": {
+   "n": 628,
+   "median": 2.0,
+   "p95": 2,
+   "max": 2,
+   "min": 2
+  },
+  "internal": {
+   "free_min_sampled": 275999,
+   "lifetime_min": 233976,
+   "largest_min": 200704,
+   "largest_last": 200704
+  },
+  "dma": {
+   "free_min_sampled": 268003,
+   "lifetime_min": 226188,
+   "largest_min": 200704,
+   "largest_last": 200704
+  },
+  "psram": {
+   "free_min_sampled": 7202804,
+   "lifetime_min": 7202804
+  },
+  "stack_min_bytes": {
+   "st_lvgl": 9924,
+   "st_timer": 3372,
+   "st_idle0": 724,
+   "st_idle1": 780,
+   "st_res": 832,
+   "st_nvs": -1
+  },
+  "dma_largest_window": {
+   "first5_min": 200704,
+   "last5_min": 200704,
+   "span_s": 628.0
+  },
+  "nvs": {
+   "state": 0,
+   "writes": 0,
+   "errors": 0,
+   "max_us": 0
+  }
+ },
+ "E58x2b-X": {
+  "capture": "E58x2b-X.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 741.5,
+  "draw_buffers": {
+   "rows": 58,
+   "count": 2,
+   "bytes": 54056,
+   "where": "psram",
+   "psram_tx": "bounce",
+   "internal_used": 10244
+  },
+  "verifier": "PASS",
+  "ticks": 630,
+  "seconds": 629.019,
+  "refresh_us_by_design": {
+   "0": {
+    "n": 220,
+    "median": 58362.0,
+    "p95": 65684,
+    "max": 66239,
+    "min": 53034
+   },
+   "1": {
+    "n": 212,
+    "median": 58457.5,
+    "p95": 65765,
+    "max": 66245,
+    "min": 53061
+   },
+   "2": {
+    "n": 198,
+    "median": 82494.5,
+    "p95": 87906,
+    "max": 88276,
+    "min": 77816
+   }
+  },
+  "refresh_us_all": {
+   "n": 630,
+   "median": 59463.0,
+   "p95": 87190,
+   "max": 88276,
+   "min": 53034
+  },
+  "refresh_ms_by_design": {
+   "0": {
+    "n": 220,
+    "median": 56.0,
+    "p95": 64,
+    "max": 66,
+    "min": 52
+   },
+   "1": {
+    "n": 212,
+    "median": 56.0,
+    "p95": 64,
+    "max": 66,
+    "min": 52
+   },
+   "2": {
+    "n": 198,
+    "median": 82.0,
+    "p95": 88,
+    "max": 88,
+    "min": 76
+   }
+  },
+  "refresh_ms_all": {
+   "n": 630,
+   "median": 60.0,
+   "p95": 86,
+   "max": 88,
+   "min": 52
+  },
+  "partial_refresh_us": {
+   "n": 2517,
+   "median": 3265,
+   "p95": 10090,
+   "max": 10978,
+   "min": 2437
+  },
+  "partial_refresh_count": 2517,
+  "res_samples": 629,
+  "cpu_sum_permille": {
+   "n": 628,
+   "median": 114.0,
+   "p95": 190,
+   "max": 197,
+   "min": 90
+  },
+  "cpu0_permille": {
+   "n": 628,
+   "median": 104.0,
+   "p95": 171,
+   "max": 173,
+   "min": 84
+  },
+  "cpu1_permille": {
+   "n": 628,
+   "median": 7.0,
+   "p95": 24,
+   "max": 45,
+   "min": 6
+  },
+  "internal": {
+   "free_min_sampled": 266943,
+   "lifetime_min": 224360,
+   "largest_min": 192512,
+   "largest_last": 192512
+  },
+  "dma": {
+   "free_min_sampled": 259155,
+   "lifetime_min": 216572,
+   "largest_min": 192512,
+   "largest_last": 192512
+  },
+  "psram": {
+   "free_min_sampled": 7201324,
+   "lifetime_min": 7201324
+  },
+  "stack_min_bytes": {
+   "st_lvgl": 9924,
+   "st_timer": 3372,
+   "st_idle0": 676,
+   "st_idle1": 732,
+   "st_res": 752,
+   "st_nvs": 2120
+  },
+  "dma_largest_window": {
+   "first5_min": 192512,
+   "last5_min": 192512,
+   "span_s": 628.0
+  },
+  "nvs": {
+   "state": 1,
+   "writes": 1258,
+   "errors": 0,
+   "max_us": 22629
+  },
+  "trace": {
+   "flushes": 37211,
+   "buf1": 1888,
+   "buf2": 1258,
+   "other_int": 34065,
+   "other_psram": 0,
+   "max_buf_bytes": 9800,
+   "max_other_bytes": 9320,
+   "tx_psram": 0,
+   "bounced": 3146,
+   "staged": 0,
+   "stage_max": 0,
+   "flush_us_max": 687,
+   "buf_large": 629,
+   "buf_flush_us_max": 687,
+   "nvs_overlap": 1253,
+   "dma_largest_min": 180224,
+   "refreshes": 3148,
+   "span_s": 629.132,
+   "small_per_s": 4.0008,
+   "large_per_s": 0.9998,
+   "tx_psram_per_s": 0.0,
+   "bounced_per_s": 5.0005
+  }
+ },
+ "F116x1-T-boot1": {
+  "capture": "F116x1-T-boot1.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 735.1,
+  "draw_buffers": {
+   "rows": 116,
+   "count": 1,
+   "bytes": 108112,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 108548
+  }
+ },
+ "F116x1-T-boot2": {
+  "capture": "F116x1-T-boot2.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 733.2,
+  "draw_buffers": {
+   "rows": 116,
+   "count": 1,
+   "bytes": 108112,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 108548
+  }
+ },
+ "F116x1-T-boot3": {
+  "capture": "F116x1-T-boot3.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 732.9,
+  "draw_buffers": {
+   "rows": 116,
+   "count": 1,
+   "bytes": 108112,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 108548
+  }
+ },
+ "F116x1-T-boot4": {
+  "capture": "F116x1-T-boot4.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 735.2,
+  "draw_buffers": {
+   "rows": 116,
+   "count": 1,
+   "bytes": 108112,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 108548
+  }
+ },
+ "F116x1-T-boot5": {
+  "capture": "F116x1-T-boot5.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 735.1,
+  "draw_buffers": {
+   "rows": 116,
+   "count": 1,
+   "bytes": 108112,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 108548
+  }
+ },
+ "F116x1-T": {
+  "capture": "F116x1-T.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 735.2,
+  "draw_buffers": {
+   "rows": 116,
+   "count": 1,
+   "bytes": 108112,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 108548
+  },
+  "verifier": "PASS",
+  "ticks": 630,
+  "seconds": 629.019,
+  "refresh_us_by_design": {
+   "0": {
+    "n": 220,
+    "median": 46782.0,
+    "p95": 54022,
+    "max": 54534,
+    "min": 42128
+   },
+   "1": {
+    "n": 212,
+    "median": 46848.5,
+    "p95": 54066,
+    "max": 54579,
+    "min": 42187
+   },
+   "2": {
+    "n": 198,
+    "median": 62237.5,
+    "p95": 67620,
+    "max": 67860,
+    "min": 57671
+   }
+  },
+  "refresh_us_all": {
+   "n": 630,
+   "median": 47723.5,
+   "p95": 66967,
+   "max": 67860,
+   "min": 42128
+  },
+  "refresh_ms_by_design": {
+   "0": {
+    "n": 220,
+    "median": 46.0,
+    "p95": 54,
+    "max": 56,
+    "min": 42
+   },
+   "1": {
+    "n": 212,
+    "median": 46.0,
+    "p95": 54,
+    "max": 56,
+    "min": 42
+   },
+   "2": {
+    "n": 198,
+    "median": 62.0,
+    "p95": 68,
+    "max": 68,
+    "min": 58
+   }
+  },
+  "refresh_ms_all": {
+   "n": 630,
+   "median": 48.0,
+   "p95": 66,
+   "max": 68,
+   "min": 42
+  },
+  "partial_refresh_us": {
+   "n": 2517,
+   "median": 2035,
+   "p95": 13179,
+   "max": 14678,
+   "min": 1477
+  },
+  "partial_refresh_count": 2517,
+  "res_samples": 628,
+  "cpu_sum_permille": {
+   "n": 627,
+   "median": 94,
+   "p95": 152,
+   "max": 155,
+   "min": 75
+  },
+  "cpu0_permille": {
+   "n": 627,
+   "median": 92,
+   "p95": 150,
+   "max": 153,
+   "min": 73
+  },
+  "cpu1_permille": {
+   "n": 627,
+   "median": 2,
+   "p95": 2,
+   "max": 2,
+   "min": 2
+  },
+  "internal": {
+   "free_min_sampled": 177831,
+   "lifetime_min": 135960,
+   "largest_min": 98304,
+   "largest_last": 98304
+  },
+  "dma": {
+   "free_min_sampled": 169407,
+   "lifetime_min": 128172,
+   "largest_min": 98304,
+   "largest_last": 98304
+  },
+  "psram": {
+   "free_min_sampled": 7311004,
+   "lifetime_min": 7311004
+  },
+  "stack_min_bytes": {
+   "st_lvgl": 9928,
+   "st_timer": 3364,
+   "st_idle0": 732,
+   "st_idle1": 820,
+   "st_res": 832,
+   "st_nvs": -1
+  },
+  "dma_largest_window": {
+   "first5_min": 98304,
+   "last5_min": 98304,
+   "span_s": 628.0
+  },
+  "nvs": {
+   "state": 0,
+   "writes": 0,
+   "errors": 0,
+   "max_us": 0
+  }
+ },
+ "F116x1-X": {
+  "capture": "F116x1-X.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 737.1,
+  "draw_buffers": {
+   "rows": 116,
+   "count": 1,
+   "bytes": 108112,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 108548
+  },
+  "verifier": "PASS",
+  "ticks": 630,
+  "seconds": 629.019,
+  "refresh_us_by_design": {
+   "0": {
+    "n": 220,
+    "median": 47867.5,
+    "p95": 55173,
+    "max": 55780,
+    "min": 43217
+   },
+   "1": {
+    "n": 212,
+    "median": 47956.0,
+    "p95": 55199,
+    "max": 55761,
+    "min": 43265
+   },
+   "2": {
+    "n": 198,
+    "median": 63482.5,
+    "p95": 68796,
+    "max": 69074,
+    "min": 58772
+   }
+  },
+  "refresh_us_all": {
+   "n": 630,
+   "median": 48839.0,
+   "p95": 68192,
+   "max": 69074,
+   "min": 43217
+  },
+  "refresh_ms_by_design": {
+   "0": {
+    "n": 220,
+    "median": 46.0,
+    "p95": 54,
+    "max": 56,
+    "min": 42
+   },
+   "1": {
+    "n": 212,
+    "median": 46.0,
+    "p95": 54,
+    "max": 56,
+    "min": 42
+   },
+   "2": {
+    "n": 198,
+    "median": 62.0,
+    "p95": 68,
+    "max": 70,
+    "min": 58
+   }
+  },
+  "refresh_ms_all": {
+   "n": 630,
+   "median": 48.0,
+   "p95": 68,
+   "max": 70,
+   "min": 42
+  },
+  "partial_refresh_us": {
+   "n": 2517,
+   "median": 3098,
+   "p95": 14479,
+   "max": 15928,
+   "min": 2371
+  },
+  "partial_refresh_count": 2517,
+  "res_samples": 629,
+  "cpu_sum_permille": {
+   "n": 628,
+   "median": 107.0,
+   "p95": 172,
+   "max": 179,
+   "min": 84
+  },
+  "cpu0_permille": {
+   "n": 628,
+   "median": 98.0,
+   "p95": 156,
+   "max": 158,
+   "min": 78
+  },
+  "cpu1_permille": {
+   "n": 628,
+   "median": 7.0,
+   "p95": 23,
+   "max": 24,
+   "min": 6
+  },
+  "internal": {
+   "free_min_sampled": 168011,
+   "lifetime_min": 126108,
+   "largest_min": 94208,
+   "largest_last": 96256
+  },
+  "dma": {
+   "free_min_sampled": 159587,
+   "lifetime_min": 118320,
+   "largest_min": 94208,
+   "largest_last": 96256
+  },
+  "psram": {
+   "free_min_sampled": 7309524,
+   "lifetime_min": 7309524
+  },
+  "stack_min_bytes": {
+   "st_lvgl": 9928,
+   "st_timer": 3364,
+   "st_idle0": 732,
+   "st_idle1": 724,
+   "st_res": 816,
+   "st_nvs": 2120
+  },
+  "dma_largest_window": {
+   "first5_min": 94208,
+   "last5_min": 94208,
+   "span_s": 628.0
+  },
+  "nvs": {
+   "state": 1,
+   "writes": 1258,
+   "errors": 0,
+   "max_us": 21037
+  },
+  "trace": {
+   "flushes": 38469,
+   "buf1": 3146,
+   "buf2": 0,
+   "other_int": 35323,
+   "other_psram": 0,
+   "max_buf_bytes": 32768,
+   "max_other_bytes": 10240,
+   "tx_psram": 0,
+   "bounced": 0,
+   "staged": 0,
+   "stage_max": 0,
+   "flush_us_max": 1848,
+   "buf_large": 629,
+   "buf_flush_us_max": 1848,
+   "nvs_overlap": 991,
+   "dma_largest_min": 83968,
+   "refreshes": 3148,
+   "span_s": 629.136,
+   "small_per_s": 4.0007,
+   "large_per_s": 0.9998,
+   "tx_psram_per_s": 0.0,
+   "bounced_per_s": 0.0
+  }
+ },
+ "F58x1-I-touch": {
+  "capture": "F58x1-I-touch.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 720.7,
+  "draw_buffers": {
+   "rows": 58,
+   "count": 1,
+   "bytes": 54056,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 54276
+  }
+ },
+ "F58x1-T-boot1": {
+  "capture": "F58x1-T-boot1.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 722.1,
+  "draw_buffers": {
+   "rows": 58,
+   "count": 1,
+   "bytes": 54056,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 54276
+  }
+ },
+ "F58x1-T-boot2": {
+  "capture": "F58x1-T-boot2.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 722.0,
+  "draw_buffers": {
+   "rows": 58,
+   "count": 1,
+   "bytes": 54056,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 54276
+  }
+ },
+ "F58x1-T-boot3": {
+  "capture": "F58x1-T-boot3.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 722.0,
+  "draw_buffers": {
+   "rows": 58,
+   "count": 1,
+   "bytes": 54056,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 54276
+  }
+ },
+ "F58x1-T-boot4": {
+  "capture": "F58x1-T-boot4.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 722.1,
+  "draw_buffers": {
+   "rows": 58,
+   "count": 1,
+   "bytes": 54056,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 54276
+  }
+ },
+ "F58x1-T-boot5": {
+  "capture": "F58x1-T-boot5.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 722.0,
+  "draw_buffers": {
+   "rows": 58,
+   "count": 1,
+   "bytes": 54056,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 54276
+  }
+ },
+ "F58x1-T": {
+  "capture": "F58x1-T.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 722.0,
+  "draw_buffers": {
+   "rows": 58,
+   "count": 1,
+   "bytes": 54056,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 54276
+  },
+  "verifier": "PASS",
+  "ticks": 630,
+  "seconds": 629.018,
+  "refresh_us_by_design": {
+   "0": {
+    "n": 220,
+    "median": 48383.0,
+    "p95": 55773,
+    "max": 56325,
+    "min": 43248
+   },
+   "1": {
+    "n": 212,
+    "median": 48500.5,
+    "p95": 55821,
+    "max": 56367,
+    "min": 43306
+   },
+   "2": {
+    "n": 198,
+    "median": 72435.0,
+    "p95": 77896,
+    "max": 78184,
+    "min": 67941
+   }
+  },
+  "refresh_us_all": {
+   "n": 630,
+   "median": 49367.0,
+   "p95": 77112,
+   "max": 78184,
+   "min": 43248
+  },
+  "refresh_ms_by_design": {
+   "0": {
+    "n": 220,
+    "median": 48.0,
+    "p95": 56,
+    "max": 58,
+    "min": 42
+   },
+   "1": {
+    "n": 212,
+    "median": 48.0,
+    "p95": 56,
+    "max": 58,
+    "min": 42
+   },
+   "2": {
+    "n": 198,
+    "median": 72.0,
+    "p95": 78,
+    "max": 78,
+    "min": 68
+   }
+  },
+  "refresh_ms_all": {
+   "n": 630,
+   "median": 50.0,
+   "p95": 76,
+   "max": 78,
+   "min": 42
+  },
+  "partial_refresh_us": {
+   "n": 2516,
+   "median": 2036.0,
+   "p95": 8619,
+   "max": 9391,
+   "min": 1473
+  },
+  "partial_refresh_count": 2516,
+  "res_samples": 629,
+  "cpu_sum_permille": {
+   "n": 628,
+   "median": 91.0,
+   "p95": 158,
+   "max": 161,
+   "min": 71
+  },
+  "cpu0_permille": {
+   "n": 628,
+   "median": 90.0,
+   "p95": 156,
+   "max": 159,
+   "min": 69
+  },
+  "cpu1_permille": {
+   "n": 628,
+   "median": 2.0,
+   "p95": 2,
+   "max": 2,
+   "min": 2
+  },
+  "internal": {
+   "free_min_sampled": 231943,
+   "lifetime_min": 184164,
+   "largest_min": 151552,
+   "largest_last": 151552
+  },
+  "dma": {
+   "free_min_sampled": 223679,
+   "lifetime_min": 176376,
+   "largest_min": 151552,
+   "largest_last": 151552
+  },
+  "psram": {
+   "free_min_sampled": 7311004,
+   "lifetime_min": 7311004
+  },
+  "stack_min_bytes": {
+   "st_lvgl": 9928,
+   "st_timer": 3364,
+   "st_idle0": 732,
+   "st_idle1": 820,
+   "st_res": 832,
+   "st_nvs": -1
+  },
+  "dma_largest_window": {
+   "first5_min": 151552,
+   "last5_min": 151552,
+   "span_s": 628.0
+  },
+  "nvs": {
+   "state": 0,
+   "writes": 0,
+   "errors": 0,
+   "max_us": 0
+  }
+ },
+ "F58x1-X": {
+  "capture": "F58x1-X.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 724.2,
+  "draw_buffers": {
+   "rows": 58,
+   "count": 1,
+   "bytes": 54056,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 54276
+  },
+  "verifier": "PASS",
+  "ticks": 630,
+  "seconds": 629.018,
+  "refresh_us_by_design": {
+   "0": {
+    "n": 220,
+    "median": 49577.5,
+    "p95": 56968,
+    "max": 57553,
+    "min": 44359
+   },
+   "1": {
+    "n": 212,
+    "median": 49623.0,
+    "p95": 57035,
+    "max": 57646,
+    "min": 44392
+   },
+   "2": {
+    "n": 198,
+    "median": 73696.5,
+    "p95": 79197,
+    "max": 79501,
+    "min": 69006
+   }
+  },
+  "refresh_us_all": {
+   "n": 630,
+   "median": 50599.0,
+   "p95": 78414,
+   "max": 79501,
+   "min": 44359
+  },
+  "refresh_ms_by_design": {
+   "0": {
+    "n": 220,
+    "median": 48.0,
+    "p95": 56,
+    "max": 58,
+    "min": 42
+   },
+   "1": {
+    "n": 212,
+    "median": 48.0,
+    "p95": 56,
+    "max": 58,
+    "min": 42
+   },
+   "2": {
+    "n": 198,
+    "median": 73.0,
+    "p95": 78,
+    "max": 78,
+    "min": 68
+   }
+  },
+  "refresh_ms_all": {
+   "n": 630,
+   "median": 50.0,
+   "p95": 78,
+   "max": 78,
+   "min": 42
+  },
+  "partial_refresh_us": {
+   "n": 2517,
+   "median": 3078,
+   "p95": 9861,
+   "max": 10711,
+   "min": 2375
+  },
+  "partial_refresh_count": 2517,
+  "res_samples": 629,
+  "cpu_sum_permille": {
+   "n": 628,
+   "median": 106.0,
+   "p95": 180,
+   "max": 186,
+   "min": 81
+  },
+  "cpu0_permille": {
+   "n": 628,
+   "median": 96.0,
+   "p95": 161,
+   "max": 164,
+   "min": 75
+  },
+  "cpu1_permille": {
+   "n": 628,
+   "median": 7.0,
+   "p95": 23,
+   "max": 34,
+   "min": 6
+  },
+  "internal": {
+   "free_min_sampled": 222119,
+   "lifetime_min": 180380,
+   "largest_min": 147456,
+   "largest_last": 147456
+  },
+  "dma": {
+   "free_min_sampled": 213967,
+   "lifetime_min": 172592,
+   "largest_min": 147456,
+   "largest_last": 147456
+  },
+  "psram": {
+   "free_min_sampled": 7309524,
+   "lifetime_min": 7309524
+  },
+  "stack_min_bytes": {
+   "st_lvgl": 9928,
+   "st_timer": 3364,
+   "st_idle0": 732,
+   "st_idle1": 724,
+   "st_res": 688,
+   "st_nvs": 2120
+  },
+  "dma_largest_window": {
+   "first5_min": 147456,
+   "last5_min": 147456,
+   "span_s": 628.0
+  },
+  "nvs": {
+   "state": 1,
+   "writes": 1258,
+   "errors": 0,
+   "max_us": 21069
+  },
+  "trace": {
+   "flushes": 37211,
+   "buf1": 3146,
+   "buf2": 0,
+   "other_int": 34065,
+   "other_psram": 0,
+   "max_buf_bytes": 9800,
+   "max_other_bytes": 9320,
+   "tx_psram": 0,
+   "bounced": 0,
+   "staged": 0,
+   "stage_max": 0,
+   "flush_us_max": 687,
+   "buf_large": 629,
+   "buf_flush_us_max": 687,
+   "nvs_overlap": 1353,
+   "dma_largest_min": 139264,
+   "refreshes": 3148,
+   "span_s": 629.149,
+   "small_per_s": 4.0006,
+   "large_per_s": 0.9998,
+   "tx_psram_per_s": 0.0,
+   "bounced_per_s": 0.0
+  }
+ },
+ "FP116x1d-T-boot1": {
+  "capture": "FP116x1d-T-boot1.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 739.3,
+  "draw_buffers": {
+   "rows": 116,
+   "count": 1,
+   "bytes": 108112,
+   "where": "psram",
+   "psram_tx": "direct",
+   "internal_used": 0
+  }
+ },
+ "FP116x1d-T-boot2": {
+  "capture": "FP116x1d-T-boot2.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 739.3,
+  "draw_buffers": {
+   "rows": 116,
+   "count": 1,
+   "bytes": 108112,
+   "where": "psram",
+   "psram_tx": "direct",
+   "internal_used": 0
+  }
+ },
+ "FP116x1d-T-boot3": {
+  "capture": "FP116x1d-T-boot3.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 739.3,
+  "draw_buffers": {
+   "rows": 116,
+   "count": 1,
+   "bytes": 108112,
+   "where": "psram",
+   "psram_tx": "direct",
+   "internal_used": 0
+  }
+ },
+ "FP116x1d-T-boot4": {
+  "capture": "FP116x1d-T-boot4.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 739.4,
+  "draw_buffers": {
+   "rows": 116,
+   "count": 1,
+   "bytes": 108112,
+   "where": "psram",
+   "psram_tx": "direct",
+   "internal_used": 0
+  }
+ },
+ "FP116x1d-T-boot5": {
+  "capture": "FP116x1d-T-boot5.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 739.2,
+  "draw_buffers": {
+   "rows": 116,
+   "count": 1,
+   "bytes": 108112,
+   "where": "psram",
+   "psram_tx": "direct",
+   "internal_used": 0
+  }
+ },
+ "FP116x1d-T": {
+  "capture": "FP116x1d-T.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 739.4,
+  "draw_buffers": {
+   "rows": 116,
+   "count": 1,
+   "bytes": 108112,
+   "where": "psram",
+   "psram_tx": "direct",
+   "internal_used": 0
+  },
+  "verifier": "PASS",
+  "ticks": 630,
+  "seconds": 629.018,
+  "refresh_us_by_design": {
+   "0": {
+    "n": 220,
+    "median": 56668.5,
+    "p95": 63961,
+    "max": 64510,
+    "min": 51699
+   },
+   "1": {
+    "n": 212,
+    "median": 56828.5,
+    "p95": 64012,
+    "max": 64549,
+    "min": 51730
+   },
+   "2": {
+    "n": 198,
+    "median": 72592.0,
+    "p95": 77849,
+    "max": 78091,
+    "min": 67667
+   }
+  },
+  "refresh_us_all": {
+   "n": 630,
+   "median": 57851.0,
+   "p95": 77249,
+   "max": 78091,
+   "min": 51699
+  },
+  "refresh_ms_by_design": {
+   "0": {
+    "n": 220,
+    "median": 56.0,
+    "p95": 64,
+    "max": 66,
+    "min": 50
+   },
+   "1": {
+    "n": 212,
+    "median": 56.0,
+    "p95": 64,
+    "max": 66,
+    "min": 50
+   },
+   "2": {
+    "n": 198,
+    "median": 72.0,
+    "p95": 78,
+    "max": 80,
+    "min": 68
+   }
+  },
+  "refresh_ms_all": {
+   "n": 630,
+   "median": 58.0,
+   "p95": 78,
+   "max": 80,
+   "min": 50
+  },
+  "partial_refresh_us": {
+   "n": 2515,
+   "median": 2215,
+   "p95": 15196,
+   "max": 16620,
+   "min": 1553
+  },
+  "partial_refresh_count": 2515,
+  "res_samples": 629,
+  "cpu_sum_permille": {
+   "n": 628,
+   "median": 106.0,
+   "p95": 165,
+   "max": 167,
+   "min": 87
+  },
+  "cpu0_permille": {
+   "n": 628,
+   "median": 105.0,
+   "p95": 163,
+   "max": 165,
+   "min": 85
+  },
+  "cpu1_permille": {
+   "n": 628,
+   "median": 2.0,
+   "p95": 2,
+   "max": 2,
+   "min": 2
+  },
+  "internal": {
+   "free_min_sampled": 286379,
+   "lifetime_min": 238440,
+   "largest_min": 204800,
+   "largest_last": 204800
+  },
+  "dma": {
+   "free_min_sampled": 277955,
+   "lifetime_min": 230652,
+   "largest_min": 204800,
+   "largest_last": 204800
+  },
+  "psram": {
+   "free_min_sampled": 7202856,
+   "lifetime_min": 7202856
+  },
+  "stack_min_bytes": {
+   "st_lvgl": 9932,
+   "st_timer": 3364,
+   "st_idle0": 732,
+   "st_idle1": 820,
+   "st_res": 704,
+   "st_nvs": -1
+  },
+  "dma_largest_window": {
+   "first5_min": 204800,
+   "last5_min": 204800,
+   "span_s": 628.0
+  },
+  "nvs": {
+   "state": 0,
+   "writes": 0,
+   "errors": 0,
+   "max_us": 0
+  }
+ },
+ "FP116x1d-X": {
+  "capture": "FP116x1d-X.log",
+  "faults": 3,
+  "dashboard_boots": 2,
+  "first_dashboard_ms": 741.6,
+  "draw_buffers": {
+   "rows": 116,
+   "count": 1,
+   "bytes": 108112,
+   "where": "psram",
+   "psram_tx": "direct",
+   "internal_used": 0
+  },
+  "verifier": "FAIL: Firmware fault in capture",
+  "res_samples": 626,
+  "cpu_sum_permille": {
+   "n": 624,
+   "median": 120.0,
+   "p95": 185,
+   "max": 194,
+   "min": 97
+  },
+  "cpu0_permille": {
+   "n": 624,
+   "median": 110.0,
+   "p95": 168,
+   "max": 172,
+   "min": 91
+  },
+  "cpu1_permille": {
+   "n": 624,
+   "median": 7.0,
+   "p95": 24,
+   "max": 25,
+   "min": 6
+  },
+  "internal": {
+   "free_min_sampled": 276651,
+   "lifetime_min": 234692,
+   "largest_min": 200704,
+   "largest_last": 200704
+  },
+  "dma": {
+   "free_min_sampled": 268387,
+   "lifetime_min": 226904,
+   "largest_min": 200704,
+   "largest_last": 200704
+  },
+  "psram": {
+   "free_min_sampled": 7201376,
+   "lifetime_min": 7201376
+  },
+  "stack_min_bytes": {
+   "st_lvgl": 9932,
+   "st_timer": 3364,
+   "st_idle0": 732,
+   "st_idle1": 724,
+   "st_res": 752,
+   "st_nvs": 2088
+  },
+  "dma_largest_window": {
+   "first5_min": 200704,
+   "last5_min": 200704,
+   "span_s": 577.0
+  },
+  "nvs": {
+   "state": 1,
+   "writes": 1156,
+   "errors": 0,
+   "max_us": 22787
+  },
+  "trace": {
+   "flushes": 35368,
+   "buf1": 2895,
+   "buf2": 0,
+   "other_int": 32473,
+   "other_psram": 0,
+   "max_buf_bytes": 32768,
+   "max_other_bytes": 10240,
+   "tx_psram": 2895,
+   "bounced": 0,
+   "staged": 0,
+   "stage_max": 0,
+   "flush_us_max": 2220,
+   "buf_large": 579,
+   "buf_flush_us_max": 2220,
+   "nvs_overlap": 664,
+   "dma_largest_min": 192512,
+   "refreshes": 3180,
+   "span_s": 578.895,
+   "small_per_s": 4.0007,
+   "large_per_s": 1.0002,
+   "tx_psram_per_s": 5.0009,
+   "bounced_per_s": 0.0
+  }
+ },
+ "FP58x1d-T-boot1": {
+  "capture": "FP58x1d-T-boot1.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 738.7,
+  "draw_buffers": {
+   "rows": 58,
+   "count": 1,
+   "bytes": 54056,
+   "where": "psram",
+   "psram_tx": "direct",
+   "internal_used": 0
+  }
+ },
+ "FP58x1d-T-boot2": {
+  "capture": "FP58x1d-T-boot2.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 738.8,
+  "draw_buffers": {
+   "rows": 58,
+   "count": 1,
+   "bytes": 54056,
+   "where": "psram",
+   "psram_tx": "direct",
+   "internal_used": 0
+  }
+ },
+ "FP58x1d-T-boot3": {
+  "capture": "FP58x1d-T-boot3.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 738.7,
+  "draw_buffers": {
+   "rows": 58,
+   "count": 1,
+   "bytes": 54056,
+   "where": "psram",
+   "psram_tx": "direct",
+   "internal_used": 0
+  }
+ },
+ "FP58x1d-T-boot4": {
+  "capture": "FP58x1d-T-boot4.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 738.7,
+  "draw_buffers": {
+   "rows": 58,
+   "count": 1,
+   "bytes": 54056,
+   "where": "psram",
+   "psram_tx": "direct",
+   "internal_used": 0
+  }
+ },
+ "FP58x1d-T-boot5": {
+  "capture": "FP58x1d-T-boot5.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 738.8,
+  "draw_buffers": {
+   "rows": 58,
+   "count": 1,
+   "bytes": 54056,
+   "where": "psram",
+   "psram_tx": "direct",
+   "internal_used": 0
+  }
+ },
+ "FP58x1d-T": {
+  "capture": "FP58x1d-T.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 738.7,
+  "draw_buffers": {
+   "rows": 58,
+   "count": 1,
+   "bytes": 54056,
+   "where": "psram",
+   "psram_tx": "direct",
+   "internal_used": 0
+  },
+  "verifier": "PASS",
+  "ticks": 630,
+  "seconds": 629.017,
+  "refresh_us_by_design": {
+   "0": {
+    "n": 220,
+    "median": 56957.5,
+    "p95": 64286,
+    "max": 64814,
+    "min": 51617
+   },
+   "1": {
+    "n": 212,
+    "median": 57026.5,
+    "p95": 64342,
+    "max": 64832,
+    "min": 51579
+   },
+   "2": {
+    "n": 198,
+    "median": 80988.0,
+    "p95": 86402,
+    "max": 86730,
+    "min": 76385
+   }
+  },
+  "refresh_us_all": {
+   "n": 630,
+   "median": 57969.0,
+   "p95": 85793,
+   "max": 86730,
+   "min": 51579
+  },
+  "refresh_ms_by_design": {
+   "0": {
+    "n": 220,
+    "median": 56.0,
+    "p95": 64,
+    "max": 66,
+    "min": 50
+   },
+   "1": {
+    "n": 212,
+    "median": 56.0,
+    "p95": 64,
+    "max": 66,
+    "min": 50
+   },
+   "2": {
+    "n": 198,
+    "median": 82.0,
+    "p95": 86,
+    "max": 88,
+    "min": 76
+   }
+  },
+  "refresh_ms_all": {
+   "n": 630,
+   "median": 58.0,
+   "p95": 86,
+   "max": 88,
+   "min": 50
+  },
+  "partial_refresh_us": {
+   "n": 2517,
+   "median": 2215,
+   "p95": 8842,
+   "max": 9603,
+   "min": 1551
+  },
+  "partial_refresh_count": 2517,
+  "res_samples": 629,
+  "cpu_sum_permille": {
+   "n": 628,
+   "median": 101.0,
+   "p95": 166,
+   "max": 170,
+   "min": 81
+  },
+  "cpu0_permille": {
+   "n": 628,
+   "median": 100.0,
+   "p95": 164,
+   "max": 168,
+   "min": 79
+  },
+  "cpu1_permille": {
+   "n": 628,
+   "median": 2.0,
+   "p95": 2,
+   "max": 2,
+   "min": 2
+  },
+  "internal": {
+   "free_min_sampled": 286219,
+   "lifetime_min": 238440,
+   "largest_min": 204800,
+   "largest_last": 204800
+  },
+  "dma": {
+   "free_min_sampled": 277955,
+   "lifetime_min": 230652,
+   "largest_min": 204800,
+   "largest_last": 204800
+  },
+  "psram": {
+   "free_min_sampled": 7256936,
+   "lifetime_min": 7256936
+  },
+  "stack_min_bytes": {
+   "st_lvgl": 9932,
+   "st_timer": 3364,
+   "st_idle0": 732,
+   "st_idle1": 820,
+   "st_res": 832,
+   "st_nvs": -1
+  },
+  "dma_largest_window": {
+   "first5_min": 204800,
+   "last5_min": 204800,
+   "span_s": 628.0
+  },
+  "nvs": {
+   "state": 0,
+   "writes": 0,
+   "errors": 0,
+   "max_us": 0
+  }
+ },
+ "FP58x1d-X": {
+  "capture": "FP58x1d-X.log",
+  "faults": 702,
+  "dashboard_boots": 234,
+  "first_dashboard_ms": 754.4,
+  "draw_buffers": {
+   "rows": 58,
+   "count": 1,
+   "bytes": 54056,
+   "where": "psram",
+   "psram_tx": "direct",
+   "internal_used": 0
+  },
+  "verifier": "FAIL: Firmware fault in capture",
+  "res_samples": 121,
+  "cpu_sum_permille": {
+   "n": 78,
+   "median": 110.0,
+   "p95": 187,
+   "max": 191,
+   "min": 103
+  },
+  "cpu0_permille": {
+   "n": 78,
+   "median": 103.0,
+   "p95": 170,
+   "max": 170,
+   "min": 97
+  },
+  "cpu1_permille": {
+   "n": 78,
+   "median": 7.0,
+   "p95": 24,
+   "max": 25,
+   "min": 6
+  },
+  "internal": {
+   "free_min_sampled": 277407,
+   "lifetime_min": 245536,
+   "largest_min": 204800,
+   "largest_last": 204800
+  },
+  "dma": {
+   "free_min_sampled": 269619,
+   "lifetime_min": 237748,
+   "largest_min": 204800,
+   "largest_last": 204800
+  },
+  "psram": {
+   "free_min_sampled": 7255456,
+   "lifetime_min": 7255456
+  },
+  "stack_min_bytes": {
+   "st_lvgl": 9932,
+   "st_timer": 3364,
+   "st_idle0": 684,
+   "st_idle1": 724,
+   "st_res": 752,
+   "st_nvs": 2120
+  },
+  "dma_largest_window": {
+   "first5_min": 204800,
+   "last5_min": 204800,
+   "span_s": -0.0
+  },
+  "nvs": {
+   "state": 1,
+   "writes": 2,
+   "errors": 0,
+   "max_us": 19552
+  },
+  "trace": {
+   "flushes": 163,
+   "buf1": 8,
+   "buf2": 0,
+   "other_int": 155,
+   "other_psram": 0,
+   "max_buf_bytes": 9800,
+   "max_other_bytes": 9320,
+   "tx_psram": 8,
+   "bounced": 0,
+   "staged": 0,
+   "stage_max": 0,
+   "flush_us_max": 800,
+   "buf_large": 1,
+   "buf_flush_us_max": 800,
+   "nvs_overlap": 4,
+   "dma_largest_min": 204800,
+   "refreshes": 1834,
+   "span_s": 1.618,
+   "small_per_s": 4.3263,
+   "large_per_s": 0.618,
+   "tx_psram_per_s": 4.9444,
+   "bounced_per_s": 0.0
+  }
+ },
+ "restore-boot": {
+  "capture": "restore-boot.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 718.5,
+  "draw_buffers": {
+   "rows": 116,
+   "count": 2,
+   "bytes": 108112,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 217096
+  }
+ },
+ "restore-boot2": {
+  "capture": "restore-boot2.log",
+  "faults": 0,
+  "dashboard_boots": 1,
+  "first_dashboard_ms": 718.2,
+  "draw_buffers": {
+   "rows": 116,
+   "count": 2,
+   "bytes": 108112,
+   "where": "internal",
+   "psram_tx": "driver-staging",
+   "internal_used": 217096
+  }
+ }
+}

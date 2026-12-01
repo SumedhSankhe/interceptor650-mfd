@@ -1,0 +1,468 @@
+[
+ {
+  "config": "A58x2",
+  "baseline": null,
+  "expected_recovery": 0,
+  "precondition": [
+   "PASS",
+   "small 4.001/s large 1.000/s from draw buffers 3146, tx_psram 0, other_psram 0, bounced 0, staged 0, max square 9800 B; nvs state 1 writes 1258 errors 0 max 20430 us, overlapping draw-buffer flushes 1347"
+  ],
+  "no_faults": [
+   "PASS",
+   "no fault strings, one boot, verifier PASS"
+  ],
+  "stability": [
+   "REPORT",
+   "DMA largest first 5 min 98304, last 5 min 98304 (held)"
+  ]
+ },
+ {
+  "config": "B116x2",
+  "baseline": null,
+  "expected_recovery": 0,
+  "precondition": [
+   "PASS",
+   "small 4.001/s large 1.000/s from draw buffers 3146, tx_psram 0, other_psram 0, bounced 0, staged 0, max square 32768 B; nvs state 1 writes 1258 errors 0 max 22767 us, overlapping draw-buffer flushes 37"
+  ],
+  "no_faults": [
+   "PASS",
+   "no fault strings, one boot, verifier PASS"
+  ],
+  "stability": [
+   "REPORT",
+   "DMA largest first 5 min 31744, last 5 min 31744 (held)"
+  ]
+ },
+ {
+  "config": "F58x1",
+  "baseline": "A58x2",
+  "expected_recovery": 54276,
+  "precondition": [
+   "PASS",
+   "small 4.001/s large 1.000/s from draw buffers 3146, tx_psram 0, other_psram 0, bounced 0, staged 0, max square 9800 B; nvs state 1 writes 1258 errors 0 max 21069 us, overlapping draw-buffer flushes 1353"
+  ],
+  "no_faults": [
+   "PASS",
+   "no fault strings, one boot, verifier PASS"
+  ],
+  "stability": [
+   "REPORT",
+   "DMA largest first 5 min 151552, last 5 min 151552 (held)"
+  ],
+  "refresh_timing": [
+   "PASS",
+   "face 0 median 48383.0/48256.5 us; face 0 p95 55773/55641 us; face 0 max 56325/56148 us; face 1 median 48500.5/48335.5 us; face 1 p95 55821/55678 us; face 1 max 56367/56171 us; face 2 median 72435.0/72264.0 us; face 2 p95 77896/77796 us; face 2 max 78184/78094 us"
+  ],
+  "first_dashboard": [
+   "PASS",
+   "median of 5 boots 722.0 ms vs 721.7 ms"
+  ],
+  "cpu_sum": [
+   "PASS",
+   "summed busy median 91.0 vs 91.0 per mille of one core (core0 90.0/89.0, core1 2.0/2.0, informational)"
+  ],
+  "memory_total_recovery": [
+   "PASS",
+   "internal lifetime_min +54276 B (need 48848); dma lifetime_min +54276 B (need 48848); reported: internal sampled +54276 B; dma sampled +54276 B"
+  ],
+  "memory_largest_block_no_regression": [
+   "PASS",
+   "internal largest_min 151552 vs 98304 (+53248 B); dma largest_min 151552 vs 98304 (+53248 B); trace dma_largest_min 139264 vs 83968 (+55296 B)"
+  ],
+  "visual_integrity": [
+   "UNTESTED",
+   "judged in the verification record"
+  ],
+  "touch": [
+   "UNTESTED",
+   "judged in the verification record"
+  ],
+  "radio": [
+   "UNTESTED",
+   "judged in the verification record"
+  ],
+  "endurance_30min": [
+   "UNTESTED",
+   "judged in the verification record"
+  ],
+  "instrumented_verdict": "PASS"
+ },
+ {
+  "config": "F116x1",
+  "baseline": "B116x2",
+  "expected_recovery": 108548,
+  "precondition": [
+   "PASS",
+   "small 4.001/s large 1.000/s from draw buffers 3146, tx_psram 0, other_psram 0, bounced 0, staged 0, max square 32768 B; nvs state 1 writes 1258 errors 0 max 21037 us, overlapping draw-buffer flushes 991"
+  ],
+  "no_faults": [
+   "PASS",
+   "no fault strings, one boot, verifier PASS"
+  ],
+  "stability": [
+   "REPORT",
+   "DMA largest first 5 min 98304, last 5 min 98304 (held)"
+  ],
+  "refresh_timing": [
+   "PASS",
+   "face 0 median 46782.0/46675.5 us; face 0 p95 54022/53926 us; face 0 max 54534/54446 us; face 1 median 46848.5/46755.0 us; face 1 p95 54066/53975 us; face 1 max 54579/54481 us; face 2 median 62237.5/62175.5 us; face 2 p95 67620/67503 us; face 2 max 67860/67741 us"
+  ],
+  "first_dashboard": [
+   "PASS",
+   "median of 5 boots 735.1 ms vs 735.0 ms"
+  ],
+  "cpu_sum": [
+   "PASS",
+   "summed busy median 94 vs 94.0 per mille of one core (core0 92/92.0, core1 2/2.0, informational)"
+  ],
+  "memory_total_recovery": [
+   "FAIL",
+   "internal lifetime_min +92160 B (need 97693); dma lifetime_min +92160 B (need 97693); reported: internal sampled +108548 B; dma sampled +108548 B"
+  ],
+  "memory_largest_block_no_regression": [
+   "PASS",
+   "internal largest_min 98304 vs 31744 (+66560 B); dma largest_min 98304 vs 31744 (+66560 B); trace dma_largest_min 83968 vs 31744 (+52224 B)"
+  ],
+  "visual_integrity": [
+   "UNTESTED",
+   "judged in the verification record"
+  ],
+  "touch": [
+   "UNTESTED",
+   "judged in the verification record"
+  ],
+  "radio": [
+   "UNTESTED",
+   "judged in the verification record"
+  ],
+  "endurance_30min": [
+   "UNTESTED",
+   "judged in the verification record"
+  ],
+  "instrumented_verdict": "FAIL"
+ },
+ {
+  "config": "C58x2d",
+  "baseline": "A58x2",
+  "expected_recovery": 108552,
+  "precondition": [
+   "FAIL",
+   "small 4.839/s large 0.000/s from draw buffers 3, tx_psram 3, other_psram 0, bounced 0, staged 0, max square 5408 B; nvs state 1 writes 8 errors 0 max 19113 us, overlapping draw-buffer flushes 1"
+  ],
+  "no_faults": [
+   "FAIL",
+   "C58x2d-X.log: faults 750 boots 250 verifier FAIL: Firmware fault in capture boot faults 0"
+  ],
+  "stability": [
+   "REPORT",
+   "DMA largest first 5 min 204800, last 5 min 204800 (held)"
+  ],
+  "refresh_timing": [
+   "FAIL",
+   "face 0 median 56900.5/48256.5 us FAIL; face 0 p95 64230/55641 us FAIL; face 0 max 64817/56148 us; face 1 median 56964.0/48335.5 us FAIL; face 1 p95 64290/55678 us FAIL; face 1 max 64820/56171 us; face 2 median 81025.0/72264.0 us FAIL; face 2 p95 86404/77796 us; face 2 max 86675/78094 us"
+  ],
+  "first_dashboard": [
+   "PASS",
+   "median of 5 boots 738.7 ms vs 721.7 ms"
+  ],
+  "cpu_sum": [
+   "PASS",
+   "summed busy median 102.0 vs 91.0 per mille of one core (core0 100.0/89.0, core1 2.0/2.0, informational)"
+  ],
+  "memory_total_recovery": [
+   "PASS",
+   "internal lifetime_min +108552 B (need 97696); dma lifetime_min +108552 B (need 97696); reported: internal sampled +108552 B; dma sampled +108552 B"
+  ],
+  "memory_largest_block_no_regression": [
+   "PASS",
+   "internal largest_min 204800 vs 98304 (+106496 B); dma largest_min 204800 vs 98304 (+106496 B); trace dma_largest_min 192512 vs 83968 (+108544 B)"
+  ],
+  "visual_integrity": [
+   "UNTESTED",
+   "judged in the verification record"
+  ],
+  "touch": [
+   "UNTESTED",
+   "judged in the verification record"
+  ],
+  "radio": [
+   "UNTESTED",
+   "judged in the verification record"
+  ],
+  "endurance_30min": [
+   "UNTESTED",
+   "judged in the verification record"
+  ],
+  "instrumented_verdict": "FAIL"
+ },
+ {
+  "config": "FP58x1d",
+  "baseline": "A58x2",
+  "expected_recovery": 108552,
+  "precondition": [
+   "FAIL",
+   "small 4.326/s large 0.618/s from draw buffers 8, tx_psram 8, other_psram 0, bounced 0, staged 0, max square 9800 B; nvs state 1 writes 2 errors 0 max 19552 us, overlapping draw-buffer flushes 4"
+  ],
+  "no_faults": [
+   "FAIL",
+   "FP58x1d-X.log: faults 702 boots 234 verifier FAIL: Firmware fault in capture boot faults 0"
+  ],
+  "stability": [
+   "REPORT",
+   "DMA largest first 5 min 204800, last 5 min 204800 (held)"
+  ],
+  "refresh_timing": [
+   "FAIL",
+   "face 0 median 56957.5/48256.5 us FAIL; face 0 p95 64286/55641 us FAIL; face 0 max 64814/56148 us; face 1 median 57026.5/48335.5 us FAIL; face 1 p95 64342/55678 us FAIL; face 1 max 64832/56171 us; face 2 median 80988.0/72264.0 us FAIL; face 2 p95 86402/77796 us; face 2 max 86730/78094 us"
+  ],
+  "first_dashboard": [
+   "PASS",
+   "median of 5 boots 738.7 ms vs 721.7 ms"
+  ],
+  "cpu_sum": [
+   "PASS",
+   "summed busy median 101.0 vs 91.0 per mille of one core (core0 100.0/89.0, core1 2.0/2.0, informational)"
+  ],
+  "memory_total_recovery": [
+   "PASS",
+   "internal lifetime_min +108552 B (need 97696); dma lifetime_min +108552 B (need 97696); reported: internal sampled +108552 B; dma sampled +108552 B"
+  ],
+  "memory_largest_block_no_regression": [
+   "PASS",
+   "internal largest_min 204800 vs 98304 (+106496 B); dma largest_min 204800 vs 98304 (+106496 B); trace dma_largest_min 204800 vs 83968 (+120832 B)"
+  ],
+  "visual_integrity": [
+   "UNTESTED",
+   "judged in the verification record"
+  ],
+  "touch": [
+   "UNTESTED",
+   "judged in the verification record"
+  ],
+  "radio": [
+   "UNTESTED",
+   "judged in the verification record"
+  ],
+  "endurance_30min": [
+   "UNTESTED",
+   "judged in the verification record"
+  ],
+  "instrumented_verdict": "FAIL"
+ },
+ {
+  "config": "D116x2d",
+  "baseline": "B116x2",
+  "expected_recovery": 217096,
+  "precondition": [
+   "FAIL",
+   "small 4.015/s large 1.004/s from draw buffers 150, tx_psram 150, other_psram 0, bounced 0, staged 0, max square 32768 B; nvs state 1 writes 58 errors 0 max 22634 us, overlapping draw-buffer flushes 44"
+  ],
+  "no_faults": [
+   "FAIL",
+   "D116x2d-X.log: faults 15 boots 6 verifier FAIL: Firmware fault in capture boot faults 0"
+  ],
+  "stability": [
+   "REPORT",
+   "DMA largest first 5 min 204800, last 5 min 204800 (held)"
+  ],
+  "refresh_timing": [
+   "FAIL",
+   "face 0 median 56969.5/46675.5 us FAIL; face 0 p95 64178/53926 us FAIL; face 0 max 64767/54446 us; face 1 median 57036.5/46755.0 us FAIL; face 1 p95 64233/53975 us FAIL; face 1 max 64791/54481 us; face 2 median 72801.0/62175.5 us FAIL; face 2 p95 78052/67503 us FAIL; face 2 max 78354/67741 us"
+  ],
+  "first_dashboard": [
+   "PASS",
+   "median of 5 boots 739.4 ms vs 735.0 ms"
+  ],
+  "cpu_sum": [
+   "PASS",
+   "summed busy median 107.0 vs 94.0 per mille of one core (core0 105.0/92.0, core1 2.0/2.0, informational)"
+  ],
+  "memory_total_recovery": [
+   "FAIL",
+   "internal lifetime_min +194640 B (need 195386); dma lifetime_min +194640 B (need 195386); reported: internal sampled +217096 B; dma sampled +217096 B"
+  ],
+  "memory_largest_block_no_regression": [
+   "PASS",
+   "internal largest_min 204800 vs 31744 (+173056 B); dma largest_min 204800 vs 31744 (+173056 B); trace dma_largest_min 192512 vs 31744 (+160768 B)"
+  ],
+  "visual_integrity": [
+   "UNTESTED",
+   "judged in the verification record"
+  ],
+  "touch": [
+   "UNTESTED",
+   "judged in the verification record"
+  ],
+  "radio": [
+   "UNTESTED",
+   "judged in the verification record"
+  ],
+  "endurance_30min": [
+   "UNTESTED",
+   "judged in the verification record"
+  ],
+  "instrumented_verdict": "FAIL"
+ },
+ {
+  "config": "FP116x1d",
+  "baseline": "B116x2",
+  "expected_recovery": 217096,
+  "precondition": [
+   "PASS",
+   "small 4.001/s large 1.000/s from draw buffers 2895, tx_psram 2895, other_psram 0, bounced 0, staged 0, max square 32768 B; nvs state 1 writes 1156 errors 0 max 22787 us, overlapping draw-buffer flushes 664"
+  ],
+  "no_faults": [
+   "FAIL",
+   "FP116x1d-X.log: faults 3 boots 2 verifier FAIL: Firmware fault in capture boot faults 0"
+  ],
+  "stability": [
+   "REPORT",
+   "DMA largest first 5 min 204800, last 5 min 204800 (held)"
+  ],
+  "refresh_timing": [
+   "FAIL",
+   "face 0 median 56668.5/46675.5 us FAIL; face 0 p95 63961/53926 us FAIL; face 0 max 64510/54446 us; face 1 median 56828.5/46755.0 us FAIL; face 1 p95 64012/53975 us FAIL; face 1 max 64549/54481 us; face 2 median 72592.0/62175.5 us FAIL; face 2 p95 77849/67503 us FAIL; face 2 max 78091/67741 us"
+  ],
+  "first_dashboard": [
+   "PASS",
+   "median of 5 boots 739.3 ms vs 735.0 ms"
+  ],
+  "cpu_sum": [
+   "PASS",
+   "summed busy median 106.0 vs 94.0 per mille of one core (core0 105.0/92.0, core1 2.0/2.0, informational)"
+  ],
+  "memory_total_recovery": [
+   "FAIL",
+   "internal lifetime_min +194640 B (need 195386); dma lifetime_min +194640 B (need 195386); reported: internal sampled +217096 B; dma sampled +217096 B"
+  ],
+  "memory_largest_block_no_regression": [
+   "PASS",
+   "internal largest_min 204800 vs 31744 (+173056 B); dma largest_min 204800 vs 31744 (+173056 B); trace dma_largest_min 192512 vs 31744 (+160768 B)"
+  ],
+  "visual_integrity": [
+   "UNTESTED",
+   "judged in the verification record"
+  ],
+  "touch": [
+   "UNTESTED",
+   "judged in the verification record"
+  ],
+  "radio": [
+   "UNTESTED",
+   "judged in the verification record"
+  ],
+  "endurance_30min": [
+   "UNTESTED",
+   "judged in the verification record"
+  ],
+  "instrumented_verdict": "FAIL"
+ },
+ {
+  "config": "E58x2b",
+  "baseline": "A58x2",
+  "expected_recovery": 98308,
+  "precondition": [
+   "PASS",
+   "small 4.001/s large 1.000/s from draw buffers 3146, tx_psram 0, other_psram 0, bounced 3146, staged 0, max square 9800 B; nvs state 1 writes 1258 errors 0 max 22629 us, overlapping draw-buffer flushes 1253"
+  ],
+  "no_faults": [
+   "PASS",
+   "no fault strings, one boot, verifier PASS"
+  ],
+  "stability": [
+   "REPORT",
+   "DMA largest first 5 min 200704, last 5 min 200704 (held)"
+  ],
+  "refresh_timing": [
+   "FAIL",
+   "face 0 median 57100.5/48256.5 us FAIL; face 0 p95 64452/55641 us FAIL; face 0 max 64986/56148 us; face 1 median 57170.0/48335.5 us FAIL; face 1 p95 64524/55678 us FAIL; face 1 max 65040/56171 us; face 2 median 81232.5/72264.0 us FAIL; face 2 p95 86647/77796 us; face 2 max 86902/78094 us"
+  ],
+  "first_dashboard": [
+   "PASS",
+   "median of 5 boots 739.0 ms vs 721.7 ms"
+  ],
+  "cpu_sum": [
+   "PASS",
+   "summed busy median 101.5 vs 91.0 per mille of one core (core0 99.5/89.0, core1 2.0/2.0, informational)"
+  ],
+  "memory_total_recovery": [
+   "PASS",
+   "internal lifetime_min +104088 B (need 88477); dma lifetime_min +104088 B (need 88477); reported: internal sampled +98332 B; dma sampled +98600 B"
+  ],
+  "memory_largest_block_no_regression": [
+   "PASS",
+   "internal largest_min 200704 vs 98304 (+102400 B); dma largest_min 200704 vs 98304 (+102400 B); trace dma_largest_min 180224 vs 83968 (+96256 B)"
+  ],
+  "visual_integrity": [
+   "UNTESTED",
+   "judged in the verification record"
+  ],
+  "touch": [
+   "UNTESTED",
+   "judged in the verification record"
+  ],
+  "radio": [
+   "UNTESTED",
+   "judged in the verification record"
+  ],
+  "endurance_30min": [
+   "UNTESTED",
+   "judged in the verification record"
+  ],
+  "instrumented_verdict": "FAIL"
+ },
+ {
+  "config": "E116x2b",
+  "baseline": "B116x2",
+  "expected_recovery": 189956,
+  "precondition": [
+   "FAIL",
+   "small 5.222/s large 0.000/s from draw buffers 2, tx_psram 0, other_psram 0, bounced 2, staged 0, max square 5408 B; nvs state None writes None errors None max None us, overlapping draw-buffer flushes 1"
+  ],
+  "no_faults": [
+   "FAIL",
+   "E116x2b-T.log: faults 290 boots 291 verifier FAIL: Firmware fault in capture boot faults 40; E116x2b-X.log: faults 289 boots 290 verifier FAIL: Firmware fault in capture boot faults 0"
+  ],
+  "stability": [
+   "UNTESTED",
+   "no window"
+  ],
+  "refresh_timing": [
+   "UNTESTED",
+   "run, verifier or monitor data missing (see no_faults)"
+  ],
+  "first_dashboard": [
+   "PASS",
+   "median of 5 boots 739.3 ms vs 735.0 ms"
+  ],
+  "cpu_sum": [
+   "UNTESTED",
+   "run, verifier or monitor data missing (see no_faults)"
+  ],
+  "memory_total_recovery": [
+   "UNTESTED",
+   "run, verifier or monitor data missing (see no_faults)"
+  ],
+  "memory_largest_block_no_regression": [
+   "UNTESTED",
+   "run, verifier or monitor data missing (see no_faults)"
+  ],
+  "visual_integrity": [
+   "UNTESTED",
+   "judged in the verification record"
+  ],
+  "touch": [
+   "UNTESTED",
+   "judged in the verification record"
+  ],
+  "radio": [
+   "UNTESTED",
+   "judged in the verification record"
+  ],
+  "endurance_30min": [
+   "UNTESTED",
+   "judged in the verification record"
+  ],
+  "instrumented_verdict": "FAIL"
+ }
+]

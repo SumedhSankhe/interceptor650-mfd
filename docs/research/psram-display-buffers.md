@@ -2,6 +2,8 @@
 
 Research and virtual experiments, 2026-11-30 (Pacific time). This builds on the [virtual verification record](../verification-virtual.md) (#33, PR #36).
 
+**Physical results (2026-12-01) are in the [draw-buffer qualification record](../verification-draw-buffers.md).** In short: a single internal buffer confirmed the no-overlap finding and the 54,276 B recovery; PSRAM buffers were 12–22 % slower, and direct PSRAM DMA underflowed whenever NVS writes overlapped display transfers. The rows × rows bound on LVGL's in-place square used below is wrong: physically the square was about 12 pixels wider than the invalidated area (128 × 128 for the 116-row region), so the bounce and staging sizes in the candidates table are underestimates. The acceptance criteria below were revised before testing; the revised set is in that record.
+
 **Nothing here is physical evidence.** The board was not used while #32 held it. #32's concurrent-BLE record ([PR #38](../verification-ble-concurrent.md)), merged afterwards, confirms why this matters: in the dual-role image with 58-row buffers, the largest free internal and DMA-capable block was 31,744 B at every sample, and the DMA-capable low-water mark was 32,040 B. Virtual results show allocation and driver behaviour only. They do not show throughput, latency, visual integrity or radio coexistence. Raw logs are in [evidence/2026-11-30-psram-study](../evidence/2026-11-30-psram-study/).
 
 ## Answers

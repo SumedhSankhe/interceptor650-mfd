@@ -125,7 +125,7 @@ def summarize(path, partial_stress, boot_only=False):
         out["nvs"] = {"state": res[-1]["nvs"], "writes": res[-1]["nvs_writes"], "errors": res[-1]["nvs_errors"],
                       "max_us": res[-1]["nvs_max_us"]}
 
-    trace = records(lines, " flush: flushes=", TRACE_KEYS[1:])
+    trace = records(lines, " flush: ", TRACE_KEYS)
     if trace:
         last = trace[-1]
         out["trace"] = {k: last[k] for k in TRACE_KEYS}

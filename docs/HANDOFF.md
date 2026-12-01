@@ -19,6 +19,19 @@ Carry these rules into any provider work (ADR-015, proposed):
 
 Open observations: a 15 s NimBLE stop seen twice, and one wrong-handler event during an adapter connection attempt. Concurrent BLE and Wi-Fi is still untested.
 
+## Draw-buffer qualification handoff (#34)
+
+The [draw-buffer record](verification-draw-buffers.md) holds the revised, pre-registered criteria, the configuration comparison and the PASS/FAIL/UNTESTED table. The image matrix is in `tools/draw_buffers/matrix.py`; judge captures with `tools/draw_buffers/judge.py`. Open items:
+
+- The owner decides whether radio images move to one 58-row buffer, and whether the ordinary image moves to one 116-row buffer, which failed the lifetime low-water threshold.
+- Run the Wi-Fi station bench with the single buffer when the owner can approve the prompts.
+- If BLE and Wi-Fi together need contiguous memory, try an allocation order that keeps the freed buffer contiguous.
+
+Two rules carry forward:
+
+- Never send DMA straight from PSRAM in an image that writes flash.
+- Size any bounce or staging buffer from LVGL's real draw-buffer geometry, not from rows × rows.
+
 ## Independent Wi-Fi bench
 
 The Waveshare completed 655 verified periodic exchanges over 655.004 s with 656 full-panel refreshes. Windows also completed two secured ESP AP connections and 120 verified exchanges. The ordinary dashboard was restored and flash-verified. The [Wi-Fi qualification report](verification-wifi.md) records the physical station and access-point checks, allocation limits, dashboard timing and recovery procedure. Reproduce the USB bench with the dedicated diagnostic configuration in [PR #22](https://github.com/SumedhSankhe/interceptor650-mfd/pull/22). Keep independent Wi-Fi results separate from BLE and motorcycle integration.

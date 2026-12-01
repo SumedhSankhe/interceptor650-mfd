@@ -1,6 +1,22 @@
 # Project state — hardware-validation checkpoint
 
-Last updated: 2026-11-30 (Pacific time). This is a dated checkpoint, not a substitute for inspecting live repository state.
+Last updated: 2026-12-01 (Pacific time). This is a dated checkpoint, not a substitute for inspecting live repository state.
+
+## Draw-buffer physical qualification (#34, PR under review)
+
+On 2026-11-30/12-01 the configurations from the PSRAM display-buffer study (PR #40) were qualified on the board against criteria revised and pushed before any run. Results:
+
+- **Single internal 58-row buffer passed every criterion it could be judged on.** It recovered 54,276 B of internal and DMA-capable heap with no measurable refresh, CPU or first-dashboard cost. It passed the owner's visual and swipe checks, and its dual, central and peripheral BLE results matched the same-session baseline.
+- **A second buffer adds nothing,** because LVGL's software rotation serializes drawing and sending. This was confirmed within 0.35 %.
+- **The single 116-row buffer** kept its refresh time, but failed the pre-registered lifetime low-water threshold.
+- **PSRAM draw buffers were rejected.**
+  - Drawing into PSRAM made full refreshes 12–22 % slower.
+  - `psram_dma_direct` underflowed and aborted whenever NVS writes overlapped display transfers.
+  - The fixed bounce buffer avoided the underflow but not the slowdown. At 116 rows it asserted, because LVGL's in-place square is larger than the study's rows × rows bound.
+- **In the dual BLE image only 5,120 B of the recovery became contiguous.**
+- **Wi-Fi was not run;** it needs the owner present for UAC prompts.
+
+Production defaults are unchanged. Adopting the single buffer in radio images is an owner decision. See the [draw-buffer record](verification-draw-buffers.md).
 
 ## Rider clock and RTC (#23, merged 2026-11-30)
 
