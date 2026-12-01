@@ -194,3 +194,20 @@ PDUs, and enables FreeRTOS run-time statistics for per-core CPU use. Bonds stay 
 store the image evicts only bonds whose peer is not connected. Drive it with
 `tools/ble/dual.py PORT PRIVATE/LOG --section SECTION`; commands carry an id so both links run at once.
 Flash only the application at 0x10000 and restore the interactive image afterwards.
+
+## Draw-buffer study builds
+
+Options for the [PSRAM display-buffer study](../../docs/research/psram-display-buffers.md) (#34). With
+none of them set, the image keeps two internal DMA-capable draw buffers; every image logs one
+`draw buffers:` line with the rows, count, location and internal bytes used.
+
+- `-DMFD_SINGLE_DRAW_BUFFER=ON`: one draw buffer.
+- `-DMFD_DRAW_BUFFERS=psram`: draw buffers in PSRAM, with `-DMFD_PSRAM_TX=direct` (esp_lcd
+  `psram_dma_direct`), `bounce` (one fixed internal bounce buffer) or `staged` (ESP-IDF's per-transfer copy).
+- `-DMFD_FLUSH_TRACE=ON` with `sdkconfig.flush-trace.defaults` appended to `SDKCONFIG_DEFAULTS`: logs
+  flush sources, driver staging and DMA-capable heap once per refresh, and invalidates a narrow area
+  every 250 ms. Use it for counters, not for timing.
+- `-DMFD_PARTIAL_STRESS=ON`: the same narrow-area invalidation in a plain build. The mock dashboard
+  alone never sends from a draw buffer, so PSRAM timing runs need it.
+
+These are study images. None is physically verified; follow the study's physical plan before use.

@@ -1,0 +1,2 @@
+# Draw-buffer study instrumentation (MFD_FLUSH_TRACE): allocation hooks record SPI staging.
+CONFIG_HEAP_USE_HOOKS=y
