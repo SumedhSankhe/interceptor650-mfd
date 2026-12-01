@@ -4,6 +4,8 @@ Proposal dated 2026-12-01 (Pacific time). Nothing in this document has been buil
 
 ## 1. Recommended build
 
+The owner confirms that the original Tripper plugged directly into the bike’s yellow socket through its own lead. The replacement harness uses that same connection point and adds the DORHEA converter to supply 5 V to the Waveshare display.
+
 **Yellow socket → owner's mating plug → vehicle input protection (pending review) → owned DORHEA C120503 → rear-entry 5 V cable → J1 pin 4 (VBUS) and pin 6 (GND).**
 
 - The side USB-C port is not used in the installation. It stays the bench and flashing port, and is **never connected while the harness is powered**. Section 7 explains why.
