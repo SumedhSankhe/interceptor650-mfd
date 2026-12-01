@@ -2,7 +2,7 @@
 
 Research and virtual experiments, 2026-11-30 (Pacific time). This builds on the [virtual verification record](../verification-virtual.md) (#33, PR #36).
 
-**Nothing here is physical evidence.** The board was not used because #32 holds it. Virtual results show allocation and driver behaviour only. They do not show throughput, latency, visual integrity or radio coexistence. Raw logs are in [evidence/2026-11-30-psram-study](../evidence/2026-11-30-psram-study/).
+**Nothing here is physical evidence.** The board was not used while #32 held it. #32's concurrent-BLE record ([PR #38](../verification-ble-concurrent.md)), merged afterwards, confirms why this matters: in the dual-role image with 58-row buffers, the largest free internal and DMA-capable block was 31,744 B at every sample, and the DMA-capable low-water mark was 32,040 B. Virtual results show allocation and driver behaviour only. They do not show throughput, latency, visual integrity or radio coexistence. Raw logs are in [evidence/2026-11-30-psram-study](../evidence/2026-11-30-psram-study/).
 
 ## Answers
 
@@ -207,8 +207,10 @@ The mock dashboard redraws full-width stripes, which never send from a draw buff
 | P-D | 116-row PSRAM ×2 direct | `-DMFD_DRAW_BUFFERS=psram -DMFD_PSRAM_TX=direct` |
 | P-FP | 116-row PSRAM ×1 direct | `-DMFD_SINGLE_DRAW_BUFFER=ON -DMFD_DRAW_BUFFERS=psram -DMFD_PSRAM_TX=direct` |
 | P-E | 116-row PSRAM ×2 bounce (only if P-D or P-FP fails) | `-DMFD_DRAW_BUFFERS=psram -DMFD_PSRAM_TX=bounce` |
-| P-RA | Radio baseline: the #32 concurrent-BLE image and the Wi-Fi diagnostic as they are (58-row internal ×2) | as recorded |
-| P-R | The selected candidate in the #32 concurrent-BLE image and in the Wi-Fi diagnostic | as selected |
+| P-RA | Radio baseline: the dual-role BLE image (`MFD_BLE_BENCH=dual`, [record](../verification-ble-concurrent.md)) and the Wi-Fi diagnostic as they are (58-row internal ×2) | as in the target README |
+| P-R | The selected 58-row candidate in the dual-role BLE image and in the Wi-Fi diagnostic | the radio image's options plus, for example, `-DMFD_DRAW_BUFFERS=psram -DMFD_PSRAM_TX=direct` (compiled 2026-11-30, not run) |
+
+The dual-role image's CMake guard (#32) requires `MFD_REDUCED_DRAW_BUFFERS`, and the Wi-Fi diagnostic forces 58 rows in `panel.c`. Radio images are therefore tested with 58-row candidates. Allowing 116-row PSRAM buffers in those images means relaxing those guards, which is an owner decision after the 58-row results.
 
 Concurrent BLE and Wi-Fi in one image is **not planned**. The build refuses that combination ([BLE record](../verification-ble.md)) and no combined image exists. It stays UNTESTED until one is defined.
 
@@ -225,10 +227,10 @@ Procedure per image:
    - refresh per face: median, p95 and max, from the plain run;
    - first-dashboard time;
    - count of PSRAM-sourced transfers, from the trace run.
-4. **CPU utilisation.** A separate diagnostic build with FreeRTOS run-time statistics: LVGL task and idle time per core over the 620 s run. Not yet implemented; it must exist before CPU criteria can be judged.
+4. **CPU utilisation.** The dual-role BLE image already reports per-core busy share from FreeRTOS run-time statistics (`sdkconfig.ble-dual.defaults`); its record notes the split between cores is not reliable, so compare total busy time. Apply the same statistics to the non-radio candidates through a separate diagnostic overlay, which does not exist yet.
 5. **Visual check.** Video the panel at matched drive for all nine face/mode combinations, with and without the partial-update workload. Inspect the square-flush region (logical x 100–139, y 60–179) and the stripe boundaries for tearing, stripes, stale chunks and colour errors.
 6. **Touch.** Run the interactive variant of the selected candidate. The owner performs the swipe check from the RTC record, and the log records the number of view changes.
-7. **Radio.** Run P-RA and P-R through the #32 concurrent-BLE procedure and the Wi-Fi diagnostic, with their existing pass criteria. Add NVS writes during display activity to probe the flash-write window.
+7. **Radio.** Run P-RA and P-R through the dual-role procedure of the [concurrent BLE record](../verification-ble-concurrent.md) and the Wi-Fi diagnostic, with their existing pass criteria (for example its M7 memory-drift criterion). Add NVS writes during display activity to probe the flash-write window.
 8. **Endurance.** As a proposal, run the selected candidate for 30 minutes under the radio workload, longer than the 620 s used per image elsewhere.
 
 ### Proposed acceptance criteria

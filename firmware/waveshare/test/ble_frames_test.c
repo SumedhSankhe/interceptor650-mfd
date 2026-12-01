@@ -95,10 +95,51 @@ static void test_text_exchange(void) {
     assert(assembler.used <= ELM_TEXT_MAX);
 }
 
+// Synthetic metric polling and the Current Time layout for the concurrent bench.
+// The same vectors are asserted in tools/ble/test_dual.py.
+static void test_metrics(void) {
+    static const struct { uint32_t seq; unsigned metric; const char *reply; } vectors[] = {
+        {1, METRIC_BATTERY, "R00000001 2E 19\r\r>"},   {0x1234, METRIC_OIL, "R00001234 9B\r\r>"},
+        {77, METRIC_INTAKE, "R0000004D 4D\r\r>"},      {9001, METRIC_RPM, "R00002329 00 04\r\r>"},
+        {5, METRIC_UNSUPPORTED, "R00000005 ?\r\r>"},   {6, METRIC_UNAVAILABLE, "R00000006 NA\r\r>"}};
+    char text[ELM_TEXT_MAX + 1];
+    uint32_t seq;
+    unsigned metric;
+    for (size_t i = 0; i < sizeof(vectors) / sizeof(vectors[0]); ++i) {
+        assert(metric_response(text, vectors[i].seq, vectors[i].metric) == strlen(vectors[i].reply));
+        assert(!strcmp(text, vectors[i].reply));
+        assert(metric_request(text, vectors[i].seq, vectors[i].metric) == 12);
+        assert(metric_parse_request(text, 12, &seq, &metric) && seq == vectors[i].seq &&
+               metric == vectors[i].metric);
+    }
+    assert(metric_value(1, METRIC_BATTERY) == 11801 && metric_value(9001, METRIC_RPM) == 1);
+    assert(!metric_parse_request("M0000000107\r", 12, &seq, &metric)); // Unknown metric.
+    assert(!metric_parse_request("M0000000100\r", 12, &seq, &metric));
+    assert(!metric_parse_request("M000000010a\r", 12, &seq, &metric)); // Lower case.
+    assert(!metric_parse_request("Q0000000101\r", 12, &seq, &metric)); // Not a metric request.
+}
+
+static void test_ctime(void) {
+    // 2026-11-30 21:30:47 UTC, Monday, 128/256 s.
+    uint8_t value[CTIME_SIZE] = {0xea, 0x07, 0x0b, 0x1e, 0x15, 0x1e, 0x2f, 0x01, 0x80, 0x00};
+    int64_t unix_s;
+    unsigned fraction;
+    assert(ctime_decode(value, sizeof(value), &unix_s, &fraction) && unix_s == 1796074247 && fraction == 128);
+    assert(!ctime_decode(value, CTIME_SIZE - 1, &unix_s, &fraction));
+    value[2] = 13; // Month 13.
+    assert(!ctime_decode(value, sizeof(value), &unix_s, &fraction));
+    const uint8_t leap[CTIME_SIZE] = {0xe8, 0x07, 2, 29, 0, 0, 0, 4, 0, 0}; // 2024-02-29.
+    const uint8_t not_leap[CTIME_SIZE] = {0xe9, 0x07, 2, 29, 0, 0, 0, 6, 0, 0}; // 2025-02-29.
+    assert(ctime_decode(leap, CTIME_SIZE, &unix_s, &fraction) && unix_s == 1709164800);
+    assert(!ctime_decode(not_leap, CTIME_SIZE, &unix_s, &fraction));
+}
+
 int main(void) {
     test_frames();
     test_tracker();
     test_text_exchange();
+    test_metrics();
+    test_ctime();
     puts("ble_frames_test passed");
     return 0;
 }

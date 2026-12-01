@@ -4,6 +4,9 @@
 #ifdef MFD_BLE_BENCH
 #include "ble_bench.h"
 #endif
+#ifdef MFD_BLE_DUAL
+extern void dual_touch_sample(int64_t elapsed_us, bool pressed);
+#endif
 #ifdef MFD_RTC_BENCH
 extern void rtc_bench_start(void);
 #endif
@@ -222,7 +225,13 @@ static void example_lvgl_touch_cb(lv_indev_drv_t *drv, lv_indev_data_t *data)
     uint8_t win = 0;
     tp_x = tp_y = 0;
 #else
+#ifdef MFD_BLE_DUAL
+    const int64_t touch_begin = esp_timer_get_time();
+#endif
     uint8_t win = getTouch(&tp_x,&tp_y);
+#ifdef MFD_BLE_DUAL
+    dual_touch_sample(esp_timer_get_time() - touch_begin, win);
+#endif
 #endif
     if (win)
     {

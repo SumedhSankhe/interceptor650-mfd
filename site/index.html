@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interceptor 650 MFD | Sumedh R. Sankhe</title>
+    <meta name="description" content="A small round display for the Royal Enfield Interceptor 650 that shows engine temperature, voltage and the next turn beside the stock gauges.">
+    <meta name="author" content="Sumedh R. Sankhe">
+    <meta name="robots" content="index, follow">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#0a0d11">
+    <link rel="canonical" href="https://sumedhsankhe.github.io/interceptor650-mfd/">
+    <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
+
+    <!-- Open Graph / Twitter: same conventions as the portfolio -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Sumedh R. Sankhe Portfolio">
+    <meta property="og:url" content="https://sumedhsankhe.github.io/interceptor650-mfd/">
+    <meta property="og:title" content="Interceptor 650 MFD — experimental motorcycle instrument">
+    <meta property="og:description" content="A small round display for the Royal Enfield Interceptor 650 that shows engine temperature, voltage and the next turn beside the stock gauges.">
+    <meta property="og:image" content="https://sumedhsankhe.github.io/interceptor650-mfd/assets/renders/gallery-active-hybrid.png">
+    <meta property="og:image:alt" content="Four experimental round display faces showing simulated navigation, oil temperature and voltage">
+    <meta property="og:image:width" content="1944">
+    <meta property="og:image:height" content="1096">
+    <meta property="og:locale" content="en_US">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Interceptor 650 MFD — experimental motorcycle instrument">
+    <meta name="twitter:description" content="A small round display for the Royal Enfield Interceptor 650 that shows engine temperature, voltage and the next turn beside the stock gauges.">
+    <meta name="twitter:image" content="https://sumedhsankhe.github.io/interceptor650-mfd/assets/renders/gallery-active-hybrid.png">
+
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "SoftwareSourceCode",
+        "name": "Interceptor 650 MFD",
+        "description": "Experimental auxiliary multifunction display for the Royal Enfield Interceptor 650 built on an ESP32-S3 round AMOLED module.",
+        "codeRepository": "https://github.com/SumedhSankhe/interceptor650-mfd",
+        "programmingLanguage": ["C++", "C", "Python", "JavaScript"],
+        "url": "https://sumedhsankhe.github.io/interceptor650-mfd/",
+        "author": {
+            "@type": "Person",
+            "name": "Sumedh R. Sankhe",
+            "url": "https://sumedhsankhe.github.io/"
+        }
+    }
+    </script>
+
+    <link rel="stylesheet" href="assets/css/site.css">
+    <!-- Apply saved preferences before first paint. Same keys and rules as the portfolio's
+         inline script and site.js; keep all three in sync. No analytics or cookies. -->
+    <script>
+        (function () {
+            var html = document.documentElement;
+            html.classList.add('js');
+            var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            try {
+                var saved = localStorage.getItem('theme');
+                html.setAttribute('data-theme', saved === 'light' || saved === 'dark' ? saved : (dark ? 'dark' : 'light'));
+                if (localStorage.getItem('colorblindMode') === 'true') html.setAttribute('data-colorblind', 'true');
+            } catch (e) {
+                html.setAttribute('data-theme', dark ? 'dark' : 'light');
+            }
+        })();
+    </script>
+</head>
+<body>
+    <a href="#main-content" class="skip-to-main">Skip to main content</a>
+
+    <nav class="site-nav" aria-label="Primary">
+        <div class="nav-container">
+            <div class="nav-left">
+                <a class="logo" href="https://sumedhsankhe.github.io/">Sumedh R. Sankhe <span class="logo-project">/ Interceptor 650 MFD</span></a>
+                <div class="toggle-buttons">
+                    <button type="button" class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode" title="Toggle dark mode">
+                        <span id="themeIcon" aria-hidden="true">◐</span>
+                    </button>
+                    <button type="button" class="colorblind-toggle" id="colorblindToggle" aria-label="Colorblind-friendly colors" aria-pressed="false" title="Enable colorblind-friendly mode">
+                        <span aria-hidden="true">👁</span>
+                    </button>
+                </div>
+            </div>
+            <button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks">
+                <span id="menuIcon" aria-hidden="true">☰</span>
+            </button>
+            <ul class="nav-links" id="navLinks">
+                <li><a href="#overview">Overview</a></li>
+                <li><a href="#demo">Demo</a></li>
+                <li><a href="#hardware">Hardware</a></li>
+                <li><a href="#architecture">Architecture</a></li>
+                <li><a href="#next">Next</a></li>
+                <li class="nav-portfolio"><a href="https://sumedhsankhe.github.io/projects.html">← Portfolio</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main id="main-content">
+        <header class="hero" id="overview">
+            <div class="hero-inner">
+                <div class="hero-copy">
+                    <p class="hero-kicker">Independent engineering project</p>
+                    <h1>Interceptor 650 MFD</h1>
+                    <p class="hero-lede">
+                        A small round display for the Royal Enfield Interceptor 650 that shows what the stock
+                        gauges don't, sitting right beside them.
+                    </p>
+                    <div class="cta-buttons">
+                        <a class="btn btn-primary" href="#demo">Try the demo</a>
+                        <a class="btn btn-ghost" href="https://github.com/SumedhSankhe/interceptor650-mfd">View on GitHub</a>
+                    </div>
+                </div>
+                <div class="hero-visual">
+                    <div class="bezel">
+                        <div class="bezel-screen" id="heroScreen">
+                            <p class="bezel-placeholder">Loading simulated display…</p>
+                        </div>
+                    </div>
+                    <p class="hero-caption">Simulated render, mock data</p>
+                </div>
+            </div>
+        </header>
+
+        <section class="section" aria-labelledby="why-title">
+            <div class="section-container">
+                <div class="section-header fade-in">
+                    <p class="section-label">Why</p>
+                    <h2 class="section-title" id="why-title">The numbers the stock dash leaves out</h2>
+                    <p class="section-description">Oil temperature, intake air and charging voltage first. Navigation and ride logs next.</p>
+                </div>
+                <div class="grid-3">
+                    <article class="card fade-in"><h3>Works without a phone</h3><p class="muted">Telemetry and navigation fail independently.</p></article>
+                    <article class="card fade-in"><h3>Honest data</h3><p class="muted">Stale or missing values are shown as such, never invented.</p></article>
+                    <article class="card fade-in"><h3>Leaves the bike stock</h3><p class="muted">Read-only diagnostics. Factory instruments stay.</p></article>
+                </div>
+            </div>
+        </section>
+
+        <section class="section alt" id="gallery" aria-labelledby="gallery-title">
+            <div class="section-container">
+                <div class="section-header fade-in">
+                    <p class="section-label">Gallery</p>
+                    <h2 class="section-title" id="gallery-title">From render to bench</h2>
+                </div>
+                <h3 class="gallery-label">Renders</h3>
+                <div class="gallery gallery-renders">
+                    <figure class="contain">
+                        <button type="button" class="zoom" data-caption="Four candidate faces in day and night palettes. Simulated data.">
+                            <img src="assets/renders/gallery-active-hybrid.png" width="1944" height="1096" loading="lazy" alt="Eight round display faces in day and night palettes showing a simulated right turn, oil temperature and voltage.">
+                        </button>
+                        <figcaption><strong>Four candidate faces</strong></figcaption>
+                    </figure>
+                    <figure class="contain">
+                        <button type="button" class="zoom" data-caption="Desktop simulator in a degraded state. Simulated data.">
+                            <img src="assets/renders/runtime-degraded.png" width="1100" height="1152" loading="lazy" alt="Desktop simulator showing missing telemetry and a diagnostics panel.">
+                        </button>
+                        <figcaption><strong>Desktop simulator</strong></figcaption>
+                    </figure>
+                    <figure class="contain">
+                        <button type="button" class="zoom" data-caption="Missing values keep their place as a labelled dash. Simulated data.">
+                            <img src="assets/renders/gallery-combined-degraded.png" width="1944" height="1096" loading="lazy" alt="Round display faces with dashes in place of missing telemetry.">
+                        </button>
+                        <figcaption><strong>Degraded states</strong></figcaption>
+                    </figure>
+                </div>
+                <h3 class="gallery-label">Photos</h3>
+                <div class="gallery gallery-photos">
+                    <figure>
+                        <button type="button" class="zoom" data-caption="The Waveshare ESP32-S3 1.43-inch AMOLED board, component side.">
+                            <img src="assets/evidence/board-component-side.jpg" width="800" height="800" loading="lazy" alt="Round blue Waveshare ESP32-S3 circuit board, component side, with a USB-C cable attached.">
+                        </button>
+                        <figcaption><strong>The board</strong></figcaption>
+                    </figure>
+                    <figure>
+                        <button type="button" class="zoom" data-caption="The original Tripper navigation pod on the bench. Temporary wiring.">
+                            <img src="assets/evidence/tripper-navigation-bench.jpg" width="875" height="1000" loading="lazy" alt="Original Royal Enfield Tripper navigation pod on a workbench showing a turn arrow.">
+                        </button>
+                        <figcaption><strong>Original Tripper</strong></figcaption>
+                    </figure>
+                    <figure>
+                        <button type="button" class="zoom" data-caption="Bosch ECU connectors.">
+                            <img src="assets/evidence/ecu-dual-connectors.jpg" width="426" height="676" loading="lazy" alt="Two lever-lock connectors on the engine control unit.">
+                        </button>
+                        <figcaption><strong>ECU connectors</strong></figcaption>
+                    </figure>
+                    <figure>
+                        <button type="button" class="zoom" data-caption="Six-position diagnostic connector.">
+                            <img src="assets/evidence/diagnostic-connector-face.jpg" width="599" height="430" loading="lazy" alt="Six-position diagnostic connector face with a protective cap.">
+                        </button>
+                        <figcaption><strong>Diagnostic port</strong></figcaption>
+                    </figure>
+                </div>
+                <p class="small muted mt-note">Photos of the display running are coming soon.</p>
+            </div>
+        </section>
+
+        <section class="section" id="demo" aria-labelledby="demo-title">
+            <div class="section-container">
+                <div class="section-header fade-in">
+                    <p class="section-label">Demo</p>
+                    <h2 class="section-title" id="demo-title">Ride the timeline</h2>
+                    <p class="section-description">Eighteen steps from ignition to cold-boot recovery. Switch modes and faces.</p>
+                </div>
+
+                <div class="demo">
+                    <p class="demo-banner"><strong>Simulated data</strong> replayed from the project's host simulator.</p>
+                    <div class="demo-body">
+                        <div class="demo-display">
+                            <div class="bezel">
+                                <div class="bezel-screen">
+                                    <img id="demoFrame" width="466" height="466" alt="Simulated display loading" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">
+                                </div>
+                            </div>
+                            <p class="demo-step-title" id="demoStepTitle" aria-hidden="true"></p>
+                            <p class="visually-hidden" id="demoStatus" role="status" aria-live="polite"></p>
+                        </div>
+                        <form class="demo-controls" aria-label="Demo controls">
+                            <div>
+                                <label class="control-label" for="demoStep">Step <output id="demoStepOutput" for="demoStep">0 / 17</output></label>
+                                <div class="step-row">
+                                    <button type="button" class="icon-btn" id="demoPrev" aria-label="Previous step" disabled>‹</button>
+                                    <input type="range" id="demoStep" min="0" max="17" value="0" step="1" disabled>
+                                    <button type="button" class="icon-btn" id="demoNext" aria-label="Next step" disabled>›</button>
+                                    <button type="button" class="icon-btn" id="demoPlay" aria-label="Play timeline" aria-pressed="false" disabled>▶</button>
+                                </div>
+                            </div>
+                            <fieldset class="control-group">
+                                <legend>Mode</legend>
+                                <div class="segmented">
+                                    <label><input type="radio" name="mode" value="telemetry" disabled><span>Telemetry</span></label>
+                                    <label><input type="radio" name="mode" value="navigation" disabled><span>Navigation</span></label>
+                                    <label><input type="radio" name="mode" value="hybrid" checked disabled><span>Hybrid</span></label>
+                                </div>
+                            </fieldset>
+                            <fieldset class="control-group">
+                                <legend>Face</legend>
+                                <div class="segmented">
+                                    <label><input type="radio" name="face" value="warm" checked disabled><span>Warm</span></label>
+                                    <label><input type="radio" name="face" value="minimal" disabled><span>Cool</span></label>
+                                    <label><input type="radio" name="face" value="instrument" disabled><span>Instrument</span></label>
+                                    <label><input type="radio" name="face" value="simulator" disabled><span>Prototype</span></label>
+                                </div>
+                            </fieldset>
+                            <fieldset class="control-group">
+                                <legend>Palette</legend>
+                                <div class="segmented">
+                                    <label><input type="radio" name="appearance" value="day" checked disabled><span>Day</span></label>
+                                    <label><input type="radio" name="appearance" value="night" disabled><span>Night</span></label>
+                                </div>
+                            </fieldset>
+                            <div>
+                                <p class="control-label" id="readouts-title">Runtime state</p>
+                                <dl class="readouts" id="demoReadouts" aria-labelledby="readouts-title"></dl>
+                                <p class="demo-note mt-note">More readings once the bike's ECU reports what it supports.</p>
+                            </div>
+                        </form>
+                    </div>
+                    <noscript><p class="demo-error">The demo needs JavaScript.</p></noscript>
+                </div>
+            </div>
+        </section>
+
+        <section class="section alt" id="hardware" aria-labelledby="hardware-title">
+            <div class="section-container">
+                <div class="section-header fade-in">
+                    <p class="section-label">Hardware</p>
+                    <h2 class="section-title" id="hardware-title">On the bench</h2>
+                </div>
+                <div class="table-wrap fade-in">
+                    <table>
+                        <caption class="visually-hidden">Hardware components and status</caption>
+                        <thead><tr><th scope="col">Part</th><th scope="col">Detail</th><th scope="col">Status</th></tr></thead>
+                        <tbody>
+                            <tr><th scope="row">Module</th><td>Waveshare ESP32-S3 1.43-inch AMOLED</td><td>Running</td></tr>
+                            <tr><th scope="row">Display</th><td>466 × 466 AMOLED with LVGL</td><td>Verified</td></tr>
+                            <tr><th scope="row">Memory</th><td>16 MiB flash, 8 MiB PSRAM</td><td>Verified</td></tr>
+                            <tr><th scope="row">Radios</th><td>Wi-Fi and Bluetooth LE</td><td>Verified one at a time</td></tr>
+                            <tr><th scope="row">Clock</th><td>On-board RTC</td><td>Loses time at power-off<span class="mark" aria-hidden="true">*</span><span class="visually-hidden"> (not yet verified or implemented)</span></td></tr>
+                            <tr><th scope="row">Touch</th><td>Capacitive panel</td><td>Swipes only<span class="mark" aria-hidden="true">*</span><span class="visually-hidden"> (not yet verified or implemented)</span></td></tr>
+                            <tr><th scope="row">Diagnostics</th><td>OBD-II adapter and BLE interface</td><td>On order<span class="mark" aria-hidden="true">*</span><span class="visually-hidden"> (not yet verified or implemented)</span></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="footnote"><span aria-hidden="true">*</span> Not yet verified or implemented.</p>
+            </div>
+        </section>
+
+        <section class="section" id="architecture" aria-labelledby="architecture-title">
+            <div class="section-container">
+                <div class="section-header fade-in">
+                    <p class="section-label">Architecture</p>
+                    <h2 class="section-title" id="architecture-title">Independent sources, one owner of state</h2>
+                </div>
+                <div class="grid-2">
+                    <article class="card fade-in">
+                        <h3>Electrical<span class="mark" aria-hidden="true">*</span><span class="visually-hidden"> (not yet verified or implemented)</span></h3>
+                        <div class="flow" role="list" aria-label="Planned power and data paths">
+                            <div class="flow-row">
+                                <div class="node" role="listitem"><strong>Switched 12 V</strong></div>
+                                <span class="arrow" aria-hidden="true">→</span>
+                                <div class="node" role="listitem"><strong>Fuse + USB charger</strong></div>
+                                <span class="arrow" aria-hidden="true">→</span>
+                                <div class="node core" role="listitem"><strong>MFD</strong>5 V USB-C</div>
+                            </div>
+                            <div class="flow-row">
+                                <div class="node" role="listitem"><strong>ECU</strong>read-only</div>
+                                <span class="arrow" aria-hidden="true">→</span>
+                                <div class="node" role="listitem"><strong>OBD adapter</strong>BLE</div>
+                                <span class="arrow" aria-hidden="true">→</span>
+                                <div class="node core" role="listitem"><strong>MFD</strong></div>
+                            </div>
+                            <div class="flow-row">
+                                <div class="node" role="listitem"><strong>iPhone</strong>BLE</div>
+                                <span class="arrow" aria-hidden="true">→</span>
+                                <div class="node core" role="listitem"><strong>MFD</strong></div>
+                            </div>
+                        </div>
+                    </article>
+                    <article class="card fade-in">
+                        <h3>Software</h3>
+                        <div class="layers">
+                            <div class="layer"><span class="layer-name">Providers</span><p>ECU<span class="mark" aria-hidden="true">*</span><span class="visually-hidden"> (not yet verified or implemented)</span>, phone and mock sources</p></div>
+                            <div class="layer"><span class="layer-name">Services</span><p>Validation and freshness</p></div>
+                            <div class="layer"><span class="layer-name">Reducer</span><p>Single owner, immutable snapshots</p></div>
+                            <div class="layer"><span class="layer-name">Renderer</span><p>LVGL on the board, SVG on the desktop</p></div>
+                            <div class="layer"><span class="layer-name">Recorder</span><p>Bounded queue, CRC-checked sessions</p></div>
+                        </div>
+                    </article>
+                </div>
+                <p class="footnote"><span aria-hidden="true">*</span> Not yet verified or implemented.</p>
+            </div>
+        </section>
+
+        <section class="section alt" id="next" aria-labelledby="next-title">
+            <div class="section-container">
+                <div class="section-header fade-in">
+                    <p class="section-label">Next</p>
+                    <h2 class="section-title" id="next-title">The road ahead</h2>
+                </div>
+                <div class="route-wrap route-hand fade-in">
+                    <svg class="road road-h" viewBox="0 0 1000 140" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                        <path class="road-surface" d="M0,60 C5.8,55.0 23.3,31.7 35,30 C46.7,28.3 59.2,40.3 70,50 C80.8,59.7 90.8,79.0 100,88 C109.2,97.0 116.7,104.0 125,104 C133.3,104.0 140.8,95.3 150,88 C159.2,80.7 171.7,69.7 180,60 C188.3,50.3 191.3,37.0 200,30 C208.7,23.0 222.8,15.7 232,18 C241.2,20.3 254.5,35.0 255,44 C255.5,53.0 242.8,68.3 235,72 C227.2,75.7 210.2,70.7 208,66 C205.8,61.3 213.0,44.3 222,44 C231.0,43.7 249.0,54.0 262,64 C275.0,74.0 288.7,95.0 300,104 C311.3,113.0 322.5,122.0 330,118 C337.5,114.0 343.7,89.7 345,80 C346.3,70.3 337.2,67.3 338,60 C338.8,52.7 343.8,42.7 350,36 C356.2,29.3 366.7,20.0 375,20 C383.3,20.0 392.8,27.7 400,36 C407.2,44.3 409.7,57.7 418,70 C426.3,82.3 438.0,101.0 450,110 C462.0,119.0 478.3,126.3 490,124 C501.7,121.7 517.5,106.0 520,96 C522.5,86.0 512.5,70.3 505,64 C497.5,57.7 477.8,54.0 475,58 C472.2,62.0 477.2,77.7 488,88 C498.8,98.3 524.7,118.7 540,120 C555.3,121.3 570.0,98.7 580,96 C590.0,93.3 592.5,100.3 600,104 C607.5,107.7 616.7,118.0 625,118 C633.3,118.0 640.8,112.0 650,104 C659.2,96.0 671.7,81.3 680,70 C688.3,58.7 690.8,44.3 700,36 C709.2,27.7 723.3,19.3 735,20 C746.7,20.7 765.8,30.7 770,40 C774.2,49.3 767.0,68.7 760,76 C753.0,83.3 731.0,87.0 728,84 C725.0,81.0 731.7,60.3 742,58 C752.3,55.7 777.0,63.0 790,70 C803.0,77.0 810.8,96.3 820,100 C829.2,103.7 838.3,98.3 845,92 C851.7,85.7 855.0,70.7 860,62 C865.0,53.3 872.5,43.7 875,40"/>
+                        <path class="road-line" d="M0,60 C5.8,55.0 23.3,31.7 35,30 C46.7,28.3 59.2,40.3 70,50 C80.8,59.7 90.8,79.0 100,88 C109.2,97.0 116.7,104.0 125,104 C133.3,104.0 140.8,95.3 150,88 C159.2,80.7 171.7,69.7 180,60 C188.3,50.3 191.3,37.0 200,30 C208.7,23.0 222.8,15.7 232,18 C241.2,20.3 254.5,35.0 255,44 C255.5,53.0 242.8,68.3 235,72 C227.2,75.7 210.2,70.7 208,66 C205.8,61.3 213.0,44.3 222,44 C231.0,43.7 249.0,54.0 262,64 C275.0,74.0 288.7,95.0 300,104 C311.3,113.0 322.5,122.0 330,118 C337.5,114.0 343.7,89.7 345,80 C346.3,70.3 337.2,67.3 338,60 C338.8,52.7 343.8,42.7 350,36 C356.2,29.3 366.7,20.0 375,20 C383.3,20.0 392.8,27.7 400,36 C407.2,44.3 409.7,57.7 418,70 C426.3,82.3 438.0,101.0 450,110 C462.0,119.0 478.3,126.3 490,124 C501.7,121.7 517.5,106.0 520,96 C522.5,86.0 512.5,70.3 505,64 C497.5,57.7 477.8,54.0 475,58 C472.2,62.0 477.2,77.7 488,88 C498.8,98.3 524.7,118.7 540,120 C555.3,121.3 570.0,98.7 580,96 C590.0,93.3 592.5,100.3 600,104 C607.5,107.7 616.7,118.0 625,118 C633.3,118.0 640.8,112.0 650,104 C659.2,96.0 671.7,81.3 680,70 C688.3,58.7 690.8,44.3 700,36 C709.2,27.7 723.3,19.3 735,20 C746.7,20.7 765.8,30.7 770,40 C774.2,49.3 767.0,68.7 760,76 C753.0,83.3 731.0,87.0 728,84 C725.0,81.0 731.7,60.3 742,58 C752.3,55.7 777.0,63.0 790,70 C803.0,77.0 810.8,96.3 820,100 C829.2,103.7 838.3,98.3 845,92 C851.7,85.7 855.0,70.7 860,62 C865.0,53.3 872.5,43.7 875,40"/>
+                    </svg>
+                    <svg class="road road-v" viewBox="0 0 110 1000" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                        <path class="road-surface" d="M40,0 C36.7,6.7 21.0,26.3 20,40 C19.0,53.7 25.7,70.7 34,82 C42.3,93.3 61.0,100.8 70,108 C79.0,115.2 88.0,119.3 88,125 C88.0,130.7 78.0,133.5 70,142 C62.0,150.5 49.0,164.0 40,176 C31.0,188.0 17.7,200.7 16,214 C14.3,227.3 21.7,250.7 30,256 C38.3,261.3 61.3,252.0 66,246 C70.7,240.0 63.3,221.0 58,220 C52.7,219.0 35.0,228.3 34,240 C33.0,251.7 49.7,275.0 52,290 C54.3,305.0 51.7,318.7 48,330 C44.3,341.3 34.7,350.5 30,358 C25.3,365.5 20.0,369.3 20,375 C20.0,380.7 23.3,384.5 30,392 C36.7,399.5 49.7,410.3 60,420 C70.3,429.7 85.3,438.0 92,450 C98.7,462.0 103.3,480.3 100,492 C96.7,503.7 80.3,517.8 72,520 C63.7,522.2 52.0,511.7 50,505 C48.0,498.3 54.3,480.8 60,480 C65.7,479.2 82.3,486.7 84,500 C85.7,513.3 70.7,543.3 70,560 C69.3,576.7 75.7,589.2 80,600 C84.3,610.8 96.0,616.7 96,625 C96.0,633.3 88.0,640.8 80,650 C72.0,659.2 58.0,668.3 48,680 C38.0,691.7 25.0,705.8 20,720 C15.0,734.2 13.3,755.0 18,765 C22.7,775.0 41.3,782.5 48,780 C54.7,777.5 60.0,754.0 58,750 C56.0,746.0 39.0,744.3 36,756 C33.0,767.7 37.3,804.3 40,820 C42.7,835.7 48.7,840.8 52,850 C55.3,859.2 58.7,870.8 60,875"/>
+                        <path class="road-line" d="M40,0 C36.7,6.7 21.0,26.3 20,40 C19.0,53.7 25.7,70.7 34,82 C42.3,93.3 61.0,100.8 70,108 C79.0,115.2 88.0,119.3 88,125 C88.0,130.7 78.0,133.5 70,142 C62.0,150.5 49.0,164.0 40,176 C31.0,188.0 17.7,200.7 16,214 C14.3,227.3 21.7,250.7 30,256 C38.3,261.3 61.3,252.0 66,246 C70.7,240.0 63.3,221.0 58,220 C52.7,219.0 35.0,228.3 34,240 C33.0,251.7 49.7,275.0 52,290 C54.3,305.0 51.7,318.7 48,330 C44.3,341.3 34.7,350.5 30,358 C25.3,365.5 20.0,369.3 20,375 C20.0,380.7 23.3,384.5 30,392 C36.7,399.5 49.7,410.3 60,420 C70.3,429.7 85.3,438.0 92,450 C98.7,462.0 103.3,480.3 100,492 C96.7,503.7 80.3,517.8 72,520 C63.7,522.2 52.0,511.7 50,505 C48.0,498.3 54.3,480.8 60,480 C65.7,479.2 82.3,486.7 84,500 C85.7,513.3 70.7,543.3 70,560 C69.3,576.7 75.7,589.2 80,600 C84.3,610.8 96.0,616.7 96,625 C96.0,633.3 88.0,640.8 80,650 C72.0,659.2 58.0,668.3 48,680 C38.0,691.7 25.0,705.8 20,720 C15.0,734.2 13.3,755.0 18,765 C22.7,775.0 41.3,782.5 48,780 C54.7,777.5 60.0,754.0 58,750 C56.0,746.0 39.0,744.3 36,756 C33.0,767.7 37.3,804.3 40,820 C42.7,835.7 48.7,840.8 52,850 C55.3,859.2 58.7,870.8 60,875"/>
+                    </svg>
+                    <ol class="route">
+                        <li class="below" style="--y:104px;--vx:88px"><h3>Live engine data</h3></li>
+                        <li class="above" style="--y:20px;--vx:20px"><h3>On the bike</h3></li>
+                        <li class="below" style="--y:118px;--vx:96px"><h3>Turn-by-turn</h3></li>
+                        <li class="above" style="--y:40px;--vx:60px"><h3>Ride logs</h3></li>
+                    </ol>
+                </div>
+                <p class="next-cta fade-in"><a class="btn btn-primary" href="https://github.com/SumedhSankhe/interceptor650-mfd">Follow the build on GitHub</a></p>
+            </div>
+        </section>
+
+    </main>
+
+    <footer>
+        <p><a href="https://sumedhsankhe.github.io/projects.html">← Back to the portfolio</a></p>
+        <p>Independent project, not affiliated with Royal Enfield. No analytics or cookies.</p>
+    </footer>
+
+    <dialog class="lightbox" id="lightbox" aria-label="Enlarged image">
+        <figure>
+            <img alt="">
+            <figcaption></figcaption>
+        </figure>
+        <button type="button" class="close" aria-label="Close enlarged image">✕</button>
+    </dialog>
+
+    <script src="assets/js/site.js"></script>
+    <script src="assets/js/demo.js"></script>
+</body>
+</html>

@@ -99,6 +99,12 @@ class GattServer:
         self.text_requests = self.text_bad = 0
         self.peer_id = None  # Session of the most recent request; notifications go only there.
         self.long_size, self.partial = 0, bytearray()
+        # Adapter-style reply shaping for the concurrent bench; the defaults keep the PR #26 behavior.
+        self.reply_delay = self.chunk_gap = 0.0
+        self.chunk_size = frames.CHUNK
+        self.truncate = self.malformed = False
+        self.metric_requests = 0
+        self.muted = False
 
     async def start(self):
         created = await GattServiceProvider.create_async(self.uuids["service"])
@@ -136,6 +142,22 @@ class GattServer:
         parameters.is_discoverable = True
         self.provider.start_advertising_with_parameters(parameters)
 
+    def pause(self, advertising=False):
+        """The adapter stops answering (and, unless `advertising`, advertising) but keeps its service."""
+        self.muted = True
+        if self.provider and not advertising:
+            self.provider.stop_advertising()
+
+    def reset_faults(self):
+        self.reply_delay = self.chunk_gap = 0.0
+        self.chunk_size = frames.CHUNK
+        self.truncate = self.malformed = self.mute_text = self.stall_reads = self.muted = False
+
+    def resume(self, advertising=False):
+        self.muted = False
+        if self.provider and not advertising:
+            self.advertise()
+
     def stop(self):
         """Withdraw the service, as when the peer application shuts down."""
         if self.provider:
@@ -159,7 +181,7 @@ class GattServer:
 
     async def _read(self, name, args):
         request = await args.get_request_async()
-        if request is None:
+        if request is None or self.muted:
             return
         self.peer_id = args.session.device_id.id
         if name == "info" and self.stall_reads:
@@ -192,7 +214,7 @@ class GattServer:
 
     async def _write(self, name, args):
         request = await args.get_request_async()
-        if request is None:
+        if request is None or self.muted:
             return
         self.peer_id = args.session.device_id.id
         data = from_buffer(request.value)
@@ -218,13 +240,26 @@ class GattServer:
 
     async def _text(self, data):
         parsed = frames.elm_parse_request(data)
+        metric = None if parsed else frames.metric_parse_request(data)
         self.text_requests += 1
-        if not parsed:
+        if not parsed and not metric:
             self.text_bad += 1
             return
         if self.mute_text:
             return
-        for chunk in frames.chunks(frames.elm_response(*parsed)):
+        if metric:
+            self.metric_requests += 1
+        reply = frames.metric_response(*metric) if metric else frames.elm_response(*parsed)
+        if self.malformed:
+            # A complete reply with a damaged body: the board must detect it, not accept it.
+            reply = reply[:1] + b"Z" + reply[2:]
+        if self.truncate:
+            reply = reply[:-1]  # The prompt never arrives: an incomplete reply.
+        if self.reply_delay:
+            await asyncio.sleep(self.reply_delay)
+        for index, chunk in enumerate(frames.chunks(reply, self.chunk_size)):
+            if index and self.chunk_gap:
+                await asyncio.sleep(self.chunk_gap)
             await self.notify("elm_tx", chunk)
 
     async def notify(self, name, value):
@@ -387,3 +422,61 @@ class GattClient:
         if self.device:
             self.device.close()
             self.device = None
+
+
+class TimeServer:
+    """A phone-side GATT service with one Current Time layout value, read by the board as a GATT
+    client over the phone link. It stands in for the iPhone's Current Time Service (#28); it is a
+    session-specific 128-bit service, not the Bluetooth SIG CTS, and serves the PC's UTC clock."""
+
+    def __init__(self, service_uuid, value_uuid, note):
+        self.service_uuid, self.value_uuid, self.note = service_uuid, value_uuid, note
+        self.loop = asyncio.get_running_loop()
+        self.provider = self.value = self.token = None
+        self.served = 0
+        self.delay = 0.0  # Seconds before answering, for delayed-response faults.
+
+    async def start(self):
+        import datetime
+        self._datetime = datetime
+        created = await GattServiceProvider.create_async(self.service_uuid)
+        if created.error != BluetoothError.SUCCESS:
+            raise RuntimeError("Windows could not create the time service")
+        self.provider = created.service_provider
+        parameters = GattLocalCharacteristicParameters()
+        parameters.characteristic_properties = Properties.READ
+        # iOS refuses unencrypted Current Time reads (#28); require an authenticated link here too.
+        parameters.read_protection_level = GattProtectionLevel.ENCRYPTION_AND_AUTHENTICATION_REQUIRED
+        made = await self.provider.service.create_characteristic_async(self.value_uuid, parameters)
+        if made.error != BluetoothError.SUCCESS:
+            raise RuntimeError("Windows could not create the time characteristic")
+        self.value = made.characteristic
+        self.token = self.value.add_read_requested(self._read)
+        advertising = GattServiceProviderAdvertisingParameters()
+        advertising.is_connectable = True
+        advertising.is_discoverable = False
+        self.provider.start_advertising_with_parameters(advertising)
+
+    def _read(self, sender, args):
+        deferral = args.get_deferral()
+
+        async def respond():
+            try:
+                request = await args.get_request_async()
+                if request is None:
+                    return
+                if self.delay:
+                    await asyncio.sleep(self.delay)
+                moment = self._datetime.datetime.now(self._datetime.timezone.utc)
+                value = frames.ctime_encode(moment, moment.microsecond * 256 // 1_000_000)
+                request.respond_with_value(to_buffer(value[request.offset:]))
+                self.served += 1
+            finally:
+                deferral.complete()
+        asyncio.run_coroutine_threadsafe(respond(), self.loop)
+
+    def stop(self):
+        if self.provider:
+            self.provider.stop_advertising()
+            self.value.remove_read_requested(self.token)
+        self.provider = self.value = self.token = None

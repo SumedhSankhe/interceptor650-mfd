@@ -116,3 +116,91 @@ int elm_feed(struct elm_assembler *assembler, const uint8_t *chunk, size_t lengt
     assembler->text[assembler->used] = 0;
     return length && chunk[length - 1] == '>' ? 1 : 0;
 }
+
+int metric_value(uint32_t seq, unsigned metric) {
+    switch (metric) {
+    case METRIC_BATTERY:
+        return 11800 + (int)(seq % 2600);
+    case METRIC_OIL:
+        return 15 + (int)(seq % 120);
+    case METRIC_INTAKE:
+        return 5 + (int)(seq % 45);
+    case METRIC_RPM:
+        return (int)(seq % 9000);
+    default:
+        return 0;
+    }
+}
+
+size_t metric_request(char *out, uint32_t seq, unsigned metric) {
+    return (size_t)sprintf(out, "M%08X%02X\r", (unsigned)seq, metric);
+}
+
+bool metric_parse_request(const char *text, size_t length, uint32_t *seq, unsigned *metric) {
+    unsigned sequence, id;
+    char copy[13];
+    if (length != 12 || text[0] != 'M' || text[11] != '\r')
+        return false;
+    for (size_t i = 1; i < 11; ++i)
+        if (!isxdigit((unsigned char)text[i]) || islower((unsigned char)text[i]))
+            return false;
+    memcpy(copy, text, 12);
+    copy[12] = 0;
+    if (sscanf(copy, "M%8X%2X", &sequence, &id) != 2 || !id || id > METRIC_LAST)
+        return false;
+    *seq = sequence;
+    *metric = id;
+    return true;
+}
+
+size_t metric_response(char *out, uint32_t seq, unsigned metric) {
+    size_t used = (size_t)sprintf(out, "R%08X", (unsigned)seq);
+    const int value = metric_value(seq, metric);
+    switch (metric) {
+    case METRIC_BATTERY:
+        used += (size_t)sprintf(out + used, " %02X %02X", (unsigned)value >> 8, (unsigned)value & 0xff);
+        break;
+    case METRIC_OIL:
+    case METRIC_INTAKE:
+        used += (size_t)sprintf(out + used, " %02X", (unsigned)(value + 40));
+        break;
+    case METRIC_RPM:
+        used += (size_t)sprintf(out + used, " %02X %02X", (unsigned)(value * 4) >> 8,
+                                (unsigned)(value * 4) & 0xff);
+        break;
+    case METRIC_UNSUPPORTED:
+        used += (size_t)sprintf(out + used, " ?");
+        break;
+    default:
+        used += (size_t)sprintf(out + used, " NA");
+        break;
+    }
+    memcpy(out + used, "\r\r>", 4);
+    return used + 3;
+}
+
+static int64_t days_from_civil(int year, unsigned month, unsigned day) {
+    year -= month <= 2;
+    const int64_t era = (year >= 0 ? year : year - 399) / 400;
+    const unsigned yoe = (unsigned)(year - era * 400);
+    const unsigned doy = (153 * (month + (month > 2 ? -3 : 9)) + 2) / 5 + day - 1;
+    const unsigned doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    return era * 146097 + (int64_t)doe - 719468;
+}
+
+bool ctime_decode(const uint8_t *value, size_t size, int64_t *unix_s, unsigned *fraction256) {
+    static const uint8_t month_days[12] = {31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    if (size < CTIME_SIZE)
+        return false;
+    const unsigned year = value[0] | (unsigned)value[1] << 8, month = value[2], day = value[3];
+    const unsigned hour = value[4], minute = value[5], second = value[6];
+    if (year < 1582 || year > 9999 || month < 1 || month > 12 || day < 1 ||
+        day > month_days[month - 1] || hour > 23 || minute > 59 || second > 59)
+        return false;
+    const bool leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+    if (month == 2 && day == 29 && !leap)
+        return false;
+    *unix_s = days_from_civil((int)year, month, day) * 86400 + hour * 3600 + minute * 60 + second;
+    *fraction256 = value[8];
+    return true;
+}
