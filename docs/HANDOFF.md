@@ -4,7 +4,20 @@ GitHub is the shared, durable engineering record. ChatGPT Project chats and Code
 
 ## Independent BLE bench
 
-Both BLE roles passed independently against a Windows peer; see the [BLE qualification report](verification-ble.md) for the bench procedure, measurements and the PASS/FAIL/UNTESTED table. Reproduce with `tools/ble/central.py` and `tools/ble/peripheral.py` and the two diagnostic images described in the [target README](../firmware/waveshare/README.md). The diagnostic is not a provider: #15 still needs the delivered adapter's GATT layout, pairing model and timing after #2, and #7 needs an iPhone. Do not infer concurrent central and peripheral operation, or BLE with Wi-Fi, from these independent results. Keep the 58-row draw buffers in any radio image until a measurement supports a change.
+Both BLE roles passed independently against a Windows peer; see the [BLE qualification report](verification-ble.md) for the bench procedure, measurements and the PASS/FAIL/UNTESTED table. Reproduce with `tools/ble/central.py` and `tools/ble/peripheral.py` and the two diagnostic images described in the [target README](../firmware/waveshare/README.md). The diagnostic is not a provider: #15 still needs the delivered adapter's GATT layout, pairing model and timing after #2, and #7 needs an iPhone. Do not infer BLE with Wi-Fi from these results; concurrent central and peripheral operation is covered by #32 below. Keep the 58-row draw buffers in any radio image until a measurement supports a change.
+
+## Concurrent BLE handoff (#32)
+
+The [concurrent BLE record](verification-ble-concurrent.md) has the pre-registered criteria, the PASS/FAIL/UNTESTED table and the bench procedure. Reproduce with the `MFD_BLE_BENCH=dual` image in the [target README](../firmware/waveshare/README.md) and `tools/ble/dual.py`, one fresh boot per section, then `dual_summary.py` and `dual_export.py`.
+
+The bench depends on two workarounds that a product must not copy, because one Windows PC plays both peers: a separate advertising address and no identity-key exchange. When the Vgate adapter (#15) and an iPhone (#7) are available, repeat the pairing, same-address recovery, flood-coupling and held-time-read cases with them.
+
+Carry these rules into any provider work (ADR-015, proposed):
+- per-connection access checks;
+- a bond-store policy that never evicts a connected peer;
+- pacing, or `BLE_HS_ENOMEM` handling, on both links.
+
+Open observations: a 15 s NimBLE stop seen twice, and one wrong-handler event during an adapter connection attempt. Concurrent BLE and Wi-Fi is still untested.
 
 ## Independent Wi-Fi bench
 

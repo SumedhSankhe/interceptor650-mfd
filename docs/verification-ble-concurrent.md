@@ -80,7 +80,7 @@ The phone stand-in writes navigation instructions, distance updates, state trans
 
 `tools/ble/dual.py` drives each section from a fresh boot. `dual_summary.py` computes the cadence, delivery, resource and dashboard statistics, and `dual_export.py` writes the sanitized CSV evidence.
 
-The qualification image (`dual-q`, built from 20335c0) ran configurations B–G, the workloads, the endurance and stress phases, the reconnection cycles and the faults. The review fixes below were then built into a second image (`dual-r`, firmware source as committed in 1ccb9ba), which reran stress, the reconnection cycles, the faults, the radio cycles and the restart. Both images share the same radio, link and memory configuration. Results name the image they come from.
+The qualification image (`dual-q`, built from b4f5668; the firmware tree is identical to the pre-rebase commit it was built from) ran configurations B–G, the workloads, the endurance and stress phases, the reconnection cycles and the faults. The review fixes below were then built into a second image (`dual-r`, firmware source as committed in 2ce3406), which reran stress, the reconnection cycles, the faults, the radio cycles and the restart. Both images share the same radio, link and memory configuration. Results name the image they come from.
 
 | Change in `dual-r` | Reason |
 |---|---|
