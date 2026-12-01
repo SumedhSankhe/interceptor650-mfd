@@ -1,0 +1,18 @@
+PONG ready
+PONG 0
+PONG 1
+PONG 2
+PONG 3
+PONG 4
+ACK valid=1 kind=B seq=1 size=20
+ACK valid=1 kind=B seq=2 size=20
+ACK valid=1 kind=B seq=3 size=20
+ACK valid=1 kind=B seq=3 size=20
+ACK valid=1 kind=B seq=5 size=20
+ACK valid=1 kind=B seq=4 size=20
+ACK valid=0 kind=- seq=7 size=20
+ACK valid=0 kind=- seq=0 size=4
+ACK valid=1 kind=B seq=8 size=20
+ACK valid=1 kind=b seq=9 size=20
+ACK valid=1 kind=B seq=10 size=20
+SUMMARY count=7 missing=3 duplicate=1 reordered=1 corrupt=2 bytes=140

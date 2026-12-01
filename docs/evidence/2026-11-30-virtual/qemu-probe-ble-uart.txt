@@ -1,0 +1,1210 @@
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0x4 (SPI_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x1560
+load:0x403c8700,len:0xe68
+load:0x403cb700,len:0x3168
+entry 0x403c8940
+I (22) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (24) boot: compile time Nov 30 2026 22:42:19
+I (27) boot: chip revision: v0.3
+I (29) qio_mode: Enabling QIO for flash chip ISSI
+I (32) boot.esp32s3: Boot SPI Speed : 80MHz
+I (34) boot.esp32s3: SPI Mode       : SLOW READ
+I (37) boot.esp32s3: SPI Flash Size : 16MB
+I (41) boot: Partition Table:
+I (42) boot: ## Label            Usage          Type ST Offset   Length
+I (45) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (48) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (51) boot:  2 factory          factory app      00 00 00010000 00300000
+I (55) esp_image: segment 0: paddr=00010020 vaddr=3c060020 size=18a70h (100976) map
+I (65) esp_image: segment 1: paddr=00028a98 vaddr=3fc9ee00 size=04b0ch ( 19212) load
+I (70) esp_image: segment 2: paddr=0002d5ac vaddr=40374000 size=02a6ch ( 10860) load
+I (75) esp_image: segment 3: paddr=00030020 vaddr=42000020 size=5bfbch (376764) map
+I (102) esp_image: segment 4: paddr=0008bfe4 vaddr=40376a6c size=18320h ( 99104) load
+I (113) esp_image: segment 5: paddr=000a430c vaddr=50000000 size=00020h (    32) load
+I (117) boot: Loaded app from partition at offset 0x10000
+W (256) rtcinit: o_code calibration fail
+
+I (133) octal_psram: vendor id    : 0x0d (AP)
+I (135) octal_psram: dev id       : 0x02 (generation 3)
+I (137) octal_psram: density      : 0x03 (64 Mbit)
+I (139) octal_psram: good-die     : 0x01 (Pass)
+I (141) octal_psram: Latency      : 0x01 (Fixed)
+I (143) octal_psram: VCC          : 0x00 (1.8V)
+I (145) octal_psram: SRF          : 0x01 (Fast Refresh)
+I (147) octal_psram: BurstType    : 0x01 (Hybrid Wrap)
+I (149) octal_psram: BurstLen     : 0x01 (32 Byte)
+I (151) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+I (154) octal_psram: DriveStrength: 0x00 (1/1)
+I (156) MSPI Timing: Enter psram timing tuning
+W MSPI Timing: tuning fail, best point is fallen back to index 5
+I (162) esp_psram: Found 8MB PSRAM device
+I (164) esp_psram: Speed: 80MHz
+I (166) mmu_psram: Read only data copied and mapped to SPIRAM
+I (169) mmu_psram: Instructions copied and mapped to SPIRAM
+I (172) cpu_start: Multicore app
+I (176) esp_psram: SPI SRAM memory test OK
+I (187) cpu_start: GPIO 44 and 43 are used as console UART I/O pins
+I (188) cpu_start: Pro cpu start user code
+I (189) cpu_start: cpu freq: 240000000 Hz
+I (189) app_init: Application information:
+I (190) app_init: Project name:     mfd_qemu_probe
+I (190) app_init: App version:      1
+I (191) app_init: Compile time:     Nov 30 2026 22:41:38
+I (191) app_init: ELF file SHA256:  343969353...
+I (192) app_init: ESP-IDF:          v5.5.6
+I (192) efuse_init: Min chip rev:     v0.0
+I (193) efuse_init: Max chip rev:     v0.99 
+I (193) efuse_init: Chip rev:         v0.3
+I (194) heap_init: Initializing. RAM available for dynamic allocation:
+I (195) heap_init: At 3FCA4810 len 00044F00 (275 KiB): RAM
+I (195) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (196) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (197) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (198) esp_psram: Adding pool of 7680K of PSRAM memory to heap allocator
+I (200) esp_psram: Adding pool of 29K of PSRAM memory gap generated due to end address alignment of drom to the heap allocator
+I (202) spi_flash: detected chip: issi
+I (203) spi_flash: flash io: qio
+W (203) i2c: This driver is an old driver, please migrate your application code to adapt `driver/i2c_master.h`
+I (205) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (206) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (207) coexist: coex firmware version: 99f7a27
+I (208) coexist: coexist rom version e7ae62f
+I (209) main_task: Started on CPU0
+I (214) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (221) main_task: Calling app_main()
+PROBE boot.identity INFO model=9 cores=2 revision=3 flash_bytes=16777216 psram_bytes=8388608 idf=v5.5.6
+PROBE boot.app_main PASS uptime_us=533313
+PROBE rtos.smp PASS core0_iter=513024 core1_iter=334848 core0_seen=0 core1_seen=1
+PROBE rtos.crosscore_queue PASS received=10000 out_of_order=0
+PROBE rtos.tick_vs_esp_timer INFO ticks=1000 esp_timer_us=999333
+PROBE timing.cycles_per_us INFO loop_iterations=2000000 cycles=825426 esp_timer_us=20637 cycles_per_us=39
+PROBE heap.baseline INFO internal_free=313835 internal_largest=217088 dma_free=306047 dma_largest=217088 psram_free=7891236 psram_largest=7733248
+PROBE alloc.internal_dma_58 PASS buf=1 bytes=54056 caps=0x00000008 ptr=0x3fcb3964 external=0 dma_capable=1 dma_ext_capable=0 align=4
+PROBE alloc.internal_dma_58 PASS buf=2 bytes=54056 caps=0x00000008 ptr=0x3fcc0d68 external=0 dma_capable=1 dma_ext_capable=0 align=8
+PROBE alloc.internal_dma_58 INFO internal_consumed=108552
+PROBE alloc.internal_dma_116 PASS buf=1 bytes=108112 caps=0x00000008 ptr=0x3fcb3964 external=0 dma_capable=1 dma_ext_capable=0 align=4
+PROBE alloc.internal_dma_116 PASS buf=2 bytes=108112 caps=0x00000008 ptr=0x3fcce168 external=0 dma_capable=1 dma_ext_capable=0 align=8
+PROBE alloc.internal_dma_116 INFO internal_consumed=217096
+PROBE alloc.psram_58 PASS buf=1 bytes=54056 caps=0x00000400 ptr=0x3c080900 external=1 dma_capable=0 dma_ext_capable=1 align=256
+PROBE alloc.psram_58 PASS buf=2 bytes=54056 caps=0x00000400 ptr=0x3c08dd04 external=1 dma_capable=0 dma_ext_capable=1 align=4
+PROBE alloc.psram_58 INFO internal_consumed=0
+PROBE alloc.psram_116 PASS buf=1 bytes=108112 caps=0x00000400 ptr=0x3c080900 external=1 dma_capable=0 dma_ext_capable=1 align=256
+PROBE alloc.psram_116 PASS buf=2 bytes=108112 caps=0x00000400 ptr=0x3c09b104 external=1 dma_capable=0 dma_ext_capable=1 align=4
+PROBE alloc.psram_116 INFO internal_consumed=0
+PROBE alloc.psram_dma_cap_58 PASS buf=1 bytes=54056 caps=0x00000408 ptr=0x3c080900 external=1 dma_capable=0 dma_ext_capable=1 align=256
+PROBE alloc.psram_dma_cap_58 PASS buf=2 bytes=54056 caps=0x00000408 ptr=0x3c08dc50 external=1 dma_capable=0 dma_ext_capable=1 align=16
+PROBE alloc.psram_dma_cap_58 INFO internal_consumed=0
+PROBE alloc.psram_aligned64_58 PASS ptr=0x3c080900 align=256 dma_ext_capable=1
+PROBE alloc.churn_1000 PASS failures=0 dma_largest_before=217088 after=217088 psram_largest_before=7733248 after=7733248
+PROBE heap.after_alloc INFO internal_free=313835 internal_largest=217088 dma_free=306047 dma_largest=217088 psram_free=7891236 psram_largest=7733248
+PROBE radio.heap_before INFO internal_free=313835 internal_largest=217088 dma_free=306047 dma_largest=217088 psram_free=7891236 psram_largest=7733248
+PROBE radio.nvs_init PASS err=ESP_OK
+I (2107) BLE_INIT: BT controller compile version [51d9dfd]
+I (2113) BLE_INIT: Using main XTAL as clock source
+
+assert failed: 0x4201cae7 <cached disabled>:1759 (<cached disabled>)
+
+
+Backtrace: 0x40384a01:0x3fceaf30 0x403849cd:0x3fceaf50 0x4038bf11:0x3fceaf70 0x4201cae7:0x3fceb090 0x4201a20b:0x3fceb0e0 0x4200be6f:0x3fceb150
+
+
+
+
+ELF file SHA256: 343969353
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x4 (SPI_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x1560
+load:0x403c8700,len:0xe68
+load:0x403cb700,len:0x3168
+entry 0x403c8940
+I (1619) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (1621) boot: compile time Nov 30 2026 22:42:19
+I (1624) boot: chip revision: v0.3
+I (1626) qio_mode: Enabling QIO for flash chip ISSI
+I (1629) boot.esp32s3: Boot SPI Speed : 80MHz
+I (1632) boot.esp32s3: SPI Mode       : SLOW READ
+I (1634) boot.esp32s3: SPI Flash Size : 16MB
+I (1638) boot: Partition Table:
+I (1639) boot: ## Label            Usage          Type ST Offset   Length
+I (1642) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (1645) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (1648) boot:  2 factory          factory app      00 00 00010000 00300000
+I (1651) esp_image: segment 0: paddr=00010020 vaddr=3c060020 size=18a70h (100976) map
+I (1662) esp_image: segment 1: paddr=00028a98 vaddr=3fc9ee00 size=04b0ch ( 19212) load
+I (1667) esp_image: segment 2: paddr=0002d5ac vaddr=40374000 size=02a6ch ( 10860) load
+I (1673) esp_image: segment 3: paddr=00030020 vaddr=42000020 size=5bfbch (376764) map
+I (1701) esp_image: segment 4: paddr=0008bfe4 vaddr=40376a6c size=18320h ( 99104) load
+I (1719) esp_image: segment 5: paddr=000a430c vaddr=50000000 size=00020h (    32) load
+I (1724) boot: Loaded app from partition at offset 0x10000
+I (1730) octal_psram: vendor id    : 0x0d (AP)
+I (1732) octal_psram: dev id       : 0x02 (generation 3)
+I (1735) octal_psram: density      : 0x03 (64 Mbit)
+I (1737) octal_psram: good-die     : 0x01 (Pass)
+I (1739) octal_psram: Latency      : 0x01 (Fixed)
+I (1741) octal_psram: VCC          : 0x00 (1.8V)
+I (1743) octal_psram: SRF          : 0x01 (Fast Refresh)
+I (1746) octal_psram: BurstType    : 0x01 (Hybrid Wrap)
+I (1748) octal_psram: BurstLen     : 0x01 (32 Byte)
+I (1750) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+I (1752) octal_psram: DriveStrength: 0x00 (1/1)
+I (1754) MSPI Timing: Enter psram timing tuning
+W MSPI Timing: tuning fail, best point is fallen back to index 5
+I (1761) esp_psram: Found 8MB PSRAM device
+I (1762) esp_psram: Speed: 80MHz
+I (1764) mmu_psram: Read only data copied and mapped to SPIRAM
+I (1775) mmu_psram: Instructions copied and mapped to SPIRAM
+I (1778) cpu_start: Multicore app
+I (1782) esp_psram: SPI SRAM memory test OK
+I (1792) cpu_start: GPIO 44 and 43 are used as console UART I/O pins
+I (1794) cpu_start: Pro cpu start user code
+I (1795) cpu_start: cpu freq: 240000000 Hz
+I (1795) app_init: Application information:
+I (1796) app_init: Project name:     mfd_qemu_probe
+I (1796) app_init: App version:      1
+I (1797) app_init: Compile time:     Nov 30 2026 22:41:38
+I (1797) app_init: ELF file SHA256:  343969353...
+I (1798) app_init: ESP-IDF:          v5.5.6
+I (1798) efuse_init: Min chip rev:     v0.0
+I (1799) efuse_init: Max chip rev:     v0.99 
+I (1800) efuse_init: Chip rev:         v0.3
+I (1800) heap_init: Initializing. RAM available for dynamic allocation:
+I (1801) heap_init: At 3FCA4810 len 00044F00 (275 KiB): RAM
+I (1802) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (1802) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (1803) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (1804) esp_psram: Adding pool of 7680K of PSRAM memory to heap allocator
+I (1805) esp_psram: Adding pool of 29K of PSRAM memory gap generated due to end address alignment of drom to the heap allocator
+I (1808) spi_flash: detected chip: issi
+I (1808) spi_flash: flash io: qio
+W (1809) i2c: This driver is an old driver, please migrate your application code to adapt `driver/i2c_master.h`
+I (1810) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (1811) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (1812) coexist: coex firmware version: 99f7a27
+I (1813) coexist: coexist rom version e7ae62f
+I (1814) main_task: Started on CPU0
+I (1819) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (1828) main_task: Calling app_main()
+PROBE boot.identity INFO model=9 cores=2 revision=3 flash_bytes=16777216 psram_bytes=8388608 idf=v5.5.6
+PROBE boot.app_main PASS uptime_us=2995806
+PROBE rtos.smp PASS core0_iter=513024 core1_iter=318464 core0_seen=0 core1_seen=1
+PROBE rtos.crosscore_queue PASS received=10000 out_of_order=0
+PROBE rtos.tick_vs_esp_timer INFO ticks=1000 esp_timer_us=1000183
+PROBE timing.cycles_per_us INFO loop_iterations=2000000 cycles=831262 esp_timer_us=20782 cycles_per_us=39
+PROBE heap.baseline INFO internal_free=313835 internal_largest=217088 dma_free=306047 dma_largest=217088 psram_free=7891236 psram_largest=7733248
+PROBE alloc.internal_dma_58 PASS buf=1 bytes=54056 caps=0x00000008 ptr=0x3fcb3964 external=0 dma_capable=1 dma_ext_capable=0 align=4
+PROBE alloc.internal_dma_58 PASS buf=2 bytes=54056 caps=0x00000008 ptr=0x3fcc0d68 external=0 dma_capable=1 dma_ext_capable=0 align=8
+PROBE alloc.internal_dma_58 INFO internal_consumed=108552
+PROBE alloc.internal_dma_116 PASS buf=1 bytes=108112 caps=0x00000008 ptr=0x3fcb3964 external=0 dma_capable=1 dma_ext_capable=0 align=4
+PROBE alloc.internal_dma_116 PASS buf=2 bytes=108112 caps=0x00000008 ptr=0x3fcce168 external=0 dma_capable=1 dma_ext_capable=0 align=8
+PROBE alloc.internal_dma_116 INFO internal_consumed=217096
+PROBE alloc.psram_58 PASS buf=1 bytes=54056 caps=0x00000400 ptr=0x3c080900 external=1 dma_capable=0 dma_ext_capable=1 align=256
+PROBE alloc.psram_58 PASS buf=2 bytes=54056 caps=0x00000400 ptr=0x3c08dd04 external=1 dma_capable=0 dma_ext_capable=1 align=4
+PROBE alloc.psram_58 INFO internal_consumed=0
+PROBE alloc.psram_116 PASS buf=1 bytes=108112 caps=0x00000400 ptr=0x3c080900 external=1 dma_capable=0 dma_ext_capable=1 align=256
+PROBE alloc.psram_116 PASS buf=2 bytes=108112 caps=0x00000400 ptr=0x3c09b104 external=1 dma_capable=0 dma_ext_capable=1 align=4
+PROBE alloc.psram_116 INFO internal_consumed=0
+PROBE alloc.psram_dma_cap_58 PASS buf=1 bytes=54056 caps=0x00000408 ptr=0x3c080900 external=1 dma_capable=0 dma_ext_capable=1 align=256
+PROBE alloc.psram_dma_cap_58 PASS buf=2 bytes=54056 caps=0x00000408 ptr=0x3c08dc50 external=1 dma_capable=0 dma_ext_capable=1 align=16
+PROBE alloc.psram_dma_cap_58 INFO internal_consumed=0
+PROBE alloc.psram_aligned64_58 PASS ptr=0x3c080900 align=256 dma_ext_capable=1
+PROBE alloc.churn_1000 PASS failures=0 dma_largest_before=217088 after=217088 psram_largest_before=7733248 after=7733248
+PROBE heap.after_alloc INFO internal_free=313835 internal_largest=217088 dma_free=306047 dma_largest=217088 psram_free=7891236 psram_largest=7733248
+PROBE radio.heap_before INFO internal_free=313835 internal_largest=217088 dma_free=306047 dma_largest=217088 psram_free=7891236 psram_largest=7733248
+PROBE radio.nvs_init PASS err=ESP_OK
+I (3701) BLE_INIT: BT controller compile version [51d9dfd]
+I (3706) BLE_INIT: Using main XTAL as clock source
+
+assert failed: 0x4201cae7 <cached disabled>:1759 (<cached disabled>)
+
+
+Backtrace: 0x40384a01:0x3fceaf30 0x403849cd:0x3fceaf50 0x4038bf11:0x3fceaf70 0x4201cae7:0x3fceb090 0x4201a20b:0x3fceb0e0 0x4200be6f:0x3fceb150
+
+
+
+
+ELF file SHA256: 343969353
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x4 (SPI_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x1560
+load:0x403c8700,len:0xe68
+load:0x403cb700,len:0x3168
+entry 0x403c8940
+I (6426) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (6429) boot: compile time Nov 30 2026 22:42:19
+I (6432) boot: chip revision: v0.3
+I (6434) qio_mode: Enabling QIO for flash chip ISSI
+I (6437) boot.esp32s3: Boot SPI Speed : 80MHz
+I (6439) boot.esp32s3: SPI Mode       : SLOW READ
+I (6441) boot.esp32s3: SPI Flash Size : 16MB
+I (6445) boot: Partition Table:
+I (6446) boot: ## Label            Usage          Type ST Offset   Length
+I (6450) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (6453) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (6456) boot:  2 factory          factory app      00 00 00010000 00300000
+I (6459) esp_image: segment 0: paddr=00010020 vaddr=3c060020 size=18a70h (100976) map
+I (6470) esp_image: segment 1: paddr=00028a98 vaddr=3fc9ee00 size=04b0ch ( 19212) load
+I (6475) esp_image: segment 2: paddr=0002d5ac vaddr=40374000 size=02a6ch ( 10860) load
+I (6481) esp_image: segment 3: paddr=00030020 vaddr=42000020 size=5bfbch (376764) map
+I (6509) esp_image: segment 4: paddr=0008bfe4 vaddr=40376a6c size=18320h ( 99104) load
+I (6528) esp_image: segment 5: paddr=000a430c vaddr=50000000 size=00020h (    32) load
+I (6532) boot: Loaded app from partition at offset 0x10000
+I (6539) octal_psram: vendor id    : 0x0d (AP)
+I (6541) octal_psram: dev id       : 0x02 (generation 3)
+I (6543) octal_psram: density      : 0x03 (64 Mbit)
+I (6545) octal_psram: good-die     : 0x01 (Pass)
+I (6547) octal_psram: Latency      : 0x01 (Fixed)
+I (6549) octal_psram: VCC          : 0x00 (1.8V)
+I (6551) octal_psram: SRF          : 0x01 (Fast Refresh)
+I (6554) octal_psram: BurstType    : 0x01 (Hybrid Wrap)
+I (6556) octal_psram: BurstLen     : 0x01 (32 Byte)
+I (6558) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+I (6560) octal_psram: DriveStrength: 0x00 (1/1)
+I (6562) MSPI Timing: Enter psram timing tuning
+W MSPI Timing: tuning fail, best point is fallen back to index 5
+I (6568) esp_psram: Found 8MB PSRAM device
+I (6570) esp_psram: Speed: 80MHz
+I (6572) mmu_psram: Read only data copied and mapped to SPIRAM
+I (6583) mmu_psram: Instructions copied and mapped to SPIRAM
+I (6586) cpu_start: Multicore app
+I (6590) esp_psram: SPI SRAM memory test OK
+I (6600) cpu_start: GPIO 44 and 43 are used as console UART I/O pins
+I (6602) cpu_start: Pro cpu start user code
+I (6603) cpu_start: cpu freq: 240000000 Hz
+I (6604) app_init: Application information:
+I (6604) app_init: Project name:     mfd_qemu_probe
+I (6605) app_init: App version:      1
+I (6606) app_init: Compile time:     Nov 30 2026 22:41:38
+I (6607) app_init: ELF file SHA256:  343969353...
+I (6607) app_init: ESP-IDF:          v5.5.6
+I (6608) efuse_init: Min chip rev:     v0.0
+I (6609) efuse_init: Max chip rev:     v0.99 
+I (6609) efuse_init: Chip rev:         v0.3
+I (6610) heap_init: Initializing. RAM available for dynamic allocation:
+I (6611) heap_init: At 3FCA4810 len 00044F00 (275 KiB): RAM
+I (6612) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (6613) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (6614) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (6615) esp_psram: Adding pool of 7680K of PSRAM memory to heap allocator
+I (6616) esp_psram: Adding pool of 29K of PSRAM memory gap generated due to end address alignment of drom to the heap allocator
+I (6618) spi_flash: detected chip: issi
+I (6619) spi_flash: flash io: qio
+W (6619) i2c: This driver is an old driver, please migrate your application code to adapt `driver/i2c_master.h`
+I (6620) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (6621) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (6623) coexist: coex firmware version: 99f7a27
+I (6624) coexist: coexist rom version e7ae62f
+I (6626) main_task: Started on CPU0
+I (6630) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (6640) main_task: Calling app_main()
+PROBE boot.identity INFO model=9 cores=2 revision=3 flash_bytes=16777216 psram_bytes=8388608 idf=v5.5.6
+PROBE boot.app_main PASS uptime_us=5461644
+PROBE rtos.smp PASS core0_iter=513024 core1_iter=361472 core0_seen=0 core1_seen=1
+PROBE rtos.crosscore_queue PASS received=10000 out_of_order=0
+PROBE rtos.tick_vs_esp_timer INFO ticks=1000 esp_timer_us=1000272
+PROBE timing.cycles_per_us INFO loop_iterations=2000000 cycles=835686 esp_timer_us=20893 cycles_per_us=39
+PROBE heap.baseline INFO internal_free=313835 internal_largest=217088 dma_free=306047 dma_largest=217088 psram_free=7891236 psram_largest=7733248
+PROBE alloc.internal_dma_58 PASS buf=1 bytes=54056 caps=0x00000008 ptr=0x3fcb3964 external=0 dma_capable=1 dma_ext_capable=0 align=4
+PROBE alloc.internal_dma_58 PASS buf=2 bytes=54056 caps=0x00000008 ptr=0x3fcc0d68 external=0 dma_capable=1 dma_ext_capable=0 align=8
+PROBE alloc.internal_dma_58 INFO internal_consumed=108552
+PROBE alloc.internal_dma_116 PASS buf=1 bytes=108112 caps=0x00000008 ptr=0x3fcb3964 external=0 dma_capable=1 dma_ext_capable=0 align=4
+PROBE alloc.internal_dma_116 PASS buf=2 bytes=108112 caps=0x00000008 ptr=0x3fcce168 external=0 dma_capable=1 dma_ext_capable=0 align=8
+PROBE alloc.internal_dma_116 INFO internal_consumed=217096
+PROBE alloc.psram_58 PASS buf=1 bytes=54056 caps=0x00000400 ptr=0x3c080900 external=1 dma_capable=0 dma_ext_capable=1 align=256
+PROBE alloc.psram_58 PASS buf=2 bytes=54056 caps=0x00000400 ptr=0x3c08dd04 external=1 dma_capable=0 dma_ext_capable=1 align=4
+PROBE alloc.psram_58 INFO internal_consumed=0
+PROBE alloc.psram_116 PASS buf=1 bytes=108112 caps=0x00000400 ptr=0x3c080900 external=1 dma_capable=0 dma_ext_capable=1 align=256
+PROBE alloc.psram_116 PASS buf=2 bytes=108112 caps=0x00000400 ptr=0x3c09b104 external=1 dma_capable=0 dma_ext_capable=1 align=4
+PROBE alloc.psram_116 INFO internal_consumed=0
+PROBE alloc.psram_dma_cap_58 PASS buf=1 bytes=54056 caps=0x00000408 ptr=0x3c080900 external=1 dma_capable=0 dma_ext_capable=1 align=256
+PROBE alloc.psram_dma_cap_58 PASS buf=2 bytes=54056 caps=0x00000408 ptr=0x3c08dc50 external=1 dma_capable=0 dma_ext_capable=1 align=16
+PROBE alloc.psram_dma_cap_58 INFO internal_consumed=0
+PROBE alloc.psram_aligned64_58 PASS ptr=0x3c080900 align=256 dma_ext_capable=1
+PROBE alloc.churn_1000 PASS failures=0 dma_largest_before=217088 after=217088 psram_largest_before=7733248 after=7733248
+PROBE heap.after_alloc INFO internal_free=313835 internal_largest=217088 dma_free=306047 dma_largest=217088 psram_free=7891236 psram_largest=7733248
+PROBE radio.heap_before INFO internal_free=313835 internal_largest=217088 dma_free=306047 dma_largest=217088 psram_free=7891236 psram_largest=7733248
+PROBE radio.nvs_init PASS err=ESP_OK
+I (8520) BLE_INIT: BT controller compile version [51d9dfd]
+I (8526) BLE_INIT: Using main XTAL as clock source
+
+assert failed: 0x4201cae7 <cached disabled>:1759 (<cached disabled>)
+
+
+Backtrace: 0x40384a01:0x3fceaf30 0x403849cd:0x3fceaf50 0x4038bf11:0x3fceaf70 0x4201cae7:0x3fceb090 0x4201a20b:0x3fceb0e0 0x4200be6f:0x3fceb150
+
+
+
+
+ELF file SHA256: 343969353
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x4 (SPI_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x1560
+load:0x403c8700,len:0xe68
+load:0x403cb700,len:0x3168
+entry 0x403c8940
+I (20866) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (20868) boot: compile time Nov 30 2026 22:42:19
+I (20871) boot: chip revision: v0.3
+I (20873) qio_mode: Enabling QIO for flash chip ISSI
+I (20876) boot.esp32s3: Boot SPI Speed : 80MHz
+I (20878) boot.esp32s3: SPI Mode       : SLOW READ
+I (20880) boot.esp32s3: SPI Flash Size : 16MB
+I (20884) boot: Partition Table:
+I (20886) boot: ## Label            Usage          Type ST Offset   Length
+I (20889) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (20892) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (20896) boot:  2 factory          factory app      00 00 00010000 00300000
+I (20900) esp_image: segment 0: paddr=00010020 vaddr=3c060020 size=18a70h (100976) map
+I (20911) esp_image: segment 1: paddr=00028a98 vaddr=3fc9ee00 size=04b0ch ( 19212) load
+I (20916) esp_image: segment 2: paddr=0002d5ac vaddr=40374000 size=02a6ch ( 10860) load
+I (20922) esp_image: segment 3: paddr=00030020 vaddr=42000020 size=5bfbch (376764) map
+I (20951) esp_image: segment 4: paddr=0008bfe4 vaddr=40376a6c size=18320h ( 99104) load
+I (20971) esp_image: segment 5: paddr=000a430c vaddr=50000000 size=00020h (    32) load
+I (20976) boot: Loaded app from partition at offset 0x10000
+I (20984) octal_psram: vendor id    : 0x0d (AP)
+I (20987) octal_psram: dev id       : 0x02 (generation 3)
+I (20990) octal_psram: density      : 0x03 (64 Mbit)
+I (20993) octal_psram: good-die     : 0x01 (Pass)
+I (20996) octal_psram: Latency      : 0x01 (Fixed)
+I (20998) octal_psram: VCC          : 0x00 (1.8V)
+I (21001) octal_psram: SRF          : 0x01 (Fast Refresh)
+I (21004) octal_psram: BurstType    : 0x01 (Hybrid Wrap)
+I (21006) octal_psram: BurstLen     : 0x01 (32 Byte)
+I (21008) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+I (21010) octal_psram: DriveStrength: 0x00 (1/1)
+I (21012) MSPI Timing: Enter psram timing tuning
+W MSPI Timing: tuning fail, best point is fallen back to index 5
+I (21019) esp_psram: Found 8MB PSRAM device
+I (21021) esp_psram: Speed: 80MHz
+I (21022) mmu_psram: Read only data copied and mapped to SPIRAM
+I (21034) mmu_psram: Instructions copied and mapped to SPIRAM
+I (21036) cpu_start: Multicore app
+I (21040) esp_psram: SPI SRAM memory test OK
+I (3155) cpu_start: GPIO 44 and 43 are used as console UART I/O pins
+I (3156) cpu_start: Pro cpu start user code
+I (3157) cpu_start: cpu freq: 240000000 Hz
+I (3158) app_init: Application information:
+I (3158) app_init: Project name:     mfd_qemu_probe
+I (3159) app_init: App version:      1
+I (3159) app_init: Compile time:     Nov 30 2026 22:41:38
+I (3160) app_init: ELF file SHA256:  343969353...
+I (3161) app_init: ESP-IDF:          v5.5.6
+I (3161) efuse_init: Min chip rev:     v0.0
+I (3162) efuse_init: Max chip rev:     v0.99 
+I (3162) efuse_init: Chip rev:         v0.3
+I (3163) heap_init: Initializing. RAM available for dynamic allocation:
+I (3164) heap_init: At 3FCA4810 len 00044F00 (275 KiB): RAM
+I (3165) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (3165) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (3166) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (3167) esp_psram: Adding pool of 7680K of PSRAM memory to heap allocator
+I (3168) esp_psram: Adding pool of 29K of PSRAM memory gap generated due to end address alignment of drom to the heap allocator
+I (3170) spi_flash: detected chip: issi
+I (3171) spi_flash: flash io: qio
+W (3171) i2c: This driver is an old driver, please migrate your application code to adapt `driver/i2c_master.h`
+I (3173) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (3174) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (3175) coexist: coex firmware version: 99f7a27
+I (3176) coexist: coexist rom version e7ae62f
+I (3177) main_task: Started on CPU0
+I (3182) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (3191) main_task: Calling app_main()
+PROBE boot.identity INFO model=9 cores=2 revision=3 flash_bytes=16777216 psram_bytes=8388608 idf=v5.5.6
+PROBE boot.app_main PASS uptime_us=7937060
+PROBE rtos.smp PASS core0_iter=513024 core1_iter=308224 core0_seen=0 core1_seen=1
+PROBE rtos.crosscore_queue PASS received=10000 out_of_order=0
+PROBE rtos.tick_vs_esp_timer INFO ticks=1000 esp_timer_us=1000155
+PROBE timing.cycles_per_us INFO loop_iterations=2000000 cycles=828432 esp_timer_us=20708 cycles_per_us=40
+PROBE heap.baseline INFO internal_free=313835 internal_largest=217088 dma_free=306047 dma_largest=217088 psram_free=7891236 psram_largest=7733248
+PROBE alloc.internal_dma_58 PASS buf=1 bytes=54056 caps=0x00000008 ptr=0x3fcb3964 external=0 dma_capable=1 dma_ext_capable=0 align=4
+PROBE alloc.internal_dma_58 PASS buf=2 bytes=54056 caps=0x00000008 ptr=0x3fcc0d68 external=0 dma_capable=1 dma_ext_capable=0 align=8
+PROBE alloc.internal_dma_58 INFO internal_consumed=108552
+PROBE alloc.internal_dma_116 PASS buf=1 bytes=108112 caps=0x00000008 ptr=0x3fcb3964 external=0 dma_capable=1 dma_ext_capable=0 align=4
+PROBE alloc.internal_dma_116 PASS buf=2 bytes=108112 caps=0x00000008 ptr=0x3fcce168 external=0 dma_capable=1 dma_ext_capable=0 align=8
+PROBE alloc.internal_dma_116 INFO internal_consumed=217096
+PROBE alloc.psram_58 PASS buf=1 bytes=54056 caps=0x00000400 ptr=0x3c080900 external=1 dma_capable=0 dma_ext_capable=1 align=256
+PROBE alloc.psram_58 PASS buf=2 bytes=54056 caps=0x00000400 ptr=0x3c08dd04 external=1 dma_capable=0 dma_ext_capable=1 align=4
+PROBE alloc.psram_58 INFO internal_consumed=0
+PROBE alloc.psram_116 PASS buf=1 bytes=108112 caps=0x00000400 ptr=0x3c080900 external=1 dma_capable=0 dma_ext_capable=1 align=256
+PROBE alloc.psram_116 PASS buf=2 bytes=108112 caps=0x00000400 ptr=0x3c09b104 external=1 dma_capable=0 dma_ext_capable=1 align=4
+PROBE alloc.psram_116 INFO internal_consumed=0
+PROBE alloc.psram_dma_cap_58 PASS buf=1 bytes=54056 caps=0x00000408 ptr=0x3c080900 external=1 dma_capable=0 dma_ext_capable=1 align=256
+PROBE alloc.psram_dma_cap_58 PASS buf=2 bytes=54056 caps=0x00000408 ptr=0x3c08dc50 external=1 dma_capable=0 dma_ext_capable=1 align=16
+PROBE alloc.psram_dma_cap_58 INFO internal_consumed=0
+PROBE alloc.psram_aligned64_58 PASS ptr=0x3c080900 align=256 dma_ext_capable=1
+PROBE alloc.churn_1000 PASS failures=0 dma_largest_before=217088 after=217088 psram_largest_before=7733248 after=7733248
+PROBE heap.after_alloc INFO internal_free=313835 internal_largest=217088 dma_free=306047 dma_largest=217088 psram_free=7891236 psram_largest=7733248
+PROBE radio.heap_before INFO internal_free=313835 internal_largest=217088 dma_free=306047 dma_largest=217088 psram_free=7891236 psram_largest=7733248
+PROBE radio.nvs_init PASS err=ESP_OK
+I (5065) BLE_INIT: BT controller compile version [51d9dfd]
+I (5071) BLE_INIT: Using main XTAL as clock source
+
+assert failed: 0x4201cae7 <cached disabled>:1759 (<cached disabled>)
+
+
+Backtrace: 0x40384a01:0x3fceaf30 0x403849cd:0x3fceaf50 0x4038bf11:0x3fceaf70 0x4201cae7:0x3fceb090 0x4201a20b:0x3fceb0e0 0x4200be6f:0x3fceb150
+
+
+
+
+ELF file SHA256: 343969353
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x4 (SPI_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x1560
+load:0x403c8700,len:0xe68
+load:0x403cb700,len:0x3168
+entry 0x403c8940
+I (10516) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (10519) boot: compile time Nov 30 2026 22:42:19
+I (10522) boot: chip revision: v0.3
+I (10524) qio_mode: Enabling QIO for flash chip ISSI
+I (10526) boot.esp32s3: Boot SPI Speed : 80MHz
+I (10528) boot.esp32s3: SPI Mode       : SLOW READ
+I (10530) boot.esp32s3: SPI Flash Size : 16MB
+I (10534) boot: Partition Table:
+I (10536) boot: ## Label            Usage          Type ST Offset   Length
+I (10539) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (10542) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (10545) boot:  2 factory          factory app      00 00 00010000 00300000
+I (10549) esp_image: segment 0: paddr=00010020 vaddr=3c060020 size=18a70h (100976) map
+I (10560) esp_image: segment 1: paddr=00028a98 vaddr=3fc9ee00 size=04b0ch ( 19212) load
+I (10566) esp_image: segment 2: paddr=0002d5ac vaddr=40374000 size=02a6ch ( 10860) load
+I (10573) esp_image: segment 3: paddr=00030020 vaddr=42000020 size=5bfbch (376764) map
+I (10601) esp_image: segment 4: paddr=0008bfe4 vaddr=40376a6c size=18320h ( 99104) load
+I (10619) esp_image: segment 5: paddr=000a430c vaddr=50000000 size=00020h (    32) load
+I (10624) boot: Loaded app from partition at offset 0x10000
+I (10631) octal_psram: vendor id    : 0x0d (AP)
+I (10633) octal_psram: dev id       : 0x02 (generation 3)
+I (10635) octal_psram: density      : 0x03 (64 Mbit)
+I (10637) octal_psram: good-die     : 0x01 (Pass)
+I (10639) octal_psram: Latency      : 0x01 (Fixed)
+I (10641) octal_psram: VCC          : 0x00 (1.8V)
+I (10643) octal_psram: SRF          : 0x01 (Fast Refresh)
+I (10645) octal_psram: BurstType    : 0x01 (Hybrid Wrap)
+I (10647) octal_psram: BurstLen     : 0x01 (32 Byte)
+I (10649) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+I (10651) octal_psram: DriveStrength: 0x00 (1/1)
+I (10653) MSPI Timing: Enter psram timing tuning
+W MSPI Timing: tuning fail, best point is fallen back to index 5
+I (10660) esp_psram: Found 8MB PSRAM device
+I (10661) esp_psram: Speed: 80MHz
+I (10663) mmu_psram: Read only data copied and mapped to SPIRAM
+I (10675) mmu_psram: Instructions copied and mapped to SPIRAM
+I (10681) cpu_start: Multicore app
+I (10686) esp_psram: SPI SRAM memory test OK
+I (10698) cpu_start: GPIO 44 and 43 are used as console UART I/O pins
+I (10701) cpu_start: Pro cpu start user code
+I (10701) cpu_start: cpu freq: 240000000 Hz
+I (10702) app_init: Application information:
+I (10703) app_init: Project name:     mfd_qemu_probe
+I (10703) app_init: App version:      1
+I (10704) app_init: Compile time:     Nov 30 2026 22:41:38
+I (10705) app_init: ELF file SHA256:  343969353...
+I (10706) app_init: ESP-IDF:          v5.5.6
+I (10706) efuse_init: Min chip rev:     v0.0
+I (10707) efuse_init: Max chip rev:     v0.99 
+I (10707) efuse_init: Chip rev:         v0.3
+I (10708) heap_init: Initializing. RAM available for dynamic allocation:
+I (10709) heap_init: At 3FCA4810 len 00044F00 (275 KiB): RAM
+I (10709) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (10710) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (10711) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (10712) esp_psram: Adding pool of 7680K of PSRAM memory to heap allocator
+I (10713) esp_psram: Adding pool of 29K of PSRAM memory gap generated due to end address alignment of drom to the heap allocator
+I (10715) spi_flash: detected chip: issi
+I (10715) spi_flash: flash io: qio
+W (10716) i2c: This driver is an old driver, please migrate your application code to adapt `driver/i2c_master.h`
+I (10717) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (10718) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (10719) coexist: coex firmware version: 99f7a27
+I (10720) coexist: coexist rom version e7ae62f
+I (10723) main_task: Started on CPU0
+I (10727) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (10735) main_task: Calling app_main()
+PROBE boot.identity INFO model=9 cores=2 revision=3 flash_bytes=16777216 psram_bytes=8388608 idf=v5.5.6
+PROBE boot.app_main PASS uptime_us=10410724
+PROBE rtos.smp PASS core0_iter=512000 core1_iter=336896 core0_seen=0 core1_seen=1
+PROBE rtos.crosscore_queue PASS received=10000 out_of_order=0
+PROBE rtos.tick_vs_esp_timer INFO ticks=1000 esp_timer_us=999740
+PROBE timing.cycles_per_us INFO loop_iterations=2000000 cycles=838804 esp_timer_us=20969 cycles_per_us=40
+PROBE heap.baseline INFO internal_free=313835 internal_largest=217088 dma_free=306047 dma_largest=217088 psram_free=7891236 psram_largest=7733248
+PROBE alloc.internal_dma_58 PASS buf=1 bytes=54056 caps=0x00000008 ptr=0x3fcb3964 external=0 dma_capable=1 dma_ext_capable=0 align=4
+PROBE alloc.internal_dma_58 PASS buf=2 bytes=54056 caps=0x00000008 ptr=0x3fcc0d68 external=0 dma_capable=1 dma_ext_capable=0 align=8
+PROBE alloc.internal_dma_58 INFO internal_consumed=108552
+PROBE alloc.internal_dma_116 PASS buf=1 bytes=108112 caps=0x00000008 ptr=0x3fcb3964 external=0 dma_capable=1 dma_ext_capable=0 align=4
+PROBE alloc.internal_dma_116 PASS buf=2 bytes=108112 caps=0x00000008 ptr=0x3fcce168 external=0 dma_capable=1 dma_ext_capable=0 align=8
+PROBE alloc.internal_dma_116 INFO internal_consumed=217096
+PROBE alloc.psram_58 PASS buf=1 bytes=54056 caps=0x00000400 ptr=0x3c080900 external=1 dma_capable=0 dma_ext_capable=1 align=256
+PROBE alloc.psram_58 PASS buf=2 bytes=54056 caps=0x00000400 ptr=0x3c08dd04 external=1 dma_capable=0 dma_ext_capable=1 align=4
+PROBE alloc.psram_58 INFO internal_consumed=0
+PROBE alloc.psram_116 PASS buf=1 bytes=108112 caps=0x00000400 ptr=0x3c080900 external=1 dma_capable=0 dma_ext_capable=1 align=256
+PROBE alloc.psram_116 PASS buf=2 bytes=108112 caps=0x00000400 ptr=0x3c09b104 external=1 dma_capable=0 dma_ext_capable=1 align=4
+PROBE alloc.psram_116 INFO internal_consumed=0
+PROBE alloc.psram_dma_cap_58 PASS buf=1 bytes=54056 caps=0x00000408 ptr=0x3c080900 external=1 dma_capable=0 dma_ext_capable=1 align=256
+PROBE alloc.psram_dma_cap_58 PASS buf=2 bytes=54056 caps=0x00000408 ptr=0x3c08dc50 external=1 dma_capable=0 dma_ext_capable=1 align=16
+PROBE alloc.psram_dma_cap_58 INFO internal_consumed=0
+PROBE alloc.psram_aligned64_58 PASS ptr=0x3c080900 align=256 dma_ext_capable=1
+PROBE alloc.churn_1000 PASS failures=0 dma_largest_before=217088 after=217088 psram_largest_before=7733248 after=7733248
+PROBE heap.after_alloc INFO internal_free=313835 internal_largest=217088 dma_free=306047 dma_largest=217088 psram_free=7891236 psram_largest=7733248
+PROBE radio.heap_before INFO internal_free=313835 internal_largest=217088 dma_free=306047 dma_largest=217088 psram_free=7891236 psram_largest=7733248
+PROBE radio.nvs_init PASS err=ESP_OK
+I (12614) BLE_INIT: BT controller compile version [51d9dfd]
+I (12620) BLE_INIT: Using main XTAL as clock source
+
+assert failed: 0x4201cae7 <cached disabled>:1759 (<cached disabled>)
+
+
+Backtrace: 0x40384a01:0x3fceaf30 0x403849cd:0x3fceaf50 0x4038bf11:0x3fceaf70 0x4201cae7:0x3fceb090 0x4201a20b:0x3fceb0e0 0x4200be6f:0x3fceb150
+
+
+
+
+ELF file SHA256: 343969353
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x4 (SPI_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x1560
+load:0x403c8700,len:0xe68
+load:0x403cb700,len:0x3168
+entry 0x403c8940
+I (33154) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (33156) boot: compile time Nov 30 2026 22:42:19
+I (33160) boot: chip revision: v0.3
+I (33162) qio_mode: Enabling QIO for flash chip ISSI
+I (33164) boot.esp32s3: Boot SPI Speed : 80MHz
+I (33166) boot.esp32s3: SPI Mode       : SLOW READ
+I (33168) boot.esp32s3: SPI Flash Size : 16MB
+I (33173) boot: Partition Table:
+I (33174) boot: ## Label            Usage          Type ST Offset   Length
+I (33177) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (33180) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (33183) boot:  2 factory          factory app      00 00 00010000 00300000
+I (33187) esp_image: segment 0: paddr=00010020 vaddr=3c060020 size=18a70h (100976) map
+I (33198) esp_image: segment 1: paddr=00028a98 vaddr=3fc9ee00 size=04b0ch ( 19212) load
+I (33203) esp_image: segment 2: paddr=0002d5ac vaddr=40374000 size=02a6ch ( 10860) load
+I (33208) esp_image: segment 3: paddr=00030020 vaddr=42000020 size=5bfbch (376764) map
+I (33236) esp_image: segment 4: paddr=0008bfe4 vaddr=40376a6c size=18320h ( 99104) load
+I (33255) esp_image: segment 5: paddr=000a430c vaddr=50000000 size=00020h (    32) load
+I (33259) boot: Loaded app from partition at offset 0x10000
+I (33266) octal_psram: vendor id    : 0x0d (AP)
+I (33268) octal_psram: dev id       : 0x02 (generation 3)
+I (33270) octal_psram: density      : 0x03 (64 Mbit)
+I (33272) octal_psram: good-die     : 0x01 (Pass)
+I (33274) octal_psram: Latency      : 0x01 (Fixed)
+I (33276) octal_psram: VCC          : 0x00 (1.8V)
+I (33278) octal_psram: SRF          : 0x01 (Fast Refresh)
+I (33281) octal_psram: BurstType    : 0x01 (Hybrid Wrap)
+I (33283) octal_psram: BurstLen     : 0x01 (32 Byte)
+I (33285) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+I (33288) octal_psram: DriveStrength: 0x00 (1/1)
+I (33290) MSPI Timing: Enter psram timing tuning
+W MSPI Timing: tuning fail, best point is fallen back to index 5
+I (33296) esp_psram: Found 8MB PSRAM device
+I (33298) esp_psram: Speed: 80MHz
+I (33300) mmu_psram: Read only data copied and mapped to SPIRAM
+I (33311) mmu_psram: Instructions copied and mapped to SPIRAM
+I (33314) cpu_start: Multicore app
+I (33318) esp_psram: SPI SRAM memory test OK
+I (15433) cpu_start: GPIO 44 and 43 are used as console UART I/O pins
+I (15436) cpu_start: Pro cpu start user code
+I (15437) cpu_start: cpu freq: 240000000 Hz
+I (15437) app_init: Application information:
+I (15438) app_init: Project name:     mfd_qemu_probe
+I (15438) app_init: App version:      1
+I (15439) app_init: Compile time:     Nov 30 2026 22:41:38
+I (15440) app_init: ELF file SHA256:  343969353...
+I (15440) app_init: ESP-IDF:          v5.5.6
+I (15441) efuse_init: Min chip rev:     v0.0
+I (15441) efuse_init: Max chip rev:     v0.99 
+I (15442) efuse_init: Chip rev:         v0.3
+I (15443) heap_init: Initializing. RAM available for dynamic allocation:
+I (15444) heap_init: At 3FCA4810 len 00044F00 (275 KiB): RAM
+I (15444) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (15445) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (15446) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (15447) esp_psram: Adding pool of 7680K of PSRAM memory to heap allocator
+I (15448) esp_psram: Adding pool of 29K of PSRAM memory gap generated due to end address alignment of drom to the heap allocator
+I (15450) spi_flash: detected chip: issi
+I (15451) spi_flash: flash io: qio
+W (15452) i2c: This driver is an old driver, please migrate your application code to adapt `driver/i2c_master.h`
+I (15453) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (15454) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (15455) coexist: coex firmware version: 99f7a27
+I (15456) coexist: coexist rom version e7ae62f
+I (15457) main_task: Started on CPU0
+I (15461) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (15469) main_task: Calling app_main()
+PROBE boot.identity INFO model=9 cores=2 revision=3 flash_bytes=16777216 psram_bytes=8388608 idf=v5.5.6
+PROBE boot.app_main PASS uptime_us=12879576
+PROBE rtos.smp PASS core0_iter=513024 core1_iter=315392 core0_seen=0 core1_seen=1
+PROBE rtos.crosscore_queue PASS received=10000 out_of_order=0
+PROBE rtos.tick_vs_esp_timer INFO ticks=1000 esp_timer_us=1000545
+PROBE timing.cycles_per_us INFO loop_iterations=2000000 cycles=866699 esp_timer_us=21669 cycles_per_us=39
+PROBE heap.baseline INFO internal_free=313835 internal_largest=217088 dma_free=306047 dma_largest=217088 psram_free=7891236 psram_largest=7733248
+PROBE alloc.internal_dma_58 PASS buf=1 bytes=54056 caps=0x00000008 ptr=0x3fcb3964 external=0 dma_capable=1 dma_ext_capable=0 align=4
+PROBE alloc.internal_dma_58 PASS buf=2 bytes=54056 caps=0x00000008 ptr=0x3fcc0d68 external=0 dma_capable=1 dma_ext_capable=0 align=8
+PROBE alloc.internal_dma_58 INFO internal_consumed=108552
+PROBE alloc.internal_dma_116 PASS buf=1 bytes=108112 caps=0x00000008 ptr=0x3fcb3964 external=0 dma_capable=1 dma_ext_capable=0 align=4
+PROBE alloc.internal_dma_116 PASS buf=2 bytes=108112 caps=0x00000008 ptr=0x3fcce168 external=0 dma_capable=1 dma_ext_capable=0 align=8
+PROBE alloc.internal_dma_116 INFO internal_consumed=217096
+PROBE alloc.psram_58 PASS buf=1 bytes=54056 caps=0x00000400 ptr=0x3c080900 external=1 dma_capable=0 dma_ext_capable=1 align=256
+PROBE alloc.psram_58 PASS buf=2 bytes=54056 caps=0x00000400 ptr=0x3c08dd04 external=1 dma_capable=0 dma_ext_capable=1 align=4
+PROBE alloc.psram_58 INFO internal_consumed=0
+PROBE alloc.psram_116 PASS buf=1 bytes=108112 caps=0x00000400 ptr=0x3c080900 external=1 dma_capable=0 dma_ext_capable=1 align=256
+PROBE alloc.psram_116 PASS buf=2 bytes=108112 caps=0x00000400 ptr=0x3c09b104 external=1 dma_capable=0 dma_ext_capable=1 align=4
+PROBE alloc.psram_116 INFO internal_consumed=0
+PROBE alloc.psram_dma_cap_58 PASS buf=1 bytes=54056 caps=0x00000408 ptr=0x3c080900 external=1 dma_capable=0 dma_ext_capable=1 align=256
+PROBE alloc.psram_dma_cap_58 PASS buf=2 bytes=54056 caps=0x00000408 ptr=0x3c08dc50 external=1 dma_capable=0 dma_ext_capable=1 align=16
+PROBE alloc.psram_dma_cap_58 INFO internal_consumed=0
+PROBE alloc.psram_aligned64_58 PASS ptr=0x3c080900 align=256 dma_ext_capable=1
+PROBE alloc.churn_1000 PASS failures=0 dma_largest_before=217088 after=217088 psram_largest_before=7733248 after=7733248
+PROBE heap.after_alloc INFO internal_free=313835 internal_largest=217088 dma_free=306047 dma_largest=217088 psram_free=7891236 psram_largest=7733248
+PROBE radio.heap_before INFO internal_free=313835 internal_largest=217088 dma_free=306047 dma_largest=217088 psram_free=7891236 psram_largest=7733248
+PROBE radio.nvs_init PASS err=ESP_OK
+I (17342) BLE_INIT: BT controller compile version [51d9dfd]
+I (17349) BLE_INIT: Using main XTAL as clock source
+
+assert failed: 0x4201cae7 <cached disabled>:1759 (<cached disabled>)
+
+
+Backtrace: 0x40384a01:0x3fceaf30 0x403849cd:0x3fceaf50 0x4038bf11:0x3fceaf70 0x4201cae7:0x3fceb090 0x4201a20b:0x3fceb0e0 0x4200be6f:0x3fceb150
+
+
+
+
+ELF file SHA256: 343969353
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x4 (SPI_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x1560
+load:0x403c8700,len:0xe68
+load:0x403cb700,len:0x3168
+entry 0x403c8940
+I (47357) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (47360) boot: compile time Nov 30 2026 22:42:19
+I (47363) boot: chip revision: v0.3
+I (47365) qio_mode: Enabling QIO for flash chip ISSI
+I (47368) boot.esp32s3: Boot SPI Speed : 80MHz
+I (47370) boot.esp32s3: SPI Mode       : SLOW READ
+I (47372) boot.esp32s3: SPI Flash Size : 16MB
+I (47376) boot: Partition Table:
+I (47377) boot: ## Label            Usage          Type ST Offset   Length
+I (47380) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (47384) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (47387) boot:  2 factory          factory app      00 00 00010000 00300000
+I (47390) esp_image: segment 0: paddr=00010020 vaddr=3c060020 size=18a70h (100976) map
+I (47402) esp_image: segment 1: paddr=00028a98 vaddr=3fc9ee00 size=04b0ch ( 19212) load
+I (47407) esp_image: segment 2: paddr=0002d5ac vaddr=40374000 size=02a6ch ( 10860) load
+I (47413) esp_image: segment 3: paddr=00030020 vaddr=42000020 size=5bfbch (376764) map
+I (47442) esp_image: segment 4: paddr=0008bfe4 vaddr=40376a6c size=18320h ( 99104) load
+I (47460) esp_image: segment 5: paddr=000a430c vaddr=50000000 size=00020h (    32) load
+I (47464) boot: Loaded app from partition at offset 0x10000
+I (47471) octal_psram: vendor id    : 0x0d (AP)
+I (47473) octal_psram: dev id       : 0x02 (generation 3)
+I (47475) octal_psram: density      : 0x03 (64 Mbit)
+I (47477) octal_psram: good-die     : 0x01 (Pass)
+I (47479) octal_psram: Latency      : 0x01 (Fixed)
+I (47481) octal_psram: VCC          : 0x00 (1.8V)
+I (47483) octal_psram: SRF          : 0x01 (Fast Refresh)
+I (47485) octal_psram: BurstType    : 0x01 (Hybrid Wrap)
+I (47487) octal_psram: BurstLen     : 0x01 (32 Byte)
+I (47489) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+I (47492) octal_psram: DriveStrength: 0x00 (1/1)
+I (47494) MSPI Timing: Enter psram timing tuning
+W MSPI Timing: tuning fail, best point is fallen back to index 5
+I (47500) esp_psram: Found 8MB PSRAM device
+I (47502) esp_psram: Speed: 80MHz
+I (47504) mmu_psram: Read only data copied and mapped to SPIRAM
+I (47515) mmu_psram: Instructions copied and mapped to SPIRAM
+I (47518) cpu_start: Multicore app
+I (47522) esp_psram: SPI SRAM memory test OK
+I (11741) cpu_start: GPIO 44 and 43 are used as console UART I/O pins
+I (11743) cpu_start: Pro cpu start user code
+I (11743) cpu_start: cpu freq: 240000000 Hz
+I (11744) app_init: Application information:
+I (11745) app_init: Project name:     mfd_qemu_probe
+I (11745) app_init: App version:      1
+I (11746) app_init: Compile time:     Nov 30 2026 22:41:38
+I (11746) app_init: ELF file SHA256:  343969353...
+I (11747) app_init: ESP-IDF:          v5.5.6
+I (11748) efuse_init: Min chip rev:     v0.0
+I (11748) efuse_init: Max chip rev:     v0.99 
+I (11749) efuse_init: Chip rev:         v0.3
+I (11749) heap_init: Initializing. RAM available for dynamic allocation:
+I (11750) heap_init: At 3FCA4810 len 00044F00 (275 KiB): RAM
+I (11751) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (11752) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (11753) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (11754) esp_psram: Adding pool of 7680K of PSRAM memory to heap allocator
+I (11755) esp_psram: Adding pool of 29K of PSRAM memory gap generated due to end address alignment of drom to the heap allocator
+I (11757) spi_flash: detected chip: issi
+I (11758) spi_flash: flash io: qio
+W (11758) i2c: This driver is an old driver, please migrate your application code to adapt `driver/i2c_master.h`
+I (11759) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (11760) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (11762) coexist: coex firmware version: 99f7a27
+I (11762) coexist: coexist rom version e7ae62f
+I (11763) main_task: Started on CPU0
+I (11768) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (11775) main_task: Calling app_main()
+PROBE boot.identity INFO model=9 cores=2 revision=3 flash_bytes=16777216 psram_bytes=8388608 idf=v5.5.6
+PROBE boot.app_main PASS uptime_us=15336574
+PROBE rtos.smp PASS core0_iter=512000 core1_iter=338944 core0_seen=0 core1_seen=1
+PROBE rtos.crosscore_queue PASS received=10000 out_of_order=0
+PROBE rtos.tick_vs_esp_timer INFO ticks=1000 esp_timer_us=1000648
+PROBE timing.cycles_per_us INFO loop_iterations=2000000 cycles=851408 esp_timer_us=21284 cycles_per_us=40
+PROBE heap.baseline INFO internal_free=313835 internal_largest=217088 dma_free=306047 dma_largest=217088 psram_free=7891236 psram_largest=7733248
+PROBE alloc.internal_dma_58 PASS buf=1 bytes=54056 caps=0x00000008 ptr=0x3fcb3964 external=0 dma_capable=1 dma_ext_capable=0 align=4
+PROBE alloc.internal_dma_58 PASS buf=2 bytes=54056 caps=0x00000008 ptr=0x3fcc0d68 external=0 dma_capable=1 dma_ext_capable=0 align=8
+PROBE alloc.internal_dma_58 INFO internal_consumed=108552
+PROBE alloc.internal_dma_116 PASS buf=1 bytes=108112 caps=0x00000008 ptr=0x3fcb3964 external=0 dma_capable=1 dma_ext_capable=0 align=4
+PROBE alloc.internal_dma_116 PASS buf=2 bytes=108112 caps=0x00000008 ptr=0x3fcce168 external=0 dma_capable=1 dma_ext_capable=0 align=8
+PROBE alloc.internal_dma_116 INFO internal_consumed=217096
+PROBE alloc.psram_58 PASS buf=1 bytes=54056 caps=0x00000400 ptr=0x3c080900 external=1 dma_capable=0 dma_ext_capable=1 align=256
+PROBE alloc.psram_58 PASS buf=2 bytes=54056 caps=0x00000400 ptr=0x3c08dd04 external=1 dma_capable=0 dma_ext_capable=1 align=4
+PROBE alloc.psram_58 INFO internal_consumed=0
+PROBE alloc.psram_116 PASS buf=1 bytes=108112 caps=0x00000400 ptr=0x3c080900 external=1 dma_capable=0 dma_ext_capable=1 align=256
+PROBE alloc.psram_116 PASS buf=2 bytes=108112 caps=0x00000400 ptr=0x3c09b104 external=1 dma_capable=0 dma_ext_capable=1 align=4
+PROBE alloc.psram_116 INFO internal_consumed=0
+PROBE alloc.psram_dma_cap_58 PASS buf=1 bytes=54056 caps=0x00000408 ptr=0x3c080900 external=1 dma_capable=0 dma_ext_capable=1 align=256
+PROBE alloc.psram_dma_cap_58 PASS buf=2 bytes=54056 caps=0x00000408 ptr=0x3c08dc50 external=1 dma_capable=0 dma_ext_capable=1 align=16
+PROBE alloc.psram_dma_cap_58 INFO internal_consumed=0
+PROBE alloc.psram_aligned64_58 PASS ptr=0x3c080900 align=256 dma_ext_capable=1
+PROBE alloc.churn_1000 PASS failures=0 dma_largest_before=217088 after=217088 psram_largest_before=7733248 after=7733248
+PROBE heap.after_alloc INFO internal_free=313835 internal_largest=217088 dma_free=306047 dma_largest=217088 psram_free=7891236 psram_largest=7733248
+PROBE radio.heap_before INFO internal_free=313835 internal_largest=217088 dma_free=306047 dma_largest=217088 psram_free=7891236 psram_largest=7733248
+PROBE radio.nvs_init PASS err=ESP_OK
+I (13655) BLE_INIT: BT controller compile version [51d9dfd]
+I (13661) BLE_INIT: Using main XTAL as clock source
+
+assert failed: 0x4201cae7 <cached disabled>:1759 (<cached disabled>)
+
+
+Backtrace: 0x40384a01:0x3fceaf30 0x403849cd:0x3fceaf50 0x4038bf11:0x3fceaf70 0x4201cae7:0x3fceb090 0x4201a20b:0x3fceb0e0 0x4200be6f:0x3fceb150
+
+
+
+
+ELF file SHA256: 343969353
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x4 (SPI_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x1560
+load:0x403c8700,len:0xe68
+load:0x403cb700,len:0x3168
+entry 0x403c8940
+I (36280) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (36282) boot: compile time Nov 30 2026 22:42:19
+I (36285) boot: chip revision: v0.3
+I (36287) qio_mode: Enabling QIO for flash chip ISSI
+I (36290) boot.esp32s3: Boot SPI Speed : 80MHz
+I (36292) boot.esp32s3: SPI Mode       : SLOW READ
+I (36294) boot.esp32s3: SPI Flash Size : 16MB
+I (36298) boot: Partition Table:
+I (36299) boot: ## Label            Usage          Type ST Offset   Length
+I (36302) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (36305) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (36308) boot:  2 factory          factory app      00 00 00010000 00300000
+I (36312) esp_image: segment 0: paddr=00010020 vaddr=3c060020 size=18a70h (100976) map
+I (36322) esp_image: segment 1: paddr=00028a98 vaddr=3fc9ee00 size=04b0ch ( 19212) load
+I (36327) esp_image: segment 2: paddr=0002d5ac vaddr=40374000 size=02a6ch ( 10860) load
+I (36332) esp_image: segment 3: paddr=00030020 vaddr=42000020 size=5bfbch (376764) map
+I (36358) esp_image: segment 4: paddr=0008bfe4 vaddr=40376a6c size=18320h ( 99104) load
+I (36376) esp_image: segment 5: paddr=000a430c vaddr=50000000 size=00020h (    32) load
+I (36381) boot: Loaded app from partition at offset 0x10000
+I (36387) octal_psram: vendor id    : 0x0d (AP)
+I (36389) octal_psram: dev id       : 0x02 (generation 3)
+I (36391) octal_psram: density      : 0x03 (64 Mbit)
+I (36393) octal_psram: good-die     : 0x01 (Pass)
+I (36395) octal_psram: Latency      : 0x01 (Fixed)
+I (36397) octal_psram: VCC          : 0x00 (1.8V)
+I (36399) octal_psram: SRF          : 0x01 (Fast Refresh)
+I (36401) octal_psram: BurstType    : 0x01 (Hybrid Wrap)
+I (36403) octal_psram: BurstLen     : 0x01 (32 Byte)
+I (36405) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+I (36407) octal_psram: DriveStrength: 0x00 (1/1)
+I (36410) MSPI Timing: Enter psram timing tuning
+W MSPI Timing: tuning fail, best point is fallen back to index 5
+I (36416) esp_psram: Found 8MB PSRAM device
+I (36418) esp_psram: Speed: 80MHz
+I (36420) mmu_psram: Read only data copied and mapped to SPIRAM
+I (36431) mmu_psram: Instructions copied and mapped to SPIRAM
+I (36434) cpu_start: Multicore app
+I (36438) esp_psram: SPI SRAM memory test OK
+I (657) cpu_start: GPIO 44 and 43 are used as console UART I/O pins
+I (659) cpu_start: Pro cpu start user code
+I (660) cpu_start: cpu freq: 240000000 Hz
+I (660) app_init: Application information:
+I (660) app_init: Project name:     mfd_qemu_probe
+I (661) app_init: App version:      1
+I (661) app_init: Compile time:     Nov 30 2026 22:41:38
+I (662) app_init: ELF file SHA256:  343969353...
+I (663) app_init: ESP-IDF:          v5.5.6
+I (663) efuse_init: Min chip rev:     v0.0
+I (664) efuse_init: Max chip rev:     v0.99 
+I (664) efuse_init: Chip rev:         v0.3
+I (665) heap_init: Initializing. RAM available for dynamic allocation:
+I (666) heap_init: At 3FCA4810 len 00044F00 (275 KiB): RAM
+I (666) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (667) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (668) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (669) esp_psram: Adding pool of 7680K of PSRAM memory to heap allocator
+I (670) esp_psram: Adding pool of 29K of PSRAM memory gap generated due to end address alignment of drom to the heap allocator
+I (672) spi_flash: detected chip: issi
+I (673) spi_flash: flash io: qio
+W (673) i2c: This driver is an old driver, please migrate your application code to adapt `driver/i2c_master.h`
+I (675) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (676) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (677) coexist: coex firmware version: 99f7a27
+I (678) coexist: coexist rom version e7ae62f
+I (679) main_task: Started on CPU0
+I (683) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (691) main_task: Calling app_main()
+PROBE boot.identity INFO model=9 cores=2 revision=3 flash_bytes=16777216 psram_bytes=8388608 idf=v5.5.6
+PROBE boot.app_main PASS uptime_us=17781192
+PROBE rtos.smp PASS core0_iter=502784 core1_iter=327680 core0_seen=0 core1_seen=1
+PROBE rtos.crosscore_queue PASS received=10000 out_of_order=0
+PROBE rtos.tick_vs_esp_timer INFO ticks=1000 esp_timer_us=1000038
+PROBE timing.cycles_per_us INFO loop_iterations=2000000 cycles=845615 esp_timer_us=20925 cycles_per_us=40
+PROBE heap.baseline INFO internal_free=313835 internal_largest=217088 dma_free=306047 dma_largest=217088 psram_free=7891236 psram_largest=7733248
+PROBE alloc.internal_dma_58 PASS buf=1 bytes=54056 caps=0x00000008 ptr=0x3fcb3964 external=0 dma_capable=1 dma_ext_capable=0 align=4
+PROBE alloc.internal_dma_58 PASS buf=2 bytes=54056 caps=0x00000008 ptr=0x3fcc0d68 external=0 dma_capable=1 dma_ext_capable=0 align=8
+PROBE alloc.internal_dma_58 INFO internal_consumed=108552
+PROBE alloc.internal_dma_116 PASS buf=1 bytes=108112 caps=0x00000008 ptr=0x3fcb3964 external=0 dma_capable=1 dma_ext_capable=0 align=4
+PROBE alloc.internal_dma_116 PASS buf=2 bytes=108112 caps=0x00000008 ptr=0x3fcce168 external=0 dma_capable=1 dma_ext_capable=0 align=8
+PROBE alloc.internal_dma_116 INFO internal_consumed=217096
+PROBE alloc.psram_58 PASS buf=1 bytes=54056 caps=0x00000400 ptr=0x3c080900 external=1 dma_capable=0 dma_ext_capable=1 align=256
+PROBE alloc.psram_58 PASS buf=2 bytes=54056 caps=0x00000400 ptr=0x3c08dd04 external=1 dma_capable=0 dma_ext_capable=1 align=4
+PROBE alloc.psram_58 INFO internal_consumed=0
+PROBE alloc.psram_116 PASS buf=1 bytes=108112 caps=0x00000400 ptr=0x3c080900 external=1 dma_capable=0 dma_ext_capable=1 align=256
+PROBE alloc.psram_116 PASS buf=2 bytes=108112 caps=0x00000400 ptr=0x3c09b104 external=1 dma_capable=0 dma_ext_capable=1 align=4
+PROBE alloc.psram_116 INFO internal_consumed=0
+PROBE alloc.psram_dma_cap_58 PASS buf=1 bytes=54056 caps=0x00000408 ptr=0x3c080900 external=1 dma_capable=0 dma_ext_capable=1 align=256
+PROBE alloc.psram_dma_cap_58 PASS buf=2 bytes=54056 caps=0x00000408 ptr=0x3c08dc50 external=1 dma_capable=0 dma_ext_capable=1 align=16
+PROBE alloc.psram_dma_cap_58 INFO internal_consumed=0
+PROBE alloc.psram_aligned64_58 PASS ptr=0x3c080900 align=256 dma_ext_capable=1
+PROBE alloc.churn_1000 PASS failures=0 dma_largest_before=217088 after=217088 psram_largest_before=7733248 after=7733248
+PROBE heap.after_alloc INFO internal_free=313835 internal_largest=217088 dma_free=306047 dma_largest=217088 psram_free=7891236 psram_largest=7733248
+PROBE radio.heap_before INFO internal_free=313835 internal_largest=217088 dma_free=306047 dma_largest=217088 psram_free=7891236 psram_largest=7733248
+PROBE radio.nvs_init PASS err=ESP_OK
+I (2576) BLE_INIT: BT controller compile version [51d9dfd]
+I (2582) BLE_INIT: Using main XTAL as clock source
+
+assert failed: 0x4201cae7 <cached disabled>:1759 (<cached disabled>)
+
+
+Backtrace: 0x40384a01:0x3fceaf30 0x403849cd:0x3fceaf50 0x4038bf11:0x3fceaf70 0x4201cae7:0x3fceb090 0x4201a20b:0x3fceb0e0 0x4200be6f:0x3fceb150
+
+
+
+
+ELF file SHA256: 343969353
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x4 (SPI_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x1560
+load:0x403c8700,len:0xe68
+load:0x403cb700,len:0x3168
+entry 0x403c8940
+I (3027) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (3029) boot: compile time Nov 30 2026 22:42:19
+I (3033) boot: chip revision: v0.3
+I (3035) qio_mode: Enabling QIO for flash chip ISSI
+I (3037) boot.esp32s3: Boot SPI Speed : 80MHz
+I (3039) boot.esp32s3: SPI Mode       : SLOW READ
+I (3041) boot.esp32s3: SPI Flash Size : 16MB
+I (3045) boot: Partition Table:
+I (3047) boot: ## Label            Usage          Type ST Offset   Length
+I (3049) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (3053) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (3055) boot:  2 factory          factory app      00 00 00010000 00300000
+I (3059) esp_image: segment 0: paddr=00010020 vaddr=3c060020 size=18a70h (100976) map
+I (3070) esp_image: segment 1: paddr=00028a98 vaddr=3fc9ee00 size=04b0ch ( 19212) load
+I (3075) esp_image: segment 2: paddr=0002d5ac vaddr=40374000 size=02a6ch ( 10860) load
+I (3082) esp_image: segment 3: paddr=00030020 vaddr=42000020 size=5bfbch (376764) map
+I (3111) esp_image: segment 4: paddr=0008bfe4 vaddr=40376a6c size=18320h ( 99104) load
+I (3130) esp_image: segment 5: paddr=000a430c vaddr=50000000 size=00020h (    32) load
+I (3134) boot: Loaded app from partition at offset 0x10000
+I (3141) octal_psram: vendor id    : 0x0d (AP)
+I (3143) octal_psram: dev id       : 0x02 (generation 3)
+I (3145) octal_psram: density      : 0x03 (64 Mbit)
+I (3148) octal_psram: good-die     : 0x01 (Pass)
+I (3150) octal_psram: Latency      : 0x01 (Fixed)
+I (3152) octal_psram: VCC          : 0x00 (1.8V)
+I (3154) octal_psram: SRF          : 0x01 (Fast Refresh)
+I (3159) octal_psram: BurstType    : 0x01 (Hybrid Wrap)
+I (3161) octal_psram: BurstLen     : 0x01 (32 Byte)
+I (3164) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+I (3167) octal_psram: DriveStrength: 0x00 (1/1)
+I (3169) MSPI Timing: Enter psram timing tuning
+W MSPI Timing: tuning fail, best point is fallen back to index 5
+I (3176) esp_psram: Found 8MB PSRAM device
+I (3178) esp_psram: Speed: 80MHz
+I (3180) mmu_psram: Read only data copied and mapped to SPIRAM
+I (3191) mmu_psram: Instructions copied and mapped to SPIRAM
+I (3194) cpu_start: Multicore app
+I (3197) esp_psram: SPI SRAM memory test OK
+I (3208) cpu_start: GPIO 44 and 43 are used as console UART I/O pins
+I (3209) cpu_start: Pro cpu start user code
+I (3210) cpu_start: cpu freq: 240000000 Hz
+I (3210) app_init: Application information:
+I (3211) app_init: Project name:     mfd_qemu_probe
+I (3212) app_init: App version:      1
+I (3212) app_init: Compile time:     Nov 30 2026 22:41:38
+I (3213) app_init: ELF file SHA256:  343969353...
+I (3214) app_init: ESP-IDF:          v5.5.6
+I (3214) efuse_init: Min chip rev:     v0.0
+I (3215) efuse_init: Max chip rev:     v0.99 
+I (3215) efuse_init: Chip rev:         v0.3
+I (3216) heap_init: Initializing. RAM available for dynamic allocation:
+I (3217) heap_init: At 3FCA4810 len 00044F00 (275 KiB): RAM
+I (3218) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (3218) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (3219) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (3220) esp_psram: Adding pool of 7680K of PSRAM memory to heap allocator
+I (3221) esp_psram: Adding pool of 29K of PSRAM memory gap generated due to end address alignment of drom to the heap allocator
+I (3224) spi_flash: detected chip: issi
+I (3224) spi_flash: flash io: qio
+W (3225) i2c: This driver is an old driver, please migrate your application code to adapt `driver/i2c_master.h`
+I (3226) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (3227) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (3228) coexist: coex firmware version: 99f7a27
+I (3229) coexist: coexist rom version e7ae62f
+I (3230) main_task: Started on CPU0
+I (3235) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (3243) main_task: Calling app_main()
+PROBE boot.identity INFO model=9 cores=2 revision=3 flash_bytes=16777216 psram_bytes=8388608 idf=v5.5.6
+PROBE boot.app_main PASS uptime_us=20261027
+PROBE rtos.smp PASS core0_iter=513024 core1_iter=332800 core0_seen=0 core1_seen=1
+PROBE rtos.crosscore_queue PASS received=10000 out_of_order=0
+PROBE rtos.tick_vs_esp_timer INFO ticks=1000 esp_timer_us=999721
+PROBE timing.cycles_per_us INFO loop_iterations=2000000 cycles=869261 esp_timer_us=21737 cycles_per_us=39
+PROBE heap.baseline INFO internal_free=313835 internal_largest=217088 dma_free=306047 dma_largest=217088 psram_free=7891236 psram_largest=7733248
+PROBE alloc.internal_dma_58 PASS buf=1 bytes=54056 caps=0x00000008 ptr=0x3fcb3964 external=0 dma_capable=1 dma_ext_capable=0 align=4
+PROBE alloc.internal_dma_58 PASS buf=2 bytes=54056 caps=0x00000008 ptr=0x3fcc0d68 external=0 dma_capable=1 dma_ext_capable=0 align=8
+PROBE alloc.internal_dma_58 INFO internal_consumed=108552
+PROBE alloc.internal_dma_116 PASS buf=1 bytes=108112 caps=0x00000008 ptr=0x3fcb3964 external=0 dma_capable=1 dma_ext_capable=0 align=4
+PROBE alloc.internal_dma_116 PASS buf=2 bytes=108112 caps=0x00000008 ptr=0x3fcce168 external=0 dma_capable=1 dma_ext_capable=0 align=8
+PROBE alloc.internal_dma_116 INFO internal_consumed=217096
+PROBE alloc.psram_58 PASS buf=1 bytes=54056 caps=0x00000400 ptr=0x3c080900 external=1 dma_capable=0 dma_ext_capable=1 align=256
+PROBE alloc.psram_58 PASS buf=2 bytes=54056 caps=0x00000400 ptr=0x3c08dd04 external=1 dma_capable=0 dma_ext_capable=1 align=4
+PROBE alloc.psram_58 INFO internal_consumed=0
+PROBE alloc.psram_116 PASS buf=1 bytes=108112 caps=0x00000400 ptr=0x3c080900 external=1 dma_capable=0 dma_ext_capable=1 align=256
+PROBE alloc.psram_116 PASS buf=2 bytes=108112 caps=0x00000400 ptr=0x3c09b104 external=1 dma_capable=0 dma_ext_capable=1 align=4
+PROBE alloc.psram_116 INFO internal_consumed=0
+PROBE alloc.psram_dma_cap_58 PASS buf=1 bytes=54056 caps=0x00000408 ptr=0x3c080900 external=1 dma_capable=0 dma_ext_capable=1 align=256
+PROBE alloc.psram_dma_cap_58 PASS buf=2 bytes=54056 caps=0x00000408 ptr=0x3c08dc50 external=1 dma_capable=0 dma_ext_capable=1 align=16
+PROBE alloc.psram_dma_cap_58 INFO internal_consumed=0
+PROBE alloc.psram_aligned64_58 PASS ptr=0x3c080900 align=256 dma_ext_capable=1
+PROBE alloc.churn_1000 PASS failures=0 dma_largest_before=217088 after=217088 psram_largest_before=7733248 after=7733248
+PROBE heap.after_alloc INFO internal_free=313835 internal_largest=217088 dma_free=306047 dma_largest=217088 psram_free=7891236 psram_largest=7733248
+PROBE radio.heap_before INFO internal_free=313835 internal_largest=217088 dma_free=306047 dma_largest=217088 psram_free=7891236 psram_largest=7733248
+PROBE radio.nvs_init PASS err=ESP_OK
+I (5122) BLE_INIT: BT controller compile version [51d9dfd]
+I (5127) BLE_INIT: Using main XTAL as clock source
+
+assert failed: 0x4201cae7 <cached disabled>:1759 (<cached disabled>)
+
+
+Backtrace: 0x40384a01:0x3fceaf30 0x403849cd:0x3fceaf50 0x4038bf11:0x3fceaf70 0x4201cae7:0x3fceb090 0x4201a20b:0x3fceb0e0 0x4200be6f:0x3fceb150
+
+
+
+
+ELF file SHA256: 343969353
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x4 (SPI_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x1560
+load:0x403c8700,len:0xe68
+load:0x403cb700,len:0x3168
+entry 0x403c8940
+I (10679) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (10681) boot: compile time Nov 30 2026 22:42:19
+I (10684) boot: chip revision: v0.3
+I (10686) qio_mode: Enabling QIO for flash chip ISSI
+I (10689) boot.esp32s3: Boot SPI Speed : 80MHz
+I (10690) boot.esp32s3: SPI Mode       : SLOW READ
+I (10693) boot.esp32s3: SPI Flash Size : 16MB
+I (10697) boot: Partition Table:
+I (10698) boot: ## Label            Usage          Type ST Offset   Length
+I (10702) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (10704) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (10707) boot:  2 factory          factory app      00 00 00010000 00300000
+I (10711) esp_image: segment 0: paddr=00010020 vaddr=3c060020 size=18a70h (100976) map
+I (10722) esp_image: segment 1: paddr=00028a98 vaddr=3fc9ee00 size=04b0ch ( 19212) load
+I (10727) esp_image: segment 2: paddr=0002d5ac vaddr=40374000 size=02a6ch ( 10860) load
+I (10733) esp_image: segment 3: paddr=00030020 vaddr=42000020 size=5bfbch (376764) map
+I (10758) esp_image: segment 4: paddr=0008bfe4 vaddr=40376a6c size=18320h ( 99104) load
+I (10776) esp_image: segment 5: paddr=000a430c vaddr=50000000 size=00020h (    32) load
+I (10780) boot: Loaded app from partition at offset 0x10000
+I (10787) octal_psram: vendor id    : 0x0d (AP)
+I (10789) octal_psram: dev id       : 0x02 (generation 3)
+I (10792) octal_psram: density      : 0x03 (64 Mbit)
+I (10794) octal_psram: good-die     : 0x01 (Pass)
+I (10796) octal_psram: Latency      : 0x01 (Fixed)
+I (10798) octal_psram: VCC          : 0x00 (1.8V)
+I (10800) octal_psram: SRF          : 0x01 (Fast Refresh)
+I (10802) octal_psram: BurstType    : 0x01 (Hybrid Wrap)
+I (10804) octal_psram: BurstLen     : 0x01 (32 Byte)
+I (10806) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+I (10809) octal_psram: DriveStrength: 0x00 (1/1)
+I (10811) MSPI Timing: Enter psram timing tuning
+W MSPI Timing: tuning fail, best point is fallen back to index 5
+I (10817) esp_psram: Found 8MB PSRAM device
+I (10819) esp_psram: Speed: 80MHz
+I (10821) mmu_psram: Read only data copied and mapped to SPIRAM
+I (10833) mmu_psram: Instructions copied and mapped to SPIRAM
+I (10836) cpu_start: Multicore app
+I (10839) esp_psram: SPI SRAM memory test OK
+I (10849) cpu_start: GPIO 44 and 43 are used as console UART I/O pins
+I (10851) cpu_start: Pro cpu start user code
+I (10852) cpu_start: cpu freq: 240000000 Hz
+I (10852) app_init: Application information:
+I (10853) app_init: Project name:     mfd_qemu_probe
+I (10853) app_init: App version:      1
+I (10854) app_init: Compile time:     Nov 30 2026 22:41:38
+I (10854) app_init: ELF file SHA256:  343969353...
+I (10855) app_init: ESP-IDF:          v5.5.6
+I (10856) efuse_init: Min chip rev:     v0.0
+I (10856) efuse_init: Max chip rev:     v0.99 
+I (10857) efuse_init: Chip rev:         v0.3
+I (10857) heap_init: Initializing. RAM available for dynamic allocation:
+I (10858) heap_init: At 3FCA4810 len 00044F00 (275 KiB): RAM
+I (10859) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (10860) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (10860) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (10861) esp_psram: Adding pool of 7680K of PSRAM memory to heap allocator
+I (10862) esp_psram: Adding pool of 29K of PSRAM memory gap generated due to end address alignment of drom to the heap allocator
+I (10865) spi_flash: detected chip: issi
+I (10865) spi_flash: flash io: qio
+W (10866) i2c: This driver is an old driver, please migrate your application code to adapt `driver/i2c_master.h`
+I (10867) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (10869) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (10870) coexist: coex firmware version: 99f7a27
+I (10871) coexist: coexist rom version e7ae62f
+I (10873) main_task: Started on CPU0
+I (10877) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (10888) main_task: Calling app_main()
+PROBE boot.identity INFO model=9 cores=2 revision=3 flash_bytes=16777216 psram_bytes=8388608 idf=v5.5.6
+PROBE boot.app_main PASS uptime_us=22713620
+PROBE rtos.smp PASS core0_iter=513024 core1_iter=360448 core0_seen=0 core1_seen=1
+PROBE rtos.crosscore_queue PASS received=10000 out_of_order=0
+PROBE rtos.tick_vs_esp_timer INFO ticks=1000 esp_timer_us=999791
+PROBE timing.cycles_per_us INFO loop_iterations=2000000 cycles=835266 esp_timer_us=20883 cycles_per_us=39
+PROBE heap.baseline INFO internal_free=313835 internal_largest=217088 dma_free=306047 dma_largest=217088 psram_free=7891236 psram_largest=7733248
+PROBE alloc.internal_dma_58 PASS buf=1 bytes=54056 caps=0x00000008 ptr=0x3fcb3964 external=0 dma_capable=1 dma_ext_capable=0 align=4
+PROBE alloc.internal_dma_58 PASS buf=2 bytes=54056 caps=0x00000008 ptr=0x3fcc0d68 external=0 dma_capable=1 dma_ext_capable=0 align=8
+PROBE alloc.internal_dma_58 INFO internal_consumed=108552
+PROBE alloc.internal_dma_116 PASS buf=1 bytes=108112 caps=0x00000008 ptr=0x3fcb3964 external=0 dma_capable=1 dma_ext_capable=0 align=4
+PROBE alloc.internal_dma_116 PASS buf=2 bytes=108112 caps=0x00000008 ptr=0x3fcce168 external=0 dma_capable=1 dma_ext_capable=0 align=8
+PROBE alloc.internal_dma_116 INFO internal_consumed=217096
+PROBE alloc.psram_58 PASS buf=1 bytes=54056 caps=0x00000400 ptr=0x3c080900 external=1 dma_capable=0 dma_ext_capable=1 align=256
+PROBE alloc.psram_58 PASS buf=2 bytes=54056 caps=0x00000400 ptr=0x3c08dd04 external=1 dma_capable=0 dma_ext_capable=1 align=4
+PROBE alloc.psram_58 INFO internal_consumed=0
+PROBE alloc.psram_116 PASS buf=1 bytes=108112 caps=0x00000400 ptr=0x3c080900 external=1 dma_capable=0 dma_ext_capable=1 align=256
+PROBE alloc.psram_116 PASS buf=2 bytes=108112 caps=0x00000400 ptr=0x3c09b104 external=1 dma_capable=0 dma_ext_capable=1 align=4
+PROBE alloc.psram_116 INFO internal_consumed=0
+PROBE alloc.psram_dma_cap_58 PASS buf=1 bytes=54056 caps=0x00000408 ptr=0x3c080900 external=1 dma_capable=0 dma_ext_capable=1 align=256
+PROBE alloc.psram_dma_cap_58 PASS buf=2 bytes=54056 caps=0x00000408 ptr=0x3c08dc50 external=1 dma_capable=0 dma_ext_capable=1 align=16
+PROBE alloc.psram_dma_cap_58 INFO internal_consumed=0
+PROBE alloc.psram_aligned64_58 PASS ptr=0x3c080900 align=256 dma_ext_capable=1
+PROBE alloc.churn_1000 PASS failures=0 dma_largest_before=217088 after=217088 psram_largest_before=7733248 after=7733248
+PROBE heap.after_alloc INFO internal_free=313835 internal_largest=217088 dma_free=306047 dma_largest=217088 psram_free=7891236 psram_largest=7733248
+PROBE radio.heap_before INFO internal_free=313835 internal_largest=217088 dma_free=306047 dma_largest=217088 psram_free=7891236 psram_largest=7733248
+PROBE radio.nvs_init PASS err=ESP_OK
+I (12771) BLE_INIT: BT controller compile version [51d9dfd]
+I (12778) BLE_INIT: Using main XTAL as clock source
+
+assert failed: 0x4201cae7 <cached disabled>:1759 (<cached disabled>)
+
+
+Backtrace: 0x40384a01:0x3fceaf30 0x403849cd:0x3fceaf50 0x4038bf11:0x3fceaf70 0x4201cae7:0x3fceb090 0x4201a20b:0x3fceb0e0 0x4200be6f:0x3fceb150
+
+
+
+
+ELF file SHA256: 343969353
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x4 (SPI_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x1560
+load:0x403c8700,len:0xe68
+load:0x403cb700,len:0x3168
+entry 0x403c8940
+I (33615) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (33618) boot: compile time Nov 30 2026 22:42:19
+I (33622) boot: chip revision: v0.3
+I (33624) qio_mode: Enabling QIO for flash chip ISSI
+I (33627) boot.esp32s3: Boot SPI Speed : 80MHz
+I (33629) boot.esp32s3: SPI Mode       : SLOW READ
+I (33632) boot.esp32s3: SPI Flash Size : 16MB
+I (33636) boot: Partition Table:
+I (33638) boot: ## Label            Usage          Type ST Offset   Length
+I (33642) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (33646) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (33650) boot:  2 factory          factory app      00 00 00010000 00300000
+I (33654) esp_image: segment 0: paddr=00010020 vaddr=3c060020 size=18a70h (100976) map
+I (33665) esp_image: segment 1: paddr=00028a98 vaddr=3fc9ee00 size=04b0ch ( 19212) load
+I (33672) esp_image: segment 2: paddr=0002d5ac vaddr=40374000 size=02a6ch ( 10860) load
+I (33679) esp_image: segment 3: paddr=00030020 vaddr=42000020 size=5bfbch (376764) map
+I (33709) esp_image: segment 4: paddr=0008bfe4 vaddr=40376a6c size=18320h ( 99104) load
+I (33728) esp_image: segment 5: paddr=000a430c vaddr=50000000 size=00020h (    32) load
+I (33732) boot: Loaded app from partition at offset 0x10000
+I (33739) octal_psram: vendor id    : 0x0d (AP)
+I (33740) octal_psram: dev id       : 0x02 (generation 3)
+I (33743) octal_psram: density      : 0x03 (64 Mbit)
+I (33745) octal_psram: good-die     : 0x01 (Pass)
+I (33747) octal_psram: Latency      : 0x01 (Fixed)
+I (33749) octal_psram: VCC          : 0x00 (1.8V)
+I (33751) octal_psram: SRF          : 0x01 (Fast Refresh)
+I (33754) octal_psram: BurstType    : 0x01 (Hybrid Wrap)
+I (33756) octal_psram: BurstLen     : 0x01 (32 Byte)
+I (33758) octal_psram: Readlatenc

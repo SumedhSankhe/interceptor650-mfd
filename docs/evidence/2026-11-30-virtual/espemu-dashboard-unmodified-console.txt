@@ -1,0 +1,183 @@
+
+    ╻ ╻ ╻ ╻
+   ┏┻━┻━┻━┻┓    ┏━╸┏━┓┏━┓   ┏━╸┏┳┓╻ ╻
+  ━┫       ┣━   ┣╸ ┗━┓┣━┛╺━╸┣╸ ┃┃┃┃ ┃
+  ━┫ ESP32 ┣━   ┗━╸┗━┛╹     ┗━╸╹ ╹┗━┛
+  ━┫       ┣━
+   ┗┳━┳━┳━┳┛    ESP32 series emulator · v1.3.0
+    ╹ ╹ ╹ ╹     https://github.com/espressif/esp-emulator
+
+[INFO  cli::run] Loaded firmware: 16777216 bytes
+[INFO  machine] WiFi SoftAP: WPA2/WPA3 transition enabled (PWE Both) for SSID 'myssid'
+[INFO  cli::run] TAP auto-probe failed (Failed to open /dev/net/tun: No such file or directory (os error 2)); falling back to --net user
+[INFO  host::net_user] user-net: DNS forwarder upstream [192.168.65.7:53], restrict=false
+[INFO  host::net_user] user-net: backend ready (192.168.4.0/24 (gateway 192.168.4.1, firmware 192.168.4.2), 0 hostfwd rules)
+[INFO  cli::run] Network backend: user-mode (smoltcp NAT, 192.168.4.0/24 (gateway 192.168.4.1, firmware 192.168.4.2); the gateway is host loopback)
+[WARN  cli::run] the emulator's network defaults to 192.168.4.0/24, the subnet ESP-IDF gives a firmware's own soft AP; a future release changes the default to 10.0.2.0/24. Add net=192.168.4.0/24 to --net to keep it, or net=10.0.2.0/24 to switch now
+[INFO  cli::run] Loaded ROM ELF: <embedded esp32s3> (949552 bytes)
+[INFO  cli::run] Booting from real ROM reset vector (use --skip-rom to bypass)
+[INFO  machine] ROM ELF: 5227 symbols loaded
+[INFO  machine] ROM ELF loaded, 9 functions patched for interception
+[INFO  machine] PSRAM configured as 8192 KB
+[INFO  machine] CPU reset at ROM entry: PC=0x40000400, SP=0x3FCEB710
+[INFO  cli::run] Loaded application ELF /repo/firmware/waveshare/build-virtual-board/interceptor650_mfd.elf: 14387456 bytes
+[INFO  machine] DWARF line info loaded from application ELF #1
+[INFO  cli::run] Starting emulation (chip=esp32s3, batch_size=50000)
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0x8 (SPI_FAST_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x15a0
+load:0x403c8700,len:0xe30
+load:0x403cb700,len:0x3174
+entry 0x403c893c
+[INFO  periph::hub::console] Console: firmware selected USB-Serial/JTAG (EP1)
+I (3) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (3) boot: compile time Nov 30 2026 22:49:48
+I (3) boot: chip revision: v0.0
+I (3) qio_mode: Enabling default flash chip QIO
+I (4) boot.esp32s3: Boot SPI Speed : 80MHz
+I (4) boot.esp32s3: SPI Mode       : SLOW READ
+I (4) boot.esp32s3: SPI Flash Size : 16MB
+I (4) boot: Partition Table:
+I (4) boot: ## Label            Usage          Type ST Offset   Length
+I (4) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (4) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (4) boot:  2 factory          factory app      00 00 00010000 00300000
+I (4) esp_image: segment 0: paddr=00010020 vaddr=3c080020 size=7616ch (483692) map
+I (35) esp_image: segment 1: paddr=00086194 vaddr=3fc9c400 size=03934h ( 14644) load
+I (37) esp_image: segment 2: paddr=00089ad0 vaddr=40374000 size=06548h ( 25928) load
+I (39) esp_image: segment 3: paddr=00090020 vaddr=42000020 size=7f77ch (522108) map
+I (72) esp_image: segment 4: paddr=0010f7a4 vaddr=4037a548 size=11dc4h ( 73156) load
+I (79) esp_image: segment 5: paddr=00121570 vaddr=50000000 size=00020h (    32) load
+I (83) boot: Loaded app from partition at offset 0x10000
+I (83) octal_psram: vendor id    : 0x0d (AP)
+I (83) octal_psram: dev id       : 0x01 (generation 2)
+I (83) octal_psram: density      : 0x03 (64 Mbit)
+I (83) octal_psram: good-die     : 0x01 (Pass)
+I (83) octal_psram: Latency      : 0x00 (Variable)
+I (84) octal_psram: VCC          : 0x01 (3V)
+I (84) octal_psram: SRF          : 0x01 (Fast Refresh)
+I (84) octal_psram: BurstType    : 0x00 ( Wrap)
+I (84) octal_psram: BurstLen     : 0x00 (16 Byte)
+I (84) octal_psram: Readlatency  : 0x00 (6 cycles@Variable)
+I (84) octal_psram: DriveStrength: 0x00 (1/1)
+I (84) MSPI Timing: Enter psram timing tuning
+W MSPI Timing: tuning fail, best point is fallen back to index 5
+[INFO  machine] App interceptor650_mfd 1 from flash offset 0x10000: application ELF #1 is its build
+[INFO  machine] DWARF line info loaded from application ELF #1
+[WARN  periph::radio::ble_hci] BLE: no read_mac_wrapper in the ELF; Read_BD_ADDR returns zeros
+[INFO  periph::radio::ble_hci] BLE: no VHCI symbols found (firmware may not use Bluetooth)
+[INFO  periph::radio::thread_radio] Thread: no IEEE 802.15.4 symbols found (firmware may not use Thread)
+[INFO  machine] Panic intercept: 'esp_system_abort' at 0x403827EC
+[INFO  machine] Panic intercept: 'abort' at 0x40389AF4
+[INFO  machine] Panic intercept: 'esp_panic_handler' at 0x4207E59C
+I (84) esp_psram: Found 8MB PSRAM device
+I (84) esp_psram: Speed: 80MHz
+I (89) mmu_psram: Read only data copied and mapped to SPIRAM
+I (93) mmu_psram: Instructions copied and mapped to SPIRAM
+I (93) cpu_start: Multicore app
+I (128) esp_psram: SPI SRAM memory test OK
+I (136) cpu_start: Pro cpu start user code
+I (136) cpu_start: cpu freq: 240000000 Hz
+I (136) app_init: Application information:
+I (136) app_init: Project name:     interceptor650_mfd
+I (136) app_init: App version:      1
+I (136) app_init: Compile time:     Nov 30 2026 22:49:09
+I (136) app_init: ELF file SHA256:  cc76a85bc...
+I (136) app_init: ESP-IDF:          v5.5.6
+I (136) efuse_init: Min chip rev:     v0.0
+I (136) efuse_init: Max chip rev:     v0.99 
+I (136) efuse_init: Chip rev:         v0.0
+I (136) heap_init: Initializing. RAM available for dynamic allocation:
+I (136) heap_init: At 3FCA3398 len 00046378 (280 KiB): RAM
+I (136) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (136) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (136) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (136) esp_psram: Adding pool of 7168K of PSRAM memory to heap allocator
+I (136) esp_psram: Adding pool of 39K of PSRAM memory gap generated due to end address alignment of drom to the heap allocator
+I (136) spi_flash: detected chip: gd
+I (136) spi_flash: flash io: qio
+W (136) i2c: This driver is an old driver, please migrate your application code to adapt `driver/i2c_master.h`
+I (136) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (137) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (137) main_task: Started on CPU0
+I (137) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (137) main_task: Calling app_main()
+I (497) lcd_Model: 0xff
+I (497) example: panel selector=0xff
+I (497) example: Initialize SPI bus
+I (497) example: Install panel IO
+I (497) example: Install SH8601 panel driver
+I (497) sh8601: LCD panel create success, version: 2.0.1
+I (750) example: shared I2C 400 kHz: ESP_OK
+I (750) example: Initialize LVGL library
+I (750) example: Register display driver to LVGL
+I (751) example: Install LVGL tick timer
+I (751) example: Starting LVGL task
+I (783) example: Start MFD mock timeline
+I (783) clock: rtc=bus-error error=ESP_FAIL unix=-1 quality=0 raw=00 00 00 00 00 00 00 00 00 00 00 us=783081
+I (786) memory: psram_free=7377156 psram_min=7377156
+I (786) mfd: step=0 mode=0 uptime_us=786568 free=73795 min=50904 largest=31744 design=0 first_dashboard_ms=0 reset_reason=1
+I (829) example: first dashboard refresh: uptime_us=828740 render_ms=42 pixels=217156
+I (829) main_task: Returned from app_main()
+I (1789) memory: psram_free=7377156 psram_min=7377156
+I (1789) mfd: step=1 mode=0 uptime_us=1789084 free=86971 min=50904 largest=31744 design=0 first_dashboard_ms=829 reset_reason=1
+I (2789) memory: psram_free=7377156 psram_min=7377156
+I (2789) mfd: step=2 mode=0 uptime_us=2789226 free=86971 min=50904 largest=31744 design=0 first_dashboard_ms=829 reset_reason=1
+I (3789) memory: psram_free=7377156 psram_min=7377156
+I (3789) mfd: step=3 mode=0 uptime_us=3789383 free=86971 min=50904 largest=31744 design=0 first_dashboard_ms=829 reset_reason=1
+I (4789) memory: psram_free=7377156 psram_min=7377156
+I (4789) mfd: step=4 mode=0 uptime_us=4789545 free=86971 min=50904 largest=31744 design=0 first_dashboard_ms=829 reset_reason=1
+I (5790) memory: psram_free=7377156 psram_min=7377156
+I (5790) mfd: step=5 mode=0 uptime_us=5789706 free=86971 min=50904 largest=31744 design=0 first_dashboard_ms=829 reset_reason=1
+I (6791) memory: psram_free=7377156 psram_min=7377156
+I (6791) mfd: step=6 mode=0 uptime_us=6790881 free=86971 min=50904 largest=31744 design=0 first_dashboard_ms=829 reset_reason=1
+I (7790) memory: psram_free=7377156 psram_min=7377156
+I (7790) mfd: step=7 mode=0 uptime_us=7789948 free=86971 min=50904 largest=31744 design=0 first_dashboard_ms=829 reset_reason=1
+I (8791) memory: psram_free=7377156 psram_min=7377156
+I (8791) mfd: step=8 mode=0 uptime_us=8791168 free=86971 min=50904 largest=31744 design=0 first_dashboard_ms=829 reset_reason=1
+I (9791) memory: psram_free=7377156 psram_min=7377156
+I (9791) mfd: step=9 mode=0 uptime_us=9791189 free=86971 min=50904 largest=31744 design=0 first_dashboard_ms=829 reset_reason=1
+I (10791) memory: psram_free=7377156 psram_min=7377156
+I (10791) mfd: step=10 mode=0 uptime_us=10791209 free=86971 min=50904 largest=31744 design=0 first_dashboard_ms=829 reset_reason=1
+I (11791) memory: psram_free=7377156 psram_min=7377156
+I (11791) mfd: step=11 mode=0 uptime_us=11791229 free=86971 min=50904 largest=31744 design=0 first_dashboard_ms=829 reset_reason=1
+I (12791) memory: psram_free=7377156 psram_min=7377156
+I (12791) mfd: step=12 mode=0 uptime_us=12791247 free=86971 min=50904 largest=31744 design=0 first_dashboard_ms=829 reset_reason=1
+I (13791) memory: psram_free=7377156 psram_min=7377156
+I (13791) mfd: step=13 mode=0 uptime_us=13791268 free=86971 min=50904 largest=31744 design=0 first_dashboard_ms=829 reset_reason=1
+I (14792) memory: psram_free=7377156 psram_min=7377156
+I (14792) mfd: step=14 mode=0 uptime_us=14792023 free=86763 min=50904 largest=31744 design=0 first_dashboard_ms=829 reset_reason=1
+I (15791) memory: psram_free=7377156 psram_min=7377156
+I (15791) mfd: step=15 mode=0 uptime_us=15791228 free=86763 min=50904 largest=31744 design=0 first_dashboard_ms=829 reset_reason=1
+I (16792) memory: psram_free=7377156 psram_min=7377156
+I (16792) mfd: step=16 mode=0 uptime_us=16792402 free=86763 min=50904 largest=31744 design=0 first_dashboard_ms=829 reset_reason=1
+I (17792) memory: psram_free=7377156 psram_min=7377156
+I (17792) mfd: step=17 mode=0 uptime_us=17792079 free=86971 min=50904 largest=31744 design=0 first_dashboard_ms=829 reset_reason=1
+I (18790) memory: psram_free=7377156 psram_min=7377156
+I (18790) mfd: step=0 mode=0 uptime_us=18789902 free=86971 min=50904 largest=31744 design=0 first_dashboard_ms=829 reset_reason=1
+I (19790) memory: psram_free=7377156 psram_min=7377156
+I (19790) mfd: step=1 mode=0 uptime_us=19790063 free=86971 min=50904 largest=31744 design=0 first_dashboard_ms=829 reset_reason=1
+I (20790) memory: psram_free=7377156 psram_min=7377156
+I (20790) mfd: step=2 mode=0 uptime_us=20790226 free=86971 min=50904 largest=31744 design=0 first_dashboard_ms=829 reset_reason=1
+I (21790) memory: psram_free=7377156 psram_min=7377156
+I (21790) mfd: step=3 mode=0 uptime_us=21790383 free=86971 min=50904 largest=31744 design=0 first_dashboard_ms=829 reset_reason=1
+I (22790) memory: psram_free=7377156 psram_min=7377156
+I (22790) mfd: step=4 mode=0 uptime_us=22790545 free=86971 min=50904 largest=31744 design=0 first_dashboard_ms=829 reset_reason=1
+I (23791) memory: psram_free=7377156 psram_min=7377156
+I (23791) mfd: step=5 mode=0 uptime_us=23790706 free=86971 min=50904 largest=31744 design=0 first_dashboard_ms=829 reset_reason=1
+I (24790) memory: psram_free=7377156 psram_min=7377156
+I (24790) mfd: step=6 mode=0 uptime_us=24789869 free=86971 min=50904 largest=31744 design=0 first_dashboard_ms=829 reset_reason=1
+I (25791) memory: psram_free=7377156 psram_min=7377156
+I (25791) mfd: step=7 mode=0 uptime_us=25790962 free=86971 min=50904 largest=31744 design=0 first_dashboard_ms=829 reset_reason=1
+I (26790) memory: psram_free=7377156 psram_min=7377156
+I (26790) mfd: step=8 mode=0 uptime_us=26790156 free=86971 min=50904 largest=31744 design=0 first_dashboard_ms=829 reset_reason=1
+I (27790) memory: psram_free=7377156 psram_min=7377156
+I (27790) mfd: step=9 mode=0 uptime_us=27790175 free=86971 min=50904 largest=31744 design=0 first_dashboard_ms=829 reset_reason=1
+I (28790) memory: psram_free=7377156 psram_min=7377156
+I (28790) mfd: step=10 mode=0 uptime_us=28790196 free=86971 min=50904 largest=31744 design=0 first_dashboard_ms=829 reset_reason=1
+I (29790) memory: psram_free=7377156 psram_min=7377156
+I (29790) mfd: step=11 mode=0 uptime_us=29790216 free=86971 min=50904 largest=31744 design=0 first_dashboard_ms=829 reset_reason=1
+[INFO  cli::run] Timeout reached after 30.001673186s

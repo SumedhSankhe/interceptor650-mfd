@@ -1,6 +1,6 @@
 # Verification and validation plan
 
-The table defines the planned verification gates. Host evidence is recorded in the [V02 desktop browser record](verification-v02-browser.md), the [Phase 1B V02/V05 record](verification-phase-1b.md), the [Phase 1C V02/V09 record](verification-phase-1c.md), and the [Phase 1D V02/V05/V09 record](verification-phase-1d.md). Preserve empirical results in [diagnostic log](diagnostics.md) or dated test records. A failed gate blocks dependent installation/road use. Host test success is not hardware qualification. Do not invent voltage, current or temperature thresholds; establish them from verified specifications and measurements.
+The table defines the planned verification gates. Host evidence is recorded in the [V02 desktop browser record](verification-v02-browser.md), the [Phase 1B V02/V05 record](verification-phase-1b.md), the [Phase 1C V02/V09 record](verification-phase-1c.md), and the [Phase 1D V02/V05/V09 record](verification-phase-1d.md). Preserve empirical results in [diagnostic log](diagnostics.md) or dated test records. A failed gate blocks dependent installation/road use. Host test success is not hardware qualification. Emulated target execution (esp-emu and QEMU) is recorded in the [virtual verification record](verification-virtual.md); it supplements host tests and is not hardware qualification either. Do not invent voltage, current or temperature thresholds; establish them from verified specifications and measurements.
 
 | ID | Stage | Test and expected evidence | Requirements / issues |
 |---|---|---|---|
