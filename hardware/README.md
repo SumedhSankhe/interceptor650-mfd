@@ -126,7 +126,7 @@ Key constraints, from the Waveshare schematic and documented in the harness file
 - The header has no polarity protection.
 - No Li-ion cell may be fitted on BAT, because its charger could draw 2 A through the header.
 
-Before installation, the #14 repair must pass the loaded ready check, and checklist steps 0–6 must pass. Phone charging, if wanted, is a separate fused branch, priced separately below. Do not assume the F5 10 A fuse establishes the connector capacity or routing.
+Before installation, the #14 repair must pass the loaded ready check, and checklist steps 0–6 must pass. Phone charging, if wanted, is a separate fused branch, priced separately below. The earlier F5 10 A observation did not establish which fuse feeds the socket.
 
 Use integrated module functions once the delivered revision and capabilities are confirmed. The final protected supply is ignition-switched. External circuitry is limited to electrical compatibility and automotive power protection. No main backup battery, supercapacitor, external shutdown controller or custom shutdown circuitry. RTC backup is optional and deferred. Software assumes abrupt power loss and recovers on next boot. Card, RTC, regulator and cutoff behavior remain subject to bench verification.
 
@@ -162,7 +162,7 @@ Sleeving is not needed, because W2 is jacketed and the converter has its own hou
 
 **Vehicle protection**
 
-Before connecting to the bike, trace the factory accessory fuse to the socket and compare its rating with the smallest input lead and connector rating. If the factory fuse cannot protect the branch, select a suitable branch fuse near the takeoff. Confirm transient protection for the converter’s advertised 6.3–22 V input range. The P6KE27A starts breakdown at 25.7 V, above that range. No external diode or capacitor has been selected.
+The owner reports that the yellow socket shares a 15 A fused feed with the auxiliary lights and phone charger. Available current depends on their simultaneous draw and the ratings of the socket, contacts and wiring. Before connecting to the bike, trace the factory accessory fuse to the socket and compare its rating with the smallest input lead and connector rating. If the factory fuse cannot protect the branch, select a suitable branch fuse near the takeoff. Confirm transient protection for the converter’s advertised 6.3–22 V input range. The P6KE27A starts breakdown at 25.7 V, above that range. No external diode or capacitor has been selected.
 
 **Conditional on inspection or measurement**
 

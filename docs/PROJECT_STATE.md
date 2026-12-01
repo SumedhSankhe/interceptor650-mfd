@@ -113,7 +113,7 @@ Today's ECU housing photos show Bosch 1928405160/1928405161 lever-lock housings 
 
 2026-11-29 power packaging checkpoint: owner reports an existing two-pin connector fits the detached yellow Tripper connector; verify correct mating half and polarity on the bike before use. Proposed off-the-shelf three-port motorcycle USB charger (two USB-C, one USB-A) and Xilaghy right-angle USB-C ribbon extension are in cart, not confirmed ordered. Route the ribbon toward the original rear cable exit if actual fit permits; no original transparent lens. See [hardware BOM and qualification gates](../hardware/README.md) and #5. The missing vehicle feed (#14) remains unresolved; prototype USB power and hardware freeze are unchanged.
 
-2026-12-01 power harness proposal (#5). Yellow socket → owner's mating plug → vehicle input protection (pending review) → owned DORHEA C120503 → rear-entry 5 V cable → J1 pin 4 (VBUS) and pin 6 (GND). Cable ties are on hand. Vehicle feed repair (#14) and input protection review remain open. See the [harness design](../hardware/power-harness.md).
+2026-12-01 power harness proposal (#5). Yellow socket → owner's mating plug → vehicle input protection (pending review) → owned DORHEA C120503 → rear-entry 5 V cable → J1 pin 4 (VBUS) and pin 6 (GND). Cable ties are on hand. The owner reports that the yellow socket shares a 15 A fused feed with the auxiliary lights and phone charger. Available current depends on their simultaneous draw and the ratings of the socket, contacts and wiring. Vehicle feed repair (#14) and input protection review remain open. See the [harness design](../hardware/power-harness.md).
 
 ## Phase 2 preparation — merged research and evidence
 
