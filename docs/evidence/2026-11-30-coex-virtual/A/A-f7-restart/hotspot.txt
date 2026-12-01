@@ -1,0 +1,24 @@
+HOTSPOT t=   0.013 listening port=7777
+HOTSPOT t=  10.019 summary connections=0 frames=0 echoed=0 delayed=0 corrupted=0 closed=0
+HOTSPOT t=  13.129 connection n=1
+HOTSPOT t=  20.046 summary connections=1 frames=6 echoed=6 delayed=0 corrupted=0 closed=0
+HOTSPOT t=  30.068 summary connections=1 frames=13 echoed=13 delayed=0 corrupted=0 closed=0
+HOTSPOT t=  40.093 summary connections=1 frames=21 echoed=21 delayed=0 corrupted=0 closed=0
+HOTSPOT t=  50.118 summary connections=1 frames=28 echoed=28 delayed=0 corrupted=0 closed=0
+HOTSPOT t=  60.146 summary connections=1 frames=35 echoed=35 delayed=0 corrupted=0 closed=0
+HOTSPOT t=  70.171 summary connections=1 frames=43 echoed=43 delayed=0 corrupted=0 closed=0
+HOTSPOT t=  80.198 summary connections=1 frames=50 echoed=50 delayed=0 corrupted=0 closed=0
+HOTSPOT t=  90.225 summary connections=1 frames=57 echoed=57 delayed=0 corrupted=0 closed=0
+HOTSPOT t=  96.467 connection n=2
+HOTSPOT t= 100.246 summary connections=2 frames=62 echoed=62 delayed=0 corrupted=0 closed=0
+HOTSPOT t= 110.272 summary connections=2 frames=70 echoed=70 delayed=0 corrupted=0 closed=0
+HOTSPOT t= 120.287 summary connections=2 frames=77 echoed=77 delayed=0 corrupted=0 closed=0
+HOTSPOT t= 130.302 summary connections=2 frames=84 echoed=84 delayed=0 corrupted=0 closed=0
+HOTSPOT t= 140.310 summary connections=2 frames=92 echoed=92 delayed=0 corrupted=0 closed=0
+HOTSPOT t= 150.313 summary connections=2 frames=100 echoed=100 delayed=0 corrupted=0 closed=0
+HOTSPOT t= 160.317 summary connections=2 frames=107 echoed=107 delayed=0 corrupted=0 closed=0
+HOTSPOT t= 170.321 summary connections=2 frames=114 echoed=114 delayed=0 corrupted=0 closed=0
+HOTSPOT t= 180.326 summary connections=2 frames=121 echoed=121 delayed=0 corrupted=0 closed=0
+HOTSPOT t= 190.344 summary connections=2 frames=128 echoed=128 delayed=0 corrupted=0 closed=0
+HOTSPOT t= 200.361 summary connections=2 frames=136 echoed=136 delayed=0 corrupted=0 closed=0
+HOTSPOT t= 209.195 summary final connections=2 frames=142 echoed=142 delayed=0 corrupted=0 closed=0

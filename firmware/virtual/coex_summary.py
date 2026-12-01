@@ -100,7 +100,8 @@ def summarise(d):
     refresh = [int(x) for x in re.findall(r"refresh_ms=(\d+)", con)]
     r["refreshes"] = len(refresh)
     r["refresh_median_ms_emulated"] = statistics.median(refresh) if refresh else None
-    r["panics"] = len(re.findall(r"Guru Meditation|abort\(\) was called|assert failed|Backtrace:", con))
+    # Firmware aborts (asserts, panics) and task-watchdog reports, counted separately.
+    r["panics"] = len(re.findall(r"Firmware abort on|Guru Meditation", con))
     r["watchdog"] = len(re.findall(r"task_wdt: Task watchdog got triggered", con))
     r["resets_seen"] = len(re.findall(r"rst:0x", con))
     psum = [ln for ln in peers.splitlines() if " summary " in ln]  # the final one when the runner stopped the peers

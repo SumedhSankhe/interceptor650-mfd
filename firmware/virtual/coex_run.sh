@@ -39,6 +39,7 @@ elf=$(basename "$(ls "$repo/$build"/*.elf | head -1)")
 
 {
   echo "date_utc=$(date -u +%FT%TZ)"
+  # HEAD when the run starts; the image itself is identified by elf_sha256 below.
   echo "commit=$(git -C "$repo" rev-parse HEAD)$(git -C "$repo" diff --quiet HEAD -- firmware tools || echo '+uncommitted')"
   echo "build=$build"
   echo "seconds=$seconds cpus=$cpus memory=3g network=none"

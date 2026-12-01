@@ -1,0 +1,12 @@
+Total sizes:
+Used static IRAM:   16384 bytes (      0 remain, 100.0% used)
+      .text size:   15356 bytes
+   .vectors size:    1028 bytes
+Used stat D/IRAM:  130523 bytes ( 211237 remain, 38.2% used)
+      .data size:   22392 bytes
+      .bss  size:   14536 bytes
+      .text size:   93595 bytes
+Used Flash size : 1539004 bytes
+           .text:  994432 bytes
+         .rodata:  544316 bytes
+Total image size: 1671375 bytes (.bin may be padded larger)

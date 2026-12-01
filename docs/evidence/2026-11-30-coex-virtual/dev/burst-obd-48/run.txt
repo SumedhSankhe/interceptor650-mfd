@@ -1,0 +1,13 @@
+date_utc=2026-12-01T02:58:57Z
+commit=c0273b9d3c337a60f419d2a524d2d83e3efddfdb+uncommitted
+build=firmware/waveshare/build-coex-A-vble
+seconds=70 cpus=2 memory=3g network=none
+nvs=mode:u8:7
+peers=--burst 48 --obd-burst-at 20
+hotspot=
+esp_emu=esp-emu-1.3.0-x86_64-unknown-linux-gnu
+app_bin_bytes=1864320
+app_bin_sha256=2176a971c9058086f6605c5304e63f47bf3f8ee131b0ad45a313b020aa77e9f9
+elf_sha256=034f1ed769cc2344652ccc3b324b4c9242b0ef8e502bf39de8a1b94f0286a799
+esp_emu_version=esp-emu 1.3.0
+finished_utc=2026-12-01T03:00:18Z

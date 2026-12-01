@@ -1,0 +1,14 @@
+date_utc=2026-12-01T04:54:41Z
+commit=b4b1acd292a75e07b07346b22f54208e37a891c1
+build=firmware/waveshare/build-coex-A-stack8k
+seconds=180 cpus=2 memory=3g network=none
+nvs=mode:u8:7,f_wburst:u16:60
+peers=--burst 200 --obd-burst-at 30 --phone-burst-at 45
+hotspot=
+esp_emu=esp-emu-1.3.0-x86_64-unknown-linux-gnu
+app_bin_bytes=1866752
+app_bin_sha256=a1a3e8354fe6c089b068b27b5a89be5862c9c412916e17ae392d4095b9bfaad9
+elf_sha256=e2b08d4955a42f1809f28d358a7083f4914ed75be1641217477ec30b902a252c
+esp_emu_version=esp-emu 1.3.0
+esp-emu exit=1
+finished_utc=2026-12-01T04:55:39Z

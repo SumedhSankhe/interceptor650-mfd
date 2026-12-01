@@ -1,0 +1,4 @@
+build-qemu-ble: CONFIG_SPIRAM_FETCH_INSTRUCTIONS=y CONFIG_SPIRAM_RODATA=y  elf_sha256=cee28a52e0c25a18 
+build-ble-noxip: # CONFIG_SPIRAM_FETCH_INSTRUCTIONS is not set # CONFIG_SPIRAM_RODATA is not set  elf_sha256=40e1201e75d6961a 
+build-ble-nofetch: # CONFIG_SPIRAM_FETCH_INSTRUCTIONS is not set CONFIG_SPIRAM_RODATA=y  elf_sha256=f948cc9ce017a312 
+build-ble-norodata: CONFIG_SPIRAM_FETCH_INSTRUCTIONS=y # CONFIG_SPIRAM_RODATA is not set  elf_sha256=57fddb75ce144b5d 

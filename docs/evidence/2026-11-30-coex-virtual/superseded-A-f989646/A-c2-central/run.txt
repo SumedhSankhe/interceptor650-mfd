@@ -1,0 +1,13 @@
+date_utc=2026-12-01T03:17:49Z
+commit=8ba05558d013e25b27ec980243e36bcbb9fdfc83
+build=firmware/waveshare/build-coex-A
+seconds=150 cpus=2 memory=3g network=none
+nvs=mode:u8:2
+peers=--no-phone
+hotspot=none
+esp_emu=esp-emu-1.3.0-x86_64-unknown-linux-gnu
+app_bin_bytes=1865264
+app_bin_sha256=c780e76a41b31bf4b2c0ef12e6805cf31335a5d16f1743e5d43ec2d98ce03769
+elf_sha256=ef588780f5a4ecf0fcc0871459a1f66e4347e44bd51b353436363fa606e01adf
+esp_emu_version=esp-emu 1.3.0
+finished_utc=2026-12-01T03:20:24Z

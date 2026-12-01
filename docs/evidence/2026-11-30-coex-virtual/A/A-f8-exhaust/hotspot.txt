@@ -1,0 +1,21 @@
+HOTSPOT t=   0.014 listening port=7777
+HOTSPOT t=  10.031 summary connections=0 frames=0 echoed=0 delayed=0 corrupted=0 closed=0
+HOTSPOT t=  13.613 connection n=1
+HOTSPOT t=  20.056 summary connections=1 frames=5 echoed=5 delayed=0 corrupted=0 closed=0
+HOTSPOT t=  30.079 summary connections=1 frames=12 echoed=12 delayed=0 corrupted=0 closed=0
+HOTSPOT t=  40.099 summary connections=1 frames=19 echoed=19 delayed=0 corrupted=0 closed=0
+HOTSPOT t=  50.123 summary connections=1 frames=26 echoed=26 delayed=0 corrupted=0 closed=0
+HOTSPOT t=  60.137 summary connections=1 frames=33 echoed=33 delayed=0 corrupted=0 closed=0
+HOTSPOT t=  70.148 summary connections=1 frames=40 echoed=40 delayed=0 corrupted=0 closed=0
+HOTSPOT t=  80.163 summary connections=1 frames=46 echoed=46 delayed=0 corrupted=0 closed=0
+HOTSPOT t=  90.174 summary connections=1 frames=54 echoed=54 delayed=0 corrupted=0 closed=0
+HOTSPOT t= 100.178 summary connections=1 frames=61 echoed=61 delayed=0 corrupted=0 closed=0
+HOTSPOT t= 110.190 summary connections=1 frames=68 echoed=68 delayed=0 corrupted=0 closed=0
+HOTSPOT t= 120.204 summary connections=1 frames=75 echoed=75 delayed=0 corrupted=0 closed=0
+HOTSPOT t= 130.229 summary connections=1 frames=82 echoed=82 delayed=0 corrupted=0 closed=0
+HOTSPOT t= 140.252 summary connections=1 frames=89 echoed=89 delayed=0 corrupted=0 closed=0
+HOTSPOT t= 150.283 summary connections=1 frames=96 echoed=96 delayed=0 corrupted=0 closed=0
+HOTSPOT t= 160.308 summary connections=1 frames=104 echoed=104 delayed=0 corrupted=0 closed=0
+HOTSPOT t= 170.330 summary connections=1 frames=111 echoed=111 delayed=0 corrupted=0 closed=0
+HOTSPOT t= 180.356 summary connections=1 frames=118 echoed=118 delayed=0 corrupted=0 closed=0
+HOTSPOT t= 189.437 summary final connections=1 frames=124 echoed=124 delayed=0 corrupted=0 closed=0

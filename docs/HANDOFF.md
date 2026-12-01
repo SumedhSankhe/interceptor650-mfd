@@ -17,7 +17,22 @@ Carry these rules into any provider work (ADR-015, proposed):
 - a bond-store policy that never evicts a connected peer;
 - pacing, or `BLE_HS_ENOMEM` handling, on both links.
 
-Open observations: a 15 s NimBLE stop seen twice, and one wrong-handler event during an adapter connection attempt. Concurrent BLE and Wi-Fi is still untested.
+Open observations: a 15 s NimBLE stop seen twice, and one wrong-handler event during an adapter connection attempt. Concurrent BLE and Wi-Fi is physically untested; see the virtual handoff below.
+
+## Concurrent BLE and Wi-Fi handoff (virtual)
+
+The [virtual coexistence record](verification-virtual-coex.md) has the results, the reproduction commands and the fidelity limits. Rerun with `firmware/virtual/coex_matrix.sh` against images built with `sdkconfig.coex.defaults`. BLE runs also need `../virtual/sdkconfig.virtual-ble.defaults`; never use those images for physical measurements.
+
+Before any physical run, the [physical plan](research/ble-wifi-physical-plan.md) needs owner approval of its criteria and gates:
+
+- the selected display-buffer configuration from #34;
+- hotspot credentials provisioned into NVS over USB, never committed;
+- the adapter's real GATT layout (#2, #15).
+
+Two items carry over:
+
+- **Budget the BLE controller.** Virtual BLE heap figures omit the controller, so add its internal cost (estimated in the record) when budgeting memory.
+- **Pacing.** Pace both links; shared-buffer starvation (#32) reproduced virtually.
 
 ## Independent Wi-Fi bench
 
