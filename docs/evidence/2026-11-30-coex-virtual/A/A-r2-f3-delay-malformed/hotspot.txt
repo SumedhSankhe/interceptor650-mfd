@@ -1,0 +1,48 @@
+HOTSPOT t=   0.005 listening port=7777
+HOTSPOT t=   4.705 connection n=1
+HOTSPOT t=  10.006 summary connections=1 frames=5 echoed=5 delayed=0 corrupted=0 closed=0
+HOTSPOT t=  20.009 summary connections=1 frames=13 echoed=13 delayed=0 corrupted=0 closed=0
+HOTSPOT t=  24.982 fault=delay frame=17 s=8.0
+HOTSPOT t=  29.997 connection n=2
+HOTSPOT t=  30.012 summary connections=2 frames=18 echoed=17 delayed=1 corrupted=0 closed=0
+HOTSPOT t=  36.294 fault=corrupt frame=23
+HOTSPOT t=  37.546 connection n=3
+HOTSPOT t=  40.015 summary connections=3 frames=25 echoed=25 delayed=1 corrupted=1 closed=0
+HOTSPOT t=  50.019 summary connections=3 frames=33 echoed=33 delayed=1 corrupted=1 closed=0
+HOTSPOT t=  50.197 fault=delay frame=34 s=8.0
+HOTSPOT t=  55.213 connection n=4
+HOTSPOT t=  60.023 summary connections=4 frames=38 echoed=38 delayed=2 corrupted=1 closed=0
+HOTSPOT t=  62.863 fault=close frame=41
+HOTSPOT t=  64.135 connection n=5
+HOTSPOT t=  69.269 fault=corrupt frame=46
+HOTSPOT t=  70.026 summary connections=5 frames=46 echoed=45 delayed=2 corrupted=2 closed=1
+HOTSPOT t=  70.542 connection n=6
+HOTSPOT t=  75.671 fault=delay frame=51 s=8.0
+HOTSPOT t=  80.029 summary connections=6 frames=51 echoed=49 delayed=3 corrupted=2 closed=1
+HOTSPOT t=  80.812 connection n=7
+HOTSPOT t=  90.033 summary connections=7 frames=59 echoed=58 delayed=3 corrupted=2 closed=1
+HOTSPOT t= 100.035 summary connections=7 frames=67 echoed=66 delayed=3 corrupted=2 closed=1
+HOTSPOT t= 100.974 fault=delay frame=68 s=8.0
+HOTSPOT t= 105.977 connection n=8
+HOTSPOT t= 105.978 fault=corrupt frame=69
+HOTSPOT t= 107.232 connection n=9
+HOTSPOT t= 110.038 summary connections=9 frames=72 echoed=71 delayed=4 corrupted=3 closed=1
+HOTSPOT t= 120.042 summary connections=9 frames=80 echoed=79 delayed=4 corrupted=3 closed=1
+HOTSPOT t= 122.264 fault=close frame=82
+HOTSPOT t= 123.523 connection n=10
+HOTSPOT t= 126.028 fault=delay frame=85 s=8.0
+HOTSPOT t= 130.044 summary connections=10 frames=85 echoed=82 delayed=5 corrupted=3 closed=2
+HOTSPOT t= 131.035 connection n=11
+HOTSPOT t= 138.558 fault=corrupt frame=92
+HOTSPOT t= 139.814 connection n=12
+HOTSPOT t= 140.048 summary connections=12 frames=93 echoed=91 delayed=5 corrupted=4 closed=2
+HOTSPOT t= 150.052 summary connections=12 frames=100 echoed=98 delayed=5 corrupted=4 closed=2
+HOTSPOT t= 151.362 fault=delay frame=102 s=8.0
+HOTSPOT t= 156.458 connection n=13
+HOTSPOT t= 160.055 summary connections=13 frames=105 echoed=103 delayed=6 corrupted=4 closed=2
+HOTSPOT t= 170.059 summary connections=13 frames=113 echoed=111 delayed=6 corrupted=4 closed=2
+HOTSPOT t= 171.786 fault=corrupt frame=115
+HOTSPOT t= 173.040 connection n=14
+HOTSPOT t= 176.802 fault=delay frame=119 s=8.0
+HOTSPOT t= 180.064 summary connections=14 frames=119 echoed=116 delayed=7 corrupted=5 closed=2
+HOTSPOT t= 181.088 summary final connections=14 frames=119 echoed=116 delayed=7 corrupted=5 closed=2

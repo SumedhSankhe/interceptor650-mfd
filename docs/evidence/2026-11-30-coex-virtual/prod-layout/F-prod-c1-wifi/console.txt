@@ -1,0 +1,549 @@
+
+    ╻ ╻ ╻ ╻
+   ┏┻━┻━┻━┻┓    ┏━╸┏━┓┏━┓   ┏━╸┏┳┓╻ ╻
+  ━┫       ┣━   ┣╸ ┗━┓┣━┛╺━╸┣╸ ┃┃┃┃ ┃
+  ━┫ ESP32 ┣━   ┗━╸┗━┛╹     ┗━╸╹ ╹┗━┛
+  ━┫       ┣━
+   ┗┳━┳━┳━┳┛    ESP32 series emulator · v1.3.0
+    ╹ ╹ ╹ ╹     https://github.com/espressif/esp-emulator
+
+[INFO  cli::run] Loaded firmware: 16777216 bytes
+[INFO  machine] WiFi SoftAP: WPA2-PSK enabled for SSID 'myssid'
+[INFO  host::net_user] user-net: DNS forwarder upstream [192.168.65.7:53], restrict=false
+[INFO  host::net_user] user-net: backend ready (10.0.2.0/24 (gateway 10.0.2.1, firmware 10.0.2.2), 0 hostfwd rules)
+[INFO  cli::run] Network backend: user-mode (smoltcp NAT, 10.0.2.0/24 (gateway 10.0.2.1, firmware 10.0.2.2); the gateway is host loopback)
+[INFO  cli::run] Loaded ROM ELF: <embedded esp32s3> (949552 bytes)
+[INFO  cli::run] Booting from real ROM reset vector (use --skip-rom to bypass)
+[INFO  machine] ROM ELF: 5227 symbols loaded
+[INFO  machine] ROM ELF loaded, 9 functions patched for interception
+[INFO  machine] PSRAM configured as 8192 KB
+[INFO  machine] CPU reset at ROM entry: PC=0x40000400, SP=0x3FCEB710
+[INFO  cli::run] Loaded application ELF /repo/firmware/waveshare/build-coex-F-prod/interceptor650_mfd.elf: 21374224 bytes
+[INFO  machine] DWARF line info loaded from application ELF #1
+[INFO  cli::run] Starting emulation (chip=esp32s3, batch_size=50000)
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0x8 (SPI_FAST_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x15a0
+load:0x403c8700,len:0xe30
+load:0x403cb700,len:0x3174
+entry 0x403c893c
+[INFO  periph::hub::console] Console: firmware selected USB-Serial/JTAG (EP1)
+I (3) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (3) boot: compile time Dec  1 2026 03:28:49
+I (3) boot: chip revision: v0.0
+I (3) qio_mode: Enabling default flash chip QIO
+I (4) boot.esp32s3: Boot SPI Speed : 80MHz
+I (4) boot.esp32s3: SPI Mode       : SLOW READ
+I (4) boot.esp32s3: SPI Flash Size : 16MB
+I (4) boot: Partition Table:
+I (4) boot: ## Label            Usage          Type ST Offset   Length
+I (4) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (4) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (4) boot:  2 factory          factory app      00 00 00010000 00300000
+I (4) esp_image: segment 0: paddr=00010020 vaddr=3c120020 size=8c788h (575368) map
+I (41) esp_image: segment 1: paddr=0009c7b0 vaddr=3fca5700 size=03868h ( 14440) load
+I (42) esp_image: segment 2: paddr=000a0020 vaddr=42000020 size=114218h (1131032) map
+I (115) esp_image: segment 3: paddr=001b4240 vaddr=3fca8f68 size=0253ch (  9532) load
+I (116) esp_image: segment 4: paddr=001b6784 vaddr=40374000 size=21698h (136856) load
+I (128) esp_image: segment 5: paddr=001d7e24 vaddr=50000000 size=00020h (    32) load
+I (133) boot: Loaded app from partition at offset 0x10000
+I (133) octal_psram: vendor id    : 0x0d (AP)
+I (133) octal_psram: dev id       : 0x01 (generation 2)
+I (134) octal_psram: density      : 0x03 (64 Mbit)
+I (134) octal_psram: good-die     : 0x01 (Pass)
+I (134) octal_psram: Latency      : 0x00 (Variable)
+I (134) octal_psram: VCC          : 0x01 (3V)
+I (134) octal_psram: SRF          : 0x01 (Fast Refresh)
+I (134) octal_psram: BurstType    : 0x00 ( Wrap)
+I (134) octal_psram: BurstLen     : 0x00 (16 Byte)
+I (134) octal_psram: Readlatency  : 0x00 (6 cycles@Variable)
+I (134) octal_psram: DriveStrength: 0x00 (1/1)
+I (134) MSPI Timing: Enter psram timing tuning
+W MSPI Timing: tuning fail, best point is fallen back to index 5
+I (135) esp_psram: Found 8MB PSRAM device
+I (135) esp_psram: Speed: 80MHz
+I (139) mmu_psram: Read only data copied and mapped to SPIRAM
+I (149) mmu_psram: Instructions copied and mapped to SPIRAM
+I (149) cpu_start: Multicore app
+I (180) esp_psram: SPI SRAM memory test OK
+I (188) cpu_start: Pro cpu start user code
+I (188) cpu_start: cpu freq: 240000000 Hz
+I (188) app_init: Application information:
+I (188) app_init: Project name:     interceptor650_mfd
+I (188) app_init: App version:      1
+I (188) app_init: Compile time:     Dec  1 2026 03:28:35
+I (188) app_init: ELF file SHA256:  3ed21ba10...
+I (188) app_init: ESP-IDF:          v5.5.6
+I (188) efuse_init: Min chip rev:     v0.0
+I (188) efuse_init: Max chip rev:     v0.99 
+I (188) efuse_init: Chip rev:         v0.0
+I (188) heap_init: Initializing. RAM available for dynamic allocation:
+I (188) heap_init: At 3FCAF3E0 len 0003A330 (232 KiB): RAM
+I (189) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (189) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (189) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (189) esp_psram: Adding pool of 6451K of PSRAM memory to heap allocator
+I (189) esp_psram: Adding pool of 14K of PSRAM memory gap generated due to end address alignment of drom to the heap allocator
+I (189) spi_flash: detected chip: gd
+I (189) spi_flash: flash io: qio
+W (189) i2c: This driver is an old driver, please migrate your application code to adapt `driver/i2c_master.h`
+I (189) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (189) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (189) main_task: Started on CPU0
+I (189) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (189) main_task: Calling app_main()
+I (549) lcd_Model: 0xff
+I (549) example: panel selector=0xff
+I (549) example: Initialize SPI bus
+I (549) example: Install panel IO
+I (549) example: Install SH8601 panel driver
+I (549) sh8601: LCD panel create success, version: 2.0.1
+I (802) example: shared I2C 400 kHz: ESP_OK
+I (802) example: Initialize LVGL library
+I (802) example: draw buffers: rows=58 count=1 bytes=54056 where=internal psram_tx=driver-staging internal_used=55300
+I (802) example: Register display driver to LVGL
+I (803) example: Install LVGL tick timer
+I (803) example: Starting LVGL task
+I (835) example: refresh_ms=32 pixels=217156
+I (835) example: Start MFD mock timeline
+I (835) clock: rtc=bus-error error=ESP_FAIL unix=-1 quality=0 raw=00 00 00 00 00 00 00 00 00 00 00 us=836382
+I (842) bench: tick=0 design=0 mode=0 us=843109 rtc=0 layout=0 free=184063 min=144912 largest=102400 psram=6617520 psmin=6617520 pslargest=6553600 reset=1 labels=|--:--|Oil temp|95|°C / mock|INTAKE|32°C|mock|VOLTAGE|12.6V|mock|ECU ON / PHONE OFF|MOCK / COOL
+I (882) example: refresh_ms=40 pixels=217156
+I (882) example: first dashboard refresh: uptime_us=882964 render_ms=40 pixels=217156
+I (883) coex: COEX init name=nvs_flash_init err=ESP_OK
+I (884) coex: COEX config source=nvs
+I (884) coex: COEX config mode=1 wifi=1 central=0 peripheral=0 wifi_first=0 d_wifi=0 d_obd=0 d_ph=0 f_wcyc=0 f_rst=0 f_exh=0 f_wburst=0 boots=1 reset_reason=1
+I (884) coex: COEX mem phase=before_radio_init t_s=0 int_free=182739 int_min=134668 int_largest=102400 dma_free=174951 dma_largest=102400 psram_free=6617520 psram_min=6617520 psram_largest=6553600 alloc_fail=0
+I (884) pp: pp rom version: e7ae62f
+I (884) net80211: net80211 rom version: e7ae62f
+I (885) wifi:wifi driver task: 3fcd31f0, prio:23, stack:6656, core=0
+I (885) wifi:wifi firmware version: c6dceae
+I (885) wifi:wifi certification version: v7.0
+I (885) wifi:config NVS flash: disabled
+I (885) wifi:config nano formatting: disabled
+I (885) wifi:Init data frame dynamic rx buffer num: 12
+I (885) wifi:Init static rx mgmt buffer num: 5
+I (885) wifi:Init management short buffer num: 32
+I (885) wifi:Init static tx buffer num: 16
+I (886) wifi:Init tx cache buffer num: 32
+I (886) wifi:Init static tx FG buffer num: 2
+I (886) wifi:Init static rx buffer size: 1600
+I (886) wifi:Init static rx buffer num: 4
+I (886) wifi:Init dynamic rx buffer num: 12
+I (886) wifi_init: rx ba win: 4
+I (886) wifi_init: accept mbox: 6
+I (886) wifi_init: tcpip mbox: 32
+I (886) wifi_init: udp mbox: 6
+I (886) wifi_init: tcp mbox: 6
+I (886) wifi_init: tcp tx win: 5760
+I (886) wifi_init: tcp rx win: 5760
+I (886) wifi_init: tcp mss: 1440
+I (886) wifi_init: WiFi/LWIP prefer SPIRAM
+I (886) coex: COEX init name=esp_wifi_init err=ESP_OK
+I (887) coex: COEX mem phase=after_wifi_init t_s=0 int_free=126091 int_min=94060 int_largest=53248 dma_free=118303 dma_largest=53248 psram_free=6553648 psram_min=6553436 psram_largest=6422528 alloc_fail=0
+I (887) coex: COEX mem phase=after_radio_init t_s=0 int_free=126091 int_min=94060 int_largest=53248 dma_free=118303 dma_largest=53248 psram_free=6553648 psram_min=6553436 psram_largest=6422528 alloc_fail=0
+I (887) main_task: Returned from app_main()
+I (987) phy_init: phy_version 712,87e8c20e,Apr 13 2026,18:51:10
+W (987) phy_init: failed to load RF calibration data (0x1102), falling back to full calibration
+I (993) phy_init: Saving new calibration data due to checksum failure or outdated calibration data, mode(2)
+I (995) wifi:mode : sta (24:0a:c4:00:00:01)
+I (995) wifi:enable tsf
+I (995) coex: COEX init name=esp_wifi_start err=ESP_OK ps=1
+I (1012) wifi:state: init -> auth (0xb0)
+I (1012) wifi:state: auth -> assoc (0x0)
+I (1013) wifi:state: assoc -> run (0x10)
+I (1014) wifi:connected with myssid, aid = 1, channel 1, BW20, bssid = 26:0a:c4:00:00:01
+I (1014) wifi:security: WPA2-PSK, phy: bg, rssi: -30, cipher(pairwise:0x3, group:0x3), pmf:0
+I (1014) wifi:pm start, type: 1
+
+I (1014) wifi:dp: 1, bi: 102400, li: 3, scale listen interval from 307200 us to 307200 us
+I (1014) wifi:set rx beacon pti, rx_bcn_pti: 14, bcn_timeout: 25000, mt_pti: 14, mt_time: 10000
+I (1015) coex: COEX link name=wifi state=assoc
+I (1849) bench: tick=1 design=0 mode=0 us=1850315 rtc=0 layout=0 free=129639 min=85148 largest=45056 psram=6551212 psmin=6547228 pslargest=6422528 reset=1 labels=|--:--|Oil temp|96|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / COOL
+I (1889) example: refresh_ms=40 pixels=217156
+I (2015) esp_netif_handlers: sta ip: 10.0.2.2, mask: 255.255.255.0, gw: 10.0.2.1
+I (2015) coex: COEX link name=wifi state=ip ip=10.0.2.2 gw=10.0.2.1
+I (2015) coex: COEX mem phase=wifi_ip t_s=1 int_free=129739 int_min=85148 int_largest=45056 dma_free=121951 dma_largest=45056 psram_free=6551228 psram_min=6547228 psram_largest=6422528 alloc_fail=0
+I (2848) bench: tick=2 design=0 mode=0 us=2849440 rtc=0 layout=0 free=129639 min=85148 largest=45056 psram=6551228 psmin=6547228 pslargest=6422528 reset=1 labels=|--:--|Oil temp|97|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / COOL
+I (2887) coex: COEX link name=wifi event=tcp_connected
+I (2889) example: refresh_ms=40 pixels=217156
+I (3849) bench: tick=3 design=0 mode=0 us=3849603 rtc=0 layout=0 free=129379 min=85148 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|Oil temp|98|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE ON|MOCK / COOL
+I (3888) example: refresh_ms=40 pixels=217156
+I (4850) bench: tick=4 design=0 mode=0 us=4850772 rtc=0 layout=0 free=129379 min=85148 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|Oil temp|99|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE ON|MOCK / COOL
+I (4890) example: refresh_ms=40 pixels=217156
+I (5850) bench: tick=5 design=0 mode=0 us=5850962 rtc=0 layout=0 free=129379 min=85148 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|Oil temp|100|°C / mock|INTAKE|32°C|mock|VOLTAGE|12.6V|mock|ECU ON / PHONE ON|MOCK / COOL
+I (5890) example: refresh_ms=40 pixels=217156
+I (5895) coex: COEX status t_s=5 wifi=ip w_ok=4 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=off obd_rx=0 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=0 m_ok=0 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=0 obd_drops=0 obd_conn_fail=0 phone=off sub=0 ph_rx=0 ph_missing=0 ph_corrupt=0 ph_tx_ok=0 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=0 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (5895) coex: COEX mem phase=periodic t_s=5 int_free=129507 int_min=85148 int_largest=45056 dma_free=121719 dma_largest=45056 psram_free=6550900 psram_min=6547200 psram_largest=6422528 alloc_fail=0
+I (6850) bench: tick=6 design=0 mode=0 us=6851128 rtc=0 layout=0 free=129379 min=85148 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|Oil temp|101|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE ON|MOCK / COOL
+I (6890) example: refresh_ms=40 pixels=217156
+I (7850) bench: tick=7 design=0 mode=0 us=7851164 rtc=0 layout=0 free=129379 min=85148 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|Oil temp|—|missing|INTAKE|—|missing|VOLTAGE|12.6V|battery|ECU OFF / PHONE ON|MOCK / COOL
+I (7888) example: refresh_ms=38 pixels=217156
+I (8850) bench: tick=8 design=0 mode=0 us=8851446 rtc=0 layout=0 free=129379 min=85148 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|Oil temp|103|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / COOL
+I (8891) example: refresh_ms=42 pixels=217156
+I (9849) bench: tick=9 design=0 mode=0 us=9850466 rtc=0 layout=0 free=129379 min=85148 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|Oil temp|104|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / COOL
+I (9890) example: refresh_ms=40 pixels=217156
+I (10850) bench: tick=10 design=0 mode=0 us=10851491 rtc=0 layout=0 free=129379 min=85148 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|Oil temp|105|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / COOL
+I (10891) example: refresh_ms=42 pixels=217156
+I (10895) coex: COEX status t_s=10 wifi=ip w_ok=9 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=off obd_rx=0 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=0 m_ok=0 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=0 obd_drops=0 obd_conn_fail=0 phone=off sub=0 ph_rx=0 ph_missing=0 ph_corrupt=0 ph_tx_ok=0 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=0 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (10895) coex: COEX mem phase=periodic t_s=10 int_free=129507 int_min=85148 int_largest=45056 dma_free=121719 dma_largest=45056 psram_free=6550900 psram_min=6547200 psram_largest=6422528 alloc_fail=0
+I (11849) bench: tick=11 design=0 mode=0 us=11850510 rtc=0 layout=0 free=129379 min=85148 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|Oil temp|106|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / COOL
+I (11890) example: refresh_ms=40 pixels=217156
+I (12850) bench: tick=12 design=0 mode=0 us=12851529 rtc=0 layout=0 free=129379 min=85148 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|Oil temp|107|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / COOL
+I (12891) example: refresh_ms=42 pixels=217156
+I (13849) bench: tick=13 design=0 mode=0 us=13850558 rtc=0 layout=0 free=129379 min=85148 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|Oil temp|108|°C / mock|INTAKE|32°C|mock|VOLTAGE|12.6V|mock|ECU ON / PHONE OFF|MOCK / COOL
+I (13890) example: refresh_ms=40 pixels=217156
+I (14851) bench: tick=14 design=0 mode=0 us=14852528 rtc=0 layout=0 free=129171 min=85148 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|Oil temp|—|missing|INTAKE|—|missing|VOLTAGE|12.6V|battery|ECU OFF / PHONE OFF|full|MOCK / COOL
+I (14890) example: refresh_ms=38 pixels=217156
+I (15852) bench: tick=15 design=0 mode=0 us=15852783 rtc=0 layout=0 free=129171 min=85148 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|Oil temp|110|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|full|MOCK / COOL
+I (15892) example: refresh_ms=40 pixels=217156
+I (15895) coex: COEX status t_s=15 wifi=ip w_ok=14 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=off obd_rx=0 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=0 m_ok=0 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=0 obd_drops=0 obd_conn_fail=0 phone=off sub=0 ph_rx=0 ph_missing=0 ph_corrupt=0 ph_tx_ok=0 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=0 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (15895) coex: COEX mem phase=periodic t_s=15 int_free=129299 int_min=85148 int_largest=45056 dma_free=121511 dma_largest=45056 psram_free=6550900 psram_min=6547200 psram_largest=6422528 alloc_fail=0
+I (16852) bench: tick=16 design=0 mode=0 us=16853011 rtc=0 layout=0 free=129171 min=85148 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|Oil temp|111|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|io-error|MOCK / COOL
+I (16893) example: refresh_ms=40 pixels=217156
+I (17851) bench: tick=17 design=0 mode=0 us=17852306 rtc=0 layout=0 free=129379 min=85148 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|Oil temp|—|missing|INTAKE|—|missing|VOLTAGE|—|missing|ECU OFF / PHONE OFF|MOCK / COOL
+I (17889) example: refresh_ms=38 pixels=217156
+I (18849) bench: tick=18 design=0 mode=0 us=18849959 rtc=0 layout=0 free=129379 min=85148 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|Oil temp|—|stale|INTAKE|—|stale|VOLTAGE|—|stale|ECU ON / PHONE ON|MOCK / COOL
+I (18886) example: refresh_ms=36 pixels=217156
+I (19850) bench: tick=19 design=0 mode=0 us=19851159 rtc=0 layout=0 free=129379 min=85148 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|Oil temp|—|unsupported|INTAKE|32°C|mock|VOLTAGE|14.2V|mock|ECU ON / PHONE ON|MOCK / COOL
+I (19889) example: refresh_ms=40 pixels=217156
+I (20849) bench: tick=20 design=0 mode=0 us=20850001 rtc=0 layout=0 free=129379 min=85148 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|Oil temp|—|missing|INTAKE|—|missing|VOLTAGE|—|missing|ECU OFF / PHONE ON|MOCK / COOL
+I (20886) example: refresh_ms=36 pixels=217156
+I (20895) coex: COEX status t_s=20 wifi=ip w_ok=19 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=off obd_rx=0 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=0 m_ok=0 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=0 obd_drops=0 obd_conn_fail=0 phone=off sub=0 ph_rx=0 ph_missing=0 ph_corrupt=0 ph_tx_ok=0 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=0 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (20895) coex: COEX mem phase=periodic t_s=20 int_free=129507 int_min=85148 int_largest=45056 dma_free=121719 dma_largest=45056 psram_free=6550900 psram_min=6547200 psram_largest=6422528 alloc_fail=0
+I (21849) bench: tick=21 design=0 mode=0 us=21850374 rtc=0 layout=0 free=129379 min=85148 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|Oil temp|108|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.2V|mock|ECU ON / PHONE ON|MOCK / COOL
+I (21890) example: refresh_ms=40 pixels=217156
+I (22849) bench: tick=22 design=1 mode=0 us=22850189 rtc=0 layout=0 free=129379 min=85148 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|Oil temp|203|°F / mock|INTAKE|90°F|mock|VOLTAGE|12.6V|mock|ECU ON / PHONE OFF|MOCK / WARM
+I (22890) example: refresh_ms=40 pixels=217156
+I (23849) bench: tick=23 design=1 mode=0 us=23850353 rtc=0 layout=0 free=129379 min=85148 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|Oil temp|205|°F / mock|INTAKE|90°F|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / WARM
+I (23890) example: refresh_ms=40 pixels=217156
+I (24849) bench: tick=24 design=1 mode=0 us=24850519 rtc=0 layout=0 free=129379 min=85148 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|Oil temp|207|°F / mock|INTAKE|90°F|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / WARM
+I (24890) example: refresh_ms=40 pixels=217156
+I (25850) bench: tick=25 design=1 mode=0 us=25850679 rtc=0 layout=0 free=129379 min=85148 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|Oil temp|208|°F / mock|INTAKE|90°F|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE ON|MOCK / WARM
+I (25890) example: refresh_ms=40 pixels=217156
+I (25895) coex: COEX status t_s=25 wifi=ip w_ok=24 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=off obd_rx=0 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=0 m_ok=0 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=0 obd_drops=0 obd_conn_fail=0 phone=off sub=0 ph_rx=0 ph_missing=0 ph_corrupt=0 ph_tx_ok=0 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=0 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (25895) coex: COEX mem phase=periodic t_s=25 int_free=129507 int_min=85148 int_largest=45056 dma_free=121719 dma_largest=45056 psram_free=6550900 psram_min=6547200 psram_largest=6422528 alloc_fail=0
+I (26850) bench: tick=26 design=1 mode=0 us=26850849 rtc=0 layout=0 free=129379 min=85148 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|Oil temp|210|°F / mock|INTAKE|90°F|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE ON|MOCK / WARM
+I (26890) example: refresh_ms=40 pixels=217156
+I (27850) bench: tick=27 design=1 mode=0 us=27851005 rtc=0 layout=0 free=129379 min=85148 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|Oil temp|212|°F / mock|INTAKE|90°F|mock|VOLTAGE|12.6V|mock|ECU ON / PHONE ON|MOCK / WARM
+I (27890) example: refresh_ms=40 pixels=217156
+I (28850) bench: tick=28 design=1 mode=0 us=28851174 rtc=0 layout=0 free=129379 min=85148 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|Oil temp|214|°F / mock|INTAKE|90°F|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE ON|MOCK / WARM
+I (28891) example: refresh_ms=42 pixels=217156
+I (29849) bench: tick=29 design=1 mode=0 us=29850200 rtc=0 layout=0 free=129379 min=85148 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|Oil temp|—|missing|INTAKE|—|missing|VOLTAGE|12.6V|battery|ECU OFF / PHONE ON|MOCK / WARM
+I (29888) example: refresh_ms=38 pixels=217156
+I (30850) bench: tick=30 design=1 mode=0 us=30851482 rtc=0 layout=0 free=129379 min=85148 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|Oil temp|217|°F / mock|INTAKE|90°F|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / WARM
+I (30891) example: refresh_ms=42 pixels=217156
+I (30895) coex: COEX status t_s=30 wifi=ip w_ok=29 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=off obd_rx=0 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=0 m_ok=0 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=0 obd_drops=0 obd_conn_fail=0 phone=off sub=0 ph_rx=0 ph_missing=0 ph_corrupt=0 ph_tx_ok=0 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=0 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (30895) coex: COEX mem phase=periodic t_s=30 int_free=129507 int_min=85148 int_largest=45056 dma_free=121719 dma_largest=45056 psram_free=6550900 psram_min=6547200 psram_largest=6422528 alloc_fail=0
+I (30896) coex: COEX task name=coex prio=3 stack_hwm=1472
+I (30896) coex: COEX task name=IDLE1 prio=0 stack_hwm=820
+I (30896) coex: COEX task name=IDLE0 prio=0 stack_hwm=732
+I (30896) coex: COEX task name=tiT prio=18 stack_hwm=1948
+I (30896) coex: COEX task name=coex_wifi prio=3 stack_hwm=2040
+I (30896) coex: COEX task name=LVGL prio=2 stack_hwm=9968
+I (30896) coex: COEX task name=ipc1 prio=24 stack_hwm=532
+I (30896) coex: COEX task name=Tmr Svc prio=1 stack_hwm=1308
+I (30896) coex: COEX task name=sys_evt prio=20 stack_hwm=588
+I (30896) coex: COEX task name=wifi prio=23 stack_hwm=3540
+I (30896) coex: COEX task name=esp_timer prio=22 stack_hwm=3116
+I (30896) coex: COEX task name=ipc0 prio=24 stack_hwm=540
+I (31849) bench: tick=31 design=1 mode=0 us=31850528 rtc=0 layout=0 free=129379 min=85148 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|Oil temp|219|°F / mock|INTAKE|90°F|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / WARM
+I (31890) example: refresh_ms=40 pixels=217156
+I (32850) bench: tick=32 design=1 mode=0 us=32851520 rtc=0 layout=0 free=129379 min=85148 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|Oil temp|221|°F / mock|INTAKE|90°F|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / WARM
+I (32891) example: refresh_ms=42 pixels=217156
+I (33849) bench: tick=33 design=1 mode=0 us=33850545 rtc=0 layout=0 free=129379 min=85148 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|Oil temp|223|°F / mock|INTAKE|90°F|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / WARM
+I (33890) example: refresh_ms=40 pixels=217156
+I (34850) bench: tick=34 design=1 mode=0 us=34851568 rtc=0 layout=0 free=129379 min=85148 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|Oil temp|225|°F / mock|INTAKE|90°F|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / WARM
+I (34891) example: refresh_ms=42 pixels=217156
+I (35850) bench: tick=35 design=1 mode=0 us=35850614 rtc=0 layout=0 free=129379 min=85148 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|Oil temp|226|°F / mock|INTAKE|90°F|mock|VOLTAGE|12.6V|mock|ECU ON / PHONE OFF|MOCK / WARM
+I (35890) example: refresh_ms=40 pixels=217156
+I (35896) coex: COEX status t_s=35 wifi=ip w_ok=34 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=off obd_rx=0 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=0 m_ok=0 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=0 obd_drops=0 obd_conn_fail=0 phone=off sub=0 ph_rx=0 ph_missing=0 ph_corrupt=0 ph_tx_ok=0 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=0 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (35896) coex: COEX mem phase=periodic t_s=35 int_free=129507 int_min=85148 int_largest=45056 dma_free=121719 dma_largest=45056 psram_free=6550900 psram_min=6547200 psram_largest=6422528 alloc_fail=0
+I (36851) bench: tick=36 design=1 mode=0 us=36852563 rtc=0 layout=0 free=129171 min=85148 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|Oil temp|—|missing|INTAKE|—|missing|VOLTAGE|12.6V|battery|ECU OFF / PHONE OFF|full|MOCK / WARM
+I (36890) example: refresh_ms=38 pixels=217156
+I (37852) bench: tick=37 design=1 mode=0 us=37852843 rtc=0 layout=0 free=129171 min=85148 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|Oil temp|230|°F / mock|INTAKE|90°F|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|full|MOCK / WARM
+I (37893) example: refresh_ms=40 pixels=217156
+I (38851) bench: tick=38 design=1 mode=0 us=38852081 rtc=0 layout=0 free=129171 min=85148 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|Oil temp|232|°F / mock|INTAKE|90°F|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|io-error|MOCK / WARM
+I (38892) example: refresh_ms=40 pixels=217156
+I (39852) bench: tick=39 design=1 mode=0 us=39853382 rtc=0 layout=0 free=129379 min=85148 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|Oil temp|—|missing|INTAKE|—|missing|VOLTAGE|—|missing|ECU OFF / PHONE OFF|MOCK / WARM
+I (39890) example: refresh_ms=38 pixels=217156
+I (40850) bench: tick=40 design=1 mode=0 us=40850997 rtc=0 layout=0 free=129379 min=85148 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|Oil temp|—|stale|INTAKE|—|stale|VOLTAGE|—|stale|ECU ON / PHONE ON|MOCK / WARM
+I (40887) example: refresh_ms=38 pixels=217156
+I (40896) coex: COEX status t_s=40 wifi=ip w_ok=39 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=off obd_rx=0 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=0 m_ok=0 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=0 obd_drops=0 obd_conn_fail=0 phone=off sub=0 ph_rx=0 ph_missing=0 ph_corrupt=0 ph_tx_ok=0 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=0 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (40896) coex: COEX mem phase=periodic t_s=40 int_free=129507 int_min=85148 int_largest=45056 dma_free=121719 dma_largest=45056 psram_free=6550900 psram_min=6547200 psram_largest=6422528 alloc_fail=0
+I (41849) bench: tick=41 design=1 mode=0 us=41850197 rtc=0 layout=0 free=129379 min=85148 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|Oil temp|—|unsupported|INTAKE|90°F|mock|VOLTAGE|14.2V|mock|ECU ON / PHONE ON|MOCK / WARM
+I (41888) example: refresh_ms=38 pixels=217156
+I (42850) bench: tick=42 design=1 mode=0 us=42851037 rtc=0 layout=0 free=129379 min=85148 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|Oil temp|—|missing|INTAKE|—|missing|VOLTAGE|—|missing|ECU OFF / PHONE ON|MOCK / WARM
+I (42888) example: refresh_ms=38 pixels=217156
+I (43850) bench: tick=43 design=1 mode=0 us=43851407 rtc=0 layout=0 free=129379 min=85148 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|Oil temp|226|°F / mock|INTAKE|90°F|mock|VOLTAGE|14.2V|mock|ECU ON / PHONE ON|MOCK / WARM
+I (43891) example: refresh_ms=42 pixels=217156
+I (44864) bench: tick=44 design=2 mode=0 us=44865100 rtc=0 layout=0 free=116855 min=84756 largest=43008 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|OIL TEMP|95|°C / mock|INTAKE|32°C|mock|VOLTAGE|12.6V|mock|ECU ON / PHONE OFF|MOCK / INSTRUMENT
+I (44920) example: refresh_ms=56 pixels=217156
+I (45867) bench: tick=45 design=2 mode=0 us=45867935 rtc=0 layout=0 free=116855 min=74708 largest=43008 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|OIL TEMP|96|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / INSTRUMENT
+I (45896) coex: COEX status t_s=45 wifi=ip w_ok=44 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=off obd_rx=0 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=0 m_ok=0 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=0 obd_drops=0 obd_conn_fail=0 phone=off sub=0 ph_rx=0 ph_missing=0 ph_corrupt=0 ph_tx_ok=0 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=0 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (45896) coex: COEX mem phase=periodic t_s=45 int_free=106739 int_min=74708 int_largest=32768 dma_free=98951 dma_largest=32768 psram_free=6550900 psram_min=6547200 psram_largest=6422528 alloc_fail=0
+I (45924) example: refresh_ms=56 pixels=217156
+I (46867) bench: tick=46 design=2 mode=0 us=46868104 rtc=0 layout=0 free=116855 min=74708 largest=43008 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|OIL TEMP|97|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / INSTRUMENT
+I (46923) example: refresh_ms=56 pixels=217156
+I (47866) bench: tick=47 design=2 mode=0 us=47867248 rtc=0 layout=0 free=116855 min=74708 largest=43008 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|OIL TEMP|98|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE ON|MOCK / INSTRUMENT
+I (47922) example: refresh_ms=56 pixels=217156
+I (48867) bench: tick=48 design=2 mode=0 us=48868437 rtc=0 layout=0 free=116855 min=74708 largest=43008 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|OIL TEMP|99|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE ON|MOCK / INSTRUMENT
+I (48923) example: refresh_ms=56 pixels=217156
+I (49867) bench: tick=49 design=2 mode=0 us=49867595 rtc=0 layout=0 free=116855 min=74708 largest=43008 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|OIL TEMP|100|°C / mock|INTAKE|32°C|mock|VOLTAGE|12.6V|mock|ECU ON / PHONE ON|MOCK / INSTRUMENT
+I (49923) example: refresh_ms=58 pixels=217156
+I (50867) bench: tick=50 design=2 mode=0 us=50867763 rtc=0 layout=0 free=116855 min=74708 largest=43008 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|OIL TEMP|101|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE ON|MOCK / INSTRUMENT
+I (50896) coex: COEX status t_s=50 wifi=ip w_ok=49 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=off obd_rx=0 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=0 m_ok=0 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=0 obd_drops=0 obd_conn_fail=0 phone=off sub=0 ph_rx=0 ph_missing=0 ph_corrupt=0 ph_tx_ok=0 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=0 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (50896) coex: COEX mem phase=periodic t_s=50 int_free=106739 int_min=74708 int_largest=32768 dma_free=98951 dma_largest=32768 psram_free=6550900 psram_min=6547200 psram_largest=6422528 alloc_fail=0
+I (50923) example: refresh_ms=56 pixels=217156
+I (51867) bench: tick=51 design=2 mode=0 us=51867802 rtc=0 layout=0 free=116855 min=74708 largest=43008 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|OIL TEMP|—|missing|INTAKE|—|missing|VOLTAGE|12.6V|battery|ECU OFF / PHONE ON|MOCK / INSTRUMENT
+I (51921) example: refresh_ms=52 pixels=217156
+I (52867) bench: tick=52 design=2 mode=0 us=52868112 rtc=0 layout=0 free=116855 min=74708 largest=43008 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|OIL TEMP|103|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / INSTRUMENT
+I (52924) example: refresh_ms=56 pixels=217156
+I (53868) bench: tick=53 design=2 mode=0 us=53869113 rtc=0 layout=0 free=116855 min=74708 largest=43008 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|OIL TEMP|104|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / INSTRUMENT
+I (53925) example: refresh_ms=56 pixels=217156
+I (54867) bench: tick=54 design=2 mode=0 us=54868137 rtc=0 layout=0 free=116855 min=74708 largest=43008 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|OIL TEMP|105|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / INSTRUMENT
+I (54924) example: refresh_ms=56 pixels=217156
+I (55868) bench: tick=55 design=2 mode=0 us=55869158 rtc=0 layout=0 free=116855 min=74708 largest=43008 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|OIL TEMP|106|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / INSTRUMENT
+I (55896) coex: COEX status t_s=55 wifi=ip w_ok=54 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=off obd_rx=0 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=0 m_ok=0 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=0 obd_drops=0 obd_conn_fail=0 phone=off sub=0 ph_rx=0 ph_missing=0 ph_corrupt=0 ph_tx_ok=0 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=0 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (55896) coex: COEX mem phase=periodic t_s=55 int_free=106739 int_min=74708 int_largest=32768 dma_free=98951 dma_largest=32768 psram_free=6550900 psram_min=6547200 psram_largest=6422528 alloc_fail=0
+I (55925) example: refresh_ms=58 pixels=217156
+I (56867) bench: tick=56 design=2 mode=0 us=56868195 rtc=0 layout=0 free=116855 min=74708 largest=43008 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|OIL TEMP|107|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / INSTRUMENT
+I (56923) example: refresh_ms=56 pixels=217156
+I (57868) bench: tick=57 design=2 mode=0 us=57869208 rtc=0 layout=0 free=116855 min=74708 largest=43008 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|OIL TEMP|108|°C / mock|INTAKE|32°C|mock|VOLTAGE|12.6V|mock|ECU ON / PHONE OFF|MOCK / INSTRUMENT
+I (57925) example: refresh_ms=56 pixels=217156
+I (58868) bench: tick=58 design=2 mode=0 us=58869253 rtc=0 layout=0 free=116667 min=74708 largest=43008 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|OIL TEMP|—|missing|INTAKE|—|missing|VOLTAGE|12.6V|battery|ECU OFF / PHONE OFF|full|MOCK / INSTRUMENT
+I (58922) example: refresh_ms=54 pixels=217156
+I (59869) bench: tick=59 design=2 mode=0 us=59870528 rtc=0 layout=0 free=116667 min=74520 largest=43008 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|OIL TEMP|110|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|full|MOCK / INSTRUMENT
+I (59926) example: refresh_ms=56 pixels=217156
+I (60870) bench: tick=60 design=2 mode=0 us=60870780 rtc=0 layout=0 free=116667 min=74520 largest=43008 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|OIL TEMP|111|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|io-error|MOCK / INSTRUMENT
+I (60896) coex: COEX status t_s=60 wifi=ip w_ok=59 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=off obd_rx=0 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=0 m_ok=0 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=0 obd_drops=0 obd_conn_fail=0 phone=off sub=0 ph_rx=0 ph_missing=0 ph_corrupt=0 ph_tx_ok=0 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=0 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (60896) coex: COEX mem phase=periodic t_s=60 int_free=106551 int_min=74520 int_largest=32768 dma_free=98763 dma_largest=32768 psram_free=6550900 psram_min=6547200 psram_largest=6422528 alloc_fail=0
+I (60927) example: refresh_ms=56 pixels=217156
+I (61869) bench: tick=61 design=2 mode=0 us=61869968 rtc=0 layout=0 free=116855 min=74520 largest=43008 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|OIL TEMP|—|missing|INTAKE|—|missing|VOLTAGE|—|missing|ECU OFF / PHONE OFF|MOCK / INSTRUMENT
+I (61922) example: refresh_ms=52 pixels=217156
+I (62868) bench: tick=62 design=2 mode=0 us=62868609 rtc=0 layout=0 free=116855 min=74520 largest=43008 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|OIL TEMP|—|stale|INTAKE|—|stale|VOLTAGE|—|stale|ECU ON / PHONE ON|MOCK / INSTRUMENT
+I (62920) example: refresh_ms=52 pixels=217156
+I (63868) bench: tick=63 design=2 mode=0 us=63868810 rtc=0 layout=0 free=116855 min=74520 largest=43008 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|OIL TEMP|—|unsupported|INTAKE|32°C|mock|VOLTAGE|14.2V|mock|ECU ON / PHONE ON|MOCK / INSTRUMENT
+I (63922) example: refresh_ms=54 pixels=217156
+I (64868) bench: tick=64 design=2 mode=0 us=64868668 rtc=0 layout=0 free=116855 min=74520 largest=43008 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|OIL TEMP|—|missing|INTAKE|—|missing|VOLTAGE|—|missing|ECU OFF / PHONE ON|MOCK / INSTRUMENT
+I (64920) example: refresh_ms=52 pixels=217156
+I (65868) bench: tick=65 design=2 mode=0 us=65869020 rtc=0 layout=0 free=116855 min=74520 largest=43008 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|OIL TEMP|108|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.2V|mock|ECU ON / PHONE ON|MOCK / INSTRUMENT
+I (65896) coex: COEX status t_s=65 wifi=ip w_ok=64 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=off obd_rx=0 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=0 m_ok=0 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=0 obd_drops=0 obd_conn_fail=0 phone=off sub=0 ph_rx=0 ph_missing=0 ph_corrupt=0 ph_tx_ok=0 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=0 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (65896) coex: COEX mem phase=periodic t_s=65 int_free=106739 int_min=74520 int_largest=32768 dma_free=98951 dma_largest=32768 psram_free=6550900 psram_min=6547200 psram_largest=6422528 alloc_fail=0
+I (65925) example: refresh_ms=58 pixels=217156
+I (66847) bench: tick=66 design=0 mode=1 us=66847658 rtc=0 layout=0 free=130815 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|MOCK / COOL
+I (66883) example: refresh_ms=36 pixels=217156
+I (67845) bench: tick=67 design=0 mode=1 us=67846061 rtc=0 layout=0 free=130815 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|MOCK / COOL
+I (67881) example: refresh_ms=36 pixels=217156
+I (68845) bench: tick=68 design=0 mode=1 us=68846227 rtc=0 layout=0 free=130815 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|MOCK / COOL
+I (68881) example: refresh_ms=36 pixels=217156
+I (69847) bench: tick=69 design=0 mode=1 us=69848585 rtc=0 layout=0 free=130751 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|1310 ft|Turn right|ECU ON / PHONE ON|MOCK / COOL
+I (69894) example: refresh_ms=46 pixels=217156
+I (70849) bench: tick=70 design=0 mode=1 us=70850381 rtc=0 layout=0 free=130487 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|2|1310 ft|Roundabout / Exit 2|ECU ON / PHONE ON|MOCK / COOL
+I (70896) coex: COEX status t_s=70 wifi=ip w_ok=69 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=off obd_rx=0 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=0 m_ok=0 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=0 obd_drops=0 obd_conn_fail=0 phone=off sub=0 ph_rx=0 ph_missing=0 ph_corrupt=0 ph_tx_ok=0 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=0 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (70896) coex: COEX mem phase=periodic t_s=70 int_free=119843 int_min=74520 int_largest=45056 dma_free=112055 dma_largest=45056 psram_free=6550900 psram_min=6547200 psram_largest=6422528 alloc_fail=0
+I (70897) example: refresh_ms=48 pixels=217156
+I (71848) bench: tick=71 design=0 mode=1 us=71849539 rtc=0 layout=0 free=130487 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|2|1310 ft|Roundabout / Exit 2|ECU ON / PHONE ON|MOCK / COOL
+I (71895) example: refresh_ms=48 pixels=217156
+I (72850) bench: tick=72 design=0 mode=1 us=72850741 rtc=0 layout=0 free=130487 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|2|1310 ft|Roundabout / Exit 2|ECU ON / PHONE ON|MOCK / COOL
+I (72897) example: refresh_ms=48 pixels=217156
+I (73849) bench: tick=73 design=0 mode=1 us=73849836 rtc=0 layout=0 free=130487 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|2|1310 ft|Roundabout / Exit 2|ECU OFF / PHONE ON|MOCK / COOL
+I (73896) example: refresh_ms=46 pixels=217156
+I (74847) bench: tick=74 design=0 mode=1 us=74848216 rtc=0 layout=0 free=130815 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|MOCK / COOL
+I (74883) example: refresh_ms=36 pixels=217156
+I (75846) bench: tick=75 design=0 mode=1 us=75847189 rtc=0 layout=0 free=130815 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|MOCK / COOL
+I (75882) example: refresh_ms=36 pixels=217156
+I (75896) coex: COEX status t_s=75 wifi=ip w_ok=74 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=off obd_rx=0 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=0 m_ok=0 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=0 obd_drops=0 obd_conn_fail=0 phone=off sub=0 ph_rx=0 ph_missing=0 ph_corrupt=0 ph_tx_ok=0 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=0 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (75896) coex: COEX mem phase=periodic t_s=75 int_free=130943 int_min=74520 int_largest=45056 dma_free=123155 dma_largest=45056 psram_free=6550900 psram_min=6547200 psram_largest=6422528 alloc_fail=0
+I (76847) bench: tick=76 design=0 mode=1 us=76848245 rtc=0 layout=0 free=130815 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|MOCK / COOL
+I (76883) example: refresh_ms=36 pixels=217156
+I (77846) bench: tick=77 design=0 mode=1 us=77847233 rtc=0 layout=0 free=130815 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|MOCK / COOL
+I (77882) example: refresh_ms=36 pixels=217156
+I (78847) bench: tick=78 design=0 mode=1 us=78848268 rtc=0 layout=0 free=130815 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|MOCK / COOL
+I (78883) example: refresh_ms=36 pixels=217156
+I (79846) bench: tick=79 design=0 mode=1 us=79847273 rtc=0 layout=0 free=130815 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|MOCK / COOL
+I (79882) example: refresh_ms=36 pixels=217156
+I (80848) bench: tick=80 design=0 mode=1 us=80849345 rtc=0 layout=0 free=130607 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|ECU OFF / PHONE OFF|full|MOCK / COOL
+I (80885) example: refresh_ms=36 pixels=217156
+I (80896) coex: COEX status t_s=80 wifi=ip w_ok=79 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=off obd_rx=0 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=0 m_ok=0 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=0 obd_drops=0 obd_conn_fail=0 phone=off sub=0 ph_rx=0 ph_missing=0 ph_corrupt=0 ph_tx_ok=0 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=0 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (80896) coex: COEX mem phase=periodic t_s=80 int_free=130735 int_min=74520 int_largest=45056 dma_free=122947 dma_largest=45056 psram_free=6550900 psram_min=6547200 psram_largest=6422528 alloc_fail=0
+I (81847) bench: tick=81 design=0 mode=1 us=81848499 rtc=0 layout=0 free=130607 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|full|MOCK / COOL
+I (81884) example: refresh_ms=36 pixels=217156
+I (82849) bench: tick=82 design=0 mode=1 us=82849746 rtc=0 layout=0 free=130607 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|io-error|MOCK / COOL
+I (82885) example: refresh_ms=36 pixels=217156
+I (83848) bench: tick=83 design=0 mode=1 us=83849238 rtc=0 layout=0 free=130815 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|ECU OFF / PHONE OFF|MOCK / COOL
+I (83884) example: refresh_ms=36 pixels=217156
+I (84850) bench: tick=84 design=0 mode=1 us=84850802 rtc=0 layout=0 free=130487 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|2|1.5 mi|Roundabout / Exit 2|ECU ON / PHONE ON|MOCK / COOL
+I (84896) example: refresh_ms=46 pixels=217156
+I (85849) bench: tick=85 design=0 mode=1 us=85849761 rtc=0 layout=0 free=130487 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|2|1.5 mi|Roundabout / Exit 2|ECU ON / PHONE ON|MOCK / COOL
+I (85895) example: refresh_ms=46 pixels=217156
+I (85896) coex: COEX status t_s=85 wifi=ip w_ok=84 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=off obd_rx=0 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=0 m_ok=0 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=0 obd_drops=0 obd_conn_fail=0 phone=off sub=0 ph_rx=0 ph_missing=0 ph_corrupt=0 ph_tx_ok=0 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=0 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (85896) coex: COEX mem phase=periodic t_s=85 int_free=130615 int_min=74520 int_largest=45056 dma_free=122827 dma_largest=45056 psram_free=6550900 psram_min=6547200 psram_largest=6422528 alloc_fail=0
+I (86849) bench: tick=86 design=0 mode=1 us=86849769 rtc=0 layout=0 free=130487 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|2|1.5 mi|Roundabout / Exit 2|ECU OFF / PHONE ON|MOCK / COOL
+I (86895) example: refresh_ms=46 pixels=217156
+I (87846) bench: tick=87 design=0 mode=1 us=87847182 rtc=0 layout=0 free=130815 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Guidance expired|ECU ON / PHONE ON|MOCK / COOL
+I (87882) example: refresh_ms=36 pixels=217156
+I (88846) bench: tick=88 design=1 mode=1 us=88846895 rtc=0 layout=0 free=130815 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|MOCK / WARM
+I (88882) example: refresh_ms=36 pixels=217156
+I (89846) bench: tick=89 design=1 mode=1 us=89847060 rtc=0 layout=0 free=130815 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|MOCK / WARM
+I (89882) example: refresh_ms=36 pixels=217156
+I (90846) bench: tick=90 design=1 mode=1 us=90847227 rtc=0 layout=0 free=130815 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|MOCK / WARM
+I (90882) example: refresh_ms=36 pixels=217156
+I (90896) coex: COEX status t_s=90 wifi=ip w_ok=89 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=off obd_rx=0 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=0 m_ok=0 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=0 obd_drops=0 obd_conn_fail=0 phone=off sub=0 ph_rx=0 ph_missing=0 ph_corrupt=0 ph_tx_ok=0 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=0 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (90896) coex: COEX mem phase=periodic t_s=90 int_free=130943 int_min=74520 int_largest=45056 dma_free=123155 dma_largest=45056 psram_free=6550900 psram_min=6547200 psram_largest=6422528 alloc_fail=0
+I (90896) coex: COEX task name=coex prio=3 stack_hwm=1472
+I (90897) coex: COEX task name=IDLE1 prio=0 stack_hwm=820
+I (90897) coex: COEX task name=IDLE0 prio=0 stack_hwm=732
+I (90897) coex: COEX task name=tiT prio=18 stack_hwm=1948
+I (90897) coex: COEX task name=coex_wifi prio=3 stack_hwm=2040
+I (90897) coex: COEX task name=LVGL prio=2 stack_hwm=9920
+I (90897) coex: COEX task name=Tmr Svc prio=1 stack_hwm=1308
+I (90897) coex: COEX task name=sys_evt prio=20 stack_hwm=588
+I (90897) coex: COEX task name=wifi prio=23 stack_hwm=3540
+I (90897) coex: COEX task name=esp_timer prio=22 stack_hwm=3116
+I (90897) coex: COEX task name=ipc0 prio=24 stack_hwm=540
+I (90897) coex: COEX task name=ipc1 prio=24 stack_hwm=532
+I (91848) bench: tick=91 design=1 mode=1 us=91849520 rtc=0 layout=0 free=130751 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|400 m|Turn right|ECU ON / PHONE ON|MOCK / WARM
+I (91895) example: refresh_ms=48 pixels=217156
+I (92848) bench: tick=92 design=1 mode=1 us=92849299 rtc=0 layout=0 free=130539 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|2|400 m|Roundabout / Exit 2|ECU ON / PHONE ON|MOCK / WARM
+I (92895) example: refresh_ms=48 pixels=217156
+I (93848) bench: tick=93 design=1 mode=1 us=93849469 rtc=0 layout=0 free=130539 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|2|400 m|Roundabout / Exit 2|ECU ON / PHONE ON|MOCK / WARM
+I (93895) example: refresh_ms=48 pixels=217156
+I (94849) bench: tick=94 design=1 mode=1 us=94849639 rtc=0 layout=0 free=130539 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|2|400 m|Roundabout / Exit 2|ECU ON / PHONE ON|MOCK / WARM
+I (94895) example: refresh_ms=48 pixels=217156
+I (95849) bench: tick=95 design=1 mode=1 us=95849767 rtc=0 layout=0 free=130539 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|2|400 m|Roundabout / Exit 2|ECU OFF / PHONE ON|MOCK / WARM
+I (95895) example: refresh_ms=46 pixels=217156
+I (95897) coex: COEX status t_s=95 wifi=ip w_ok=94 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=off obd_rx=0 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=0 m_ok=0 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=0 obd_drops=0 obd_conn_fail=0 phone=off sub=0 ph_rx=0 ph_missing=0 ph_corrupt=0 ph_tx_ok=0 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=0 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (95897) coex: COEX mem phase=periodic t_s=95 int_free=130615 int_min=74520 int_largest=45056 dma_free=122827 dma_largest=45056 psram_free=6550900 psram_min=6547200 psram_largest=6422528 alloc_fail=0
+I (96846) bench: tick=96 design=1 mode=1 us=96847202 rtc=0 layout=0 free=130815 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|MOCK / WARM
+I (96882) example: refresh_ms=36 pixels=217156
+I (97847) bench: tick=97 design=1 mode=1 us=97848202 rtc=0 layout=0 free=130815 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|MOCK / WARM
+I (97883) example: refresh_ms=36 pixels=217156
+I (98846) bench: tick=98 design=1 mode=1 us=98847211 rtc=0 layout=0 free=130815 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|MOCK / WARM
+I (98882) example: refresh_ms=36 pixels=217156
+I (99847) bench: tick=99 design=1 mode=1 us=99848246 rtc=0 layout=0 free=130815 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|MOCK / WARM
+I (99883) example: refresh_ms=36 pixels=217156
+I (100846) bench: tick=100 design=1 mode=1 us=100847254 rtc=0 layout=0 free=130815 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|MOCK / WARM
+I (100882) example: refresh_ms=36 pixels=217156
+I (100897) coex: COEX status t_s=100 wifi=ip w_ok=99 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=off obd_rx=0 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=0 m_ok=0 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=0 obd_drops=0 obd_conn_fail=0 phone=off sub=0 ph_rx=0 ph_missing=0 ph_corrupt=0 ph_tx_ok=0 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=0 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (100897) coex: COEX mem phase=periodic t_s=100 int_free=130943 int_min=74520 int_largest=45056 dma_free=123155 dma_largest=45056 psram_free=6550900 psram_min=6547200 psram_largest=6422528 alloc_fail=0
+I (101847) bench: tick=101 design=1 mode=1 us=101848285 rtc=0 layout=0 free=130815 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|MOCK / WARM
+I (101883) example: refresh_ms=36 pixels=217156
+I (102847) bench: tick=102 design=1 mode=1 us=102848324 rtc=0 layout=0 free=130607 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|ECU OFF / PHONE OFF|full|MOCK / WARM
+I (102884) example: refresh_ms=36 pixels=217156
+I (103848) bench: tick=103 design=1 mode=1 us=103849499 rtc=0 layout=0 free=130607 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|full|MOCK / WARM
+I (103885) example: refresh_ms=36 pixels=217156
+I (104848) bench: tick=104 design=1 mode=1 us=104848744 rtc=0 layout=0 free=130607 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|io-error|MOCK / WARM
+I (104884) example: refresh_ms=36 pixels=217156
+I (105849) bench: tick=105 design=1 mode=1 us=105850252 rtc=0 layout=0 free=130815 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|ECU OFF / PHONE OFF|MOCK / WARM
+I (105885) example: refresh_ms=36 pixels=217156
+I (105897) coex: COEX status t_s=105 wifi=ip w_ok=104 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=off obd_rx=0 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=0 m_ok=0 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=0 obd_drops=0 obd_conn_fail=0 phone=off sub=0 ph_rx=0 ph_missing=0 ph_corrupt=0 ph_tx_ok=0 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=0 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (105897) coex: COEX mem phase=periodic t_s=105 int_free=130943 int_min=74520 int_largest=45056 dma_free=123155 dma_largest=45056 psram_free=6550900 psram_min=6547200 psram_largest=6422528 alloc_fail=0
+I (106849) bench: tick=106 design=1 mode=1 us=106849790 rtc=0 layout=0 free=130487 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|2|2.4 km|Roundabout / Exit 2|ECU ON / PHONE ON|MOCK / WARM
+I (106895) example: refresh_ms=46 pixels=217156
+I (107849) bench: tick=107 design=1 mode=1 us=107849762 rtc=0 layout=0 free=130487 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|2|2.4 km|Roundabout / Exit 2|ECU ON / PHONE ON|MOCK / WARM
+I (107895) example: refresh_ms=46 pixels=217156
+I (108849) bench: tick=108 design=1 mode=1 us=108849769 rtc=0 layout=0 free=130487 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|2|2.4 km|Roundabout / Exit 2|ECU OFF / PHONE ON|MOCK / WARM
+I (108895) example: refresh_ms=46 pixels=217156
+I (109846) bench: tick=109 design=1 mode=1 us=109847182 rtc=0 layout=0 free=130815 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Guidance expired|ECU ON / PHONE ON|MOCK / WARM
+I (109882) example: refresh_ms=36 pixels=217156
+I (110862) bench: tick=110 design=2 mode=1 us=110862682 rtc=0 layout=0 free=118419 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|MOCK / INSTRUMENT
+I (110897) coex: COEX status t_s=110 wifi=ip w_ok=109 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=off obd_rx=0 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=0 m_ok=0 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=0 obd_drops=0 obd_conn_fail=0 phone=off sub=0 ph_rx=0 ph_missing=0 ph_corrupt=0 ph_tx_ok=0 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=0 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (110897) coex: COEX mem phase=periodic t_s=110 int_free=108303 int_min=74520 int_largest=34816 dma_free=100515 dma_largest=34816 psram_free=6550900 psram_min=6547200 psram_largest=6422528 alloc_fail=0
+I (110915) example: refresh_ms=54 pixels=217156
+I (111862) bench: tick=111 design=2 mode=1 us=111863450 rtc=0 layout=0 free=118419 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|MOCK / INSTRUMENT
+I (111916) example: refresh_ms=54 pixels=217156
+I (112864) bench: tick=112 design=2 mode=1 us=112864638 rtc=0 layout=0 free=118419 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|MOCK / INSTRUMENT
+I (112917) example: refresh_ms=52 pixels=217156
+I (113864) bench: tick=113 design=2 mode=1 us=113865553 rtc=0 layout=0 free=118295 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|1310 ft|Turn right|ECU ON / PHONE ON|MOCK / INSTRUMENT
+I (113925) example: refresh_ms=62 pixels=217156
+I (114865) bench: tick=114 design=2 mode=1 us=114866327 rtc=0 layout=0 free=118091 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|2|1310 ft|Roundabout / Exit 2|ECU ON / PHONE ON|MOCK / INSTRUMENT
+I (114927) example: refresh_ms=60 pixels=217156
+I (115865) bench: tick=115 design=2 mode=1 us=115866504 rtc=0 layout=0 free=118091 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|2|1310 ft|Roundabout / Exit 2|ECU ON / PHONE ON|MOCK / INSTRUMENT
+I (115897) coex: COEX status t_s=115 wifi=ip w_ok=114 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=off obd_rx=0 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=0 m_ok=0 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=0 obd_drops=0 obd_conn_fail=0 phone=off sub=0 ph_rx=0 ph_missing=0 ph_corrupt=0 ph_tx_ok=0 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=0 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (115897) coex: COEX mem phase=periodic t_s=115 int_free=107511 int_min=74520 int_largest=34816 dma_free=99723 dma_largest=34816 psram_free=6550900 psram_min=6547200 psram_largest=6422528 alloc_fail=0
+I (115927) example: refresh_ms=62 pixels=217156
+I (116866) bench: tick=116 design=2 mode=1 us=116866676 rtc=0 layout=0 free=118091 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|2|1310 ft|Roundabout / Exit 2|ECU ON / PHONE ON|MOCK / INSTRUMENT
+I (116927) example: refresh_ms=62 pixels=217156
+I (117866) bench: tick=117 design=2 mode=1 us=117866830 rtc=0 layout=0 free=118091 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|2|1310 ft|Roundabout / Exit 2|ECU OFF / PHONE ON|MOCK / INSTRUMENT
+I (117927) example: refresh_ms=62 pixels=217156
+I (118864) bench: tick=118 design=2 mode=1 us=118864639 rtc=0 layout=0 free=118419 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|MOCK / INSTRUMENT
+I (118917) example: refresh_ms=52 pixels=217156
+I (119864) bench: tick=119 design=2 mode=1 us=119864625 rtc=0 layout=0 free=118419 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|MOCK / INSTRUMENT
+I (119917) example: refresh_ms=52 pixels=217156
+I (120864) bench: tick=120 design=2 mode=1 us=120864646 rtc=0 layout=0 free=118419 min=74520 largest=45056 psram=6550900 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|MOCK / INSTRUMENT
+I (120897) coex: COEX status t_s=120 wifi=ip w_ok=119 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=off obd_rx=0 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=0 m_ok=0 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=0 obd_drops=0 obd_conn_fail=0 phone=off sub=0 ph_rx=0 ph_missing=0 ph_corrupt=0 ph_tx_ok=0 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=0 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (120897) coex: COEX mem phase=periodic t_s=120 int_free=108303 int_min=74520 int_largest=34816 dma_free=100515 dma_largest=34816 psram_free=6550900 psram_min=6547200 psram_largest=6422528 alloc_fail=0
+I (120917) example: refresh_ms=54 pixels=217156
+I (121864) bench: tick=121 design=2 mode=1 us=121864687 rtc=0 layout=0 free=118419 min=74520 largest=45056 psram=6550928 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|MOCK / INSTRUMENT
+I (121917) example: refresh_ms=54 pixels=217156
+I (122864) bench: tick=122 design=2 mode=1 us=122864690 rtc=0 layout=0 free=118419 min=74520 largest=45056 psram=6550928 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|MOCK / INSTRUMENT
+I (122917) example: refresh_ms=52 pixels=217156
+I (123864) bench: tick=123 design=2 mode=1 us=123864708 rtc=0 layout=0 free=118419 min=74520 largest=45056 psram=6550928 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|MOCK / INSTRUMENT
+I (123917) example: refresh_ms=54 pixels=217156
+I (124865) bench: tick=124 design=2 mode=1 us=124865871 rtc=0 layout=0 free=118219 min=74520 largest=45056 psram=6550928 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|ECU OFF / PHONE OFF|full|MOCK / INSTRUMENT
+I (124918) example: refresh_ms=52 pixels=217156
+I (125866) bench: tick=125 design=2 mode=1 us=125867044 rtc=0 layout=0 free=118219 min=74520 largest=45056 psram=6550928 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|full|MOCK / INSTRUMENT
+I (125897) coex: COEX status t_s=125 wifi=ip w_ok=124 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=off obd_rx=0 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=0 m_ok=0 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=0 obd_drops=0 obd_conn_fail=0 phone=off sub=0 ph_rx=0 ph_missing=0 ph_corrupt=0 ph_tx_ok=0 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=0 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (125897) coex: COEX mem phase=periodic t_s=125 int_free=108103 int_min=74520 int_largest=34816 dma_free=100315 dma_largest=34816 psram_free=6550928 psram_min=6547200 psram_largest=6422528 alloc_fail=0
+I (125920) example: refresh_ms=54 pixels=217156
+I (126866) bench: tick=126 design=2 mode=1 us=126867309 rtc=0 layout=0 free=118219 min=74520 largest=45056 psram=6550928 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|ECU ON / PHONE OFF|io-error|MOCK / INSTRUMENT
+I (126919) example: refresh_ms=54 pixels=217156
+I (127866) bench: tick=127 design=2 mode=1 us=127866711 rtc=0 layout=0 free=118419 min=74520 largest=45056 psram=6550928 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|ECU OFF / PHONE OFF|MOCK / INSTRUMENT
+I (127918) example: refresh_ms=52 pixels=217156
+I (128867) bench: tick=128 design=2 mode=1 us=128867756 rtc=0 layout=0 free=118091 min=74520 largest=45056 psram=6550928 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|2|1.5 mi|Roundabout / Exit 2|ECU ON / PHONE ON|MOCK / INSTRUMENT
+I (128928) example: refresh_ms=60 pixels=217156
+I (129867) bench: tick=129 design=2 mode=1 us=129867727 rtc=0 layout=0 free=118091 min=74520 largest=45056 psram=6550928 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|2|1.5 mi|Roundabout / Exit 2|ECU ON / PHONE ON|MOCK / INSTRUMENT
+I (129928) example: refresh_ms=60 pixels=217156
+I (130867) bench: tick=130 design=2 mode=1 us=130867758 rtc=0 layout=0 free=118091 min=74520 largest=45056 psram=6550928 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|2|1.5 mi|Roundabout / Exit 2|ECU OFF / PHONE ON|MOCK / INSTRUMENT
+I (130897) coex: COEX status t_s=130 wifi=ip w_ok=129 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=off obd_rx=0 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=0 m_ok=0 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=0 obd_drops=0 obd_conn_fail=0 phone=off sub=0 ph_rx=0 ph_missing=0 ph_corrupt=0 ph_tx_ok=0 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=0 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (130897) coex: COEX mem phase=periodic t_s=130 int_free=107511 int_min=74520 int_largest=34816 dma_free=99723 dma_largest=34816 psram_free=6550928 psram_min=6547200 psram_largest=6422528 alloc_fail=0
+I (130928) example: refresh_ms=60 pixels=217156
+I (131865) bench: tick=131 design=2 mode=1 us=131865614 rtc=0 layout=0 free=118415 min=74520 largest=45056 psram=6550928 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Guidance expired|ECU ON / PHONE ON|MOCK / INSTRUMENT
+I (131918) example: refresh_ms=54 pixels=217156
+I (132850) bench: tick=132 design=0 mode=2 us=132851352 rtc=0 layout=0 free=129579 min=74520 largest=45056 psram=6550928 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|OIL TEMP|95°C|mock|VOLTAGE|12.6V|mock|ECU ON / PHONE OFF|MOCK / COOL
+I (132889) example: refresh_ms=40 pixels=217156
+I (133848) bench: tick=133 design=0 mode=2 us=133849002 rtc=0 layout=0 free=129579 min=74520 largest=45056 psram=6550928 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|OIL TEMP|96°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / COOL
+I (133887) example: refresh_ms=40 pixels=217156
+I (134848) bench: tick=134 design=0 mode=2 us=134849169 rtc=0 layout=0 free=129579 min=74520 largest=45056 psram=6550928 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|OIL TEMP|97°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / COOL
+I (134887) example: refresh_ms=40 pixels=217156
+I (135849) bench: tick=135 design=0 mode=2 us=135850280 rtc=0 layout=0 free=129463 min=74520 largest=45056 psram=6550928 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|400 m|Turn right|OIL TEMP|98°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE ON|MOCK / COOL
+I (135893) example: refresh_ms=42 pixels=217156
+I (135897) coex: COEX status t_s=135 wifi=ip w_ok=134 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=off obd_rx=0 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=0 m_ok=0 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=0 obd_drops=0 obd_conn_fail=0 phone=off sub=0 ph_rx=0 ph_missing=0 ph_corrupt=0 ph_tx_ok=0 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=0 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (135897) coex: COEX mem phase=periodic t_s=135 int_free=129591 int_min=74520 int_largest=45056 dma_free=121803 dma_largest=45056 psram_free=6550928 psram_min=6547200 psram_largest=6422528 alloc_fail=0
+I (136850) bench: tick=136 design=0 mode=2 us=136851034 rtc=0 layout=0 free=129231 min=74520 largest=45056 psram=6550928 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|2|400 m|Roundabout / Exit 2|OIL TEMP|99°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE ON|MOCK / COOL
+I (136894) example: refresh_ms=44 pixels=217156
+I (137851) bench: tick=137 design=0 mode=2 us=137852244 rtc=0 layout=0 free=129231 min=74520 largest=45056 psram=6550928 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|2|400 m|Roundabout / Exit 2|OIL TEMP|100°C|mock|VOLTAGE|12.6V|mock|ECU ON / PHONE ON|MOCK / COOL
+I (137895) example: refresh_ms=44 pixels=217156
+I (138850) bench: tick=138 design=0 mode=2 us=138851401 rtc=0 layout=0 free=129231 min=74520 largest=45056 psram=6550928 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|2|400 m|Roundabout / Exit 2|OIL TEMP|101°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE ON|MOCK / COOL
+I (138894) example: refresh_ms=44 pixels=217156
+I (139851) bench: tick=139 design=0 mode=2 us=139852551 rtc=0 layout=0 free=129231 min=74520 largest=45056 psram=6550928 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|2|400 m|Roundabout / Exit 2|OIL TEMP|—|missing|VOLTAGE|12.6V|battery|ECU OFF / PHONE ON|MOCK / COOL
+I (139895) example: refresh_ms=44 pixels=217156
+I (140849) bench: tick=140 design=0 mode=2 us=140850202 rtc=0 layout=0 free=129579 min=74520 largest=45056 psram=6550928 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|OIL TEMP|103°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / COOL
+I (140888) example: refresh_ms=38 pixels=217156
+I (140897) coex: COEX status t_s=140 wifi=ip w_ok=139 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=off obd_rx=0 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=0 m_ok=0 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=0 obd_drops=0 obd_conn_fail=0 phone=off sub=0 ph_rx=0 ph_missing=0 ph_corrupt=0 ph_tx_ok=0 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=0 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (140897) coex: COEX mem phase=periodic t_s=140 int_free=129707 int_min=74520 int_largest=45056 dma_free=121919 dma_largest=45056 psram_free=6550928 psram_min=6547200 psram_largest=6422528 alloc_fail=0
+I (141850) bench: tick=141 design=0 mode=2 us=141851190 rtc=0 layout=0 free=129579 min=74520 largest=45056 psram=6550928 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|OIL TEMP|104°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / COOL
+I (141889) example: refresh_ms=40 pixels=217156
+I (142849) bench: tick=142 design=0 mode=2 us=142850215 rtc=0 layout=0 free=129579 min=74520 largest=45056 psram=6550928 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|OIL TEMP|105°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / COOL
+I (142888) example: refresh_ms=38 pixels=217156
+I (143850) bench: tick=143 design=0 mode=2 us=143851236 rtc=0 layout=0 free=129579 min=74520 largest=45056 psram=6550928 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|OIL TEMP|106°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / COOL
+I (143889) example: refresh_ms=40 pixels=217156
+I (144849) bench: tick=144 design=0 mode=2 us=144850253 rtc=0 layout=0 free=129579 min=74520 largest=45056 psram=6550928 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|OIL TEMP|107°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / COOL
+I (144888) example: refresh_ms=38 pixels=217156
+I (145850) bench: tick=145 design=0 mode=2 us=145851283 rtc=0 layout=0 free=129579 min=74520 largest=45056 psram=6550928 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|OIL TEMP|108°C|mock|VOLTAGE|12.6V|mock|ECU ON / PHONE OFF|MOCK / COOL
+I (145889) example: refresh_ms=40 pixels=217156
+I (145897) coex: COEX status t_s=145 wifi=ip w_ok=144 w_bad=0 w_timeout=0 w_closed=0 w_assoc=1 w_drops=0 w_reason=0 obd=off obd_rx=0 obd_missing=0 obd_dup=0 obd_reorder=0 obd_corrupt=0 m_sent=0 m_ok=0 m_bad=0 m_timeout=0 m_stale=0 m_aborted=0 m_enomem=0 m_err=0 obd_conn=0 obd_drops=0 obd_conn_fail=0 phone=off sub=0 ph_rx=0 ph_missing=0 ph_corrupt=0 ph_tx_ok=0 ph_tx_enomem=0 ph_tx_nombuf=0 ph_tx_err=0 ph_conn=0 ph_drops=0 exh_enomem=0 exh_nombuf=0 alloc_fail=0 alloc_fail_max=0
+I (145897) coex: COEX mem phase=periodic t_s=145 int_free=129707 int_min=74520 int_largest=45056 dma_free=121919 dma_largest=45056 psram_free=6550928 psram_min=6547200 psram_largest=6422528 alloc_fail=0
+I (146851) bench: tick=146 design=0 mode=2 us=146852349 rtc=0 layout=0 free=129379 min=74520 largest=45056 psram=6550928 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|OIL TEMP|—|missing|VOLTAGE|12.6V|battery|ECU OFF / PHONE OFF|full|MOCK / COOL
+I (146890) example: refresh_ms=38 pixels=217156
+I (147851) bench: tick=147 design=0 mode=2 us=147852507 rtc=0 layout=0 free=129379 min=74520 largest=45056 psram=6550928 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|OIL TEMP|110°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|full|MOCK / COOL
+I (147891) example: refresh_ms=40 pixels=217156
+I (148851) bench: tick=148 design=0 mode=2 us=148851734 rtc=0 layout=0 free=129379 min=74520 largest=45056 psram=6550928 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|OIL TEMP|111°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|io-error|MOCK / COOL
+I (148890) example: refresh_ms=38 pixels=217156
+I (149852) bench: tick=149 design=0 mode=2 us=149853155 rtc=0 layout=0 free=129579 min=74520 largest=45056 psram=6550928 psmin=6547200 pslargest=6422528 reset=1 labels=|--:--|No guidance|Phone offline|OIL TEMP|—|missing|VOLTAGE|—|missing|ECU OFF / PHONE OFF|MOCK / COOL
+I (149890) example: refresh_ms=38 pixels=217156
+[INFO  cli::run] Timeout reached after 150.000013528s

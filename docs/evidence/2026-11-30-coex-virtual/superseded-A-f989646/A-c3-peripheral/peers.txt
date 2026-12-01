@@ -1,0 +1,19 @@
+PEER t=   0.114 emu controller tcp-server:_:9544
+[*] Waiting for esp-emu to connect
+PEER t=   0.218 peers obd=False phone=True obd_addr=F0:0B:D0:00:00:01 phone_addr=C0:FF:EE:00:00:02
+PEER t=   2.808 phone connected peer=00:11:22:33:44:55/P n=1
+PEER t=  10.224 summary phone_tx=37 phone_tx_err=0 phone_malformed=0 phone_burst=0 phone_connects=1 phone_drops=0 phone_connect_fail=0 phone_away=0 phone_rx=12 phone_rx_missing=0 phone_rx_dup=0 phone_rx_reorder=0 phone_rx_corrupt=0
+PEER t=  20.264 summary phone_tx=87 phone_tx_err=0 phone_malformed=0 phone_burst=0 phone_connects=1 phone_drops=0 phone_connect_fail=0 phone_away=0 phone_rx=27 phone_rx_missing=0 phone_rx_dup=0 phone_rx_reorder=0 phone_rx_corrupt=0
+PEER t=  30.307 summary phone_tx=137 phone_tx_err=0 phone_malformed=0 phone_burst=0 phone_connects=1 phone_drops=0 phone_connect_fail=0 phone_away=0 phone_rx=42 phone_rx_missing=0 phone_rx_dup=0 phone_rx_reorder=0 phone_rx_corrupt=0
+PEER t=  40.344 summary phone_tx=187 phone_tx_err=0 phone_malformed=0 phone_burst=0 phone_connects=1 phone_drops=0 phone_connect_fail=0 phone_away=0 phone_rx=57 phone_rx_missing=0 phone_rx_dup=0 phone_rx_reorder=0 phone_rx_corrupt=0
+PEER t=  50.384 summary phone_tx=237 phone_tx_err=0 phone_malformed=0 phone_burst=0 phone_connects=1 phone_drops=0 phone_connect_fail=0 phone_away=0 phone_rx=72 phone_rx_missing=0 phone_rx_dup=0 phone_rx_reorder=0 phone_rx_corrupt=0
+PEER t=  60.425 summary phone_tx=287 phone_tx_err=0 phone_malformed=0 phone_burst=0 phone_connects=1 phone_drops=0 phone_connect_fail=0 phone_away=0 phone_rx=87 phone_rx_missing=0 phone_rx_dup=0 phone_rx_reorder=0 phone_rx_corrupt=0
+PEER t=  70.465 summary phone_tx=337 phone_tx_err=0 phone_malformed=0 phone_burst=0 phone_connects=1 phone_drops=0 phone_connect_fail=0 phone_away=0 phone_rx=102 phone_rx_missing=0 phone_rx_dup=0 phone_rx_reorder=0 phone_rx_corrupt=0
+PEER t=  80.492 summary phone_tx=387 phone_tx_err=0 phone_malformed=0 phone_burst=0 phone_connects=1 phone_drops=0 phone_connect_fail=0 phone_away=0 phone_rx=117 phone_rx_missing=0 phone_rx_dup=0 phone_rx_reorder=0 phone_rx_corrupt=0
+PEER t=  90.496 summary phone_tx=437 phone_tx_err=0 phone_malformed=0 phone_burst=0 phone_connects=1 phone_drops=0 phone_connect_fail=0 phone_away=0 phone_rx=132 phone_rx_missing=0 phone_rx_dup=0 phone_rx_reorder=0 phone_rx_corrupt=0
+PEER t= 100.506 summary phone_tx=487 phone_tx_err=0 phone_malformed=0 phone_burst=0 phone_connects=1 phone_drops=0 phone_connect_fail=0 phone_away=0 phone_rx=147 phone_rx_missing=0 phone_rx_dup=0 phone_rx_reorder=0 phone_rx_corrupt=0
+PEER t= 110.526 summary phone_tx=537 phone_tx_err=0 phone_malformed=0 phone_burst=0 phone_connects=1 phone_drops=0 phone_connect_fail=0 phone_away=0 phone_rx=162 phone_rx_missing=0 phone_rx_dup=0 phone_rx_reorder=0 phone_rx_corrupt=0
+PEER t= 120.546 summary phone_tx=587 phone_tx_err=0 phone_malformed=0 phone_burst=0 phone_connects=1 phone_drops=0 phone_connect_fail=0 phone_away=0 phone_rx=177 phone_rx_missing=0 phone_rx_dup=0 phone_rx_reorder=0 phone_rx_corrupt=0
+PEER t= 130.566 summary phone_tx=637 phone_tx_err=0 phone_malformed=0 phone_burst=0 phone_connects=1 phone_drops=0 phone_connect_fail=0 phone_away=0 phone_rx=192 phone_rx_missing=0 phone_rx_dup=0 phone_rx_reorder=0 phone_rx_corrupt=0
+PEER t= 140.589 summary phone_tx=687 phone_tx_err=0 phone_malformed=0 phone_burst=0 phone_connects=1 phone_drops=0 phone_connect_fail=0 phone_away=0 phone_rx=208 phone_rx_missing=0 phone_rx_dup=0 phone_rx_reorder=0 phone_rx_corrupt=0
+PEER t= 150.593 summary phone_tx=736 phone_tx_err=0 phone_malformed=0 phone_burst=0 phone_connects=1 phone_drops=0 phone_connect_fail=0 phone_away=0 phone_rx=223 phone_rx_missing=0 phone_rx_dup=0 phone_rx_reorder=0 phone_rx_corrupt=0

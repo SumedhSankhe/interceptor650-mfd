@@ -1,0 +1,6 @@
+key,type,encoding,value
+coex,namespace,,
+mode,data,u8,7
+wifi_first,data,u8,1
+d_ph,data,u16,30
+d_obd,data,u16,50

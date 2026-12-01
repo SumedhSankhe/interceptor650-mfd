@@ -30,6 +30,23 @@ Seven of eleven pre-registered criteria FAILED, each with a recorded cause:
 
 NimBLE's default bond eviction disconnects the other link; the diagnostic replaces it. [ADR-015](adr/README.md) proposes the single-host design with these rules. The ordinary firmware is unchanged (`MAX_CONNECTIONS=1`) and was restored and flash-verified. The real adapter, an iPhone, RF loss and concurrent Wi-Fi remain untested. See the [concurrent BLE record](verification-ble-concurrent.md).
 
+## Concurrent BLE and Wi-Fi, virtual only (PR for this study, 2026-11-30)
+
+A diagnostic image (`-DMFD_COEX_BENCH=ON`) runs NimBLE as central toward an adapter stand-in and as peripheral toward a phone stand-in, plus a Wi-Fi station, with the endurance dashboard. It has run only in esp-emu, against two Bumble peers and an echo service behind the emulator's access point. It has never been flashed. Ordinary defaults are unchanged.
+
+- **Phase 2 cause found.** esp-emu 1.3.0 does not intercept BLE for these images while `CONFIG_SPIRAM_FETCH_INSTRUCTIONS` is on: 0 of 8 runs with it, 5 of 5 without. An emulator-only overlay turns it off.
+- **Fidelity limit.** Interception removes the BLE controller, so virtual BLE heap figures omit its internal memory.
+
+Results:
+
+- **Coexistence.** All seven radio combinations initialised and exchanged verified payloads with the dashboard rendering, in each of the three 58-row draw-buffer configurations.
+- **Faults.** Wi-Fi cycling, peer disappearance, delayed and malformed replies, connection-order changes, restart, wrong password, a missing hotspot service and late peers all recovered or were contained.
+- **Shared-buffer starvation (#32) reproduced.** A sustained flood on the phone link caused `BLE_HS_ENOMEM` on the adapter link.
+- **Bursts.** A 200-frame adapter burst aborted the firmware with a FreeRTOS scheduler assert in 5 of 6 runs of the full scenario. The cause is not established; an emulator artefact is suspected.
+- **Not measured.** RF coexistence, airtime, latency and the iPhone hotspot are not measurable virtually.
+
+See the [virtual coexistence record](verification-virtual-coex.md) and the [physical plan](research/ble-wifi-physical-plan.md), which is not executed and has owner gates.
+
 ## Independent BLE bench
 
 On 2026-11-29/30 the Waveshare was qualified over Bluetooth LE in two separate bench-only images, as a central and as a peripheral, against one Windows 11 PC. Each role completed a connected endurance run with the dashboard rendering (656.005 s with 1,950 verified exchanges; 661.097 s with 1,455), authenticated LE Secure Connections pairing, and fault recovery, with no reset. BLE images need the 58-row draw buffers; the 116-row configuration asserts at boot. NimBLE initialization costs 37,044 B of internal heap. The [BLE qualification report](verification-ble.md) records measurements, failed attempts and limits; [ADR-013](adr/README.md) records the stack decision. The Vgate adapter, an iPhone and concurrent BLE and Wi-Fi remain untested; concurrent roles are covered in the section above. The ordinary dashboard was restored and flash-verified.
@@ -102,7 +119,7 @@ Record exact procedures, raw measurements, photos where appropriate, results and
 
 - #1 closed by owner approval: functional boot, clock, pairing and navigation verified. Protected V01 characterization deferred, not passed; vehicle repair #14 remains open.
 - #2 ECU and diagnostic connector physically identified with high confidence; verify electrical mapping and live read-only compatibility.
-- #3 Waveshare board bring-up; independent Wi-Fi and BLE qualification and concurrent BLE roles recorded, remaining peripherals and concurrent BLE and Wi-Fi open.
+- #3 Waveshare board bring-up; independent Wi-Fi and BLE qualification and concurrent BLE roles recorded; concurrent BLE and Wi-Fi exercised only virtually; remaining peripherals and physical concurrent BLE and Wi-Fi open.
 - #4 mock dashboard (host implemented; remaining verification must be assessed).
 - #5 automotive power and enclosure.
 - #6 live telemetry and road readiness.

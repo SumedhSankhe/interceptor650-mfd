@@ -1,0 +1,13 @@
+# Image provenance for the recorded runs. run.txt 'commit=' is git HEAD when the run started, not
+# the commit an image was built from; the ELF SHA-256 in run.txt identifies the image.
+# Commits (2026-12-01 UTC): bb5f0e3 at 03:29, b4b1acd at 04:11. build-coex-A was linked from bb5f0e3 between 03:29 and 03:40 for the
+# 23 A runs and from b4b1acd at 04:44 for A-r2; every other image listed was linked from b4b1acd between 04:27 and 04:51.
+# elf_sha256 prefix | build directory | built from | runs
+103a39ccc8d8fb0a | firmware/waveshare/build-coex-C-prod | b4b1acd | 2
+3ed21ba10741e285 | firmware/waveshare/build-coex-F-prod | b4b1acd | 2
+6c7788269548d084 | firmware/waveshare/build-coex-A-prod | b4b1acd | 2
+8c1acdaab199458b | firmware/waveshare/build-coex-C | b4b1acd | 8
+9074acb4b47ca8be | firmware/waveshare/build-coex-F | b4b1acd | 8
+9c3fe433c648312f | firmware/waveshare/build-coex-A | b4b1acd | 1
+e2b08d4955a42f18 | firmware/waveshare/build-coex-A-stack8k | b4b1acd | 2
+e67f574039c82af0 | firmware/waveshare/build-coex-A | bb5f0e3 | 23

@@ -1,0 +1,11 @@
+PEER t=   0.083 emu controller tcp-server:_:9544
+[*] Waiting for esp-emu to connect
+PEER t=   0.155 obd advertising
+PEER t=   0.158 peers obd=True phone=True obd_addr=F0:0B:D0:00:00:01 phone_addr=C0:FF:EE:00:00:02
+PEER t=   2.755 phone connected peer=00:11:22:33:44:55/P n=1
+PEER t=   4.160 obd connected peer=00:11:22:33:44:55/P n=1
+PEER t=  10.153 summary obd_tx=30 obd_req=42 obd_reply=42 obd_delayed=0 obd_malformed=0 obd_bad_req=0 obd_burst=0 obd_connects=1 obd_drops=0 obd_away=0 phone_tx=37 phone_tx_err=0 phone_malformed=0 phone_burst=0 phone_connects=1 phone_drops=0 phone_connect_fail=0 phone_away=0 phone_flood_rx=0 phone_other_rx=0 phone_rx=11 phone_rx_missing=0 phone_rx_dup=0 phone_rx_reorder=0 phone_rx_corrupt=0
+PEER t=  20.223 summary obd_tx=80 obd_req=113 obd_reply=113 obd_delayed=0 obd_malformed=0 obd_bad_req=0 obd_burst=0 obd_connects=1 obd_drops=0 obd_away=0 phone_tx=87 phone_tx_err=0 phone_malformed=0 phone_burst=0 phone_connects=1 phone_drops=0 phone_connect_fail=0 phone_away=0 phone_flood_rx=0 phone_other_rx=0 phone_rx=25 phone_rx_missing=0 phone_rx_dup=0 phone_rx_reorder=0 phone_rx_corrupt=0
+PEER t=  30.319 summary obd_tx=130 obd_req=183 obd_reply=183 obd_delayed=0 obd_malformed=0 obd_bad_req=0 obd_burst=0 obd_connects=1 obd_drops=0 obd_away=0 phone_tx=137 phone_tx_err=0 phone_malformed=0 phone_burst=0 phone_connects=1 phone_drops=0 phone_connect_fail=0 phone_away=0 phone_flood_rx=0 phone_other_rx=0 phone_rx=39 phone_rx_missing=0 phone_rx_dup=0 phone_rx_reorder=0 phone_rx_corrupt=0
+PEER t=  34.254 obd fault=burst frames=200
+PEER t=  34.363 summary final obd_tx=150 obd_req=211 obd_reply=211 obd_delayed=0 obd_malformed=0 obd_bad_req=0 obd_burst=200 obd_connects=1 obd_drops=0 obd_away=0 phone_tx=157 phone_tx_err=0 phone_malformed=0 phone_burst=0 phone_connects=1 phone_drops=0 phone_connect_fail=0 phone_away=0 phone_flood_rx=0 phone_other_rx=0 phone_rx=44 phone_rx_missing=0 phone_rx_dup=0 phone_rx_reorder=0 phone_rx_corrupt=0

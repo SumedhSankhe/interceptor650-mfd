@@ -113,6 +113,18 @@ if(MFD_CTS_BENCH)
         target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_CTS_PERSIST=1)
     endif()
 endif()
+if(MFD_COEX_BENCH)
+    # Combined-radio diagnostic (docs/verification-virtual-coex.md): BLE central and peripheral on one
+    # NimBLE host plus a Wi-Fi station, with the endurance dashboard. Runtime settings come from NVS.
+    if(NOT MFD_ENDURANCE OR MFD_WIFI_BENCH OR MFD_BLE_BENCH OR MFD_RTC_BENCH OR MFD_CTS_BENCH OR MFD_VIRTUAL_PANEL
+       OR NOT MFD_REDUCED_DRAW_BUFFERS OR NOT CONFIG_BT_NIMBLE_ROLE_CENTRAL OR NOT CONFIG_BT_NIMBLE_ROLE_PERIPHERAL
+       OR NOT CONFIG_BT_NIMBLE_GATT_CLIENT OR CONFIG_BT_NIMBLE_MAX_CONNECTIONS LESS 2 OR CONFIG_BT_NIMBLE_NVS_PERSIST
+       OR CONFIG_BT_NIMBLE_EXT_ADV OR NOT CONFIG_FREERTOS_USE_TRACE_FACILITY)
+        message(FATAL_ERROR "MFD_COEX_BENCH requires endurance mode, the 58-row draw buffers, no other bench option and sdkconfig.ble.defaults;sdkconfig.coex.defaults")
+    endif()
+    target_sources(${COMPONENT_LIB} PRIVATE coex_bench.c ble_frames.c)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_COEX_BENCH=1)
+endif()
 if(MFD_CTS_PERSIST AND NOT MFD_CTS_BENCH)
     message(FATAL_ERROR "MFD_CTS_PERSIST is an option of the CTS bench (MFD_CTS_BENCH)")
 endif()

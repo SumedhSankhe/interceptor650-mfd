@@ -1,0 +1,33 @@
+# Combined-radio diagnostic image (MFD_COEX_BENCH), layered after sdkconfig.defaults and
+# sdkconfig.ble.defaults. One NimBLE host with two links (central toward the adapter stand-in,
+# peripheral toward the phone stand-in) plus a Wi-Fi station. Diagnostic only; the interactive image
+# keeps sdkconfig.defaults. See docs/verification-virtual-coex.md.
+CONFIG_BT_NIMBLE_ROLE_CENTRAL=y
+CONFIG_BT_NIMBLE_ROLE_PERIPHERAL=y
+CONFIG_BT_NIMBLE_GATT_CLIENT=y
+CONFIG_BT_NIMBLE_GATT_SERVER=y
+CONFIG_BT_NIMBLE_MAX_CONNECTIONS=2
+CONFIG_BT_NIMBLE_MAX_BONDS=4
+CONFIG_BT_CTRL_BLE_MAX_ACT=4
+# Legacy advertising with one identity. The dual-role bench (#32) used an extended-advertising
+# instance for a second address only because one Windows PC played both peers; virtual peers have
+# their own identities.
+CONFIG_BT_NIMBLE_EXT_ADV=n
+# Software coexistence (default y when Wi-Fi and Bluetooth are both enabled; stated explicitly).
+CONFIG_ESP_COEX_SW_COEXIST_ENABLE=y
+CONFIG_ESP_COEX_POWER_MANAGEMENT=n
+# Wi-Fi station only; the Wi-Fi bench's buffer settings for comparability.
+CONFIG_ESP_WIFI_SOFTAP_SUPPORT=n
+CONFIG_ESP_WIFI_NVS_ENABLED=n
+CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y
+CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY=y
+CONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM=4
+CONFIG_ESP_WIFI_DYNAMIC_RX_BUFFER_NUM=12
+CONFIG_ESP_WIFI_DYNAMIC_TX_BUFFER_NUM=12
+CONFIG_ESP_WIFI_RX_BA_WIN=4
+CONFIG_ESP_WIFI_IRAM_OPT=n
+CONFIG_ESP_WIFI_RX_IRAM_OPT=n
+CONFIG_ESP_PHY_IRAM_OPT=n
+# Task stack high-water marks for the diagnostic.
+CONFIG_FREERTOS_USE_TRACE_FACILITY=y
+CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS=y
