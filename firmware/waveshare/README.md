@@ -211,3 +211,24 @@ none of them set, the image keeps two internal DMA-capable draw buffers; every i
   alone never sends from a draw buffer, so PSRAM timing runs need it.
 
 These are study images. None is physically verified; follow the study's physical plan before use.
+
+## Combined-radio diagnostic build
+
+Diagnostic image for the [combined-radio record](../../docs/verification-virtual-coex.md). One NimBLE
+host is central and GATT client toward an adapter stand-in advertising `VOBD-SIM`, and peripheral and
+GATT server (`MFD-COEX`) toward a phone stand-in, while a Wi-Fi station exchanges verified frames
+with an echo service at its gateway. Payloads are synthetic. The endurance dashboard keeps rendering.
+It has run only in esp-emu and has never been flashed; the
+[physical plan](../../docs/research/ble-wifi-physical-plan.md) lists what it needs before bench use.
+
+~~~sh
+idf.py -B build-coex -DSDKCONFIG=build-coex/sdkconfig -DMFD_ENDURANCE=ON -DMFD_REDUCED_DRAW_BUFFERS=ON \
+  -DMFD_COEX_BENCH=ON "-DSDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.coex.defaults" build
+~~~
+
+Add `-DMFD_SINGLE_DRAW_BUFFER=ON`, or `-DMFD_DRAW_BUFFERS=psram -DMFD_PSRAM_TX=direct`, for the
+other draw-buffer configurations. The radios, start delays and fault schedule are read at boot from
+NVS namespace `coex` (keys in `main/coex_bench.c`), so one image covers every combination. Without
+NVS entries, all three radios start at once and the station joins the esp-emu default access point.
+Emulator BLE runs also append `../virtual/sdkconfig.virtual-ble.defaults`; never use such an image for
+physical measurements (see [firmware/virtual](../virtual/README.md)).
