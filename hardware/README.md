@@ -14,15 +14,17 @@ Last updated: 2026-12-01 (Pacific time). Prices in USD, before taxes and shippin
 | Existing two-pin RE-compatible connector | 1 | — | Owned; owner reports physical fit with detached yellow Tripper connector. Proposed as harness Joint A, subject to inspection A3: bike-mating half, both cavities with crimped wires, latch holds. Not photographed. Polarity by measurement A1/A2 ([harness](power-harness.md#5-ambiguities-and-the-measurement-that-resolves-each)) |
 | Original Tripper housing and mount | 1 | — | Owned; historical purchase price not recorded; fit/sealing not qualified |
 | Short USB-C connecting cable | 1 | Unknown | Bench and flashing only; not part of the installed route |
-| Display power harness | 1 | ≈73 (proposed) | Not ordered. See the [shopping list](#display-power-harness-shopping-list) |
+| Display power harness | 1 | ≈30 (proposed) | Not ordered. See the [shopping list](#display-power-harness-shopping-list) |
 | Mounting and housing sealing materials | TBD | Unknown | Pending physical fit; cable-entry parts are in the harness list |
 
-Known installation subtotal: $117.35, including $88.38 ordered and $28.97 in cart. Diagnostic adapter prices are owner-supplied order line items (2026-11-29); charger/ribbon prices are owner-supplied cart line items, not confirmed purchases. Exact retail SKUs are not visible in the supplied abbreviated titles. The proposed display power harness (≈$73) is excluded until ordered.
+Known installation subtotal: $117.35, including $88.38 ordered and $28.97 in cart. Diagnostic adapter prices are owner-supplied order line items (2026-11-29); charger/ribbon prices are owner-supplied cart line items, not confirmed purchases. Exact retail SKUs are not visible in the supplied abbreviated titles. The proposed display power harness (≈$30) is excluded until ordered.
 
 ## Development and diagnostic equipment
 
 | Item | Qty | Price USD | Procurement / purpose |
 |---|---:|---:|---|
+| DORHEA C120503 | 1 | Display converter, owner reports load behavior checked |
+| Cable ties | On hand | Routing and strain relief |
 | Wefomey variable-voltage 3–24 V, 3 A supply | 1 | 17.09 | Owned; bench prototyping, not a verified current-limited supply |
 | BOCEUC miniature SMD grabber clips | 1 set | 7.99 | Owned; secure probe connections |
 | Extended needle multimeter probes | 1 set | Unknown | Diagnostic probing; price not recorded |
@@ -112,8 +114,8 @@ Proposed 2026-12-01 for owner review (#5), replacing the 2026-11-29 USB-charger 
 ```mermaid
 flowchart LR
     OEM["Yellow bike socket, switched 12 V (#14)"] -->|"Joint A, detachable"| PLUG["Owner's mating plug"]
-    PLUG --> FUSE["F1 2 A mini blade"]
-    FUSE --> REG["TVS + 47 µF + Pololu D36V28F5, 5 V"]
+    PLUG --> PROT["Vehicle input protection under review"]
+    PROT --> REG["Owned DORHEA C120503, 5 V output"]
     REG -->|"2-core 20 AWG via rear exit"| HDR["J1 pin 4 VBUS / pin 6 GND"]
     HDR --> MFD["Waveshare USB_5V rail"]
 ```
@@ -130,7 +132,7 @@ Use integrated module functions once the delivered revision and capabilities are
 
 ### Display power harness shopping list
 
-Proposed 2026-12-01; nothing ordered. Prices are approximate US list prices seen on 2026-12-01 or estimated (marked ≈). Check them at checkout. All "buy" lines except the Pololu regulator and the Waytek fuse holder can come from one Digi-Key order. Digi-Key Marketplace also lists Pololu.
+Estimates exclude tax, shipping and conditional purchases.
 
 **Already owned / reuse**
 
@@ -138,7 +140,9 @@ Proposed 2026-12-01; nothing ordered. Prices are approximate US list prices seen
 |---|---:|---|
 | Owner's two-way plug that fits the yellow Tripper connector | 1 | Joint A, if inspection A3 passes |
 | AstroAI AM33D, extended needle probes, grabber clips | — | All measurements |
-| Wefomey 3–24 V supply | 1 | Harness bench test, always through F1 |
+| DORHEA C120503 | 1 | Display converter, owner reports load behavior checked |
+| Cable ties | On hand | Routing and strain relief |
+| Wefomey 3–24 V supply | 1 | Harness bench test |
 | Bulb load from the 2026-11-28 bench test (≈0.25 A at 12 V) | 1 | #14 ready check |
 | Waveshare SH1.0 4-pin leads | 2 | Not reused for power (they reach 3V3/GND only); keep for UART/I²C |
 | OEM Tripper cable | 1 | Preserved; reference sample for A4 only |
@@ -147,20 +151,18 @@ Proposed 2026-12-01; nothing ordered. Prices are approximate US list prices seen
 
 | Item | Manufacturer part number | Qty | US link | ≈ USD |
 |---|---|---:|---|---:|
-| 5 V 3.2 A buck regulator, 50 V max in | Pololu D36V28F5 (#3782) | 1 | [pololu.com](https://www.pololu.com/product/3782) | 31.95 (other listings showed $21.95) |
-| In-line mini-blade (ATM) fuse holder, 16 AWG leads | Eaton Bussmann BK/HHL | 1 | [Waytek](https://www.waytekwire.com/item/46704/Eaton-s-Bussmann-Series-BK-HHL-ATM-In-line-Fuse/) | 3.00 |
-| Fuse, 2 A mini blade, 32 V (one fitted, two spares) | Littelfuse 0297002.WXNV | 3 | [Digi-Key F986-ND](https://www.digikey.com/en/products/detail/littelfuse-inc/0297002-WXNV/124900) | 1.35 |
-| TVS diode, 23.1 V stand-off, axial | Littelfuse P6KE27A | 1 | [Digi-Key](https://www.digikey.com/en/products/detail/littelfuse-inc/P6KE27A/285934) | 0.50 |
-| Input capacitor, 47 µF 50 V radial electrolytic | Panasonic EEU-FR1H470 | 1 | [Digi-Key search](https://www.digikey.com/en/products/result?keywords=EEU-FR1H470) | 0.45 |
 | Harness plug, 2 × 7 male, 1.27 mm (one spare) | Samtec FTSH-107-01-L-DV-K | 2 | [Digi-Key SAM9449-ND](https://www.digikey.com/en/products/detail/samtec-inc/FTSH-107-01-L-DV-K/6678186) | 7.00 |
 | Cable W2, 2-core 20 AWG, PVC jacket, 5.3 mm OD, cut to length | Alpha Wire 25052 BK199 | 4 ft (M2 + 100 mm) | [Digi-Key](https://www.digikey.com/en/products/detail/alpha-wire/25052-BK199/3703717) | ≈4.00 |
 | 26 AWG silicone wire, red and black, 2 m each | Adafruit 1877, 1881 | 1 + 1 | [red](https://www.adafruit.com/product/1877), [black](https://www.adafruit.com/product/1881) | 1.90 |
-| Adhesive-lined 3:1 heat shrink: splices, and the module boot | TE Raychem ATUM-6/2-0 and ATUM-24/8-0 (check sizes in cart) | 1 length each | [Digi-Key search](https://www.digikey.com/en/products/result?keywords=ATUM-24%2F8-0) | ≈10.00 |
-| Cable ties, 4 in. miniature, 100 pack | Panduit PLT1M-C | 1 | [Digi-Key search](https://www.digikey.com/en/products/result?keywords=PLT1M-C) | ≈6.00 |
+| Adhesive-lined 3:1 heat shrink: sized for the splices | TE Raychem ATUM-6/2-0 (check sizes in cart) | As needed | [Digi-Key search](https://www.digikey.com/en/products/result?keywords=ATUM-6%2F2-0) | ≈10.00 |
 | 5-minute epoxy for potting the P1 tails | J-B Weld 50112 ClearWeld | 1 | [Digi-Key search](https://www.digikey.com/en/products/result?keywords=J-B%20Weld%2050112) or hardware store | ≈7.00 |
-| **Minimum cart total** | | | | **≈73** |
+| **Minimum cart total** | | | | **≈30** |
 
-Sleeving is not needed, because W2 is jacketed and the module is boot-covered. Splices are solder with adhesive heat shrink, which needs no crimp tool.
+Sleeving is not needed, because W2 is jacketed and the converter has its own housing. Splices are solder with adhesive heat shrink, which needs no crimp tool.
+
+**Vehicle protection**
+
+Before connecting to the bike, trace the factory accessory fuse to the socket and compare its rating with the smallest input lead and connector rating. If the factory fuse cannot protect the branch, select a suitable branch fuse near the takeoff. Confirm transient protection for the converter’s advertised 6.3–22 V input range. The P6KE27A starts breakdown at 25.7 V, above that range. No external diode or capacitor has been selected.
 
 **Conditional on inspection or measurement**
 
@@ -179,7 +181,7 @@ Sleeving is not needed, because W2 is jacketed and the module is boot-covered. S
 | Item | Qty | ≈ USD |
 |---|---:|---:|
 | Three-port USB charger already in cart | 1 | 15.98 |
-| Second BK/HHL holder + fuse sized to the charger's measured input current | 1 | ≈3.50 |
+| BK/HHL holder + fuse sized to the charger's measured input current | 1 | ≈3.50 |
 | Feed | — | A separate fused source once #14 establishes branch capacity. Not the Tripper socket, whose capacity is unverified |
 | **Optional subtotal** | | **≈19.50** + feed wiring |
 

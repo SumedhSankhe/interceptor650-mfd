@@ -39,38 +39,21 @@
 
   <!-- Fuse -->
   <rect x="420" y="170" width="90" height="32" rx="4" fill="#ddd" stroke="#000"/>
-  <text x="465" y="191" text-anchor="middle" font-weight="bold">F1 2 A</text>
-  <text x="465" y="160" text-anchor="middle" font-size="11">mini blade (ATM)</text>
-  <text x="465" y="222" text-anchor="middle" font-size="11">≤150 mm from plug</text>
+  <text x="465" y="191" text-anchor="middle" font-weight="bold">Review</text>
+  <text x="465" y="160" text-anchor="middle" font-size="11">Input protection</text>
+  <text x="465" y="222" text-anchor="middle" font-size="11">Selection pending</text>
   <line x1="510" y1="186" x2="640" y2="186" stroke="#c00" stroke-width="3"/>
-  <text x="520" y="178" font-size="11">16 AWG holder lead</text>
-
-  <!-- TVS + cap -->
-  <line x1="565" y1="186" x2="565" y2="205" stroke="#c00" stroke-width="2"/>
-  <polygon points="555,225 575,225 565,207" fill="#fff" stroke="#000"/>
-  <line x1="553" y1="207" x2="577" y2="207" stroke="#000" stroke-width="2"/>
-  <line x1="565" y1="225" x2="565" y2="246" stroke="#000" stroke-width="2"/>
-  <text x="520" y="300" font-size="11">D1 P6KE27A (TVS),</text>
-  <text x="520" y="314" font-size="11">cathode to +</text>
-  <line x1="610" y1="186" x2="610" y2="210" stroke="#c00" stroke-width="2"/>
-  <line x1="598" y1="210" x2="622" y2="210" stroke="#000" stroke-width="2"/>
-  <path d="M598 220 Q610 212 622 220" fill="none" stroke="#000" stroke-width="2"/>
-  <line x1="610" y1="216" x2="610" y2="246" stroke="#000" stroke-width="2"/>
-  <text x="520" y="330" font-size="11">C1 47 µF 50 V electrolytic,</text>
-  <text x="520" y="344" font-size="11">+ to VIN, at regulator pads</text>
+  <text x="520" y="178" font-size="11">Red input lead</text>
 
   <!-- Regulator -->
   <rect x="640" y="150" width="150" height="130" rx="6" fill="#cfe3ff" stroke="#000"/>
-  <text x="715" y="172" text-anchor="middle" font-weight="bold">U1 Pololu</text>
-  <text x="715" y="188" text-anchor="middle" font-weight="bold">D36V28F5</text>
+  <text x="715" y="172" text-anchor="middle" font-weight="bold">DORHEA</text>
+  <text x="715" y="188" text-anchor="middle" font-weight="bold">C120503</text>
   <text x="648" y="210">VIN</text>
   <text x="648" y="250">GND</text>
-  <text x="742" y="210">VOUT</text>
+  <text x="742" y="210">YEL +5 V</text>
   <text x="745" y="250">GND</text>
-  <text x="715" y="272" text-anchor="middle" font-size="11">EN, PG: no connection</text>
   <rect x="610" y="120" width="210" height="300" fill="none" stroke="#06c" stroke-dasharray="4 4"/>
-  <text x="615" y="410" fill="#06c" font-size="11">POWER MODULE: TVS, C1, U1 inside</text>
-  <text x="615" y="396" fill="#06c" font-size="11">adhesive-lined heat shrink</text>
 
   <!-- 5V cable -->
   <line x1="790" y1="206" x2="1010" y2="206" stroke="#e67e00" stroke-width="4"/>
@@ -126,9 +109,8 @@
   <text x="30" y="460" font-weight="bold">Terminations</text>
   <text x="30" y="480" font-size="12">Joint A: existing crimp contacts in the owner's plug (inspect first, §3).</text>
   <text x="30" y="498" font-size="12">S1–S4: solder lap splice + adhesive-lined 3:1 heat shrink, staggered.</text>
-  <text x="30" y="516" font-size="12">U1: wires soldered into the module's VIN/GND/VOUT holes.</text>
+  <text x="30" y="516" font-size="12">U1: splice the labeled leads. Each black lead returns its respective input or output.</text>
   <text x="30" y="534" font-size="12">P1: 26 AWG soldered to two adjacent through-hole tails, sleeved,</text>
   <text x="30" y="552" font-size="12">  then potted with epoxy after checklist step 3 passes.</text>
-  <text x="30" y="570" font-size="12">D1, C1: leads soldered at U1's VIN/GND holes, inside the module boot.</text>
   <text x="30" y="590" font-size="11" fill="#555">No crimp tool needed if the owner's plug already has terminals and wires.</text>
 </svg>

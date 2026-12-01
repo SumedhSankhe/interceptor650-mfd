@@ -99,15 +99,8 @@
   <text x="40" y="640" font-size="12">All 14 pins engage, so the plug cannot sit one column off. Rotated 180°, the +5 V wire would meet pin 11 (IO2) and 0 V pin 9 (IO3).</text>
   <text x="40" y="658" font-size="12">Checklist step 3 catches that before power: harness 0 V must show continuity to the USB-C shell.</text>
 
-  <!-- View 5: regulator -->
-  <text x="930" y="490" font-weight="bold">5. U1 D36V28F5: component side up</text>
-  <rect x="960" y="510" width="180" height="120" rx="4" fill="#1d5fa8" stroke="#000"/>
-  <text x="1050" y="560" text-anchor="middle" fill="#fff" font-size="12">use the module's own</text>
-  <text x="1050" y="578" text-anchor="middle" fill="#fff" font-size="12">silkscreen: VIN, GND,</text>
-  <text x="1050" y="596" text-anchor="middle" fill="#fff" font-size="12">VOUT, EN, PG</text>
-  <text x="1160" y="540" font-size="12">VIN ← F1 output (red)</text>
-  <text x="1160" y="558" font-size="12">GND ← G′ and W2 black</text>
-  <text x="1160" y="576" font-size="12">VOUT → W2 red (+5 V)</text>
-  <text x="1160" y="594" font-size="12">EN, PG: leave open</text>
-  <text x="1160" y="612" font-size="11" fill="#555">(see the Pololu page, §4)</text>
+  <text x="930" y="490" font-size="15">5. DORHEA C120503 case markings</text>
+  <text x="930" y="515" font-size="15">IN red +12 V, input black return</text>
+  <text x="930" y="540" font-size="15">OUT yellow +5 V, output black return</text>
+  <text x="930" y="565" font-size="15">Identify each black wire by the labeled pair.</text>
 </svg>

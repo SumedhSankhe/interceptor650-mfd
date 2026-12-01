@@ -4,10 +4,10 @@ Proposal dated 2026-12-01 (Pacific time). Nothing in this document has been buil
 
 ## 1. Recommended build
 
-**Switched +12 V at the yellow Tripper socket → owner's mating plug (the detachable joint) → 2 A mini-blade fuse → power module (TVS, input capacitor, Pololu D36V28F5 5 V buck) → 2-core 20 AWG cable through the Tripper rear exit → 26 AWG pair → 2 × 7 1.27 mm plug on Waveshare header J1, pin 4 (VBUS, +5 V) and pin 6 (GND).**
+**Yellow socket → owner's mating plug → vehicle input protection (pending review) → owned DORHEA C120503 → rear-entry 5 V cable → J1 pin 4 (VBUS) and pin 6 (GND).**
 
 - The side USB-C port is not used in the installation. It stays the bench and flashing port, and is **never connected while the harness is powered**. Section 7 explains why.
-- The minimum cart is about $73 before tax and shipping ([BOM](README.md#display-power-harness-shopping-list)). It assumes the owner's yellow-compatible plug already holds two crimped, wired terminals. If it does not, see "conditional on inspection" in the BOM.
+- Remaining harness materials are estimated at $30 before tax, shipping and conditional items ([BOM](README.md#display-power-harness-shopping-list)).
 - The build cannot be energized on the bike until the #14 feed repair passes the ready check in section 9.
 
 Figures:
@@ -39,7 +39,7 @@ Each identification and its source. "Visible label" means printed text seen in a
 | Upstream protection | Legend reads F5 "ACCESSORY 10A", and a 10 A mini-blade fuse is installed | [fuse-box-legend.jpg](../docs/evidence/2026-11-28/fuse-box-legend.jpg); F5 continuity passed and 11.8 V at F5 ([diagnostics.md](../docs/diagnostics.md)) | F5 to yellow-socket routing is **not verified** (#14). The harness therefore carries its own fuse |
 | Owner's yellow-compatible plug | Owner reports it physically fits the yellow Tripper connector | [PROJECT_STATE](../docs/PROJECT_STATE.md) (2026-11-29 checkpoint); BOM | Not photographed. Mating half, terminals, wires and seals are unknown |
 | Enclosure | Opening about 46–47 mm, depth about 25 mm, central stud and screw bosses, rear cable exit | Photo-based estimates in the [hardware README](README.md#enclosure); the OEM cable leaves the rear of the pod in [tripper-navigation-bench.jpg](../docs/evidence/2026-11-28/tripper-navigation-bench.jpg) | Estimated. No interior photographs and no caliper readings |
-| Regulator | Pololu D36V28F5: 5.3–50 V in, 5 V ±4 % out, about 3.2 A typical maximum, reverse-voltage protection to 40 V, 17.8 × 20.3 × 8.8 mm | [Pololu #3782](https://www.pololu.com/product/3782) (read 2026-12-01) | Vendor specification |
+| Regulator | DORHEA C120503, 6.3–22 V input, 5 V / 3 A maximum output, 15 W | Owner-supplied listing and case label | Owned. Waterproof per listing. Vehicle transient and fault ratings unverified. |
 | Harness plug P1 | Samtec FTSH-107-01-L-DV-K: 2 × 7 male terminal strip, 1.27 mm pitch | [Digi-Key SAM9449-ND](https://www.digikey.com/en/products/detail/samtec-inc/FTSH-107-01-L-DV-K/6678186) and the Samtec FTSH drawing | Vendor drawing. Fit in the board's unbranded female header is checked by trial (step 3) |
 
 ## 3. What the owner already has, and what can be reused
@@ -52,7 +52,8 @@ Each identification and its source. "Visible label" means printed text seen in a
 | Three-port USB charger (in cart, not ordered) | **Not for the display.** Optional phone charging only, on its own branch (BOM, priced separately) | The display route is header power. The charger's advertised 78 W exceeds anything the unverified Tripper branch is known to carry |
 | Xilaghy right-angle USB-C ribbon (in cart) | **No. Remove it from the cart** | Header power removes the need to bring USB-C to the rear exit |
 | AstroAI AM33D, needle probes, grabber clips | Yes | All checklist measurements |
-| Wefomey 3–24 V supply | Yes, for harness bench tests, always through the harness's own 2 A fuse | The supply is not a verified current limit |
+| Wefomey adjustable supply | Yes | Bench supply for assembled harness |
+| DORHEA C120503 and cable ties | Yes | Owner has both. Adapter load behavior already checked by owner. |
 | Bulb load used on 2026-11-28 (about 0.25 A at 12 V) | Yes | Load for the feed ready check (section 9) |
 
 ## 4. Pin-to-pin wiring table
@@ -63,14 +64,12 @@ Cavity names P/G (bike socket) and P′/G′ (owner's plug) are **our functional
 |---|---|---|---|---|---|---|---|
 | 1 | Bike socket cavity **P** | Owner's plug cavity **P′** | Switched +12 V supply | 12 V (11.8–14.8 V running). Reads 0 V today (#14) | OEM terminal pair | Existing crimp contacts; latched housing (**Joint A, detachable**) | Function inferred: the cavity *without* a ground reference. Confirmed only by the section 9 check after repair |
 | 2 | Bike socket cavity **G** | Owner's plug cavity **G′** | 0 V return | 0 V | OEM terminal pair | As row 1 | Measured ground reference (12.5 V from battery +), unloaded, not load-qualified |
-| 3 | Plug P′ wire | Splice **S1** → F1 input lead | +12 V | 12 V | Plug lead as found (≥20 AWG) to the 16 AWG holder lead | Solder lap splice + adhesive-lined 3:1 heat shrink | Plug wire identified by continuity, not colour (A2) |
-| 4 | F1 output lead | U1 **VIN**; D1 cathode; C1 + | +12 V, fused | 12 V | 16 AWG holder lead | Soldered into the VIN hole together with the D1 and C1 leads | Pololu silkscreen |
-| 5 | Plug G′ wire | Splice **S2** → U1 **GND** (input side); D1 anode; C1 − | 0 V | 0 V | Plug lead + 20 AWG (offcut of W2 black) | Solder splice + heat shrink; soldered into the GND hole | Pololu silkscreen |
-| 6 | U1 **VOUT** | W2 red → splice **S3** → 26 AWG red | Regulated +5 V | 5.0 V (4.8–5.2 V) | 20 AWG in 2-core jacket, then 26 AWG silicone | Soldered at U1; S3 solder splice inside housing, behind the jacket anchor | Pololu silkscreen |
-| 7 | U1 **GND** (output side) | W2 black → splice **S4** → 26 AWG black | 0 V | 0 V | As row 6 | As row 6 | Pololu silkscreen |
+| 3 | P′ | Input protection decision → red IN | Switched positive | 12 V | Confirm lead gauge | Insulated splice S1 | Section 7 |
+| 5 | G′ | Input-side black | Return | 0 V | Factory converter lead | Insulated splice S2 | Case label |
+| 6 | Yellow OUT | W2 red → S3 → 26 AWG red | Display feed | 5 V | 20 AWG then 26 AWG | Insulated splices | Case label |
+| 7 | Output-side black | W2 black → S4 → 26 AWG black | Return | 0 V | As above | Insulated splices | Case label |
 | 8 | 26 AWG red | P1 tail in the **outer row, 2nd from the J2 end** → **J1 pin 4, "VBUS"** | +5 V **into** board net USB_5V | 5.0 V | 26 AWG | Solder to the P1 tail, sleeve, epoxy-pot after step 3 | Silkscreen "VBUS" visible; USB_5V from the schematic; not yet measured (step 1) |
 | 9 | 26 AWG black | P1 tail in the **outer row, 3rd from the J2 end** → **J1 pin 6, "GND"** | 0 V | 0 V | 26 AWG | As row 8 | Silkscreen "GND" visible; schematic GND; not yet measured (step 1) |
-| — | U1 EN, PG | No connection | — | — | — | Leave open. Confirm on the Pololu page that EN floats enabled before soldering | — |
 | — | J1 pin 2 "BAT" and the other 11 P1 positions | No connection | — | — | — | P1 pins present for retention and to prevent offset, tails unwired | — |
 
 ## 5. Ambiguities and the measurement that resolves each
@@ -78,7 +77,7 @@ Cavity names P/G (bike socket) and P′/G′ (owner's plug) are **our functional
 | ID | Open point | Smallest measurement that resolves it |
 |---|---|---|
 | A1 | Which yellow socket cavity (L or R, looking into the face with the latch up) is P and which is G | Ignition OFF. Meter red on battery +, black probing L, then R. The cavity that reads about battery voltage is **G**. Mark it with a paint dot. This repeats the #14 reading with the position recorded |
-| A2 | Which owner-plug wire is P′ | Mate the plug with the socket. Check continuity from each plug wire end to cavity G, using the A1 battery-+ method through the mated pair. That wire is G′; mark the other red as P′ |
+| A2 | Which owner-plug wire is P′ | Mate the plug with the socket. Check continuity from each plug wire end to cavity G, with the plug disconnected from power, tracing its terminal to the cavity that mates with G. That wire is G′; mark the other red as P′ |
 | A3 | Whether the owner's plug is the bike-mating half and fully populated | Offer it to the bike socket, look into the wire-entry end and tug each wire (section 3). No photograph of it exists in the repository, so this is the first inspection to do |
 | A4 | Yellow connector family, only if A3 fails | Calipers on a terminal of the *OEM Tripper cable plug*: blade or pin width and thickness, plus whether the rear has individual wire seals. 0.64 mm square, 2.3 mm (090) and 2.8 mm (110) blades point to different families, and only that reading selects a terminal SKU. Photograph the mating face, latch up, with any moulded marks |
 | A5 | J1 header function | Checklist step 1 |
@@ -89,11 +88,11 @@ Cavity names P/G (bike socket) and P′/G′ (owner's plug) are **our functional
 See [routing.svg](power-harness/routing.svg).
 
 **Bike side.**
-1. Fit the fuse holder within 150 mm of the owner's plug, on the P′ lead, so every downstream wire is protected.
-2. Build the power module: solder D1 (P6KE27A, banded cathode to VIN) and C1 (47 µF 50 V, + to VIN) directly at U1's VIN/GND holes. Solder the input leads and W2 to the same holes. Cover everything in one length of adhesive-lined heat shrink (about 25 mm expanded diameter), leaving no exposed metal.
-3. Cable-tie the module to the OEM harness on the same side as the socket (frame or fork), away from exhaust and headlamp heat. Point the fuse-holder cap and module boot downward so water drains.
+1. Resolve the vehicle protection questions in section 7 before bike installation.
+2. Identify each input and output pair by its case label. Insulate and strain-relieve the splices.
+3. Secure the converter away from heat and steering movement using the mounting tabs and existing cable ties.
 
-**Detachable joint.** Joint A, the latched yellow socket and plug, is the only routine disconnection. To remove the display: unplug Joint A, cut the route ties, and unbolt the pod. The fuse, module and cable leave with the pod. The P1 plug on the header is a service joint only.
+**Detachable joint.** Joint A, the latched yellow socket and plug, is the only routine disconnection. To remove the display: unplug Joint A, cut the route ties, and unbolt the pod. The module and cable leave with the pod. The P1 plug on the header is a service joint only.
 
 **Cable.** Use one 2-core 20 AWG jacketed cable (W2, 5.3 mm OD) from the module to the pod. A round jacket is what lets a gland or grommet seal the entry. Tie it every 100–150 mm. Leave a service loop so the cable is slack at full left and full right lock and never runs across the steering stop or the yoke pinch point. At the expected load (section 7), voltage drop over 2 m of 20 AWG is under 0.1 V.
 
@@ -127,26 +126,26 @@ They do **not** show the socket's location on this bike, how the pod mounts, the
 
 ## 7. Electrical suitability
 
-**Header input.** J1 pin 4 is the USB_5V rail itself, so 4.8–5.2 V there is within what USB supplies. Downstream, D2 drops about 0.3 V and U3's VIN limit is 5.5 V. The 5.2 V upper bound of the D36V28F5 (5 V ±4 %) leaves margin. **The header input has no polarity protection**, so a reversed or offset plug can damage the board. That is why the full 2 × 7 plug is used and step 3 is a continuity check before power.
+**Header input.** J1 pin 4 is the USB_5V rail itself, so 4.8–5.2 V there is within what USB supplies. Downstream, D2 drops about 0.3 V and U3's VIN limit is 5.5 V. **The header input has no polarity protection**, so a reversed or offset plug can damage the board. That is why the full 2 × 7 plug is used and step 3 is a continuity check before power.
 
 **USB must be disconnected while externally powered.** USB-C VBUS connects straight to USB_5V with no diode or switch (schematic J4). A PC or charger on USB-C while the harness is live would place two 5 V sources in parallel and back-feed one into the other. Rule: **unplug Joint A before connecting USB-C, and unplug USB-C before reconnecting Joint A.** A VBUS-blocking USB data adapter would allow flashing in place, but none is specified.
 
 **No Li-ion cell on BAT.** If a cell were fitted, U6 could draw up to 2 A from USB_5V through one 1.27 mm contact and the 26 AWG pair. The project already excludes a main battery (ADR-008).
 
-**Load.** Not measured. An estimate from the ESP32-S3 datasheet's radio transmit peaks plus the AMOLED is below about 0.6 A at 5 V, or about 0.3 A at 12 V. Step 4 records the real figure for V10.
+**Load.** The owner reports the adapter supplies the required current. No numerical display-current measurement was supplied. Step 4 checks the newly assembled harness under display load.
 
-**Regulator under motorcycle conditions.** The D36V28F5 tolerates 50 V input and has reverse-voltage protection to 40 V, which covers normal 14.8 V charging with margin. It is not an automotive-qualified (ISO 7637) part, so the harness adds:
-- D1, a P6KE27A TVS: 23.1 V stand-off, so it stays off at charging voltage; it clamps about 37.5 V at 16 A, below the 50 V rating.
-- C1, a 47 µF electrolytic, which damps the LC ring when the connector is mated live.
-- F1. A reversed feed makes D1 conduct forward and blows F1.
+**Vehicle input protection (open).** Before connecting to the bike, trace the factory accessory fuse to the socket and compare its rating with the smallest input lead and connector rating. If the factory fuse cannot protect the branch, select a suitable branch fuse near the takeoff. Confirm transient protection for the converter’s advertised 6.3–22 V input range. The P6KE27A starts breakdown at 25.7 V, above that range. No external diode or capacitor has been selected.
+
+
+
 
 During cranking or a deep sag, the output drops and the board may brown out. The firmware already assumes abrupt power loss (ADR-008). Temperature, vibration and sealing remain V10 gates.
 
-**Fuse.** **2 A fast-acting mini blade (Littelfuse 0297002.WXNV), within 150 mm of Joint A on the +12 V lead.**
-- The verified upstream protection is only "F5 is 10 A and continuous". F5's path to the socket is not verified (#14), so the harness protects itself.
-- 2 A is about 6× the estimated running current and covers U1's soft-start charging of C1.
-- It is well inside the rating of the smallest 12 V conductor (the plug leads, assumed ≥ 20 AWG; check during A3) and of the 16 AWG holder leads.
-- On the 5 V side, U1's own current limit protects W2 and the 26 AWG pair. Their short-circuit current is set by U1, not F1.
+
+
+
+
+
 
 ## 8. Shopping
 
@@ -171,8 +170,8 @@ A positive reading confirms polarity. Loaded voltage within 0.5 V shows the feed
 | 1 | Board on USB-C from a PC; harness **not** connected | J1 outer row, 2nd from J2 (VBUS) → red; outer row, 3rd from J2 (GND) → black; needle probes in the sockets | +4.75 to +5.25 V | Stop. The header assignment is wrong; do not build P1. Then unplug USB-C |
 | 2 | Harness complete, P1 **not** in the board. Bench supply set to 12.0 V into P′(+)/G′ | P1 +5 tail (red) → 0 V tail (black) | +4.80 to +5.20 V. A negative sign means the pair is swapped at S3/S4 | Fix before step 3 |
 | 3 | Supply off, USB-C unplugged. Seat P1 with the stripe at the J2 end | Harness black at module GND → USB-C receptacle shell (Ω range) | < 1 Ω. Then red → black reads no dead short (rising as capacitors charge) | Open: P1 is rotated or offset. Reseat |
-| 4 | Bench 12.0 V with the meter in series on the 10 A range | Supply current; then P1 tails under load | Board boots; current recorded (estimate < 0.5 A); 4.80–5.20 V at P1 | Stop and investigate |
-| 5 | On the bike, after the ready check passes. Joint A mated | P1 tails with ignition ON, then OFF | ON: board boots, 4.80–5.20 V. OFF: 0 V and board off | — |
+| 4 | Bench power via completed harness, USB-C disconnected | Voltage at P1 under display load | Board boots and P1 stays within the project target of 4.80–5.20 V | Stop and investigate |
+| 5 | On the bike, after the section 7 protection review and ready check pass. Joint A mated | P1 tails with ignition ON, then OFF | ON: board boots, 4.80–5.20 V. OFF: 0 V and board off | — |
 | 6 | After 3–5 pass | Pot the P1 tails, then repeat step 3 | Same as step 3 | — |
 
 Record the results in a dated verification record before any road use. Mounting, sealing, vibration and heat remain V10/#5 gates.
