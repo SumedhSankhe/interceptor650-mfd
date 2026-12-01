@@ -398,13 +398,18 @@ static void ph_advertise(void) {
     int rc = ble_gap_adv_set_fields(&f);
     const struct ble_gap_adv_params p = {.conn_mode = BLE_GAP_CONN_MODE_UND, .disc_mode = BLE_GAP_DISC_MODE_GEN,
                                          .itvl_min = 0x40, .itvl_max = 0x60};
+    // Set the state before starting ("scan" here means discoverable): the host task may report the
+    // phone's connection before ble_gap_adv_start returns, and its L_READY must not be overwritten.
+    ph = L_SCAN;
     if (rc == 0)
         rc = ble_gap_adv_start(own_addr_type, NULL, BLE_HS_FOREVER, &p, gap_event, NULL);
     if (rc == BLE_HS_EALREADY)
         rc = 0;
-    ph = rc == 0 ? L_SCAN : L_IDLE; // "scan" here means discoverable
-    if (rc)
+    if (rc) {
+        if (ph == L_SCAN)
+            ph = L_IDLE;
         ph_retry_us = esp_timer_get_time() + 1000000;
+    }
     LOG("link name=phone state=%s rc=%d", rc == 0 ? "advertising" : "idle", rc);
 }
 
@@ -491,8 +496,8 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
             // A failed connect is reported for the central attempt; advertising stops on its own error.
             if (obd == L_CONNECTING)
                 ++obd_conn_fail, obd_lost("connect_status");
-            else
-                ph = L_IDLE;
+            else if (ph != L_READY)
+                ph = L_IDLE; // never demote a connected phone link (as ADV_COMPLETE)
             LOG("link event=connect_fail status=%d", event->connect.status);
             return 0;
         }
@@ -813,7 +818,10 @@ static void coex_task(void *arg) {
                 LOG("fault name=exhaust skipped=previous_run_active");
             } else if (ph_subscribed) {
                 exh_active = true;
-                xTaskCreate(exhaust_task, "coex_exh", 4096, NULL, 4, NULL);
+                if (xTaskCreate(exhaust_task, "coex_exh", 4096, NULL, 4, NULL) != pdPASS) {
+                    exh_active = false; // otherwise every later flood would be skipped as still active
+                    LOG("fault name=exhaust skipped=task_create_failed");
+                }
             } else {
                 LOG("fault name=exhaust skipped=phone_not_subscribed");
             }

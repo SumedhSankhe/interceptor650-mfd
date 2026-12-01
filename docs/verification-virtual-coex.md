@@ -300,7 +300,7 @@ Configuration A, all three radios, except where noted. Host-time fault schedules
 
 ## Known residual issues
 
-Found by the second review. They were left in the source so that the recorded images match it. Neither occurred in any recorded run.
+Found by the second review. They were left in the source so that the recorded images match it. Neither occurred in any recorded run. The first two were fixed after this record, before the first physical session ([physical plan](research/ble-wifi-physical-plan.md), decision 5); the images recorded here predate the fix.
 
 - **`ph_advertise` race.** It sets the phone link's state after `ble_gap_adv_start` returns. If the phone's connection event is handled first, the state is overwritten, and status notifications would not be sent. Every phone run sent them (`ph_tx_ok` > 0). Fix: set the state before starting, as `obd_scan` does.
 - **`exh_active` never clears** if `xTaskCreate` for the flood task fails.
