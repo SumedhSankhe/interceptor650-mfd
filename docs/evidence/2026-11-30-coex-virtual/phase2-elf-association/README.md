@@ -25,7 +25,7 @@ sources. They differ only in the two options below, which were edited in the bui
 peer session, and the peer logged discovery, write, subscribe and disconnect.
 
 Conclusion: in this image family the result follows `CONFIG_SPIRAM_FETCH_INSTRUCTIONS` alone. It held
-for 6 of 6 valid runs with the option on and 5 of 5 with it off. Copying the ELF off the Windows bind
+for all 8 valid runs with the option on (none associated) and all 5 with it off (all associated). Copying the ELF off the Windows bind
 mount, the batch size and the CPU count made no difference. The esp-emu help text says association
 happens "at app start" by matching the descriptor's ELF SHA-256. No mismatch warning appears in any
 failing log, so the comparison either never ran or returned silently.

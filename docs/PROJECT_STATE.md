@@ -42,7 +42,7 @@ Results:
 - **Coexistence.** All seven radio combinations initialised and exchanged verified payloads with the dashboard rendering, in each of the three 58-row draw-buffer configurations.
 - **Faults.** Wi-Fi cycling, peer disappearance, delayed and malformed replies, connection-order changes, restart, wrong password, a missing hotspot service and late peers all recovered or were contained.
 - **Shared-buffer starvation (#32) reproduced.** A sustained flood on the phone link caused `BLE_HS_ENOMEM` on the adapter link.
-- **Bursts.** A 200-frame adapter burst crashed the FreeRTOS scheduler twice inside esp-emu; this is suspected to be an emulator artefact.
+- **Bursts.** A 200-frame adapter burst aborted the firmware with a FreeRTOS scheduler assert in 5 of 6 runs of the full scenario. The cause is not established; an emulator artefact is suspected.
 - **Not measured.** RF coexistence, airtime, latency and the iPhone hotspot are not measurable virtually.
 
 See the [virtual coexistence record](verification-virtual-coex.md) and the [physical plan](research/ble-wifi-physical-plan.md), which is not executed and has owner gates.

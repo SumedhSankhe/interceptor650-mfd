@@ -23,14 +23,14 @@ Status words follow the [virtual record](verification-virtual.md): **PASS**, **F
   - Without the overlay the real controller task starves CPU 0, so this cannot be measured virtually.
 - **Draw buffers matter most for headroom.** With all three radios, the internal low-water was:
 
-  | Configuration | Virtual low-water | Projected with the ~30 kB controller |
-  |---|---|---|
-  | A: 58-row internal × 2 | 39,828 B | about 10 kB |
-  | F: 58-row internal × 1 | 68,408 B | about 38 kB |
-  | C: 58-row PSRAM × 2, direct DMA | 123,708 B | about 94 kB |
+  | Configuration | Virtual low-water |
+  |---|---|
+  | A: 58-row internal × 2 | 39,828 B |
+  | F: 58-row internal × 1 | 68,408 B |
+  | C: 58-row PSRAM × 2, direct DMA | 123,708 B |
 
   - The largest internal block with Wi-Fi was 31,744 B in A, 36,864 B in F and 90,112 B in C.
-  - The projections are inferences, not measurements.
+  - On the board these would be lower by up to the controller's memory, about 30 kB. That is a rough inference, not a subtraction (see [Readings](#memory-comparison-across-draw-buffer-configurations)). A has the least margin.
 - **Faults.** These passed, and no corrupt or late payload was ever accepted:
   - Wi-Fi disconnect and reconnect;
   - each BLE peer disappearing and returning;
@@ -44,7 +44,11 @@ Status words follow the [virtual record](verification-virtual.md): **PASS**, **F
 - **Bounded bursts: UNRELIABLE.** A 200-frame adapter burst during the full scenario aborted the firmware with a FreeRTOS SMP scheduler assert in 5 of 6 runs. Isolated bursts did not, and a larger host stack did not prevent it. Cause not established; an emulator artefact is suspected.
 - **Image size.** 1,867,424 B (59.4 % of the 3 MiB app partition), 747,552 B more than the ordinary image.
 - **Not measured.** RF coexistence, airtime, latency, throughput, CPU load, the iPhone and its hotspot. The [physical plan](research/ble-wifi-physical-plan.md), not executed, covers them.
-- **Independent review.** It found defects in the first firmware and harness commit, which were fixed (bb5f0e3, b4b1acd) before the recorded runs. The runs made with that first commit are kept in `superseded-A-f989646/` and not used.
+- **Independent review.** It found defects in the first firmware and harness commit; they were fixed in bb5f0e3 before the recorded runs.
+  - The runs made with that first commit are kept in `superseded-A-f989646/` and not used.
+  - The A runs then exposed one more counting defect (stale replies), fixed in b4b1acd. The affected case was rerun (`A-r2-f3`).
+  - `images.txt` maps every run to its image and commit.
+  - Three low-severity residuals from the second review remain in the source, so the recorded images match it (see [Known residual issues](#known-residual-issues)).
 
 ## Combined-radio diagnostic image (Phase 1)
 
@@ -165,13 +169,13 @@ Peer fault times are host seconds counted from each link's first connection. Fir
 
 ## Coexistence experiments (Phase 4)
 
-Each experiment is one fresh boot of 150 s (host time), in its own directory. Configuration A ran every case at commit bb5f0e3; F and C ran the coexistence set and the credit-model flood at b4b1acd. b4b1acd changes only the handling of stale metric replies. No run in this section had one (`m_stale=0` in every status line), so the two commits behaved identically here.
+Each experiment is one fresh boot of 150 s host time (about 105–145 s emulated), in its own directory. Configuration A ran every case with the image built from bb5f0e3; F and C ran the coexistence set and the credit-model flood with images built from b4b1acd ([images.txt](evidence/2026-11-30-coex-virtual/images.txt); `run.txt` records the HEAD at run time, not the image's commit). b4b1acd changes only the handling of stale metric replies. No run in this section had one (`m_stale=0` in every status line), so the two commits behaved identically here.
 
 ### Functional results
 
 Status: PASS means each started interface reached its working state and stayed there, every payload verified, no heap allocation failed, and the dashboard kept rendering.
 
-| Case | Radios (NVS `mode`) | A | F | C | Notes (A; F and C alike) |
+| Case | Radios (NVS `mode`) | A | F | C | Notes (counts for A; F and C also had zero errors, with different counts) |
 |---|---|---|---|---|---|
 | c1 Wi-Fi alone | 1 | PASS | PASS | PASS | 144 echoes, 0 errors |
 | c2 BLE central alone | 2 | PASS | PASS | PASS | 713 `B` frames, 1,039 metric replies byte-exact, 0 errors |
@@ -227,7 +231,10 @@ Readings:
   - F frees 55,300 B of internal RAM against A.
   - C frees all 110,600 B and costs 108,176 B of PSRAM (A against C, all radios).
   - With all three radios, the virtual low-water is 39,828 B in A, 68,408 B in F and 123,708 B in C.
-  - After subtracting the ~30 kB controller estimate, A would be near 10 kB on the board, F near 38 kB and C near 94 kB. These are projections, not measurements.
+  - Two caveats limit any projection to the board.
+    - **The low-water is set by Wi-Fi.** In A it is 39,828 B in every run with Wi-Fi, with or without BLE, so the minimum occurs during Wi-Fi initialisation. The controller's memory would lower it only if it is still held then. In this start order (BLE first) it would be, but that was not measured.
+    - **The 37,044 B figure comes from single-role bench images** with different NimBLE settings, not from this image.
+  - So on the board the margin is lower by up to about 30 kB, leaving A with the least. Measure it physically before relying on A with both radios.
 - **Wi-Fi fragments the internal heap.** The largest internal block is 31,744 B in A with Wi-Fi, 32,768 B without. In F it is 34,816–36,864 B; in C 81,920–90,112 B.
   - The physical Wi-Fi bench recorded 37,888 B after station start ([Wi-Fi record](verification-wifi.md)).
 - **No heap allocation failed in any recorded run**, faults included.
@@ -288,6 +295,14 @@ Configuration A, all three radios, except where noted. Host-time fault schedules
 | iOS behaviour (locked screen, hotspot visibility, idle shutdown, cellular) | BLOCKED | Not emulatable; see the [physical plan](research/ble-wifi-physical-plan.md) |
 | BLE under the production PSRAM layout | BLOCKED | No interception without the overlay (Phase 2) |
 
+
+## Known residual issues
+
+Found by the second review. They were left in the source so that the recorded images match it. Neither occurred in any recorded run.
+
+- **`ph_advertise` race.** It sets the phone link's state after `ble_gap_adv_start` returns. If the phone's connection event is handled first, the state is overwritten, and status notifications would not be sent. Every phone run sent them (`ph_tx_ok` > 0). Fix: set the state before starting, as `obd_scan` does.
+- **`exh_active` never clears** if `xTaskCreate` for the flood task fails.
+- **Peer counts.** `coex_peers.py` counts adapter notifications sent before the board subscribes, so peer `tx` counts can exceed what was deliverable.
 
 ## Fidelity and limits
 
