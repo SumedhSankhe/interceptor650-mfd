@@ -232,9 +232,9 @@ Run log (every run, including aborted and failed):
 | Run ID | Date | Case | Image commit and SHA-256 prefix | Config (A/B/C, buffers) | Result | Evidence directory | Cause if not PASS |
 |---|---|---|---|---|---|---|---|
 
-## Physical session 1: proposed subset (AWAITING OWNER APPROVAL)
+## Physical session 1: approved subset
 
-Status: proposal drafted 2026-12-01 (Pacific). **Not approved; no run may start until the owner's approval is recorded in this section.** Board on USB power only (G7); no ECU, no adapter on the bike; adapter side is a stand-in only (O1 = C), labelled STAND-IN and never counted as the Vgate. Display buffers: F58x1 (G2, owner decision 2026-12-01). Image: `MFD_COEX_BENCH` in the production layout (`sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.coex.defaults`, no virtual overlay), identified per run by the ELF SHA-256 logged at boot. Frozen image (2026-12-01, not yet flashed): this branch with the decision 3 adapter-UUID match and the decision 5 fixes, `espressif/idf:v5.5.6` (`bf72fe7a15c2`), Waveshare checkout `39154b69`, options `-DMFD_ENDURANCE=ON -DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_COEX_BENCH=ON` (resolved `MFD_SINGLE_DRAW_BUFFER=1`); resolved sdkconfig checked for `CONFIG_BT_ENABLED=y`, `CONFIG_BT_NIMBLE_MAX_CONNECTIONS=2`, `CONFIG_ESP_WIFI_ENABLED=y`, `CONFIG_ESP_COEX_SW_COEXIST_ENABLE=y`, extended advertising, SoftAP and Wi-Fi NVS off; app 1,867,616 B, app SHA-256 `31636c04…c4ccf8d2`, **ELF SHA-256 `4002003b0951ed1e35af9bebc33b4c09d7584bd382d93609848c115e3598260e`** (the boot log must show this). Four earlier candidate builds (ELF `065ecd81…`, `74f265a4…`, `dec14888…` and one without the final guard) are superseded and were never flashed. Any further source change voids the freeze. Raw evidence stays private, one directory per run (`PRIVATE/coex/<YYYYMMDD>/<run-id>/`).
+Status: drafted and approved by the owner 2026-12-01 (Pacific), before the first run (see the decisions below). Board on USB power only (G7); no ECU, no adapter on the bike; adapter side is a stand-in only (O1 = C), labelled STAND-IN and never counted as the Vgate. Display buffers: F58x1 (G2, owner decision 2026-12-01). Image: `MFD_COEX_BENCH` in the production layout (`sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.coex.defaults`, no virtual overlay), identified per run by the ELF SHA-256 logged at boot. Frozen image (2026-12-01, not yet flashed): this branch with the decision 3 adapter-UUID match and the decision 5 fixes, `espressif/idf:v5.5.6` (`bf72fe7a15c2`), Waveshare checkout `39154b69`, options `-DMFD_ENDURANCE=ON -DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_COEX_BENCH=ON` (resolved `MFD_SINGLE_DRAW_BUFFER=1`); resolved sdkconfig checked for `CONFIG_BT_ENABLED=y`, `CONFIG_BT_NIMBLE_MAX_CONNECTIONS=2`, `CONFIG_ESP_WIFI_ENABLED=y`, `CONFIG_ESP_COEX_SW_COEXIST_ENABLE=y`, extended advertising, SoftAP and Wi-Fi NVS off; app 1,867,616 B, app SHA-256 `31636c04…c4ccf8d2`, **ELF SHA-256 `4002003b0951ed1e35af9bebc33b4c09d7584bd382d93609848c115e3598260e`** (the boot log must show this). Four earlier candidate builds (ELF `065ecd81…`, `74f265a4…`, `dec14888…` and one without the final guard) are superseded and were never flashed. Any further source change voids the freeze. Raw evidence stays private, one directory per run (`PRIVATE/coex/<YYYYMMDD>/<run-id>/`).
 
 Stages run in order; a FAIL stops the session for an owner report.
 
@@ -266,7 +266,9 @@ Owner answers so far:
 
 - Decision 5 (2026-12-01): the owner approved fixing the known residuals before the freeze. Fixed: `ph_advertise` sets the phone state before `ble_gap_adv_start` and resets it on failure only if unchanged; `exh_active` is cleared when the flood task cannot be created; and, from the independent review, a failed connect event no longer demotes a connected phone link. Reviewed independently; not yet exercised on hardware.
 
-Owner approval of decision 1: _pending_.
+- Decision 1 (2026-12-01): the owner approved the stages, criteria and thresholds above as proposed, before any run. They are frozen; a missed threshold is FAIL.
+
+Owner approval: **complete for decisions 1-6** (2026-12-01, before the first run).
 
 ## Remaining for motorcycle integration
 
