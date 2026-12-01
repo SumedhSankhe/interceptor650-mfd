@@ -58,7 +58,8 @@ def verify_labels(row):
 def read_run(path):
     rows = []
     text = path.read_text(encoding="utf-8", errors="replace")
-    if re.search(r"Guru Meditation|assert failed|abort\(\) was called|Task watchdog got triggered", text, re.I):
+    if re.search(r"Guru Meditation|assert failed|abort\(\) was called|Task watchdog got triggered"
+                 r"|DMA TX underflow detected|ESP_ERROR_CHECK failed", text, re.I):
         raise ValueError("Firmware fault in capture")
     if text.count("first dashboard refresh:") != 1:
         raise ValueError("Expected exactly one dashboard boot")

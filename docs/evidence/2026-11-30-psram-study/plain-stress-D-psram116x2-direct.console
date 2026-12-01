@@ -1,0 +1,474 @@
+
+    ╻ ╻ ╻ ╻
+   ┏┻━┻━┻━┻┓    ┏━╸┏━┓┏━┓   ┏━╸┏┳┓╻ ╻
+  ━┫       ┣━   ┣╸ ┗━┓┣━┛╺━╸┣╸ ┃┃┃┃ ┃
+  ━┫ ESP32 ┣━   ┗━╸┗━┛╹     ┗━╸╹ ╹┗━┛
+  ━┫       ┣━
+   ┗┳━┳━┳━┳┛    ESP32 series emulator · v1.3.0
+    ╹ ╹ ╹ ╹     https://github.com/espressif/esp-emulator
+
+[INFO  cli::run] Loaded firmware: 16777216 bytes
+[INFO  machine] WiFi SoftAP: WPA2/WPA3 transition enabled (PWE Both) for SSID 'myssid'
+[INFO  cli::run] TAP auto-probe failed (Failed to open /dev/net/tun: No such file or directory (os error 2)); falling back to --net user
+[INFO  host::net_user] user-net: DNS forwarder upstream [192.168.65.7:53], restrict=false
+[INFO  host::net_user] user-net: backend ready (192.168.4.0/24 (gateway 192.168.4.1, firmware 192.168.4.2), 0 hostfwd rules)
+[INFO  cli::run] Network backend: user-mode (smoltcp NAT, 192.168.4.0/24 (gateway 192.168.4.1, firmware 192.168.4.2); the gateway is host loopback)
+[WARN  cli::run] the emulator's network defaults to 192.168.4.0/24, the subnet ESP-IDF gives a firmware's own soft AP; a future release changes the default to 10.0.2.0/24. Add net=192.168.4.0/24 to --net to keep it, or net=10.0.2.0/24 to switch now
+[INFO  cli::run] Loaded ROM ELF: <embedded esp32s3> (949552 bytes)
+[INFO  cli::run] Booting from real ROM reset vector (use --skip-rom to bypass)
+[INFO  machine] ROM ELF: 5227 symbols loaded
+[INFO  machine] ROM ELF loaded, 9 functions patched for interception
+[INFO  machine] PSRAM configured as 8192 KB
+[INFO  machine] CPU reset at ROM entry: PC=0x40000400, SP=0x3FCEB710
+[INFO  cli::run] Loaded application ELF /repo/firmware/waveshare/build-study-plain-stress-D/interceptor650_mfd.elf: 14432892 bytes
+[INFO  machine] DWARF line info loaded from application ELF #1
+[INFO  cli::run] Starting emulation (chip=esp32s3, batch_size=50000)
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0x8 (SPI_FAST_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x15a0
+load:0x403c8700,len:0xe30
+load:0x403cb700,len:0x3174
+entry 0x403c893c
+[INFO  periph::hub::console] Console: firmware selected USB-Serial/JTAG (EP1)
+I (3) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (3) boot: compile time Dec  1 2026 01:22:23
+I (3) boot: chip revision: v0.0
+I (3) qio_mode: Enabling default flash chip QIO
+I (4) boot.esp32s3: Boot SPI Speed : 80MHz
+I (4) boot.esp32s3: SPI Mode       : SLOW READ
+I (4) boot.esp32s3: SPI Flash Size : 16MB
+I (4) boot: Partition Table:
+I (4) boot: ## Label            Usage          Type ST Offset   Length
+I (4) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (4) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (4) boot:  2 factory          factory app      00 00 00010000 00300000
+I (4) esp_image: segment 0: paddr=00010020 vaddr=3c090020 size=761ech (483820) map
+I (35) esp_image: segment 1: paddr=00086214 vaddr=3fc9c400 size=03964h ( 14692) load
+I (37) esp_image: segment 2: paddr=00089b80 vaddr=40374000 size=06498h ( 25752) load
+I (39) esp_image: segment 3: paddr=00090020 vaddr=42000020 size=80720h (526112) map
+I (73) esp_image: segment 4: paddr=00110748 vaddr=4037a498 size=11e74h ( 73332) load
+I (79) esp_image: segment 5: paddr=001225c4 vaddr=50000000 size=00020h (    32) load
+I (83) boot: Loaded app from partition at offset 0x10000
+I (83) octal_psram: vendor id    : 0x0d (AP)
+I (84) octal_psram: dev id       : 0x01 (generation 2)
+I (84) octal_psram: density      : 0x03 (64 Mbit)
+I (84) octal_psram: good-die     : 0x01 (Pass)
+I (84) octal_psram: Latency      : 0x00 (Variable)
+I (84) octal_psram: VCC          : 0x01 (3V)
+I (84) octal_psram: SRF          : 0x01 (Fast Refresh)
+I (84) octal_psram: BurstType    : 0x00 ( Wrap)
+I (84) octal_psram: BurstLen     : 0x00 (16 Byte)
+I (84) octal_psram: Readlatency  : 0x00 (6 cycles@Variable)
+I (84) octal_psram: DriveStrength: 0x00 (1/1)
+I (84) MSPI Timing: Enter psram timing tuning
+W MSPI Timing: tuning fail, best point is fallen back to index 5
+I (85) esp_psram: Found 8MB PSRAM device
+I (85) esp_psram: Speed: 80MHz
+I (89) mmu_psram: Read only data copied and mapped to SPIRAM
+I (94) mmu_psram: Instructions copied and mapped to SPIRAM
+I (94) cpu_start: Multicore app
+I (128) esp_psram: SPI SRAM memory test OK
+I (136) cpu_start: Pro cpu start user code
+I (136) cpu_start: cpu freq: 240000000 Hz
+I (136) app_init: Application information:
+I (136) app_init: Project name:     interceptor650_mfd
+I (136) app_init: App version:      1
+I (136) app_init: Compile time:     Dec  1 2026 01:22:01
+I (136) app_init: ELF file SHA256:  2bfad1ec7...
+I (136) app_init: ESP-IDF:          v5.5.6
+I (136) efuse_init: Min chip rev:     v0.0
+I (136) efuse_init: Max chip rev:     v0.99 
+I (136) efuse_init: Chip rev:         v0.0
+I (136) heap_init: Initializing. RAM available for dynamic allocation:
+I (136) heap_init: At 3FCA33C8 len 00046348 (280 KiB): RAM
+I (136) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (136) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (136) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (137) esp_psram: Adding pool of 7104K of PSRAM memory to heap allocator
+I (137) esp_psram: Adding pool of 39K of PSRAM memory gap generated due to end address alignment of drom to the heap allocator
+I (137) spi_flash: detected chip: gd
+I (137) spi_flash: flash io: qio
+W (137) i2c: This driver is an old driver, please migrate your application code to adapt `driver/i2c_master.h`
+I (137) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (137) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (137) main_task: Started on CPU0
+I (137) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (137) main_task: Calling app_main()
+I (497) lcd_Model: 0xff
+I (497) example: panel selector=0xff
+I (497) example: Initialize SPI bus
+I (497) example: Install panel IO
+I (497) example: Install SH8601 panel driver
+I (497) sh8601: LCD panel create success, version: 2.0.1
+I (750) example: shared I2C 400 kHz: ESP_OK
+I (750) example: Initialize LVGL library
+I (750) example: draw buffers: rows=116 count=2 bytes=108112 where=psram psram_tx=direct internal_used=0
+I (750) example: Register display driver to LVGL
+I (751) example: Install LVGL tick timer
+I (751) example: Starting LVGL task
+I (783) example: refresh_ms=32 pixels=217156
+I (783) example: Start MFD mock timeline
+I (783) clock: rtc=bus-error error=ESP_FAIL unix=-1 quality=0 raw=00 00 00 00 00 00 00 00 00 00 00 us=783641
+I (790) bench: tick=0 design=0 mode=0 us=790273 rtc=0 layout=0 free=290679 min=251528 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|Oil temp|95|°C / mock|INTAKE|32°C|mock|VOLTAGE|12.6V|mock|ECU ON / PHONE OFF|MOCK / COOL
+I (829) example: refresh_ms=40 pixels=217156
+I (829) example: first dashboard refresh: uptime_us=829387 render_ms=40 pixels=217156
+I (829) main_task: Returned from app_main()
+I (1003) example: refresh_ms=0 pixels=6864
+I (1254) example: refresh_ms=2 pixels=6864
+I (1503) example: refresh_ms=0 pixels=6864
+I (1754) example: refresh_ms=2 pixels=6864
+I (1796) bench: tick=1 design=0 mode=0 us=1796632 rtc=0 layout=0 free=303875 min=241284 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|Oil temp|96|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / COOL
+I (1835) example: refresh_ms=40 pixels=217156
+I (2003) example: refresh_ms=0 pixels=6864
+I (2254) example: refresh_ms=2 pixels=6864
+I (2503) example: refresh_ms=0 pixels=6864
+I (2754) example: refresh_ms=2 pixels=6864
+I (2796) bench: tick=2 design=0 mode=0 us=2796773 rtc=0 layout=0 free=303875 min=241284 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|Oil temp|97|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / COOL
+I (2835) example: refresh_ms=40 pixels=217156
+I (3003) example: refresh_ms=0 pixels=6864
+I (3254) example: refresh_ms=2 pixels=6864
+I (3503) example: refresh_ms=0 pixels=6864
+I (3754) example: refresh_ms=2 pixels=6864
+I (3796) bench: tick=3 design=0 mode=0 us=3796926 rtc=0 layout=0 free=303875 min=241284 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|Oil temp|98|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE ON|MOCK / COOL
+I (3835) example: refresh_ms=40 pixels=217156
+I (4003) example: refresh_ms=0 pixels=6864
+I (4254) example: refresh_ms=2 pixels=6864
+I (4503) example: refresh_ms=0 pixels=6864
+I (4754) example: refresh_ms=2 pixels=6864
+I (4797) bench: tick=4 design=0 mode=0 us=4797077 rtc=0 layout=0 free=303875 min=241284 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|Oil temp|99|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE ON|MOCK / COOL
+I (4836) example: refresh_ms=40 pixels=217156
+I (5004) example: refresh_ms=2 pixels=6864
+I (5253) example: refresh_ms=0 pixels=6864
+I (5504) example: refresh_ms=2 pixels=6864
+I (5753) example: refresh_ms=0 pixels=6864
+I (5798) bench: tick=5 design=0 mode=0 us=5798276 rtc=0 layout=0 free=303875 min=241284 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|Oil temp|100|°C / mock|INTAKE|32°C|mock|VOLTAGE|12.6V|mock|ECU ON / PHONE ON|MOCK / COOL
+I (5837) example: refresh_ms=40 pixels=217156
+I (6003) example: refresh_ms=2 pixels=6864
+I (6254) example: refresh_ms=2 pixels=6864
+I (6503) example: refresh_ms=2 pixels=6864
+I (6754) example: refresh_ms=2 pixels=6864
+I (6797) bench: tick=6 design=0 mode=0 us=6797435 rtc=0 layout=0 free=303875 min=241284 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|Oil temp|101|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE ON|MOCK / COOL
+I (6836) example: refresh_ms=38 pixels=217156
+I (7003) example: refresh_ms=2 pixels=6864
+I (7254) example: refresh_ms=2 pixels=6864
+I (7503) example: refresh_ms=2 pixels=6864
+I (7754) example: refresh_ms=2 pixels=6864
+I (7797) bench: tick=7 design=0 mode=0 us=7797467 rtc=0 layout=0 free=303875 min=241284 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|Oil temp|—|missing|INTAKE|—|missing|VOLTAGE|12.6V|battery|ECU OFF / PHONE ON|MOCK / COOL
+I (7834) example: refresh_ms=36 pixels=217156
+I (8004) example: refresh_ms=2 pixels=6864
+I (8253) example: refresh_ms=0 pixels=6864
+I (8503) example: refresh_ms=0 pixels=6864
+I (8754) example: refresh_ms=2 pixels=6864
+I (8797) bench: tick=8 design=0 mode=0 us=8797743 rtc=0 layout=0 free=303875 min=241284 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|Oil temp|103|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / COOL
+I (8837) example: refresh_ms=40 pixels=217156
+I (9003) example: refresh_ms=2 pixels=6864
+I (9254) example: refresh_ms=2 pixels=6864
+I (9503) example: refresh_ms=2 pixels=6864
+I (9754) example: refresh_ms=2 pixels=6864
+I (9797) bench: tick=9 design=0 mode=0 us=9797763 rtc=0 layout=0 free=303875 min=241284 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|Oil temp|104|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / COOL
+I (9837) example: refresh_ms=40 pixels=217156
+I (10003) example: refresh_ms=2 pixels=6864
+I (10254) example: refresh_ms=2 pixels=6864
+I (10503) example: refresh_ms=2 pixels=6864
+I (10754) example: refresh_ms=2 pixels=6864
+I (10797) bench: tick=10 design=0 mode=0 us=10797788 rtc=0 layout=0 free=303875 min=241284 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|Oil temp|105|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / COOL
+I (10837) example: refresh_ms=40 pixels=217156
+I (11003) example: refresh_ms=2 pixels=6864
+I (11254) example: refresh_ms=2 pixels=6864
+I (11503) example: refresh_ms=2 pixels=6864
+I (11754) example: refresh_ms=2 pixels=6864
+I (11797) bench: tick=11 design=0 mode=0 us=11797808 rtc=0 layout=0 free=303875 min=241284 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|Oil temp|106|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / COOL
+I (11837) example: refresh_ms=40 pixels=217156
+I (12003) example: refresh_ms=2 pixels=6864
+I (12254) example: refresh_ms=2 pixels=6864
+I (12503) example: refresh_ms=2 pixels=6864
+I (12754) example: refresh_ms=2 pixels=6864
+I (12797) bench: tick=12 design=0 mode=0 us=12797825 rtc=0 layout=0 free=303875 min=241284 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|Oil temp|107|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / COOL
+I (12837) example: refresh_ms=40 pixels=217156
+I (13003) example: refresh_ms=2 pixels=6864
+I (13254) example: refresh_ms=2 pixels=6864
+I (13503) example: refresh_ms=2 pixels=6864
+I (13754) example: refresh_ms=2 pixels=6864
+I (13797) bench: tick=13 design=0 mode=0 us=13797856 rtc=0 layout=0 free=303875 min=241284 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|Oil temp|108|°C / mock|INTAKE|32°C|mock|VOLTAGE|12.6V|mock|ECU ON / PHONE OFF|MOCK / COOL
+I (13837) example: refresh_ms=40 pixels=217156
+I (14003) example: refresh_ms=2 pixels=6864
+I (14254) example: refresh_ms=2 pixels=6864
+I (14503) example: refresh_ms=2 pixels=6864
+I (14754) example: refresh_ms=2 pixels=6864
+I (14798) bench: tick=14 design=0 mode=0 us=14798778 rtc=0 layout=0 free=303671 min=241284 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|Oil temp|—|missing|INTAKE|—|missing|VOLTAGE|12.6V|battery|ECU OFF / PHONE OFF|full|MOCK / COOL
+I (14836) example: refresh_ms=38 pixels=217156
+I (15004) example: refresh_ms=2 pixels=6864
+I (15253) example: refresh_ms=0 pixels=6864
+I (15504) example: refresh_ms=2 pixels=6864
+I (15753) example: refresh_ms=0 pixels=6864
+I (15799) bench: tick=15 design=0 mode=0 us=15800046 rtc=0 layout=0 free=303671 min=241284 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|Oil temp|110|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|full|MOCK / COOL
+I (15839) example: refresh_ms=40 pixels=217156
+I (16003) example: refresh_ms=2 pixels=6864
+I (16254) example: refresh_ms=2 pixels=6864
+I (16503) example: refresh_ms=2 pixels=6864
+I (16754) example: refresh_ms=2 pixels=6864
+I (16799) bench: tick=16 design=0 mode=0 us=16799259 rtc=0 layout=0 free=303671 min=241284 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|Oil temp|111|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|io-error|MOCK / COOL
+I (16838) example: refresh_ms=38 pixels=217156
+I (17003) example: refresh_ms=2 pixels=6864
+I (17254) example: refresh_ms=2 pixels=6864
+I (17503) example: refresh_ms=2 pixels=6864
+I (17754) example: refresh_ms=2 pixels=6864
+I (17799) bench: tick=17 design=0 mode=0 us=17799544 rtc=0 layout=0 free=303875 min=241284 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|Oil temp|—|missing|INTAKE|—|missing|VOLTAGE|—|missing|ECU OFF / PHONE OFF|MOCK / COOL
+I (17836) example: refresh_ms=36 pixels=217156
+I (18004) example: refresh_ms=2 pixels=6864
+I (18253) example: refresh_ms=0 pixels=6864
+I (18504) example: refresh_ms=2 pixels=6864
+I (18753) example: refresh_ms=0 pixels=6864
+I (18798) bench: tick=18 design=0 mode=0 us=18798265 rtc=0 layout=0 free=303875 min=241284 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|Oil temp|—|stale|INTAKE|—|stale|VOLTAGE|—|stale|ECU ON / PHONE ON|MOCK / COOL
+I (18834) example: refresh_ms=36 pixels=217156
+I (19004) example: refresh_ms=2 pixels=6864
+I (19253) example: refresh_ms=0 pixels=6864
+I (19503) example: refresh_ms=0 pixels=6864
+I (19754) example: refresh_ms=2 pixels=6864
+I (19797) bench: tick=19 design=0 mode=0 us=19797469 rtc=0 layout=0 free=303875 min=241284 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|Oil temp|—|unsupported|INTAKE|32°C|mock|VOLTAGE|14.2V|mock|ECU ON / PHONE ON|MOCK / COOL
+I (19835) example: refresh_ms=38 pixels=217156
+I (20003) example: refresh_ms=0 pixels=6864
+I (20254) example: refresh_ms=2 pixels=6864
+I (20503) example: refresh_ms=0 pixels=6864
+I (20754) example: refresh_ms=2 pixels=6864
+I (20797) bench: tick=20 design=0 mode=0 us=20797298 rtc=0 layout=0 free=303875 min=241284 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|Oil temp|—|missing|INTAKE|—|missing|VOLTAGE|—|missing|ECU OFF / PHONE ON|MOCK / COOL
+I (20834) example: refresh_ms=36 pixels=217156
+I (21004) example: refresh_ms=2 pixels=6864
+I (21253) example: refresh_ms=0 pixels=6864
+I (21503) example: refresh_ms=0 pixels=6864
+I (21754) example: refresh_ms=2 pixels=6864
+I (21797) bench: tick=21 design=0 mode=0 us=21797677 rtc=0 layout=0 free=303875 min=241284 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|Oil temp|108|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.2V|mock|ECU ON / PHONE ON|MOCK / COOL
+I (21837) example: refresh_ms=40 pixels=217156
+I (22003) example: refresh_ms=2 pixels=6864
+I (22254) example: refresh_ms=2 pixels=6864
+I (22503) example: refresh_ms=2 pixels=6864
+I (22754) example: refresh_ms=2 pixels=6864
+I (22796) bench: tick=22 design=1 mode=0 us=22796513 rtc=0 layout=0 free=303875 min=241284 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|Oil temp|203|°F / mock|INTAKE|90°F|mock|VOLTAGE|12.6V|mock|ECU ON / PHONE OFF|MOCK / WARM
+I (22836) example: refresh_ms=40 pixels=217156
+I (23004) example: refresh_ms=2 pixels=6864
+I (23253) example: refresh_ms=2 pixels=6864
+I (23504) example: refresh_ms=2 pixels=6864
+I (23753) example: refresh_ms=2 pixels=6864
+I (23797) bench: tick=23 design=1 mode=0 us=23797684 rtc=0 layout=0 free=303875 min=241284 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|Oil temp|205|°F / mock|INTAKE|90°F|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / WARM
+I (23837) example: refresh_ms=40 pixels=217156
+I (24003) example: refresh_ms=2 pixels=6864
+I (24254) example: refresh_ms=2 pixels=6864
+I (24503) example: refresh_ms=2 pixels=6864
+I (24754) example: refresh_ms=2 pixels=6864
+I (24796) bench: tick=24 design=1 mode=0 us=24796832 rtc=0 layout=0 free=303875 min=241284 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|Oil temp|207|°F / mock|INTAKE|90°F|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / WARM
+I (24836) example: refresh_ms=40 pixels=217156
+I (25004) example: refresh_ms=2 pixels=6864
+I (25253) example: refresh_ms=2 pixels=6864
+I (25504) example: refresh_ms=2 pixels=6864
+I (25753) example: refresh_ms=2 pixels=6864
+I (25797) bench: tick=25 design=1 mode=0 us=25797997 rtc=0 layout=0 free=303875 min=241284 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|Oil temp|208|°F / mock|INTAKE|90°F|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE ON|MOCK / WARM
+I (25837) example: refresh_ms=40 pixels=217156
+I (26003) example: refresh_ms=2 pixels=6864
+I (26254) example: refresh_ms=2 pixels=6864
+I (26503) example: refresh_ms=2 pixels=6864
+I (26754) example: refresh_ms=2 pixels=6864
+I (26797) bench: tick=26 design=1 mode=0 us=26797151 rtc=0 layout=0 free=303875 min=241284 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|Oil temp|210|°F / mock|INTAKE|90°F|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE ON|MOCK / WARM
+I (26836) example: refresh_ms=38 pixels=217156
+I (27004) example: refresh_ms=2 pixels=6864
+I (27253) example: refresh_ms=2 pixels=6864
+I (27504) example: refresh_ms=2 pixels=6864
+I (27753) example: refresh_ms=2 pixels=6864
+I (27798) bench: tick=27 design=1 mode=0 us=27798315 rtc=0 layout=0 free=303875 min=241284 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|Oil temp|212|°F / mock|INTAKE|90°F|mock|VOLTAGE|12.6V|mock|ECU ON / PHONE ON|MOCK / WARM
+I (27837) example: refresh_ms=40 pixels=217156
+I (28003) example: refresh_ms=2 pixels=6864
+I (28254) example: refresh_ms=2 pixels=6864
+I (28503) example: refresh_ms=2 pixels=6864
+I (28754) example: refresh_ms=2 pixels=6864
+I (28797) bench: tick=28 design=1 mode=0 us=28797478 rtc=0 layout=0 free=303875 min=241284 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|Oil temp|214|°F / mock|INTAKE|90°F|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE ON|MOCK / WARM
+I (28837) example: refresh_ms=38 pixels=217156
+I (29003) example: refresh_ms=2 pixels=6864
+I (29254) example: refresh_ms=2 pixels=6864
+I (29503) example: refresh_ms=2 pixels=6864
+I (29754) example: refresh_ms=2 pixels=6864
+I (29797) bench: tick=29 design=1 mode=0 us=29797500 rtc=0 layout=0 free=303875 min=241284 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|Oil temp|—|missing|INTAKE|—|missing|VOLTAGE|12.6V|battery|ECU OFF / PHONE ON|MOCK / WARM
+I (29834) example: refresh_ms=36 pixels=217156
+I (30004) example: refresh_ms=2 pixels=6864
+I (30253) example: refresh_ms=0 pixels=6864
+I (30503) example: refresh_ms=0 pixels=6864
+I (30754) example: refresh_ms=2 pixels=6864
+I (30797) bench: tick=30 design=1 mode=0 us=30797776 rtc=0 layout=0 free=303875 min=241284 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|Oil temp|217|°F / mock|INTAKE|90°F|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / WARM
+I (30837) example: refresh_ms=40 pixels=217156
+I (31003) example: refresh_ms=2 pixels=6864
+I (31254) example: refresh_ms=2 pixels=6864
+I (31503) example: refresh_ms=2 pixels=6864
+I (31754) example: refresh_ms=2 pixels=6864
+I (31797) bench: tick=31 design=1 mode=0 us=31797801 rtc=0 layout=0 free=303875 min=241284 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|Oil temp|219|°F / mock|INTAKE|90°F|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / WARM
+I (31837) example: refresh_ms=40 pixels=217156
+I (32003) example: refresh_ms=2 pixels=6864
+I (32254) example: refresh_ms=2 pixels=6864
+I (32503) example: refresh_ms=2 pixels=6864
+I (32754) example: refresh_ms=2 pixels=6864
+I (32797) bench: tick=32 design=1 mode=0 us=32797815 rtc=0 layout=0 free=303875 min=241284 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|Oil temp|221|°F / mock|INTAKE|90°F|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / WARM
+I (32837) example: refresh_ms=40 pixels=217156
+I (33003) example: refresh_ms=2 pixels=6864
+I (33254) example: refresh_ms=2 pixels=6864
+I (33503) example: refresh_ms=2 pixels=6864
+I (33754) example: refresh_ms=2 pixels=6864
+I (33797) bench: tick=33 design=1 mode=0 us=33797840 rtc=0 layout=0 free=303875 min=241284 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|Oil temp|223|°F / mock|INTAKE|90°F|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / WARM
+I (33837) example: refresh_ms=40 pixels=217156
+I (34003) example: refresh_ms=2 pixels=6864
+I (34254) example: refresh_ms=2 pixels=6864
+I (34503) example: refresh_ms=2 pixels=6864
+I (34754) example: refresh_ms=2 pixels=6864
+I (34797) bench: tick=34 design=1 mode=0 us=34797863 rtc=0 layout=0 free=303875 min=241284 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|Oil temp|225|°F / mock|INTAKE|90°F|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / WARM
+I (34837) example: refresh_ms=40 pixels=217156
+I (35003) example: refresh_ms=2 pixels=6864
+I (35254) example: refresh_ms=2 pixels=6864
+I (35503) example: refresh_ms=2 pixels=6864
+I (35754) example: refresh_ms=2 pixels=6864
+I (35797) bench: tick=35 design=1 mode=0 us=35797886 rtc=0 layout=0 free=303875 min=241284 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|Oil temp|226|°F / mock|INTAKE|90°F|mock|VOLTAGE|12.6V|mock|ECU ON / PHONE OFF|MOCK / WARM
+I (35837) example: refresh_ms=40 pixels=217156
+I (36003) example: refresh_ms=2 pixels=6864
+I (36254) example: refresh_ms=2 pixels=6864
+I (36503) example: refresh_ms=2 pixels=6864
+I (36754) example: refresh_ms=2 pixels=6864
+I (36798) bench: tick=36 design=1 mode=0 us=36798810 rtc=0 layout=0 free=303671 min=241284 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|Oil temp|—|missing|INTAKE|—|missing|VOLTAGE|12.6V|battery|ECU OFF / PHONE OFF|full|MOCK / WARM
+I (36836) example: refresh_ms=38 pixels=217156
+I (37004) example: refresh_ms=2 pixels=6864
+I (37253) example: refresh_ms=0 pixels=6864
+I (37504) example: refresh_ms=2 pixels=6864
+I (37753) example: refresh_ms=0 pixels=6864
+I (37800) bench: tick=37 design=1 mode=0 us=37800096 rtc=0 layout=0 free=303671 min=241284 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|Oil temp|230|°F / mock|INTAKE|90°F|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|full|MOCK / WARM
+I (37839) example: refresh_ms=40 pixels=217156
+I (38004) example: refresh_ms=2 pixels=6864
+I (38253) example: refresh_ms=2 pixels=6864
+I (38504) example: refresh_ms=2 pixels=6864
+I (38753) example: refresh_ms=2 pixels=6864
+I (38800) bench: tick=38 design=1 mode=0 us=38800330 rtc=0 layout=0 free=303671 min=241284 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|Oil temp|232|°F / mock|INTAKE|90°F|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|io-error|MOCK / WARM
+I (38840) example: refresh_ms=40 pixels=217156
+I (39004) example: refresh_ms=2 pixels=6864
+I (39253) example: refresh_ms=2 pixels=6864
+I (39504) example: refresh_ms=2 pixels=6864
+I (39753) example: refresh_ms=2 pixels=6864
+I (39800) bench: tick=39 design=1 mode=0 us=39800586 rtc=0 layout=0 free=303875 min=241284 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|Oil temp|—|missing|INTAKE|—|missing|VOLTAGE|—|missing|ECU OFF / PHONE OFF|MOCK / WARM
+I (39837) example: refresh_ms=38 pixels=217156
+I (40003) example: refresh_ms=0 pixels=6864
+I (40254) example: refresh_ms=2 pixels=6864
+I (40503) example: refresh_ms=0 pixels=6864
+I (40754) example: refresh_ms=2 pixels=6864
+I (40797) bench: tick=40 design=1 mode=0 us=40797285 rtc=0 layout=0 free=303875 min=241284 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|Oil temp|—|stale|INTAKE|—|stale|VOLTAGE|—|stale|ECU ON / PHONE ON|MOCK / WARM
+I (40833) example: refresh_ms=36 pixels=217156
+I (41003) example: refresh_ms=0 pixels=6864
+I (41254) example: refresh_ms=2 pixels=6864
+I (41504) example: refresh_ms=2 pixels=6864
+I (41753) example: refresh_ms=0 pixels=6864
+I (41798) bench: tick=41 design=1 mode=0 us=41798504 rtc=0 layout=0 free=303875 min=241284 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|Oil temp|—|unsupported|INTAKE|90°F|mock|VOLTAGE|14.2V|mock|ECU ON / PHONE ON|MOCK / WARM
+I (41836) example: refresh_ms=38 pixels=217156
+I (42004) example: refresh_ms=2 pixels=6864
+I (42253) example: refresh_ms=0 pixels=6864
+I (42504) example: refresh_ms=2 pixels=6864
+I (42753) example: refresh_ms=0 pixels=6864
+I (42798) bench: tick=42 design=1 mode=0 us=42798344 rtc=0 layout=0 free=303875 min=241284 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|Oil temp|—|missing|INTAKE|—|missing|VOLTAGE|—|missing|ECU OFF / PHONE ON|MOCK / WARM
+I (42835) example: refresh_ms=36 pixels=217156
+I (43003) example: refresh_ms=0 pixels=6864
+I (43254) example: refresh_ms=2 pixels=6864
+I (43503) example: refresh_ms=0 pixels=6864
+I (43754) example: refresh_ms=2 pixels=6864
+I (43797) bench: tick=43 design=1 mode=0 us=43797707 rtc=0 layout=0 free=303875 min=241284 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|Oil temp|226|°F / mock|INTAKE|90°F|mock|VOLTAGE|14.2V|mock|ECU ON / PHONE ON|MOCK / WARM
+I (43837) example: refresh_ms=40 pixels=217156
+I (44003) example: refresh_ms=2 pixels=6864
+I (44254) example: refresh_ms=2 pixels=6864
+I (44503) example: refresh_ms=2 pixels=6864
+I (44754) example: refresh_ms=2 pixels=6864
+I (44811) bench: tick=44 design=2 mode=0 us=44811802 rtc=0 layout=0 free=291387 min=239184 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|OIL TEMP|95|°C / mock|INTAKE|32°C|mock|VOLTAGE|12.6V|mock|ECU ON / PHONE OFF|MOCK / INSTRUMENT
+I (44861) example: refresh_ms=50 pixels=217156
+I (45004) example: refresh_ms=2 pixels=6864
+I (45255) example: refresh_ms=4 pixels=6864
+I (45504) example: refresh_ms=2 pixels=6864
+I (45755) example: refresh_ms=4 pixels=6864
+I (45813) bench: tick=45 design=2 mode=0 us=45813607 rtc=0 layout=0 free=291387 min=239184 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|OIL TEMP|96|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / INSTRUMENT
+I (45863) example: refresh_ms=48 pixels=217156
+I (46004) example: refresh_ms=2 pixels=6864
+I (46255) example: refresh_ms=4 pixels=6864
+I (46505) example: refresh_ms=4 pixels=6864
+I (46754) example: refresh_ms=2 pixels=6864
+I (46814) bench: tick=46 design=2 mode=0 us=46814773 rtc=0 layout=0 free=291387 min=239184 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|OIL TEMP|97|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / INSTRUMENT
+I (46864) example: refresh_ms=50 pixels=217156
+I (47005) example: refresh_ms=4 pixels=6864
+I (47254) example: refresh_ms=2 pixels=6864
+I (47504) example: refresh_ms=2 pixels=6864
+I (47755) example: refresh_ms=4 pixels=6864
+I (47813) bench: tick=47 design=2 mode=0 us=47813932 rtc=0 layout=0 free=291387 min=239184 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|OIL TEMP|98|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE ON|MOCK / INSTRUMENT
+I (47863) example: refresh_ms=50 pixels=217156
+I (48004) example: refresh_ms=2 pixels=6864
+I (48255) example: refresh_ms=4 pixels=6864
+I (48505) example: refresh_ms=4 pixels=6864
+I (48754) example: refresh_ms=2 pixels=6864
+I (48815) bench: tick=48 design=2 mode=0 us=48815088 rtc=0 layout=0 free=291387 min=239184 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|OIL TEMP|99|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE ON|MOCK / INSTRUMENT
+I (48864) example: refresh_ms=50 pixels=217156
+I (49005) example: refresh_ms=4 pixels=6864
+I (49254) example: refresh_ms=2 pixels=6864
+I (49504) example: refresh_ms=2 pixels=6864
+I (49755) example: refresh_ms=4 pixels=6864
+I (49814) bench: tick=49 design=2 mode=0 us=49814277 rtc=0 layout=0 free=291387 min=239184 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|OIL TEMP|100|°C / mock|INTAKE|32°C|mock|VOLTAGE|12.6V|mock|ECU ON / PHONE ON|MOCK / INSTRUMENT
+I (49863) example: refresh_ms=50 pixels=217156
+I (50006) example: refresh_ms=4 pixels=6864
+I (50255) example: refresh_ms=2 pixels=6864
+I (50505) example: refresh_ms=2 pixels=6864
+I (50756) example: refresh_ms=4 pixels=6864
+I (50814) bench: tick=50 design=2 mode=0 us=50814442 rtc=0 layout=0 free=291387 min=239184 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|OIL TEMP|101|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE ON|MOCK / INSTRUMENT
+I (50864) example: refresh_ms=50 pixels=217156
+I (51006) example: refresh_ms=4 pixels=6864
+I (51255) example: refresh_ms=2 pixels=6864
+I (51505) example: refresh_ms=2 pixels=6864
+I (51756) example: refresh_ms=4 pixels=6864
+I (51814) bench: tick=51 design=2 mode=0 us=51814483 rtc=0 layout=0 free=291387 min=239184 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|OIL TEMP|—|missing|INTAKE|—|missing|VOLTAGE|12.6V|battery|ECU OFF / PHONE ON|MOCK / INSTRUMENT
+I (51861) example: refresh_ms=48 pixels=217156
+I (52004) example: refresh_ms=2 pixels=6864
+I (52254) example: refresh_ms=2 pixels=6864
+I (52504) example: refresh_ms=2 pixels=6864
+I (52754) example: refresh_ms=2 pixels=6864
+I (52814) bench: tick=52 design=2 mode=0 us=52814760 rtc=0 layout=0 free=291387 min=239184 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|OIL TEMP|103|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / INSTRUMENT
+I (52864) example: refresh_ms=50 pixels=217156
+I (53006) example: refresh_ms=4 pixels=6864
+I (53255) example: refresh_ms=2 pixels=6864
+I (53505) example: refresh_ms=2 pixels=6864
+I (53756) example: refresh_ms=4 pixels=6864
+I (53814) bench: tick=53 design=2 mode=0 us=53814778 rtc=0 layout=0 free=291387 min=239184 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|OIL TEMP|104|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / INSTRUMENT
+I (53864) example: refresh_ms=50 pixels=217156
+I (54006) example: refresh_ms=4 pixels=6864
+I (54255) example: refresh_ms=2 pixels=6864
+I (54505) example: refresh_ms=2 pixels=6864
+I (54756) example: refresh_ms=4 pixels=6864
+I (54814) bench: tick=54 design=2 mode=0 us=54814806 rtc=0 layout=0 free=291387 min=239184 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|OIL TEMP|105|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / INSTRUMENT
+I (54864) example: refresh_ms=50 pixels=217156
+I (55006) example: refresh_ms=4 pixels=6864
+I (55255) example: refresh_ms=2 pixels=6864
+I (55505) example: refresh_ms=2 pixels=6864
+I (55756) example: refresh_ms=4 pixels=6864
+I (55814) bench: tick=55 design=2 mode=0 us=55814825 rtc=0 layout=0 free=291387 min=239184 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|OIL TEMP|106|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / INSTRUMENT
+I (55864) example: refresh_ms=50 pixels=217156
+I (56006) example: refresh_ms=4 pixels=6864
+I (56255) example: refresh_ms=2 pixels=6864
+I (56505) example: refresh_ms=2 pixels=6864
+I (56756) example: refresh_ms=4 pixels=6864
+I (56814) bench: tick=56 design=2 mode=0 us=56814843 rtc=0 layout=0 free=291387 min=239184 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|OIL TEMP|107|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|MOCK / INSTRUMENT
+I (56864) example: refresh_ms=50 pixels=217156
+I (57006) example: refresh_ms=4 pixels=6864
+I (57255) example: refresh_ms=2 pixels=6864
+I (57505) example: refresh_ms=2 pixels=6864
+I (57756) example: refresh_ms=4 pixels=6864
+I (57814) bench: tick=57 design=2 mode=0 us=57814873 rtc=0 layout=0 free=291387 min=239184 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|OIL TEMP|108|°C / mock|INTAKE|32°C|mock|VOLTAGE|12.6V|mock|ECU ON / PHONE OFF|MOCK / INSTRUMENT
+I (57864) example: refresh_ms=50 pixels=217156
+I (58006) example: refresh_ms=4 pixels=6864
+I (58255) example: refresh_ms=2 pixels=6864
+I (58505) example: refresh_ms=2 pixels=6864
+I (58756) example: refresh_ms=4 pixels=6864
+I (58815) bench: tick=58 design=2 mode=0 us=58815920 rtc=0 layout=0 free=291187 min=239184 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|OIL TEMP|—|missing|INTAKE|—|missing|VOLTAGE|12.6V|battery|ECU OFF / PHONE OFF|full|MOCK / INSTRUMENT
+I (58863) example: refresh_ms=46 pixels=217156
+I (59004) example: refresh_ms=2 pixels=6864
+I (59254) example: refresh_ms=2 pixels=6864
+I (59505) example: refresh_ms=4 pixels=6864
+I (59755) example: refresh_ms=4 pixels=6864
+I (59817) bench: tick=59 design=2 mode=0 us=59817184 rtc=0 layout=0 free=291187 min=239184 largest=208896 psram=7095164 psmin=7095164 pslargest=6946816 reset=1 labels=|--:--|OIL TEMP|110|°C / mock|INTAKE|32°C|mock|VOLTAGE|14.1V|mock|ECU ON / PHONE OFF|full|MOCK / INSTRUMENT
+I (59866) example: refresh_ms=48 pixels=217156
+I (60006) example: refresh_ms=4 pixels=6864
+[INFO  cli::run] Timeout reached after 60.001855285s

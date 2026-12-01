@@ -12,6 +12,7 @@ extern void rtc_bench_start(void);
 #endif
 
 #include <stdio.h>
+#include <string.h>
 
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -26,6 +27,11 @@ extern void rtc_bench_start(void);
 #include "esp_log.h"
 
 #include "lvgl.h"
+#include "esp_heap_caps.h"
+#include "esp_memory_utils.h"
+#ifdef MFD_FLUSH_TRACE
+#include "flush_trace.h"
+#endif
 extern void dashboard_start(void);
 #include "esp_lcd_sh8601.h"
 #include "touch_bsp.h"
@@ -69,6 +75,35 @@ static uint8_t READ_LCD_ID = 0x00;
 #else
 #define EXAMPLE_LVGL_BUF_HEIGHT        (EXAMPLE_LCD_V_RES / 4)
 #endif
+// Draw-buffer study options (#34, docs/research/psram-display-buffers.md). Without them the
+// image keeps the reviewed layout: two internal DMA-capable draw buffers.
+#define DRAW_BUF_BYTES ((size_t)EXAMPLE_LCD_H_RES * EXAMPLE_LVGL_BUF_HEIGHT * sizeof(lv_color_t))
+#ifdef MFD_DRAW_BUFFERS_PSRAM
+// CPU-rendered buffers in PSRAM, aligned to the 64-byte data cache line and rounded up to whole
+// lines so no line is shared with a neighbouring allocation.
+#define DRAW_BUF_ALLOC() heap_caps_aligned_alloc(64, (DRAW_BUF_BYTES + 63) & ~(size_t)63, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)
+#define DRAW_BUF_WHERE "psram"
+#else
+#define DRAW_BUF_ALLOC() heap_caps_malloc(DRAW_BUF_BYTES, MALLOC_CAP_DMA)
+#define DRAW_BUF_WHERE "internal"
+#endif
+#if defined(MFD_PSRAM_TX_DIRECT)
+#define PSRAM_TX_MODE "direct"
+#elif defined(MFD_PSRAM_TX_BOUNCE)
+#define PSRAM_TX_MODE "bounce"
+#else
+#define PSRAM_TX_MODE "driver-staging"
+#endif
+#ifdef MFD_PSRAM_TX_BOUNCE
+// With 90/270-degree software rotation LVGL 8.3.11 flushes either an in-place rotated square of
+// at most rows x rows pixels from the draw buffer, or a chunk of its rotation buffer
+// (CONFIG_LV_DISP_ROT_MAX_BUF). It waits for each flush to complete before the next one, so one
+// internal bounce buffer of the larger size is never overwritten while in flight.
+#define BOUNCE_SQUARE_BYTES ((size_t)EXAMPLE_LVGL_BUF_HEIGHT * EXAMPLE_LVGL_BUF_HEIGHT * sizeof(lv_color_t))
+#define BOUNCE_BYTES (BOUNCE_SQUARE_BYTES > CONFIG_LV_DISP_ROT_MAX_BUF ? BOUNCE_SQUARE_BYTES : CONFIG_LV_DISP_ROT_MAX_BUF)
+static uint8_t *bounce_buf;
+#endif
+
 #define EXAMPLE_LVGL_TICK_PERIOD_MS    2
 #define EXAMPLE_LVGL_TASK_MAX_DELAY_MS 500
 #define EXAMPLE_LVGL_TASK_MIN_DELAY_MS 1
@@ -103,6 +138,9 @@ static const sh8601_lcd_init_cmd_t co5300_lcd_init_cmds[] =
 static bool example_notify_lvgl_flush_ready(esp_lcd_panel_io_handle_t panel_io, esp_lcd_panel_io_event_data_t *edata, void *user_ctx)
 {
     lv_disp_drv_t *disp_driver = (lv_disp_drv_t *)user_ctx;
+#ifdef MFD_FLUSH_TRACE
+    flush_trace_done();
+#endif
     lv_disp_flush_ready(disp_driver);
     return false;
 }
@@ -138,8 +176,25 @@ static void example_lvgl_flush_cb(lv_disp_drv_t *drv, const lv_area_t *area, lv_
     }
 #endif
 
+    const void *tx = color_map;
+#if defined(MFD_PSRAM_TX_BOUNCE) || defined(MFD_FLUSH_TRACE)
+    const size_t tx_bytes = (size_t)(area->x2 - area->x1 + 1) * (area->y2 - area->y1 + 1) * sizeof(lv_color_t);
+#endif
+#ifdef MFD_PSRAM_TX_BOUNCE
+    if (esp_ptr_external_ram(color_map)) {
+        assert(tx_bytes <= BOUNCE_BYTES);  // sized for LVGL's square and rotation chunks
+        memcpy(bounce_buf, color_map, tx_bytes);
+        tx = bounce_buf;
+    }
+#endif
+#ifdef MFD_FLUSH_TRACE
+    flush_trace_begin(color_map, tx, tx_bytes);
+#endif
     // copy a buffer's content to a specific area of the display
-    ESP_ERROR_CHECK(esp_lcd_panel_draw_bitmap(panel_handle, offsetx1, offsety1, offsetx2 + 1, offsety2 + 1, color_map));
+    ESP_ERROR_CHECK(esp_lcd_panel_draw_bitmap(panel_handle, offsetx1, offsety1, offsetx2 + 1, offsety2 + 1, tx));
+#ifdef MFD_FLUSH_TRACE
+    flush_trace_queued();
+#endif
 }
 
 void example_lvgl_rounder_cb(struct _lv_disp_drv_t *disp_drv, lv_area_t *area)
@@ -232,6 +287,19 @@ static void example_lvgl_port_task(void *arg)
     }
 }
 
+#if defined(MFD_FLUSH_TRACE) || defined(MFD_PARTIAL_STRESS)
+// Study workload: the mock dashboard redraws full-width stripes, which LVGL always rotates
+// through its internal rotation buffer, so it never sends from a draw buffer. A narrow, tall
+// dirty area makes LVGL take its in-place square path, which sends straight from the draw
+// buffer, as partial updates would. Trace builds always include it; MFD_PARTIAL_STRESS adds it
+// to a plain build for timing.
+static void trace_partial_invalidate(lv_timer_t *timer)
+{
+    const lv_area_t narrow = {.x1 = 100, .y1 = 60, .x2 = 139, .y2 = 179};
+    lv_obj_invalidate_area(lv_scr_act(), &narrow);
+}
+#endif
+
 static bool dashboard_ready;
 static uint32_t first_dashboard_ms;
 
@@ -241,6 +309,9 @@ uint32_t dashboard_boot_ms(void)
 }
 static void monitor_refresh(lv_disp_drv_t *driver, uint32_t elapsed_ms, uint32_t pixels)
 {
+#ifdef MFD_FLUSH_TRACE
+    flush_trace_report();
+#endif
 #ifdef MFD_ENDURANCE
     ESP_LOGI(TAG, "refresh_ms=%lu pixels=%lu", (unsigned long)elapsed_ms, (unsigned long)pixels);
 #endif
@@ -287,7 +358,7 @@ void app_main(void)
 
     ESP_LOGI(TAG, "Install panel IO");
     esp_lcd_panel_io_handle_t io_handle = NULL;
-    const esp_lcd_panel_io_spi_config_t io_config = SH8601_PANEL_IO_QSPI_CONFIG(EXAMPLE_PIN_NUM_LCD_CS,
+    esp_lcd_panel_io_spi_config_t io_config = SH8601_PANEL_IO_QSPI_CONFIG(EXAMPLE_PIN_NUM_LCD_CS,
                                                                                 example_notify_lvgl_flush_ready,
                                                                                 &disp_drv);
     sh8601_vendor_config_t vendor_config = {
@@ -295,6 +366,10 @@ void app_main(void)
             .use_qspi_interface = 1,
         },
     };
+#ifdef MFD_PSRAM_TX_DIRECT
+    // Send PSRAM color data by GDMA without an internal copy (ESP-IDF 5.5.6 esp_lcd_io_spi.h).
+    io_config.flags.psram_dma_direct = 1;
+#endif
     // Attach the LCD to the SPI bus
     ESP_ERROR_CHECK(esp_lcd_new_panel_io_spi((esp_lcd_spi_bus_handle_t)LCD_HOST, &io_config, &io_handle));
 
@@ -337,10 +412,25 @@ void app_main(void)
     lv_init();
     // alloc draw buffers used by LVGL
     // it's recommended to choose the size of the draw buffer(s) to be at least 1/10 screen sized
-    lv_color_t *buf1 = heap_caps_malloc(EXAMPLE_LCD_H_RES * EXAMPLE_LVGL_BUF_HEIGHT * sizeof(lv_color_t), MALLOC_CAP_DMA);
+    const size_t internal_before = heap_caps_get_free_size(MALLOC_CAP_INTERNAL);
+    lv_color_t *buf1 = DRAW_BUF_ALLOC();
     assert(buf1);
-    lv_color_t *buf2 = heap_caps_malloc(EXAMPLE_LCD_H_RES * EXAMPLE_LVGL_BUF_HEIGHT * sizeof(lv_color_t), MALLOC_CAP_DMA);
+#ifdef MFD_SINGLE_DRAW_BUFFER
+    lv_color_t *buf2 = NULL;
+#else
+    lv_color_t *buf2 = DRAW_BUF_ALLOC();
     assert(buf2);
+#endif
+#ifdef MFD_PSRAM_TX_BOUNCE
+    bounce_buf = heap_caps_malloc(BOUNCE_BYTES, MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL);
+    assert(bounce_buf);
+#endif
+    ESP_LOGI(TAG, "draw buffers: rows=%d count=%d bytes=%u where=%s psram_tx=%s internal_used=%u",
+             EXAMPLE_LVGL_BUF_HEIGHT, buf2 ? 2 : 1, (unsigned)DRAW_BUF_BYTES, DRAW_BUF_WHERE, PSRAM_TX_MODE,
+             (unsigned)(internal_before - heap_caps_get_free_size(MALLOC_CAP_INTERNAL)));
+#ifdef MFD_FLUSH_TRACE
+    flush_trace_buffers(buf1, buf2, DRAW_BUF_BYTES);
+#endif
     // initialize LVGL draw buffers
     lv_disp_draw_buf_init(&disp_buf, buf1, buf2, EXAMPLE_LCD_H_RES * EXAMPLE_LVGL_BUF_HEIGHT);
 
@@ -358,6 +448,9 @@ void app_main(void)
     disp_drv.rotated = LV_DISP_ROT_270;
 #endif
     lv_disp_t *disp = lv_disp_drv_register(&disp_drv);
+#if defined(MFD_FLUSH_TRACE) || defined(MFD_PARTIAL_STRESS)
+    lv_timer_create(trace_partial_invalidate, 250, NULL);
+#endif
 
     ESP_LOGI(TAG, "Install LVGL tick timer");
     // Tick interface for LVGL (using esp_timer to generate 2ms periodic event)

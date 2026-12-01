@@ -9,10 +9,15 @@ set -euo pipefail
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 project=$1; shift
 cpus=${MFD_VIRTUAL_CPUS:-4}
+# MFD_CCACHE_DIR (optional): host directory for a persistent compiler cache shared by builds.
+cache_args=()
+if [[ -n "${MFD_CCACHE_DIR:-}" ]]; then
+  cache_args=(-v "${MFD_CCACHE_DIR}:/ccache" -e CCACHE_DIR=/ccache -e CCACHE_BASEDIR=/repo -e CCACHE_NOHASHDIR=1)
+fi
 vendor_args=()
 if [[ -n "${WAVESHARE_VENDOR_HOST:-}" ]]; then
   vendor_args=(-v "${WAVESHARE_VENDOR_HOST}:/vendor:ro" -e WAVESHARE_VENDOR=/vendor)
 fi
 MSYS_NO_PATHCONV=1 exec docker run --rm --cpus="$cpus" --memory=6g \
-  -v "$repo:/repo" ${vendor_args[@]+"${vendor_args[@]}"} -w "/repo/$project" \
+  -v "$repo:/repo" ${vendor_args[@]+"${vendor_args[@]}"} ${cache_args[@]+"${cache_args[@]}"} -w "/repo/$project" \
   espressif/idf:v5.5.6 nice -n 10 idf.py "$@"
