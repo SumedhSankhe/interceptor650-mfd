@@ -22,9 +22,9 @@ Telemetry is designed to operate without a phone. Navigation is independent of E
 
 ```mermaid
 flowchart LR
-    ECU["Motorcycle ECU"] -->| "Read-only diagnostics" | IFACE["Diagnostic interface"]
-    IFACE -->| "BLE (candidate transport)" | MFD["ESP32-S3 MFD"]
-    PHONE["Optional iPhone"] -->| "BLE maneuver state" | MFD
+    ECU["Motorcycle ECU"] -->|"Read-only diagnostics"| IFACE["Diagnostic interface"]
+    IFACE -->|"BLE (candidate transport)"| MFD["ESP32-S3 MFD"]
+    PHONE["Optional iPhone"] -->|"BLE maneuver state"| MFD
     POWER["Ignition-switched supply"] --> PROT["Protected regulator"] --> MFD
     MFD --> DISPLAY["Round AMOLED"]
     MFD --> LOG["Local storage"]
