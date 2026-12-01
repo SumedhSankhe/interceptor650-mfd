@@ -261,6 +261,7 @@ Owner answers so far:
 
 - Decision 2 (2026-12-01): the owner reachable in the remote session is present for approvals and for runs that need no physical handling. Remote presence is not availability to handle the board, cables, peers or phone; any step that needs physical handling (re-cabling, a manual BOOT/RESET, a second device, the iPhone) waits until the owner is at the bench.
 - Decision 6 (2026-12-01): security and privacy handling is out of scope for now and will be taken up when the owner asks; C16 is not judged in this session.
+- Decision 3, partial (2026-12-01): there is no second ESP32; the bench has one board. Option (b) is out; remaining options are (a) and (c).
 
 Owner approval of decisions 1, 3, 4 and 5: _pending_.
 
