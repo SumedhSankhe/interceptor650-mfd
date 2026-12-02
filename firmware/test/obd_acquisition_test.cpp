@@ -1,3 +1,4 @@
+#include "mfd/application.hpp"
 // Deterministic tests for the acquisition state machine. A scripted adapter model answers with the real
 // Interceptor payloads published in tools/obd/reconstructed-64.tsv and with synthetic faults. Run from the
 // repository root. All time is explicit and simulated in 10 ms steps.

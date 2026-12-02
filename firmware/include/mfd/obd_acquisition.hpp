@@ -217,6 +217,12 @@ public:
         for (std::size_t i = 0; i < dtc_.size(); ++i) if (dtc_ready_[i]) return &dtc_[i];
         return nullptr;
     }
+    // The same read, writable, so a transport adapter can re-tag its `link` with the application's ECU
+    // generation in place instead of copying the read (about 1 KB) onto a task stack.
+    DtcRead *peek_dtc() {
+        for (std::size_t i = 0; i < dtc_.size(); ++i) if (dtc_ready_[i]) return &dtc_[i];
+        return nullptr;
+    }
     void pop_dtc() {
         for (std::size_t i = 0; i < dtc_.size(); ++i) if (dtc_ready_[i]) { dtc_ready_[i] = false; return; }
     }

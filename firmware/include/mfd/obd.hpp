@@ -1,5 +1,5 @@
 #pragma once
-#include "application.hpp"
+#include "mfd/telemetry.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>

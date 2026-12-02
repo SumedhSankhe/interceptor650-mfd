@@ -25,6 +25,7 @@
 // Like Telemetry, a failed poll never erases a value that is still fresh. Unsupported never ages and is cleared
 // by begin_link(). A stale entry keeps its raw bytes for diagnosis, but its values must not be used.
 #include "mfd/obd_decision.hpp"
+#include "mfd/record_format.hpp"  // name(Quality)
 #include <cstdio>
 
 namespace mfd::obd {
