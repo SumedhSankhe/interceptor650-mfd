@@ -84,6 +84,34 @@ The [BLE transport research](research/phase-2-ble-diagnostics.md#vgate-gatt) cit
 - **Not tested:** pairing or bonding requirements for the ELM channel beyond these reads; adapter sleep and wake; behaviour on power loss; protocol search and any OBD request; the ESP32 as client (next).
 - **Echo and formatting.** Echo is on by default. A provider will set its own echo, linefeed and header options at session start (`ATE0`, `ATL0`, ...), per the research plan. Those are adapter settings, not ECU commands.
 
+## Board as client: approved plan (pre-registered)
+
+Approved by the owner on 2026-12-01 Pacific (2026-12-02 UTC), before any board run. A missed threshold is FAIL.
+
+**Image.** A bench-only image (`MFD_VGATE_BENCH`): BLE central only, no Wi-Fi and no phone link.
+- It finds the adapter by its advertised service `0x18F0`, subscribes to `0x2AF0`, and writes to `0x2AF1` only from a fixed allowlist: `ATI` and `AT@1` once per connection, then `ATRV` once per second.
+- It never sends a reset, a protocol setting, a calibration or an OBD request.
+- Each `ATRV` value goes into the real application as a voltage reading with source **Adapter**. The dashboard's voltage tile shows it, and it goes stale 3 s after the last value. Oil, intake and RPM stay missing; no mock data is shown.
+- The board scans until it finds the adapter, whichever powers up first, and scans again after any loss.
+- It keeps the stuck-connect watchdog from the coexistence image.
+- Liveness: after 3 consecutive `ATRV` timeouts (2 s each), the board drops the link and reconnects.
+
+**Cases.** Each is run more than once. The adapter is on the bench supply and the board on USB.
+
+1. Board first: board running, then the adapter powered on.
+2. Adapter first: adapter on, then the board reset.
+3. Adapter power cycle: connected, then the supply off for 30 s and back on.
+4. Board reset: connected, then the board alone reset.
+5. Voltage sweep: 11.0, 12.0, 12.5, 13.0, 13.5, 14.0 and 14.5 V, then back down the same steps, holding each 15 s. The ceiling is 14.5 V (owner), because no input rating for the adapter is documented. At each step: the supply display, a multimeter across terminals 6 and 1, the `ATRV` reply and the board's tile.
+
+**Pass criteria.**
+- **Cases 1–4:**
+  - Connected and the `ATI` reply received within 30 s of both being powered, with no human action.
+  - The voltage tile shows a value within 5 s of the connection and refreshes about once per second.
+  - When the adapter loses power, the tile goes stale within 4 s and never keeps the last value.
+- **All cases:** zero resets or aborts, and the dashboard keeps running.
+- **Case 5:** judged that the tile equals the `ATRV` value at every step, with no reset and no stale state while the adapter is powered. Recorded, not judged: `ATRV` against the multimeter (the adapter's own accuracy).
+
 ## Reproduction
 
 ~~~sh
