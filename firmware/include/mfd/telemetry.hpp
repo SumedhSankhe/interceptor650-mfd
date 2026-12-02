@@ -31,7 +31,7 @@ using TelemetryReadings = std::array<Reading, 4>;
 //    and the adapter slot (raw ATRV). The displayed Voltage reading is the fresh numeric main slot, else the
 //    adapter reading corrected by adapter_voltage_correction_v (Source::AdapterCorrected), else the more
 //    informative non-numeric state (the adapter's if it ever reported, otherwise the main slot's).
-//    The raw adapter reading stays available from adapter_voltage_raw().
+//    The raw adapter reading stays available from adapter_voltage_raw(), and recorded() stores it.
 class Telemetry {
 public:
     static constexpr std::uint64_t stale_ms = 3000;
@@ -69,6 +69,15 @@ public:
     Reading adapter_voltage_raw(std::uint64_t now) const { return aged(adapter_, now); }
     TelemetryReadings snapshot(std::uint64_t now) const {
         return {get(Metric::Oil, now), get(Metric::Intake, now), get(Metric::Voltage, now), get(Metric::Rpm, now)};
+    }
+    // What a recording stores: the snapshot, except that a corrected adapter voltage is replaced by the raw
+    // ATRV reading (Source::Adapter). The ADR-016 correction is display-only, so recordings keep the measurement
+    // and the ride format is unchanged.
+    TelemetryReadings recorded(std::uint64_t now) const {
+        auto readings = snapshot(now);
+        auto &voltage = readings[static_cast<unsigned>(Metric::Voltage)];
+        if (voltage.source == Source::AdapterCorrected) voltage = adapter_voltage_raw(now);
+        return readings;
     }
 
     // The ECU link ended. The adapter may still be linked, so its voltage stays. A direct battery measurement

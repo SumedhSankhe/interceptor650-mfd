@@ -224,7 +224,7 @@ private:
             if (queue_.depth == work_.size()) {
                 ++queue_.dropped_samples;
             } else {
-                push({RecordingSample{now_, telemetry_.snapshot(now_), engine_, ecu_connected_, clock_at_now()}, {}});
+                push({RecordingSample{now_, telemetry_.recorded(now_), engine_, ecu_connected_, clock_at_now()}, {}});
             }
         }
         if (sync) {
