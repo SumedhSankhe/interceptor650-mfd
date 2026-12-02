@@ -165,6 +165,7 @@ storage-adapter concerns. **Gate:** RT-001/002, V02/V05/V09, Issues #4,
 - **Scope for now.**
   - Ride recordings keep their current format; the extra values are live and logged only.
   - The display does not change. Showing the values and the codes needs a dedicated UI, designed with integration together with the reworked labels.
+- **Trouble codes in the UI (owner, 2026-12-02).** The UI shows the code itself, for example `P0301`, and nothing more. No description table is shipped. Generic code meanings come from copyrighted standards, Royal Enfield's own codes are undocumented here, and third-party lists such as InDiag's forbid bulk reuse. Riders look codes up separately.
 
 **Consequences:**
 - Every new request joins the exact allowlist in both `obd.hpp` and `obd_discovery.py`, with a parity test.
