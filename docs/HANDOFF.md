@@ -67,7 +67,7 @@ On 2026-12-02 UTC, `MFD_VGATE_CTS_BENCH` ran the Vgate link and the iPhone time 
 Next, owner decisions first:
 - **Phone reconnect after power-on.** iOS 26.6.1 needs one tap in Settings > My Devices after every board power-on. Automatic reconnection probably needs a companion app (#7; expectation, not tested).
 - **Phone link with no time service.** After the Control Center Bluetooth button, iOS kept the link but withdrew CTS. The board gave up after 5 discovery attempts and did not advertise. A later image could retry discovery periodically while linked.
-- **Voltage.** The adapter reads about 1 V low. These bench images show it raw; the product applies the labelled +1.0 V correction of [ADR-016](adr/README.md). A 5.3 V brownout reading reached the tile once at adapter power loss. The voltage decision should include rejecting or flagging readings around a link loss.
+- **Voltage.** The adapter reads about 1 V low. Images built before PR #68 show it raw; from PR #68 the telemetry path applies the labelled +1.0 V correction of [ADR-016](adr/README.md) to the display, and recordings keep raw `ATRV`. A 5.3 V brownout reading reached the tile once at adapter power loss. The voltage decision should include rejecting or flagging readings around a link loss.
 - **Untested:** adapter sleep (the adapter may have slept unconnected before the first boot), phone range loss (F2, not run by owner decision), and concurrent Wi-Fi.
 
 ## Concurrent BLE handoff (#32)
