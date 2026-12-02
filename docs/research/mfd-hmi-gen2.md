@@ -32,13 +32,16 @@ The owner reviewed the designs on a private design canvas. The [render gallery](
 | Battery accuracy mark (later on 2026-12-02) | No tilde. BATTERY shows the corrected value plainly ([ADR-016](../adr/README.md), amended). |
 | Rotation hold conditions (later on 2026-12-02) | Hold on the Oil page while oil is above the hot edge, the adapter is not linked, or the ECU is stale. Cold oil does not hold. |
 | Permanent codes (later on 2026-12-02) | Mode `0A` codes are listed with `PERMANENT` beside them, alongside `STORED` and `PENDING`. |
+| Themes (later on 2026-12-02) | Both night and day (paper ground) ship in the flashed image. Night runs 17:00–07:00 local time, day 07:00–17:00, switched automatically by the rider clock; both times are settings. No manual switch: the horizontal swipe does nothing. |
+| Time source (later on 2026-12-02) | The flashed image includes phone time over Bluetooth (Current Time Service) alongside the adapter link, so the schedule has a trusted clock after power loss. |
+| Earlier faces (later on 2026-12-02) | Cool minimalist, Warm minimalist and Instrument-inspired stay in the repository as source only. No flashed image and no CI variant builds them. |
 | Open proposals (later on 2026-12-02) | The first port uses every proposal below as drawn, each as an easily changed setting, night palette only. They stay proposals until seen on the panel. |
 | Value colour | Battery, with the engine running: an alert colour below 12.5 V or above 15 V, green otherwise. Oil temperature uses colour in place of the words HOT and COLD. |
 
 ## Proposals awaiting a decision
 
 - The vertical cycle order: Telemetry, Hybrid, Navigation, then Codes when any exist, wrapping. Returning to Telemetry restarts the rotation at Oil.
-- Horizontal swipe switches between night and day. It is free now that telemetry pages itself, and no ambient light sensor is assumed.
+- ~~Horizontal swipe switches between night and day.~~ Superseded: the theme follows the clock schedule and the horizontal swipe does nothing (owner, 2026-12-02).
 - Taps do nothing on any screen.
 - Which metrics sit on telemetry pages 2 and 3 (listed below as drawn).
 - The night ground moves from `#080706` to `#000000`, so unlit AMOLED pixels hide the panel edge.
