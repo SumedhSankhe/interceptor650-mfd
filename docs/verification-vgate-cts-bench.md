@@ -136,3 +136,9 @@ Changes made in response:
 **Procedure addition for the clock criterion.** After the first set, the phone is read only on its notifications or the auto-sync's confirming read. The operator therefore sends the console command `read` at each checkpoint, so the 1 s comparison (`CTS auto … jump_ms`) has samples.
 - `jump_ms` compares against the RTC's whole second plus 500 ms, so it carries ±500 ms of quantisation. The criterion is judged as |`jump_ms`| ≤ 1,000 ms, which allows for that.
 - The owner's visual check covers the displayed hours and minutes.
+
+## Owner decisions during the session
+
+- **Solicitation: CTS and ANCS (2026-12-02 UTC, before P0).** The first boot showed `solicit=1805+ancs`, a setting stored in NVS by the 2026-11-30 CTS bench and kept in the backed-up NVS. The owner chose to keep it rather than switch to CTS only. This is a deviation from the plan's "Current Time Service solicitation"; the cases and criteria are unchanged.
+  - The board never subscribes to ANCS, and the image has no ANCS client.
+  - In the 2026-11-30 tests, ANCS solicitation changed nothing in pairing, reconnection or trusted time, and iOS showed no notification-sharing prompt ([phone time record](verification-cts.md#persistent-bond-variant-owner-authorized-2026-11-30)).
