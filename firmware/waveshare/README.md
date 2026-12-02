@@ -244,6 +244,25 @@ idf.py -B build-vgate -DSDKCONFIG=build-vgate/sdkconfig -DMFD_ENDURANCE=ON -DMFD
   -DMFD_VGATE_BENCH=ON "-DSDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.ble-central.defaults" build
 ~~~
 
+## Vgate adapter and phone time bench build
+
+Both links on one NimBLE host ([plan and record](../../docs/verification-vgate-cts-bench.md)): the Vgate client
+above (central; only `ATI`, `AT@1` and `ATRV`) and the phone-time client of the CTS bench (peripheral; Current
+Time Service reads only, trust rule and automatic RTC setting unchanged). `cts_bench.c` owns the host and its
+console, and starts the Vgate client; both links share one static random identity.
+- **Isolation.** Each link's events reach only its own client. The adapter link refuses any pairing; the bond
+  store never evicts a connected peer's bond.
+- **Display.** The Vgate bench's live dashboard with the rider clock (RTC set from trusted phone time). The header
+  reads `VGATE+CTS BENCH`.
+- **NVS.** With `MFD_CTS_PERSIST` (the owner's choice for this bench) the image stores the phone bond and the
+  identity address in NVS. Back up and restore NVS around every session.
+
+~~~sh
+idf.py -B build-vgate-cts -DSDKCONFIG=build-vgate-cts/sdkconfig -DMFD_ENDURANCE=ON -DMFD_REDUCED_DRAW_BUFFERS=ON \
+  -DMFD_VGATE_CTS_BENCH=ON -DMFD_CTS_PERSIST=ON \
+  "-DSDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.ble-cts.defaults;sdkconfig.ble-cts-persist.defaults;sdkconfig.vgate-cts.defaults" build
+~~~
+
 ## Combined-radio diagnostic build
 
 Diagnostic image for the [combined-radio record](../../docs/verification-virtual-coex.md). One NimBLE

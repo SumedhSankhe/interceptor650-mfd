@@ -77,7 +77,11 @@ ApplicationSnapshot make_snapshot() {
 
 void render() {
 #ifdef MFD_VGATE_BENCH
+#ifdef MFD_VGATE_CTS_BENCH
+    render_dashboard(make_snapshot(),0,"VGATE+CTS BENCH");
+#else
     render_dashboard(make_snapshot(),0,"VGATE BENCH");
+#endif
 #else
     render_dashboard(make_snapshot(),design);
 #endif

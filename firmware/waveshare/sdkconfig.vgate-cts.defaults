@@ -1,0 +1,9 @@
+# Vgate adapter plus iPhone time bench (MFD_VGATE_CTS_BENCH), layered after sdkconfig.defaults,
+# sdkconfig.ble.defaults, sdkconfig.ble-cts.defaults and (persistent bonds) sdkconfig.ble-cts-persist.defaults.
+# One NimBLE host with two links: central toward the adapter, peripheral toward the phone.
+# Activities: two connections, one advertiser and one scanner or initiator. Legacy advertising with
+# one static random identity for both roles. See docs/verification-vgate-cts-bench.md.
+CONFIG_BT_NIMBLE_MAX_CONNECTIONS=2
+CONFIG_BT_NIMBLE_MAX_BONDS=4
+CONFIG_BT_CTRL_BLE_MAX_ACT=4
+CONFIG_BT_NIMBLE_EXT_ADV=n

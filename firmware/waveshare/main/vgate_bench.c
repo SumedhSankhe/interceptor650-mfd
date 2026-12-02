@@ -15,8 +15,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "esp_app_desc.h"
+#include "esp_attr.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
+#include "esp_rom_sys.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -79,13 +82,41 @@ static uint32_t n_scans, n_connects, n_drops, n_conn_fail, n_stuck, n_disc_fail,
     n_bad, n_liveness, n_write_err;
 static int last_ms = -1, max_ms = -1;
 
+// Adapter addresses of the latest adapter link (over the air and identity), recorded on the host task
+// at connect and kept for the rest of the boot. The combined image refuses to store any bond record
+// for them (vgate_is_adapter).
+static ble_addr_t adapter_ota, adapter_id;
+static volatile bool adapter_known;
+
+// Writes and supervisor-initiated drops run on the NimBLE host task, which also clears `conn`, so a
+// connection handle reused by the other link can never receive an adapter command (two-link image).
+static TaskHandle_t supervisor_task;
+static struct ble_npl_event tx_event, drop_event;
+// The staged write (tx_*) is handed over under `lock`: the host task claims it or the supervisor
+// cancels it, never both, so a late event can neither write a cancelled command nor a half-staged line.
+static uint8_t tx_line[8];
+static size_t tx_len;
+static uint16_t tx_conn = BLE_HS_CONN_HANDLE_NONE;
+static uint32_t tx_gen;
+static bool tx_pending;
+static volatile uint16_t drop_conn = BLE_HS_CONN_HANDLE_NONE;
+static volatile int tx_rc;
+static const char *volatile drop_why;
+
 static int gap_event(struct ble_gap_event *event, void *arg);
 
 static void mem_line(const char *phase) {
-    multi_heap_info_t in = {0};
+    multi_heap_info_t in = {0}, dma = {0};
     heap_caps_get_info(&in, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
-    LOG("mem phase=%s int_free=%u int_min=%u int_largest=%u", phase, (unsigned)in.total_free_bytes,
-        (unsigned)in.minimum_free_bytes, (unsigned)in.largest_free_block);
+    heap_caps_get_info(&dma, MALLOC_CAP_DMA);
+    LOG("mem phase=%s int_free=%u int_min=%u int_largest=%u dma_free=%u dma_min=%u dma_largest=%u", phase,
+        (unsigned)in.total_free_bytes, (unsigned)in.minimum_free_bytes, (unsigned)in.largest_free_block,
+        (unsigned)dma.total_free_bytes, (unsigned)dma.minimum_free_bytes, (unsigned)dma.largest_free_block);
+}
+
+bool vgate_is_adapter(const ble_addr_t *addr); // used by cts_bench.c in the combined image
+bool vgate_is_adapter(const ble_addr_t *addr) {
+    return adapter_known && (ble_addr_cmp(addr, &adapter_ota) == 0 || ble_addr_cmp(addr, &adapter_id) == 0);
 }
 
 bool vgate_voltage(double *volts, int64_t *acquired_us, uint32_t *seq) {
@@ -290,8 +321,12 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
         conn = event->connect.conn_handle;
         st = S_DISCOVER;
         ++n_connects;
-        if (ble_gap_conn_find(conn, &desc) == 0)
+        if (ble_gap_conn_find(conn, &desc) == 0) {
+            adapter_ota = desc.peer_ota_addr;
+            adapter_id = desc.peer_id_addr;
+            adapter_known = true;
             LOG("link state=discover conn=%u itvl=%u", conn, desc.conn_itvl);
+        }
         if (ble_gattc_exchange_mtu(conn, on_mtu, NULL) != 0)
             fail_discovery(conn, "mtu_start", -1);
         return 0;
@@ -302,6 +337,33 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
             link_lost("disconnect");
         }
         return 0;
+#ifdef MFD_VGATE_CTS_BENCH
+    // The adapter link never pairs: it needs no security, and the host's bonding settings exist for the
+    // phone link only. NimBLE as central pairs on its own if the adapter sends a Security Request; the
+    // bond store refuses the adapter's records (cts_bench.c), and an encrypted adapter link is dropped.
+    case BLE_GAP_EVENT_PASSKEY_ACTION:
+        LOG("link event=security_refused action=%d", event->passkey.params.action);
+        drop(event->passkey.conn_handle, "security_refused");
+        return 0;
+    case BLE_GAP_EVENT_ENC_CHANGE:
+        if (event->enc_change.status == 0) {
+            if (ble_gap_conn_find(event->enc_change.conn_handle, &desc) == 0)
+                LOG("link event=enc_change status=0 delete_rc=%d action=terminate",
+                    ble_store_util_delete_peer(&desc.peer_id_addr));
+            drop(event->enc_change.conn_handle, "security_refused");
+        } else {
+            LOG("link event=enc_change status=%d action=keep", event->enc_change.status); // still unencrypted
+        }
+        return 0;
+    case BLE_GAP_EVENT_REPEAT_PAIRING:
+        LOG("link event=repeat_pairing action=ignore");
+        return BLE_GAP_REPEAT_PAIRING_IGNORE;
+    case BLE_GAP_EVENT_IDENTITY_RESOLVED:
+        // Posted before NimBLE stores the keys: the store must refuse the distributed identity too.
+        adapter_id = event->identity_resolved.peer_id_addr;
+        LOG("link event=identity_resolved");
+        return 0;
+#endif
     case BLE_GAP_EVENT_NOTIFY_RX: {
         uint8_t buf[REPLY_MAX];
         uint16_t len = 0;
@@ -321,6 +383,74 @@ static int on_write(uint16_t c, const struct ble_gatt_error *error, struct ble_g
         LOG("link event=write_fail status=%d", error->status);
     }
     return 0;
+}
+
+// Host task: writes the staged allowlist line only if the link it was staged for is still the ready
+// adapter link (same handle, same ready generation, and we are its central).
+static void on_tx_event(struct ble_npl_event *ev) {
+    uint8_t line[sizeof tx_line];
+    size_t len;
+    uint16_t c;
+    uint32_t gen;
+    portENTER_CRITICAL(&lock);
+    const bool claimed = tx_pending;
+    tx_pending = false;
+    memcpy(line, tx_line, sizeof line);
+    len = tx_len;
+    c = tx_conn;
+    gen = tx_gen;
+    portEXIT_CRITICAL(&lock);
+    if (!claimed)
+        return; // cancelled by the supervisor's timeout: write nothing
+    struct ble_gap_conn_desc desc;
+    int rc = BLE_HS_ENOTCONN;
+    if (st == S_READY && c == conn && gen == ready_gen && ble_gap_conn_find(c, &desc) == 0 &&
+        desc.role == BLE_GAP_ROLE_MASTER)
+        rc = ble_gattc_write_flat(c, h_tx, line, len, on_write, NULL);
+    tx_rc = rc;
+    xTaskNotifyGive(supervisor_task);
+}
+
+// Host task: drops the link the supervisor asked about, unless it has already changed.
+static void on_drop_event(struct ble_npl_event *ev) {
+    if (drop_conn != BLE_HS_CONN_HANDLE_NONE && drop_conn == conn)
+        drop(conn, drop_why);
+}
+
+static void request_drop(const char *why) {
+    drop_why = why;
+    drop_conn = conn;
+    ble_npl_eventq_put(nimble_port_get_dflt_eventq(), &drop_event);
+}
+
+// Supervisor task: stages one allowlist command and waits for the host task's write result.
+static int send_command(const char *c, uint32_t gen) {
+    const size_t n = strlen(c); // at most 4: every allowlist command fits tx_line with its CR
+    ulTaskNotifyTake(pdTRUE, 0); // discard any stale completion
+    portENTER_CRITICAL(&lock);
+    memcpy(tx_line, c, n);
+    tx_line[n] = '\r';
+    tx_len = n + 1;
+    tx_conn = conn;
+    tx_gen = gen;
+    tx_pending = true;
+    portEXIT_CRITICAL(&lock);
+    ble_npl_eventq_put(nimble_port_get_dflt_eventq(), &tx_event); // no-op if an earlier event is still queued
+    if (ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(500)))
+        return tx_rc;
+    portENTER_CRITICAL(&lock);
+    const bool cancelled = tx_pending; // not yet claimed by the host task
+    tx_pending = false;
+    portEXIT_CRITICAL(&lock);
+    if (cancelled)
+        return BLE_HS_ETIMEOUT;
+    ulTaskNotifyTake(pdTRUE, portMAX_DELAY); // claimed: the host task finishes the write and reports
+    return tx_rc;
+}
+
+static void init_events(void) {
+    ble_npl_event_init(&tx_event, on_tx_event, NULL);
+    ble_npl_event_init(&drop_event, on_drop_event, NULL);
 }
 
 // Parses an ELM reply to `cmd`: the echo line, then the answer line, then the prompt. Returns the answer
@@ -361,6 +491,9 @@ static bool parse_volts(const char *s, double *v) {
 }
 
 static void status_line(void) {
+    static char elf[65]; // full ELF SHA-256, so every capture identifies the image even without the boot lines
+    if (!elf[0])
+        esp_app_get_elf_sha256(elf, sizeof elf);
     double v;
     int64_t at;
     uint32_t seq;
@@ -368,11 +501,11 @@ static void status_line(void) {
     LOG("status t_s=%" PRId64 " state=%s scans=%" PRIu32 " connects=%" PRIu32 " drops=%" PRIu32 " conn_fail=%" PRIu32
         " stuck=%" PRIu32 " disc_fail=%" PRIu32 " sent=%" PRIu32 " ok=%" PRIu32 " timeout=%" PRIu32 " mismatch=%" PRIu32
         " bad=%" PRIu32 " liveness=%" PRIu32 " write_err=%" PRIu32 " volts=%.2f age_ms=%" PRId64 " v_seq=%" PRIu32
-        " last_ms=%d max_ms=%d stack_hwm=%u",
+        " last_ms=%d max_ms=%d stack_hwm=%u elf=%s",
         esp_timer_get_time() / 1000000, SNAME[st], n_scans, n_connects, n_drops, n_conn_fail, n_stuck, n_disc_fail,
         n_sent, n_ok, n_timeout, n_mismatch, n_bad, n_liveness, n_write_err, have ? v : -1.0,
         have ? (esp_timer_get_time() - at) / 1000 : -1, seq, last_ms, max_ms,
-        (unsigned)uxTaskGetStackHighWaterMark(NULL));
+        (unsigned)uxTaskGetStackHighWaterMark(NULL), elf);
     mem_line("periodic");
 }
 
@@ -421,7 +554,7 @@ static void supervisor(void *arg) {
         if (st == S_DISCOVER && now - discover_us > VGATE_DISCOVER_US) {
             discover_us = now;
             LOG("link event=discover_timeout");
-            drop(conn, "discover_timeout");
+            request_drop("discover_timeout");
         }
         if (st == S_READY) {
             bool done;
@@ -457,7 +590,7 @@ static void supervisor(void *arg) {
                         pub_us = got_us;
                         ++pub_seq;
                         portEXIT_CRITICAL(&lock);
-                        LOG("rx cmd=ATRV volts=%.2f ms=%d", v, ms);
+                        LOG("rx cmd=ATRV volts=%.2f ms=%d us=%" PRId64, v, ms, got_us);
                     } else {
                         ++n_bad;
                         LOG("rx event=bad cmd=ATRV reply=\"%s\"", ans);
@@ -475,20 +608,16 @@ static void supervisor(void *arg) {
                     ++n_liveness;
                     LOG("link event=liveness timeouts=%u action=terminate", timeouts_in_row);
                     timeouts_in_row = 0;
-                    drop(conn, "liveness");
+                    request_drop("liveness");
                 }
             }
             if (st == S_READY && cmd == CMD_NONE && now >= next_poll_us) {
                 const char *c = COMMANDS[next];
-                char line[8];
-                const size_t n = strlen(c);
-                memcpy(line, c, n);
-                line[n] = '\r';
                 portENTER_CRITICAL(&lock);
                 rx_used = 0;
                 rx_overflow = reply_ready = false;
                 portEXIT_CRITICAL(&lock);
-                int rc = ble_gattc_write_flat(conn, h_tx, line, n + 1, on_write, NULL);
+                int rc = send_command(c, cmd_gen);
                 if (rc) {
                     ++n_write_err;
                     LOG("tx event=write_rc rc=%d cmd=%s", rc, c);
@@ -496,7 +625,7 @@ static void supervisor(void *arg) {
                 } else {
                     ++n_sent;
                     cmd = next;
-                    sent_us = now;
+                    sent_us = esp_timer_get_time(); // after the hand-off: reply time excludes it
                     if (next == CMD_ATRV)
                         next_poll_us = now + VGATE_POLL_US;
                     else
@@ -511,18 +640,46 @@ static void supervisor(void *arg) {
     }
 }
 
-static void on_sync(void) {
-    ble_hs_util_ensure_addr(0);
-    ble_hs_id_infer_auto(0, &own_addr_type);
+void vgate_client_sync(uint8_t addr_type) {
+    own_addr_type = addr_type;
     synced = true;
     LOG("ble event=sync own_addr_type=%u", own_addr_type);
 }
 
-static void on_reset(int reason) {
+void vgate_client_reset(int reason) {
     synced = false;
     st = S_IDLE;
     conn = BLE_HS_CONN_HANDLE_NONE;
     LOG("ble event=host_reset reason=%d", reason);
+}
+
+static void config_line(void) {
+    LOG("config service=0x%04X rx=0x%04X tx=0x%04X poll_ms=%d reply_timeout_ms=%d liveness=%d commands=ATI,AT@1,ATRV",
+        VGATE_SERVICE, VGATE_RX, VGATE_TX, (int)(VGATE_POLL_US / 1000), (int)(VGATE_REPLY_TIMEOUT_US / 1000),
+        VGATE_LIVENESS_TIMEOUTS);
+}
+
+#ifdef MFD_VGATE_CTS_BENCH
+// Combined image: cts_bench.c owns the NimBLE host and calls vgate_client_sync/reset from its own
+// sync and reset callbacks; this module only runs the adapter link.
+static void IRAM_ATTR alloc_failed(size_t size, uint32_t caps, const char *function_name) {
+    esp_rom_printf(DRAM_STR("VGATE alloc_fail size=%u caps=0x%08" PRIx32 " fn=%s\n"), (unsigned)size, caps,
+                   function_name ? function_name : DRAM_STR("?"));
+}
+
+void vgate_client_start(void) {
+    config_line();
+    heap_caps_register_failed_alloc_callback(alloc_failed);
+    esp_log_level_set("NimBLE", ESP_LOG_WARN); // NimBLE warnings for both links, as in the Vgate bench
+    init_events();
+    xTaskCreate(supervisor, "vgate", 6144, NULL, 3, &supervisor_task); // float formatting and long LOG lines
+}
+#else
+static void on_sync(void) {
+    uint8_t addr_type;
+    ble_hs_util_ensure_addr(0);
+    ble_hs_id_infer_auto(0, &addr_type);
+    vgate_client_sync(addr_type);
 }
 
 static void host_task(void *arg) {
@@ -531,20 +688,20 @@ static void host_task(void *arg) {
 }
 
 void vgate_bench_start(void) {
-    LOG("config service=0x%04X rx=0x%04X tx=0x%04X poll_ms=%d reply_timeout_ms=%d liveness=%d commands=ATI,AT@1,ATRV",
-        VGATE_SERVICE, VGATE_RX, VGATE_TX, (int)(VGATE_POLL_US / 1000), (int)(VGATE_REPLY_TIMEOUT_US / 1000),
-        VGATE_LIVENESS_TIMEOUTS);
+    config_line();
     mem_line("before_nimble_init");
     esp_err_t err = nimble_port_init();
     LOG("init name=nimble_port_init err=%s", esp_err_to_name(err));
     if (err != ESP_OK)
         return;
     ble_hs_cfg.sync_cb = on_sync;
-    ble_hs_cfg.reset_cb = on_reset;
+    ble_hs_cfg.reset_cb = vgate_client_reset;
     ble_svc_gap_init();
     ble_svc_gatt_init();
     ble_svc_gap_device_name_set("MFD-VGATE");
     nimble_port_freertos_init(host_task);
     mem_line("after_nimble_init");
-    xTaskCreate(supervisor, "vgate", 6144, NULL, 3, NULL); // float formatting and long LOG lines
+    init_events();
+    xTaskCreate(supervisor, "vgate", 6144, NULL, 3, &supervisor_task); // float formatting and long LOG lines
 }
+#endif
