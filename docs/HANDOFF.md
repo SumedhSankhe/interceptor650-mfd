@@ -105,6 +105,16 @@ Two rules carry forward:
 
 The Waveshare completed 655 verified periodic exchanges over 655.004 s with 656 full-panel refreshes. Windows also completed two secured ESP AP connections and 120 verified exchanges. The ordinary dashboard was restored and flash-verified. The [Wi-Fi qualification report](verification-wifi.md) records the physical station and access-point checks, allocation limits, dashboard timing and recovery procedure. Reproduce the USB bench with the dedicated diagnostic configuration in [PR #22](https://github.com/SumedhSankhe/interceptor650-mfd/pull/22). Keep independent Wi-Fi results separate from BLE and motorcycle integration.
 
+## Display design language handoff (#3)
+
+The [design language record](research/mfd-hmi-gen2.md) (2026-12-02) holds the owner's chosen direction, the layout and colour tokens, and which items are owner decisions, proposals or provisional. It is not an implementation: the firmware still carries the three bench faces with horizontal swipes for mode and vertical swipes for face.
+
+Before any port:
+- **Owner decisions still open.** Day palette, how night and day are switched, the vertical mode order, the metrics on telemetry pages 2 and 3, and whether in-range oil is green or neutral. Label wording is placeholder; the owner will redo all labels.
+- **Limits.** Do not ship the oil colour edges (60 and 120 °C in the drawings) as limits. The battery limits need the voltage correction (#15) first.
+- **Trouble codes.** Confirm read-only retrieval on the motorcycle before building the Codes mode. Never add a clear action.
+- **Measure.** Refresh time, heap and font glyph coverage for the new layout on the board, and readability on the mounted panel.
+
 ## Roles
 
 - Owner: product priorities, physical tests and measurements, engineering approvals.
