@@ -222,14 +222,15 @@ void test_exception_precedence() {
     s.obd.params[static_cast<unsigned>(ParamSlotId::EngineLoad)].quality = Quality::Unsupported;
     assert(ex(s, Screen::Engine) == ExceptionState::Unsupported);
     assert(ex(s, Screen::FuelIgnition) == ExceptionState::OilHotChip);  // load is not drawn there
-    assert(ex(s, Screen::Navigation) == ExceptionState::OilHotChip && ex(s, Screen::Codes) == ExceptionState::OilHotChip);
+    assert(ex(s, Screen::Navigation) == ExceptionState::OilHotChip && ex(s, Screen::Codes) == ExceptionState::None);
     assert(ex(s, Screen::Oil) == ExceptionState::None && ex(s, Screen::Hybrid) == ExceptionState::None);  // oil colour instead
 
-    // 5. The hot chip alone: only where oil is not drawn.
+    // 5. The hot chip alone: only where oil is not drawn, and never on Codes.
     s = healthy();
     s.telemetry[M(Metric::Oil)] = valid(120.5);
     for (auto screen : all)
-        assert(ex(s, screen) == (shows_oil(screen) ? ExceptionState::None : ExceptionState::OilHotChip));
+        assert(ex(s, screen) == (shows_oil(screen) || screen == Screen::Codes ? ExceptionState::None
+                                                                                : ExceptionState::OilHotChip));
     s.telemetry[M(Metric::Oil)] = valid(120.0);  // on the edge is not hot
     for (auto screen : all) assert(ex(s, screen) == ExceptionState::None);
     // Cold oil never shows a chip.

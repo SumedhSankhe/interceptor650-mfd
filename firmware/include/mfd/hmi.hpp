@@ -171,7 +171,8 @@ inline bool unsupported(const ParamView &p) { return p.quality == Quality::Unsup
 //   Oil: oil, intake, battery voltage.   Hybrid: oil, battery voltage.
 //   Engine: load, throttle, manifold pressure.   FuelIgnition: ignition advance, short- and long-term trim.
 //   Navigation and Codes draw no telemetry metric, so they are never Unsupported.
-// OilHotChip also applies on Codes and Navigation, which do not draw oil.
+// OilHotChip applies on Engine, FuelIgnition and Navigation, the screens the design record names. Codes shows
+// no chip: it lists codes only.
 inline ExceptionState exception_state(const ApplicationSnapshot &s, const Derived &d, Screen screen) {
     if (!d.adapter_linked) return ExceptionState::NoAdapter;
     if (d.ecu_stale) return ExceptionState::EcuStale;
@@ -203,7 +204,7 @@ inline ExceptionState exception_state(const ApplicationSnapshot &s, const Derive
         break;
     }
     if (unsupported) return ExceptionState::Unsupported;
-    if (d.oil == OilClass::Hot && !shows_oil(screen)) return ExceptionState::OilHotChip;
+    if (d.oil == OilClass::Hot && !shows_oil(screen) && screen != Screen::Codes) return ExceptionState::OilHotChip;
     return ExceptionState::None;
 }
 
