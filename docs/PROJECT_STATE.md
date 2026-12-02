@@ -1,10 +1,38 @@
 # Project state — hardware-validation checkpoint
 
+Last updated: 2026-12-02 UTC (Vgate and iPhone time bench; physical coexistence session 2 also ran 2026-12-02 UTC). This is a dated checkpoint, not a substitute for inspecting live repository state.
+
 ## Backlog organization
 
 The owner-approved epic structure is tracked in #50–#59, with reciprocal links from all 17 existing issues. See [roadmap](roadmap.md#epic-organization-2026-12-01) for milestone alignment and conventions. The hierarchy is administrative: no issue was closed, no verification verdict changed, and no new feature implementation authorized. Live telemetry remains the critical path (#51, #2, #15). Consult current PR and issue state, including PR #49, before updating technical checkpoints.
 
-Last updated: 2026-12-01 (Pacific time; physical coexistence session 2 ran 2026-12-02 UTC). This is a dated checkpoint, not a substitute for inspecting live repository state.
+## Vgate adapter and iPhone time on one board (#15, #28, #32; 2026-12-02 UTC)
+
+A bench image (`MFD_VGATE_CTS_BENCH`) ran two BLE links on one NimBLE host:
+- central to the real Vgate on the bench supply (no ECU), sending only `ATI`, `AT@1` and 1 Hz `ATRV`;
+- peripheral to the owner's iPhone (iOS 26.6.1), reading Current Time with persistent bonds.
+
+The plan was owner-approved and pre-registered. The image (ELF `1352e044…`) was frozen after three independent reviews.
+
+**Results:**
+- **Voltage tile:** equal to `ATRV` in every compared frame; it went stale 3.1 s after adapter power loss.
+- **Clock:** set from trusted phone time after power loss. Checkpoint reads stayed within 380 ms of the phone.
+- **Endurance:** 30 min with zero timeouts, link drops, `ENOMEM` or allocation failures. Free internal heap stayed at about 155 kB, and the largest DMA-capable block at 69,632 B.
+
+| Case | Result |
+|---|---|
+| P0 (pairing), B1, S1, A1, F1, R1, E1 | PASS |
+| S2 | FAIL as written, PASS by owner decision (first-reply interval 894.5 ms) |
+| F2 | Not run, by owner decision |
+| S1, S2, A1 repeats | Skipped by the owner |
+
+**Findings:**
+- After every board power-on, the phone needs one tap in Settings > My Devices. The adapter needs nothing.
+- The Control Center Bluetooth button leaves a phone link with no time service, which the board does not retry.
+- A 5.3 V brownout reading reached the tile once as the adapter lost power.
+- Adapter sleep is untested.
+
+The ordinary dashboard and NVS were restored and verified. See the [Vgate and iPhone time record](verification-vgate-cts-bench.md).
 
 ## Draw-buffer physical qualification (#34, PR #42)
 
@@ -171,11 +199,11 @@ Record exact procedures, raw measurements, photos where appropriate, results and
 - #6 live telemetry and road readiness.
 - #7 iOS navigation feasibility.
 - #14 trace missing positive supply at OEM Tripper connector (parallel mechanic work).
-- #15 implement and validate ESP32-S3 BLE OBD telemetry provider (after #2/#3 prerequisites). On 2026-12-02 UTC a bench image (`MFD_VGATE_BENCH`) connected the board to the real Vgate on a bench supply, with no ECU. It reconnects on its own in either power order: `ATI` 3.6 s after a board power-on and 4.6–5.4 s after a board reset. The adapter's `ATRV` voltage reaches the dashboard tile through the application, matching in all 2,474 compared frames and going stale 3.15 s after the last reading. Reconnect timing after adapter power returns was not measured. The adapter reads about 1 V below the supply (11.0 V at 11.9 V; 13.4 V at an owner-reported 14.5 V); whether that is a scale or an offset error is open, and any correction is an owner decision. See the [Vgate bench record](verification-vgate-bench.md#board-as-client-results-2026-12-02-utc).
+- #15 implement and validate ESP32-S3 BLE OBD telemetry provider (after #2/#3 prerequisites). On 2026-12-02 UTC a bench image (`MFD_VGATE_BENCH`) connected the board to the real Vgate on a bench supply, with no ECU. It reconnects on its own in either power order: `ATI` 3.6 s after a board power-on and 4.6–5.4 s after a board reset. The adapter's `ATRV` voltage reaches the dashboard tile through the application, matching in all 2,474 compared frames and going stale 3.15 s after the last reading. Reconnect timing after adapter power returns was not measured. The adapter reads about 1 V below the supply (11.0 V at 11.9 V; 13.4 V at an owner-reported 14.5 V); whether that is a scale or an offset error is open, and any correction is an owner decision. See the [Vgate bench record](verification-vgate-bench.md#board-as-client-results-2026-12-02-utc). On 2026-12-02 UTC the same adapter ran alongside the iPhone time link on one host (`MFD_VGATE_CTS_BENCH`), with no cross-link interference ([record](verification-vgate-cts-bench.md)).
 - #23 rider-facing clock and RTC qualification (PR #25 merged 2026-11-30; physical RTC results recorded; backup hardware, clock placement and font, and zone/format persistence await owner decisions).
 - #27 RTC backup source for J2 (research only; nothing bought or connected).
-- #32 concurrent BLE central and peripheral: bench results recorded in the PR under review; real-peer repetition belongs with #15 and #7.
-- #28 phone time over Bluetooth CTS (iPhone bench results merged with PR #29; pairing needs a one-time scanner app; persistent bonds keep the pairing but iOS needs one tap in Settings to reconnect; production bonds, key encryption, zone adoption and manual-time handling await owner decisions).
+- #32 concurrent BLE central and peripheral: bench results recorded in the PR under review; real-peer repetition belongs with #15 and #7. Real peers (Vgate and iPhone) on one host: [Vgate and iPhone time record](verification-vgate-cts-bench.md), 2026-12-02 UTC.
+- #28 phone time over Bluetooth CTS (iPhone bench results merged with PR #29; pairing needs a one-time scanner app; persistent bonds keep the pairing but iOS needs one tap in Settings to reconnect; production bonds, key encryption, zone adoption and manual-time handling await owner decisions). Run alongside the Vgate link on 2026-12-02 UTC: after a board power-on the phone still needs one tap; the clock was set from it within about 9 s ([record](verification-vgate-cts-bench.md)).
 
 Open physical gates include USB/display, glare/readability, glove operation, board scheduling, actual ECU data, BLE pairing and companion, RTC quality, power interruption, microSD integrity/endurance and environmental testing. Live SD replacement is unsupported pending mount identity design. Session IDs are scoped to the retained directory. Archive scan and queue sizing need measured embedded evidence.
 

@@ -2,7 +2,7 @@
 
 ## Epic-aware execution
 
-Use the [epic and milestone mapping](roadmap.md#epic-organization-2026-12-01) when planning work. Every new actionable issue should identify one primary epic (#50–#59), milestone, dependencies, acceptance criteria and execution constraints. Cross-cutting PRs may reference multiple epics. Preserve the owner's approvals, existing issue scope and verification criteria; do not create speculative child issues for every unchecked epic deliverable. Prioritize #51/#2/#15 for live telemetry; #48 retains its explicit sequencing after PR #49. Native GitHub hierarchy and milestone operations remain separate administrative work.
+Use the [epic and milestone mapping](roadmap.md#epic-organization-2026-12-01) when planning work. Every new actionable issue should identify one primary epic (#50–#59), milestone, dependencies, acceptance criteria and execution constraints. Cross-cutting PRs may reference multiple epics. Preserve the owner's approvals, existing issue scope and verification criteria; do not create speculative child issues for every unchecked epic deliverable. Prioritize #51/#2/#15 for live telemetry; PR #49 is merged; #48 retains its independent reproducible-build scope. Native GitHub hierarchy and milestone operations remain separate administrative work.
 
 GitHub is the shared, durable engineering record. ChatGPT Project chats and Codex threads are useful working context but are not the authority for implementation status. Do not depend on model memory or assume access to the other agent's conversation.
 
@@ -19,6 +19,23 @@ On 2026-12-02 UTC the board connected to it with `MFD_VGATE_BENCH`. It reconnect
 Next, owner decisions first:
 - **Voltage correction.** The adapter reads about 1 V below the supply, so a 14.5 V charging voltage showed as 13.4 V. Whether that is a scale or an offset error needs several recorded setpoints with a meter at the OBD socket. Choose one: a correction measured on the bench (several recorded setpoints), adapter calibration (`ATCV`, which writes an adapter setting), or the ECU's own reading (#2).
 - **Untested:** pairing, sleep, and reconnect timing after adapter power returns. Every OBD request waits for #2, the motorcycle socket's pinout and read-only compatibility.
+
+## Vgate and iPhone time handoff (#15, #28, #32)
+
+On 2026-12-02 UTC, `MFD_VGATE_CTS_BENCH` ran the Vgate link and the iPhone time link together on one host. See the [record](verification-vgate-cts-bench.md), with parsed figures in `docs/evidence/2026-12-02-vgate-cts/`.
+- **Build and design:** the build is in the [target README](../firmware/waveshare/README.md). `cts_bench.c` owns the host. Adapter writes run on the host task through a claim-or-cancel hand-off, and the bond store refuses adapter records.
+- **Bench procedure:**
+  - back up `nvs` and the app first;
+  - flash the app only;
+  - pair once from nRF Connect with a one-time `key`;
+  - restore both at the end.
+- **Logging:** use a no-reset capture for runs. The owner treats a USB-triggered reset as unrepresentative; use a real USB power cycle for boot cases.
+
+Next, owner decisions first:
+- **Phone reconnect after power-on.** iOS 26.6.1 needs one tap in Settings > My Devices after every board power-on. Automatic reconnection probably needs a companion app (#7; expectation, not tested).
+- **Phone link with no time service.** After the Control Center Bluetooth button, iOS kept the link but withdrew CTS. The board gave up after 5 discovery attempts and did not advertise. A later image could retry discovery periodically while linked.
+- **Voltage.** The adapter still reads about 1 V low, and is shown raw. A 5.3 V brownout reading reached the tile once at adapter power loss. The voltage decision should include rejecting or flagging readings around a link loss.
+- **Untested:** adapter sleep (the adapter may have slept unconnected before the first boot), phone range loss (F2, not run by owner decision), and concurrent Wi-Fi.
 
 ## Concurrent BLE handoff (#32)
 

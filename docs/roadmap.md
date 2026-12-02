@@ -27,7 +27,7 @@ The existing issues are grouped into epic trackers; issue IDs, acceptance criter
 - M5 — Road-qualified MFD: applicable environmental, usability, reliability and ride validation gates.
 - M6 — Extended capabilities: embedded recording, analytics and separately prioritized enhancements.
 
-These planning milestones supplement, rather than replace, the phase gates below. The current critical path is #2 then #15 and stationary validation under #58. PR #49 is real-peer dual-BLE bench evidence, not live ECU or navigation verification; review/merge status must be checked before treating it as main. Optional Wi-Fi, projection and post-PoC research must not gate live telemetry unnecessarily.
+These planning milestones supplement, rather than replace, the phase gates below. The current critical path is #2 then #15 and stationary validation under #58. PR #49 is real-peer dual-BLE bench evidence, not live ECU or navigation verification; it is merged into main; the production provider and ECU/navigation verification remain pending. Optional Wi-Fi, projection and post-PoC research must not gate live telemetry unnecessarily.
 
 ### Backlog conventions
 
