@@ -11,6 +11,7 @@ The owner-approved epic structure is tracked in #50–#59, with reciprocal links
 PR #61 (merged 2026-12-02 as `7dac69e`) gives every firmware image one entry point, `firmware/build.sh <variant>|all`. It builds in a project container `FROM espressif/idf@sha256:bf72fe7a15c22849a9a94147301165a545fb8905d97c176cf748e3e4614cac84`. The container fetches the Waveshare tree by commit and verifies it, so builds need no local vendor checkout. It also carries the bench tools, hash-pinned. Each build writes a JSON manifest. CI builds all 14 variants through it, including the combined Vgate/CTS image.
 
 - **Variants build, and options and sdkconfig layers are unchanged.** All 14 variants built locally three times and once in CI.
+- **Retired benches (owner decision, 2026-12-02).** Ten finished qualification benches (`rtc`, `wifi`, `ble-*`, `cts*`, `vgate`, `vgate-cts`, `coex`) left `build.sh all` and CI. They still build when named, so records stay reproducible, but nothing checks that they compile. CI firmware runs had taken 23–37 min for 15 variants.
 - **Unchanged against main.** For the dashboard and vgate-cts images, the new path matches main's documented `idf.py` flow except for compile-time fields.
 - **Rebuilds are not byte-identical.** ESP-IDF embeds the compile time. Every image's build-time-masked app hash reproduced across rebuilds, commits, Windows and Linux.
 - **The app version depends on the checkout.** It reads `1` wherever Git cannot read the checkout inside the container.

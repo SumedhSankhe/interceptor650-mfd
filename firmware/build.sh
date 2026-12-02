@@ -2,9 +2,9 @@
 # Build one or more firmware/waveshare image variants in the pinned build container and write a
 # manifest for each (#48). See firmware/docker/README.md.
 #
-#   firmware/build.sh --list                 list the variants
-#   firmware/build.sh <variant>...           build the named variants, in order
-#   firmware/build.sh all                    build every variant
+#   firmware/build.sh --list                 list the variants (retired ones marked)
+#   firmware/build.sh <variant>...           build the named variants, in order (retired ones too)
+#   firmware/build.sh all                    build every variant that is not retired (what CI runs)
 #
 # Each variant builds from a clean directory, firmware/waveshare/builds/<variant>/, with its own
 # sdkconfig there, and writes builds/<variant>/mfd-build-manifest.json.
@@ -44,6 +44,11 @@ coex|diagnostic|-DMFD_ENDURANCE=ON -DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_COEX_BENC
 qemu-endurance|emulator|-DMFD_ENDURANCE=ON -DMFD_VIRTUAL_PANEL=ON|sdkconfig.defaults;../virtual/sdkconfig.qemu.defaults|Espressif QEMU endurance image; never flash
 '
 
+# Retired variants (owner decision, 2026-12-02): finished qualification benches whose results are recorded in
+# the verification documents. They stay in the table so a record's image can still be rebuilt by name, but
+# `all`, and therefore CI, skips them, so nothing checks that they still compile. Their source is unchanged.
+RETIRED='rtc wifi ble-central ble-peripheral ble-dual cts cts-persist vgate vgate-cts coex'
+
 BASE_IMAGE='espressif/idf@sha256:bf72fe7a15c22849a9a94147301165a545fb8905d97c176cf748e3e4614cac84'
 PROJECT_DIR=firmware/waveshare
 
@@ -55,6 +60,8 @@ variant_row() {
 }
 
 variant_names() { printf '%s\n' "$VARIANTS" | awk -F'|' 'NF {print $1}'; }
+is_retired() { [[ " $RETIRED " == *" $1 "* ]]; }
+active_names() { local n; for n in $(variant_names); do is_retired "$n" || printf '%s\n' "$n"; done; }
 
 # ---------------------------------------------------------------------------------------------------
 # Inside the container: build one variant and write its manifest.
@@ -91,17 +98,21 @@ case "${1:-}" in
   "") usage; exit 2 ;;
   -h|--help) usage; exit 0 ;;
   --list)
-    printf '%s\n' "$VARIANTS" | awk -F'|' 'NF {printf "%-15s %-10s %s\n", $1, $2, $5}'
+    printf '%s\n' "$VARIANTS" | awk -F'|' -v retired=" $RETIRED " \
+      'NF {printf "%-15s %-10s %s%s\n", $1, $2, $5, (index(retired, " " $1 " ") ? "  [retired: not in all or CI]" : "")}'
     exit 0 ;;
 esac
 
 if [[ "$1" == "all" ]]; then
   [[ $# -eq 1 ]] || { echo "build.sh: 'all' takes no other variants" >&2; exit 2; }
-  mapfile -t selected < <(variant_names)
+  mapfile -t selected < <(active_names)
 else
   selected=("$@")
 fi
-for name in "${selected[@]}"; do variant_row "$name" > /dev/null; done
+for name in "${selected[@]}"; do
+  variant_row "$name" > /dev/null
+  if is_retired "$name"; then echo "build.sh: note: '$name' is retired; CI no longer builds it, so it may not compile" >&2; fi
+done
 
 repo_unix=$(cd "$(dirname "$0")/.." && pwd)
 # Git Bash: give Docker a Windows path; a POSIX path such as /tmp/... would resolve inside the VM.
