@@ -10,6 +10,19 @@ GitHub is the shared, durable engineering record. ChatGPT Project chats and Code
 
 Both BLE roles passed independently against a Windows peer; see the [BLE qualification report](verification-ble.md) for the bench procedure, measurements and the PASS/FAIL/UNTESTED table. Reproduce with `tools/ble/central.py` and `tools/ble/peripheral.py` and the two diagnostic images described in the [target README](../firmware/waveshare/README.md). The diagnostic is not a provider: #15 still needs the delivered adapter's GATT layout, pairing model and timing after #2, and #7 needs an iPhone. Do not infer BLE with Wi-Fi from these results; concurrent central and peripheral operation is covered by #32 below. Radio images keep 58-row draw buffers; since 2026-12-01 they allocate one ([draw-buffer record](verification-draw-buffers.md#owner-decision)).
 
+## Firmware build handoff (#48)
+
+Build images with `firmware/build.sh <variant>` (`--list`, `all`) from the repository root in Git Bash. See [firmware builds and manifests](../firmware/docker/README.md) and the [record](verification-reproducible-builds.md).
+
+- **Where outputs go.** Outputs and `mfd-build-manifest.json` land in `firmware/waveshare/builds/<variant>/`.
+- **Citing a build in a record.** Cite the manifest's commit, dirty flag, app and ELF SHA-256, and `app_desc.sha256_excluding_build_time`. Cite the full base digest, not `v5.5.6`. Historical records stay as written.
+- **Concurrency.** Never run two builds on one checkout at once, because they share `managed_components`.
+- **Study and emulator radio images.** These still use `firmware/virtual/idf.sh`, now pinned by digest, and still need `WAVESHARE_VENDOR_HOST`.
+
+Owner decisions:
+- whether to enable `CONFIG_APP_REPRODUCIBLE_BUILD` and fix `PROJECT_VER`, in a separate commit, because both change every image;
+- whether to publish the build image or vendor the Waveshare tree (Apache-2.0); today it is fetched at build time and nothing is published.
+
 ## Vgate adapter handoff (#2, #15)
 
 The delivered Vgate iCar Pro BLE 4.0 and its OBD-II to 6-position cable were identified off-bike on 2026-12-02 UTC; see the [Vgate bench record](verification-vgate-bench.md). The cable is mapped by continuity. On a bench supply the adapter advertises `IOS-Vlink` and carries ELM327 traffic over `0x18F0`: write to `0x2AF1`, notify on `0x2AF0`, `>` prompt. It answered `ATI`, `AT@1` and `ATRV` in under 50 ms. Reproduce with `tools/ble/vgate_probe.py` (read-only; logs stay private).

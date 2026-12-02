@@ -110,8 +110,10 @@ commit=$(git -C "$repo_unix" rev-parse HEAD)
 if [[ -n "$(git -C "$repo_unix" status --porcelain)" ]]; then dirty=true; else dirty=false; fi
 
 # The image tag follows the build context's content, so editing firmware/docker builds a new image.
-context_sha=$(cd "$repo_unix/firmware/docker" && sha256sum Dockerfile .dockerignore bench-build-requirements.txt \
-  bench-requirements.txt | sha256sum | cut -d' ' -f1)
+# Hash "name content-hash" lines, not sha256sum's own output, whose format differs on Git Bash ('*name').
+context_sha=$(cd "$repo_unix/firmware/docker" && for f in Dockerfile .dockerignore bench-build-requirements.txt \
+  bench-requirements.txt; do printf '%s %s\n' "$f" "$(sha256sum < "$f" | cut -d' ' -f1)"; done \
+  | sha256sum | cut -d' ' -f1)
 if [[ -n "${MFD_IMAGE:-}" ]]; then
   image=$MFD_IMAGE
   image_source=override

@@ -32,7 +32,7 @@ Compare reported voltage against a multimeter at the battery; distinguish adapte
 
 [System architecture](../docs/architecture.md), [requirements](../docs/requirements.md), [BLE proposal](../docs/protocol/navigation-ble.md), [verification](../docs/verification.md).
 
-The phone is optional for telemetry; navigation requires a phone in the initial design. Candidate portable modules: domain samples and quality, telemetry provider, navigation decoder/state, state reducer, display adapter, bounded session logger and board HAL. The portable models are in `include/mfd/telemetry.hpp` and `include/mfd/navigation.hpp`. Host tests use deterministic fixtures and explicitly supplied monotonic time. GitHub Actions runs host validation. Hardware build and LVGL integration await the verified vendor example.
+The phone is optional for telemetry; navigation requires a phone in the initial design. Candidate portable modules: domain samples and quality, telemetry provider, navigation decoder/state, state reducer, display adapter, bounded session logger and board HAL. The portable models are in `include/mfd/telemetry.hpp` and `include/mfd/navigation.hpp`. Host tests use deterministic fixtures and explicitly supplied monotonic time. GitHub Actions runs host validation. The Waveshare board image variants build with `firmware/build.sh <variant>` in a pinned container, each with a build manifest; see [firmware builds and manifests](docker/README.md).
 
 Navigation provider remains undecided; see [research](../docs/research/navigation.md). The BLE state contract is provider-independent. Do not log proprietary map content or require a network connection for engine monitoring.
 
