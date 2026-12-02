@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Run idf.py inside the pinned espressif/idf:v5.5.6 image with bounded resources.
+# Run idf.py inside the espressif/idf v5.5.6 image, pinned by digest (#48), with bounded resources.
+# For the supported image variants and their manifests use firmware/build.sh instead.
 # Usage: firmware/virtual/idf.sh <project-dir-relative-to-repo> <idf.py args...>
 # Environment: WAVESHARE_VENDOR_HOST = host path of the pinned Waveshare checkout
 #              (39154b69667ae35597c326768c9811de727f7e3f), mounted read-only at /vendor.
@@ -20,4 +21,4 @@ if [[ -n "${WAVESHARE_VENDOR_HOST:-}" ]]; then
 fi
 MSYS_NO_PATHCONV=1 exec docker run --rm --cpus="$cpus" --memory=6g \
   -v "$repo:/repo" ${vendor_args[@]+"${vendor_args[@]}"} ${cache_args[@]+"${cache_args[@]}"} -w "/repo/$project" \
-  espressif/idf:v5.5.6 nice -n 10 idf.py "$@"
+  espressif/idf@sha256:bf72fe7a15c22849a9a94147301165a545fb8905d97c176cf748e3e4614cac84 nice -n 10 idf.py "$@"

@@ -73,8 +73,9 @@ if [[ "${1:-}" == "--in-container" ]]; then
     echo "build.sh: $name changed dependencies.lock; the component set is not the pinned one" >&2
     exit 1
   fi
-  python /repo/firmware/build_manifest.py --variant "$name" --kind "$kind" --description "$description" \
-    --options "$options" --layers "$layers" --build-dir "$build_dir" \
+  # '=' keeps argparse from reading an option list that starts with -D as a flag.
+  python /repo/firmware/build_manifest.py --variant="$name" --kind="$kind" --description="$description" \
+    --options="$options" --layers="$layers" --build-dir="$build_dir" \
     --output "$build_dir/mfd-build-manifest.json"
   exit 0
 fi
@@ -132,7 +133,8 @@ if [[ -n "${MFD_CCACHE_DIR:-}" ]]; then
   cache_args=(-v "${MFD_CCACHE_DIR}:/ccache" -e CCACHE_DIR=/ccache -e CCACHE_BASEDIR=/repo -e CCACHE_NOHASHDIR=1)
 fi
 
-status=0
+# Every selected variant is attempted; a failed one leaves no manifest (its directory is cleared first).
+failed=()
 for name in "${selected[@]}"; do
   echo "build.sh: building $name" >&2
   if ! MSYS_NO_PATHCONV=1 docker run --rm --cpus="${MFD_BUILD_CPUS:-4}" --memory=6g \
@@ -143,9 +145,13 @@ for name in "${selected[@]}"; do
       -e MFD_CCACHE="${MFD_CCACHE_DIR:+persistent}" \
       "$image" bash /repo/firmware/build.sh --in-container "$name"; then
     echo "build.sh: $name FAILED" >&2
-    status=1
-    break
+    failed+=("$name")
+    continue
   fi
   echo "build.sh: $name -> $PROJECT_DIR/builds/$name/mfd-build-manifest.json" >&2
 done
-exit "$status"
+if [[ ${#failed[@]} -gt 0 ]]; then
+  echo "build.sh: FAILED: ${failed[*]}" >&2
+  exit 1
+fi
+echo "build.sh: built ${#selected[@]} variant(s): ${selected[*]}" >&2

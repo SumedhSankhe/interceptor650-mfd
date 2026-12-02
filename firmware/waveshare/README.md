@@ -1,19 +1,22 @@
 # Physical mock dashboard
 
-Build from the repository root with the official board source checked out at
-39154b69667ae35597c326768c9811de727f7e3f. Set WAVESHARE_VENDOR to that checkout.
+Build every image with `firmware/build.sh <variant>` from the repository root
+(`firmware/build.sh --list` for the variants); see [firmware builds and manifests](../docker/README.md).
+It builds in a project container `FROM espressif/idf@sha256:bf72fe7a15c22849a9a94147301165a545fb8905d97c176cf748e3e4614cac84`
+(ESP-IDF v5.5.6) that fetches the official board source at
+39154b69667ae35597c326768c9811de727f7e3f, and writes a manifest for each build.
 The board initialization in main/panel.c derives from its ESP-IDF 07_LVGL_Test.
 Its display bus uses GPIO9 CS, GPIO10 clock, GPIO11–14 data and GPIO21 reset.
 The rear photograph matches the round 1.43 board layout. The published schematic
 is V1.2; the photograph does not establish a printed PCB revision.
 
-In the espressif/idf:v5.5.6 environment:
-
 ~~~sh
-cd firmware/waveshare
-idf.py build
-idf.py -p PORT flash monitor
+firmware/build.sh dashboard
 ~~~
+
+The `idf.py` commands in the sections below are each variant's options, as encoded in
+`firmware/build.sh`; they also run by hand inside that container from `firmware/waveshare`, where
+`WAVESHARE_VENDOR=/vendor` is already set.
 
 ## Full factory recovery
 
@@ -35,15 +38,13 @@ release BOOT and recheck the serial port. Restoration was not exercised.
 
 ## Windows bench build
 
-The tested container uses a fixed /vendor mount so the local LVGL entry in the
-component lock resolves on every host. From the repository root, set $vendor
-to the absolute path of the pinned Waveshare checkout and run:
+Build with `firmware/build.sh dashboard` from the repository root in Git Bash, then flash from
+PowerShell:
 
 ~~~powershell
-docker run --rm -v "${PWD}:/repo" -v "${vendor}:/vendor:ro" -e WAVESHARE_VENDOR=/vendor -w /repo/firmware/waveshare espressif/idf:v5.5.6 idf.py build
-cd firmware/waveshare/build
+cd firmware/waveshare/builds/dashboard
 python -m esptool --chip esp32s3 -p COM3 -b 460800 write-flash "@flash_args"
-cd ../../..
+cd ../../../..
 python tools/capture_boot.py COM3 PRIVATE/boot.log --seconds 42
 ~~~
 

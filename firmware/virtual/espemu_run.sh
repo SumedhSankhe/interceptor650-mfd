@@ -74,4 +74,4 @@ fi
 echo espemu-done
 EOF
 MSYS_NO_PATHCONV=1 docker run --rm --cpus="$cpus" --memory=3g --network=none \
-  "${mounts[@]}" espressif/idf:v5.5.6 bash "/repo/$build/espemu.run.sh"
+  "${mounts[@]}" espressif/idf@sha256:bf72fe7a15c22849a9a94147301165a545fb8905d97c176cf748e3e4614cac84 bash "/repo/$build/espemu.run.sh"
