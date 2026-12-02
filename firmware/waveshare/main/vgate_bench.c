@@ -1,0 +1,550 @@
+// Vgate bench image (MFD_VGATE_BENCH): the board as BLE central and GATT client of the delivered Vgate
+// iCar Pro BLE 4.0 adapter, which advertises service 0x18F0 (docs/verification-vgate-bench.md).
+//
+// Read-only by construction. The only bytes ever written to the adapter come from the fixed allowlist
+// below: ATI and AT@1 once per connection, then ATRV once per second. No reset, protocol setting,
+// calibration or OBD request exists in this image. ATRV is answered by the adapter itself (its own input
+// voltage measurement); no ECU is involved.
+//
+// The board scans until the adapter appears, whichever powers up first, and scans again after any loss.
+// A connect attempt still pending after VGATE_CONNECT_STUCK_US is cancelled (the coexistence bench saw
+// NimBLE end attempts without an event). Three consecutive ATRV timeouts drop the link (liveness).
+// Each valid ATRV value is published for the dashboard, which feeds it to the application as an
+// adapter-sourced voltage reading.
+#include <inttypes.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "esp_heap_caps.h"
+#include "esp_log.h"
+#include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "host/ble_hs.h"
+#include "host/util/util.h"
+#include "nimble/nimble_port.h"
+#include "nimble/nimble_port_freertos.h"
+#include "services/gap/ble_svc_gap.h"
+#include "services/gatt/ble_svc_gatt.h"
+#include "vgate_bench.h"
+
+#define TAG "vgate"
+#define LOG(fmt, ...) ESP_LOGI(TAG, "VGATE " fmt, ##__VA_ARGS__)
+#define VGATE_SERVICE 0x18F0
+#define VGATE_RX 0x2AF0 // adapter to client: notify
+#define VGATE_TX 0x2AF1 // client to adapter: write
+#define VGATE_SCAN_MS 10000
+#define VGATE_CONNECT_MS 5000
+#define VGATE_CONNECT_STUCK_US 8000000LL // > VGATE_CONNECT_MS
+#define VGATE_DISCOVER_US 10000000LL
+#define VGATE_REPLY_TIMEOUT_US 2000000LL
+#define VGATE_POLL_US 1000000LL
+#define VGATE_LIVENESS_TIMEOUTS 3
+#define VGATE_STATUS_US 5000000LL
+#define REPLY_MAX 256 // the MTU allows up to 244-byte notifications
+
+enum state { S_IDLE, S_SCAN, S_CONNECTING, S_DISCOVER, S_READY };
+static const char *const SNAME[] = {"idle", "scan", "connecting", "discover", "ready"};
+
+// The allowlist. Index 0 and 1 run once per connection; index 2 repeats.
+static const char *const COMMANDS[] = {"ATI", "AT@1", "ATRV"};
+enum { CMD_ATI, CMD_AT1, CMD_ATRV, CMD_NONE };
+
+static const ble_uuid16_t svc_uuid = BLE_UUID16_INIT(VGATE_SERVICE), rx_uuid = BLE_UUID16_INIT(VGATE_RX),
+                          tx_uuid = BLE_UUID16_INIT(VGATE_TX), cccd_uuid = BLE_UUID16_INIT(BLE_GATT_DSC_CLT_CFG_UUID16);
+
+static uint8_t own_addr_type;
+static volatile bool synced;
+static volatile enum state st = S_IDLE;
+static volatile uint16_t conn = BLE_HS_CONN_HANDLE_NONE;
+static uint16_t h_rx, h_tx, h_cccd, svc_start, svc_end;
+static volatile int64_t retry_us, discover_us; // written before `st` changes
+static volatile uint32_t ready_gen; // increments at every ready link
+
+// Reply assembly: written by the host task, consumed by the supervisor under the spinlock.
+static portMUX_TYPE lock = portMUX_INITIALIZER_UNLOCKED;
+static char rx_buf[REPLY_MAX];
+static size_t rx_used;
+static bool rx_overflow, reply_ready;
+static char reply[REPLY_MAX];
+static int64_t reply_us;
+
+// Published voltage (read by the dashboard under the same spinlock).
+static double pub_volts;
+static int64_t pub_us;
+static uint32_t pub_seq;
+
+// Counters for the status line.
+static uint32_t n_scans, n_connects, n_drops, n_conn_fail, n_stuck, n_disc_fail, n_sent, n_ok, n_timeout, n_mismatch,
+    n_bad, n_liveness, n_write_err;
+static int last_ms = -1, max_ms = -1;
+
+static int gap_event(struct ble_gap_event *event, void *arg);
+
+static void mem_line(const char *phase) {
+    multi_heap_info_t in = {0};
+    heap_caps_get_info(&in, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    LOG("mem phase=%s int_free=%u int_min=%u int_largest=%u", phase, (unsigned)in.total_free_bytes,
+        (unsigned)in.minimum_free_bytes, (unsigned)in.largest_free_block);
+}
+
+bool vgate_voltage(double *volts, int64_t *acquired_us, uint32_t *seq) {
+    portENTER_CRITICAL(&lock);
+    *volts = pub_volts;
+    *acquired_us = pub_us;
+    *seq = pub_seq;
+    portEXIT_CRITICAL(&lock);
+    return *seq != 0;
+}
+
+static void link_lost(const char *why) {
+    retry_us = esp_timer_get_time() + 1000000;
+    conn = BLE_HS_CONN_HANDLE_NONE;
+    st = S_IDLE;
+    LOG("link state=idle why=%s", why);
+}
+
+// Ends the link; if the host holds no such connection (a race with the stuck-connect release), resets
+// the state directly so the board rescans instead of waiting for a disconnect event that never comes.
+static void drop(uint16_t c, const char *why) {
+    const int rc = c == BLE_HS_CONN_HANDLE_NONE ? BLE_HS_ENOTCONN : ble_gap_terminate(c, BLE_ERR_REM_USER_CONN_TERM);
+    if (rc != 0 && rc != BLE_HS_EALREADY) {
+        LOG("link event=terminate_fail why=%s rc=%d", why, rc);
+        if (c == conn) // never clear a newer link
+            link_lost(why);
+    }
+}
+
+static void fail_discovery(uint16_t c, const char *stage, int rc) {
+    ++n_disc_fail;
+    LOG("link event=discover_fail stage=%s status=%d", stage, rc);
+    drop(c, "discover_fail");
+}
+
+static int on_cccd(uint16_t c, const struct ble_gatt_error *error, struct ble_gatt_attr *attr, void *arg) {
+    if (error->status != 0) {
+        fail_discovery(c, "cccd_write", error->status);
+        return 0;
+    }
+    portENTER_CRITICAL(&lock);
+    rx_used = 0;
+    rx_overflow = reply_ready = false;
+    portEXIT_CRITICAL(&lock);
+    if (st != S_DISCOVER || c != conn) { // the link was released meanwhile
+        LOG("link event=late_ready state=%s", SNAME[st]);
+        return 0;
+    }
+    ++ready_gen;
+    st = S_READY;
+    LOG("link state=ready conn=%u", c);
+    mem_line("ready");
+    return 0;
+}
+
+static int on_dsc(uint16_t c, const struct ble_gatt_error *error, uint16_t chr_val, const struct ble_gatt_dsc *dsc,
+                  void *arg) {
+    if (error->status == 0) {
+        // The first CCCD after the notify characteristic's value handle belongs to it.
+        if (ble_uuid_cmp(&dsc->uuid.u, &cccd_uuid.u) == 0 && dsc->handle > h_rx && (!h_cccd || dsc->handle < h_cccd))
+            h_cccd = dsc->handle;
+        return 0;
+    }
+    if (error->status != BLE_HS_EDONE || !h_cccd) {
+        fail_discovery(c, "dsc", error->status);
+        return 0;
+    }
+    static const uint8_t notify_on[2] = {1, 0};
+    int rc = ble_gattc_write_flat(c, h_cccd, notify_on, sizeof notify_on, on_cccd, NULL);
+    if (rc)
+        fail_discovery(c, "cccd_start", rc);
+    return 0;
+}
+
+static int on_chr(uint16_t c, const struct ble_gatt_error *error, const struct ble_gatt_chr *chr, void *arg) {
+    if (error->status == 0) {
+        if (ble_uuid_cmp(&chr->uuid.u, &rx_uuid.u) == 0 && (chr->properties & BLE_GATT_CHR_PROP_NOTIFY))
+            h_rx = chr->val_handle;
+        else if (ble_uuid_cmp(&chr->uuid.u, &tx_uuid.u) == 0 && (chr->properties & BLE_GATT_CHR_PROP_WRITE))
+            h_tx = chr->val_handle;
+        return 0;
+    }
+    if (error->status != BLE_HS_EDONE || !h_rx || !h_tx) {
+        fail_discovery(c, "chr", error->status);
+        return 0;
+    }
+    int rc = ble_gattc_disc_all_dscs(c, h_rx, svc_end, on_dsc, NULL);
+    if (rc)
+        fail_discovery(c, "dsc_start", rc);
+    return 0;
+}
+
+static int on_svc(uint16_t c, const struct ble_gatt_error *error, const struct ble_gatt_svc *svc, void *arg) {
+    if (error->status == 0) {
+        svc_start = svc->start_handle;
+        svc_end = svc->end_handle;
+        return 0;
+    }
+    if (error->status != BLE_HS_EDONE || !svc_start) {
+        fail_discovery(c, "svc", error->status);
+        return 0;
+    }
+    int rc = ble_gattc_disc_all_chrs(c, svc_start, svc_end, on_chr, NULL);
+    if (rc)
+        fail_discovery(c, "chr_start", rc);
+    return 0;
+}
+
+static int on_mtu(uint16_t c, const struct ble_gatt_error *error, uint16_t mtu, void *arg) {
+    LOG("link event=mtu status=%d mtu=%u", error->status, mtu); // not fatal: replies are chunked anyway
+    svc_start = svc_end = 0;
+    int rc = ble_gattc_disc_svc_by_uuid(c, &svc_uuid.u, on_svc, NULL);
+    if (rc)
+        fail_discovery(c, "svc_start", rc);
+    return 0;
+}
+
+static bool adapter_match(const struct ble_hs_adv_fields *f) {
+    for (unsigned i = 0; i < f->num_uuids16; ++i)
+        if (ble_uuid_u16(&f->uuids16[i].u) == VGATE_SERVICE)
+            return true;
+    return false;
+}
+
+static void scan(void) {
+    const struct ble_gap_disc_params p = {.itvl = 0x50, .window = 0x30, .filter_duplicates = 1, .passive = 0};
+    st = S_SCAN; // before starting: the host task may report a device before ble_gap_disc returns
+    int rc = ble_gap_disc(own_addr_type, VGATE_SCAN_MS, &p, gap_event, NULL);
+    if (rc == 0) {
+        ++n_scans;
+        return;
+    }
+    // The host refuses to scan while it still holds a connect: cancel it, then retry.
+    const int active = ble_gap_conn_active();
+    const int cancel_rc = active ? ble_gap_conn_cancel() : 0;
+    retry_us = esp_timer_get_time() + 1000000;
+    st = S_IDLE;
+    LOG("link event=scan_fail rc=%d conn_active=%d cancel_rc=%d", rc, active, cancel_rc);
+}
+
+static void on_rx(const uint8_t *data, uint16_t len) {
+    portENTER_CRITICAL(&lock);
+    for (uint16_t i = 0; i < len; ++i) {
+        if (rx_used < sizeof rx_buf - 1)
+            rx_buf[rx_used++] = (char)data[i];
+        else
+            rx_overflow = true;
+        if (data[i] == '>') {
+            if (!reply_ready) {
+                memcpy(reply, rx_buf, rx_used);
+                reply[rx_used] = 0;
+                reply_us = esp_timer_get_time();
+                reply_ready = !rx_overflow; // an overflowed reply is dropped and times out
+            }
+            rx_used = 0;
+            rx_overflow = false;
+        }
+    }
+    portEXIT_CRITICAL(&lock);
+}
+
+static int gap_event(struct ble_gap_event *event, void *arg) {
+    struct ble_gap_conn_desc desc;
+    switch (event->type) {
+    case BLE_GAP_EVENT_DISC: {
+        if (st != S_SCAN)
+            return 0;
+        if (event->disc.event_type != BLE_HCI_ADV_RPT_EVTYPE_ADV_IND &&
+            event->disc.event_type != BLE_HCI_ADV_RPT_EVTYPE_DIR_IND)
+            return 0;
+        struct ble_hs_adv_fields f;
+        if (ble_hs_adv_parse_fields(&f, event->disc.data, event->disc.length_data) != 0 || !adapter_match(&f))
+            return 0;
+        ble_gap_disc_cancel();
+        st = S_CONNECTING;
+        int rc = ble_gap_connect(own_addr_type, &event->disc.addr, VGATE_CONNECT_MS, NULL, gap_event, NULL);
+        LOG("link state=connecting rssi=%d rc=%d", event->disc.rssi, rc);
+        if (rc)
+            ++n_conn_fail, link_lost("connect_rc");
+        return 0;
+    }
+    case BLE_GAP_EVENT_DISC_COMPLETE:
+        if (st == S_SCAN) {
+            retry_us = 0; // keep scanning
+            st = S_IDLE;
+        }
+        return 0;
+    case BLE_GAP_EVENT_CONNECT:
+        if (event->connect.status != 0) {
+            if (st == S_CONNECTING)
+                ++n_conn_fail, link_lost("connect_status");
+            LOG("link event=connect_fail status=%d", event->connect.status);
+            return 0;
+        }
+        if (st != S_CONNECTING) { // completed after the watchdog released the attempt: never orphan it
+            LOG("link event=late_connect state=%s action=terminate", SNAME[st]);
+            ble_gap_terminate(event->connect.conn_handle, BLE_ERR_REM_USER_CONN_TERM);
+            return 0;
+        }
+        discover_us = esp_timer_get_time();
+        h_rx = h_tx = h_cccd = 0;
+        conn = event->connect.conn_handle;
+        st = S_DISCOVER;
+        ++n_connects;
+        if (ble_gap_conn_find(conn, &desc) == 0)
+            LOG("link state=discover conn=%u itvl=%u", conn, desc.conn_itvl);
+        if (ble_gattc_exchange_mtu(conn, on_mtu, NULL) != 0)
+            fail_discovery(conn, "mtu_start", -1);
+        return 0;
+    case BLE_GAP_EVENT_DISCONNECT:
+        if (event->disconnect.conn.conn_handle == conn) {
+            ++n_drops;
+            LOG("link event=disconnect reason=0x%x", event->disconnect.reason);
+            link_lost("disconnect");
+        }
+        return 0;
+    case BLE_GAP_EVENT_NOTIFY_RX: {
+        uint8_t buf[REPLY_MAX];
+        uint16_t len = 0;
+        if (event->notify_rx.conn_handle == conn && event->notify_rx.attr_handle == h_rx &&
+            ble_hs_mbuf_to_flat(event->notify_rx.om, buf, sizeof buf, &len) == 0)
+            on_rx(buf, len);
+        return 0;
+    }
+    default:
+        return 0;
+    }
+}
+
+static int on_write(uint16_t c, const struct ble_gatt_error *error, struct ble_gatt_attr *attr, void *arg) {
+    if (error->status != 0) {
+        ++n_write_err;
+        LOG("link event=write_fail status=%d", error->status);
+    }
+    return 0;
+}
+
+// Parses an ELM reply to `cmd`: the echo line, then the answer line, then the prompt. Returns the answer
+// in `out`, or false if the echo does not match (a late reply to an earlier command).
+static bool answer(const char *text, const char *cmd, char *out, size_t out_size) {
+    const char *p = text;
+    while (*p == '\r' || *p == '\n' || *p == ' ')
+        ++p;
+    const size_t n = strlen(cmd);
+    if (strncmp(p, cmd, n) != 0 || p[n] != '\r')
+        return false;
+    p += n + 1;
+    while (*p == '\r' || *p == '\n')
+        ++p;
+    size_t i = 0;
+    while (p[i] && p[i] != '\r' && p[i] != '\n' && p[i] != '>' && i + 1 < out_size) {
+        out[i] = p[i];
+        ++i;
+    }
+    out[i] = 0;
+    return true;
+}
+
+// "11.0V" style: one or two digits, a point, one or two digits, then V.
+static bool parse_volts(const char *s, double *v) {
+    size_t i = 0, a = 0, b = 0;
+    while (s[i] >= '0' && s[i] <= '9')
+        ++i, ++a;
+    if (a < 1 || a > 2 || s[i] != '.')
+        return false;
+    ++i;
+    while (s[i] >= '0' && s[i] <= '9')
+        ++i, ++b;
+    if (b < 1 || b > 2 || s[i] != 'V' || s[i + 1] != 0)
+        return false;
+    *v = strtod(s, NULL);
+    return *v >= 0.0 && *v < 40.0;
+}
+
+static void status_line(void) {
+    double v;
+    int64_t at;
+    uint32_t seq;
+    const bool have = vgate_voltage(&v, &at, &seq);
+    LOG("status t_s=%" PRId64 " state=%s scans=%" PRIu32 " connects=%" PRIu32 " drops=%" PRIu32 " conn_fail=%" PRIu32
+        " stuck=%" PRIu32 " disc_fail=%" PRIu32 " sent=%" PRIu32 " ok=%" PRIu32 " timeout=%" PRIu32 " mismatch=%" PRIu32
+        " bad=%" PRIu32 " liveness=%" PRIu32 " write_err=%" PRIu32 " volts=%.2f age_ms=%" PRId64 " v_seq=%" PRIu32
+        " last_ms=%d max_ms=%d stack_hwm=%u",
+        esp_timer_get_time() / 1000000, SNAME[st], n_scans, n_connects, n_drops, n_conn_fail, n_stuck, n_disc_fail,
+        n_sent, n_ok, n_timeout, n_mismatch, n_bad, n_liveness, n_write_err, have ? v : -1.0,
+        have ? (esp_timer_get_time() - at) / 1000 : -1, seq, last_ms, max_ms,
+        (unsigned)uxTaskGetStackHighWaterMark(NULL));
+    mem_line("periodic");
+}
+
+static void supervisor(void *arg) {
+    int cmd = CMD_NONE;        // outstanding command
+    int next = CMD_ATI;        // next command on this connection
+    int64_t sent_us = 0, next_poll_us = 0, connecting_since = 0, next_status = esp_timer_get_time() + VGATE_STATUS_US;
+    bool stuck_cancelled = false;
+    unsigned timeouts_in_row = 0;
+    uint32_t cmd_gen = 0; // ready_gen of the link the sequence belongs to; 0 = none
+    for (;;) {
+        vTaskDelay(pdMS_TO_TICKS(20));
+        const int64_t now = esp_timer_get_time();
+        // A new or lost ready link restarts the command sequence (ready_gen increments per ready link).
+        const uint32_t gen = st == S_READY ? ready_gen : 0;
+        if (gen != cmd_gen) {
+            cmd = CMD_NONE;
+            next = CMD_ATI;
+            timeouts_in_row = 0;
+            next_poll_us = 0;
+            cmd_gen = gen;
+        }
+        if (synced && st == S_IDLE && now >= retry_us)
+            scan();
+        // Stuck-connect watchdog, measured from when this task first sees the attempt.
+        if (st != S_CONNECTING) {
+            connecting_since = 0;
+            stuck_cancelled = false;
+        } else if (!connecting_since) {
+            connecting_since = now;
+        } else if (now - connecting_since > VGATE_CONNECT_STUCK_US) {
+            connecting_since = now;
+            if (!stuck_cancelled) {
+                stuck_cancelled = true;
+                ++n_stuck;
+                const int rc = ble_gap_conn_cancel();
+                const int active = ble_gap_conn_active();
+                LOG("link event=connect_stuck action=cancel rc=%d conn_active=%d", rc, active);
+                if (rc != 0 && !active && st == S_CONNECTING)
+                    ++n_conn_fail, link_lost("connect_stuck");
+            } else if (st == S_CONNECTING) {
+                ++n_conn_fail, link_lost("connect_stuck_no_event");
+                LOG("link event=connect_stuck action=release conn_active=%d", ble_gap_conn_active());
+            }
+        }
+        if (st == S_DISCOVER && now - discover_us > VGATE_DISCOVER_US) {
+            discover_us = now;
+            LOG("link event=discover_timeout");
+            drop(conn, "discover_timeout");
+        }
+        if (st == S_READY) {
+            bool done;
+            char text[REPLY_MAX];
+            int64_t got_us;
+            portENTER_CRITICAL(&lock);
+            done = reply_ready;
+            if (done) {
+                memcpy(text, reply, sizeof text);
+                got_us = reply_us;
+                reply_ready = false;
+            }
+            portEXIT_CRITICAL(&lock);
+            if (done && cmd != CMD_NONE) {
+                char ans[64];
+                const int ms = (int)((got_us - sent_us) / 1000);
+                if (!answer(text, COMMANDS[cmd], ans, sizeof ans)) {
+                    ++n_mismatch;
+                    LOG("rx event=mismatch cmd=%s", COMMANDS[cmd]);
+                } else {
+                    timeouts_in_row = 0;
+                    last_ms = ms;
+                    if (ms > max_ms)
+                        max_ms = ms;
+                    double v;
+                    if (cmd != CMD_ATRV) {
+                        ++n_ok;
+                        LOG("rx cmd=%s reply=\"%s\" ms=%d", COMMANDS[cmd], ans, ms);
+                    } else if (parse_volts(ans, &v)) {
+                        ++n_ok;
+                        portENTER_CRITICAL(&lock);
+                        pub_volts = v;
+                        pub_us = got_us;
+                        ++pub_seq;
+                        portEXIT_CRITICAL(&lock);
+                        LOG("rx cmd=ATRV volts=%.2f ms=%d", v, ms);
+                    } else {
+                        ++n_bad;
+                        LOG("rx event=bad cmd=ATRV reply=\"%s\"", ans);
+                    }
+                    cmd = CMD_NONE;
+                }
+            } else if (done) {
+                ++n_mismatch; // unsolicited prompt
+            }
+            if (cmd != CMD_NONE && now - sent_us > VGATE_REPLY_TIMEOUT_US) {
+                ++n_timeout;
+                LOG("rx event=timeout cmd=%s in_row=%u", COMMANDS[cmd], timeouts_in_row + 1);
+                cmd = CMD_NONE;
+                if (++timeouts_in_row >= VGATE_LIVENESS_TIMEOUTS) {
+                    ++n_liveness;
+                    LOG("link event=liveness timeouts=%u action=terminate", timeouts_in_row);
+                    timeouts_in_row = 0;
+                    drop(conn, "liveness");
+                }
+            }
+            if (st == S_READY && cmd == CMD_NONE && now >= next_poll_us) {
+                const char *c = COMMANDS[next];
+                char line[8];
+                const size_t n = strlen(c);
+                memcpy(line, c, n);
+                line[n] = '\r';
+                portENTER_CRITICAL(&lock);
+                rx_used = 0;
+                rx_overflow = reply_ready = false;
+                portEXIT_CRITICAL(&lock);
+                int rc = ble_gattc_write_flat(conn, h_tx, line, n + 1, on_write, NULL);
+                if (rc) {
+                    ++n_write_err;
+                    LOG("tx event=write_rc rc=%d cmd=%s", rc, c);
+                    next_poll_us = now + VGATE_POLL_US; // paced for every command
+                } else {
+                    ++n_sent;
+                    cmd = next;
+                    sent_us = now;
+                    if (next == CMD_ATRV)
+                        next_poll_us = now + VGATE_POLL_US;
+                    else
+                        ++next, next_poll_us = 0;
+                }
+            }
+        }
+        if (now >= next_status) {
+            next_status += VGATE_STATUS_US;
+            status_line();
+        }
+    }
+}
+
+static void on_sync(void) {
+    ble_hs_util_ensure_addr(0);
+    ble_hs_id_infer_auto(0, &own_addr_type);
+    synced = true;
+    LOG("ble event=sync own_addr_type=%u", own_addr_type);
+}
+
+static void on_reset(int reason) {
+    synced = false;
+    st = S_IDLE;
+    conn = BLE_HS_CONN_HANDLE_NONE;
+    LOG("ble event=host_reset reason=%d", reason);
+}
+
+static void host_task(void *arg) {
+    nimble_port_run();
+    nimble_port_freertos_deinit();
+}
+
+void vgate_bench_start(void) {
+    LOG("config service=0x%04X rx=0x%04X tx=0x%04X poll_ms=%d reply_timeout_ms=%d liveness=%d commands=ATI,AT@1,ATRV",
+        VGATE_SERVICE, VGATE_RX, VGATE_TX, (int)(VGATE_POLL_US / 1000), (int)(VGATE_REPLY_TIMEOUT_US / 1000),
+        VGATE_LIVENESS_TIMEOUTS);
+    mem_line("before_nimble_init");
+    esp_err_t err = nimble_port_init();
+    LOG("init name=nimble_port_init err=%s", esp_err_to_name(err));
+    if (err != ESP_OK)
+        return;
+    ble_hs_cfg.sync_cb = on_sync;
+    ble_hs_cfg.reset_cb = on_reset;
+    ble_svc_gap_init();
+    ble_svc_gatt_init();
+    ble_svc_gap_device_name_set("MFD-VGATE");
+    nimble_port_freertos_init(host_task);
+    mem_line("after_nimble_init");
+    xTaskCreate(supervisor, "vgate", 6144, NULL, 3, NULL); // float formatting and long LOG lines
+}

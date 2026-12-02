@@ -112,6 +112,10 @@ Approved by the owner on 2026-12-01 Pacific (2026-12-02 UTC), before any board r
 - **All cases:** zero resets or aborts, and the dashboard keeps running.
 - **Case 5:** judged that the tile equals the `ATRV` value at every step, with no reset and no stale state while the adapter is powered. Recorded, not judged: `ATRV` against the multimeter (the adapter's own accuracy).
 
+Clarifications added after the image review, before any board run:
+- **"Equals" means at the tile's one decimal place.** The adapter has answered with one decimal in every read so far (`11.0V`). A two-decimal reply would be rounded by the tile, and would be reported as such.
+- **"Central only" describes behaviour.** The bench configuration compiles the peripheral role in, as the earlier central bench did, but the image never advertises.
+
 ## Reproduction
 
 ~~~sh
