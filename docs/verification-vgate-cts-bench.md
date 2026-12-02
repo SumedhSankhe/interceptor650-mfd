@@ -304,3 +304,21 @@ Both links were up (status at 06:48:04). The owner unplugged the board's USB at 
 | Memory floors | Free internal heap ≥ 155,179 B; largest DMA-capable block 69,632 B |
 
 The phone result matches the phone-time record (iOS 26.6.1): with persistent bonds, iOS needs one tap after the board restarts. In F1, iOS reconnected by itself only because it had restarted the link from its own side.
+
+### E1-01: endurance, 30 min — PASS
+
+This ran on the R1-01 boot, from 06:54:44 to 07:25:10 UTC (30.4 min), with no intervention. A checkpoint `read` and `status` were sent every 5 min.
+
+| Criterion | Result |
+|---|---|
+| Tile = `ATRV` | 3,649 of 3,649 frames; never stale |
+| `ATRV` spacing 0.9–1.1 s | 1,822 intervals, 945.0–1,078.9 ms, none outside |
+| ≥ 99 % of expected readings | 1,823 readings in 1,826 s, so 99.8 % of the expected 1 Hz count (status counters: 1,973 sent, 1,973 answered since boot) |
+| Timeouts, mismatches, unparseable replies | 0 |
+| `BLE_HS_ENOMEM`, allocation failures, resets | 0 |
+| Drops of either link | 0 (`link=1 bonds=1` at all 7 status checkpoints) |
+| Clock \|`jump_ms`\| ≤ 1,000 | 345, −233, −77, 79, 380, −327, −73 ms; every read `in-sync`, no RTC write |
+| Free internal heap ≥ 24,576 B | 367 samples, 155,323–155,343 B; lifetime low-water 110,624 B (start-up), unchanged |
+| Largest DMA-capable block ≥ 16,384 B | 69,632 B at all 367 samples |
+
+**Drift, reported only:** free internal heap moved within a 20 B band over the run. The largest block did not move.
