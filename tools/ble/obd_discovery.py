@@ -135,7 +135,9 @@ def parse_frame(line, service, pid, headers=True):
         data = [int(t, 16) for t in data]
     except (IndexError, ValueError):
         return dict(frame, status="malformed", reason="unparseable")
-    if len(data) >= 3 and data[0] == 0x7F:
+    # A negative response names the rejected service. It answers this request only if that is the requested one;
+    # otherwise it falls through to "does not answer" below.
+    if len(data) >= 3 and data[0] == 0x7F and data[1] == service:
         return dict(frame, status="negative", reason="negative response to service %02X, code %02X" % (
             data[1], data[2]))
     if len(data) < 2 or data[0] != service + 0x40 or data[1] != pid:

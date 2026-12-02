@@ -23,7 +23,7 @@ inline std::string_view name(Quality quality) {
 }
 
 inline std::string_view name(Source source) {
-    constexpr std::array names{"none", "mock", "ecu", "adapter", "battery"};
+    constexpr std::array names{"none", "mock", "ecu", "adapter", "battery", "adapter_corrected"};
     return names.at(static_cast<unsigned>(source));
 }
 

@@ -83,7 +83,7 @@ numeric session files. IDs are unique within the retained directory.
   `simulated` reading contains a finite numeric value, with zero distinct
   from blank. Oil and intake are degrees Celsius, voltage is volts, and
   engine speed is revolutions per minute.
-- Voltage source is `none`, `mock`, `ecu`, `adapter` or `battery`.
+- Voltage source is `none`, `mock`, `ecu`, `adapter`, `battery` or `adapter_corrected` (adapter ATRV plus the ADR-016 offset; the raw value is not recorded).
   Storage errors count failed reserve, append and sync operations. The
   latest error and session status remain available in memory during an
   outage. A full or absent device cannot reliably record its own errors.

@@ -29,7 +29,12 @@ and packets after reconnect. Navigation still checks v1 session and sequence.
 
 ECU disconnect invalidates RPM, oil, intake and ECU/mock voltage immediately.
 Independent adapter or battery voltage can remain until its own freshness
-expires. Phone loss clears guidance immediately. Snapshot publication
+expires. A failed poll from a live source never erases a fresh value; it
+ages to Stale like any other. Error ages to Stale too, while Unsupported
+lasts until the ECU link ends. Adapter voltage (ATRV) has its own slot and is
+shown as raw plus 1.0 V with source AdapterCorrected (ADR-016); a fresh ECU
+voltage takes precedence, and the raw value stays in the snapshot. Phone
+loss clears guidance immediately. Snapshot publication
 returns copies, so a caller retaining an earlier snapshot sees a stable
 historical view. Display mode is part of the loaded or confirmed user
 preferences. The simulator renders the SVG and diagnostics from a single
