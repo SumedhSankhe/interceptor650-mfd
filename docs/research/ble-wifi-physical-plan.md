@@ -270,6 +270,12 @@ Owner answers so far:
 
 Owner approval: **complete for decisions 1-6** (2026-12-01, before the first run).
 
+Session 2 (2026-12-01 Pacific, 2026-12-02 UTC; owner at the bench):
+
+- Decision 7 (2026-12-01, before Stage 4): the flood case is judged as the owner chose before any Stage 4 run. `BLE_HS_ENOMEM` on the adapter link during the `f_exh` flood is recorded as the **known pre-existing FAIL** of C9's cross-link rule (#32), with the flood size at onset, and does not stop the session. Any abort, assert, reset, or link that does not recover within 30 s of the flood ending is still a FAIL.
+- Decision 8 (2026-12-01, after S3-01): S3-01 missed the C8 drift threshold as written (least-squares drift of the per-minute minimum of free internal and free DMA-capable memory −1,057 B over 25 min against <= 512 B; largest blocks 0 B). Every other Stage 3 threshold was met. The owner judged the miss a measurement artifact of the per-minute-minimum method (free memory alternates between two levels as a transient ~11 kB allocation is or is not sampled; per-minute maxima and largest blocks are flat), classified Stage 3 as **PASS by owner decision**, and authorised Stage 4. The C8 drift method itself is not amended; the record keeps the miss as written.
+- Stage 4 runs, fixed before the first one (fresh boot and NVS image per run, mode 7, session hotspot and echo, adapter stand-in at 5 Hz, phone subscribed from nRF Connect before the first fault): S4-01 `f_wcyc=120` (5 s Wi-Fi hold every 120 s), 600 s; S4-02 `f_rst=180` (one restart), 420 s, phone reconnection after the restart is user action expected (RAM bonds, nRF Connect does not reconnect on its own); S4-03 wrong Wi-Fi password, 180 s, judged on the other two links and handled retries, recovery shown by S4-04; S4-04 correct password, adapter stand-in stopped at about 150 s and restarted 60 s later, 420 s; S4-05 `f_exh=150` (floods at 150, 300 and 450 s), 540 s. "Back to ready within 30 s" is measured from the end of the cause (hold end, restart, stand-in return, flood end) to the link's `ready`/`ip`+`tcp_connected` line.
+
 ## Remaining for motorcycle integration
 
 Not covered here; plan separately after this plan passes:
