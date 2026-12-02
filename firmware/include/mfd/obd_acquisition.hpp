@@ -298,21 +298,24 @@ private:
         drop_pending_ = false;
     }
 
+    // Builds the outstanding request in place. A Request holds a 4 KB reply assembler, so it is never copied
+    // through a temporary: on the board that would put 4 KB on the caller's task stack for every command.
     Action send_next(std::uint64_t now) {
-        Request r;
+        Req kind = Req::Setup;
+        View name{};
+        unsigned slot = 0;
         std::uint32_t deadline = cfg_.deadline_ms;
+        int pick = -1;
         if (state_ == AcquisitionState::Init) {
-            r.kind = Req::Setup;
-            r.slot = init_step_;
-            r.name = setup_commands[init_step_];
+            slot = init_step_;
+            name = setup_commands[init_step_];
         } else if (next_base_ >= 0 && now >= discovery_due_) {
             static constexpr View bitmaps[] = {"0100", "0120", "0140", "0160", "0180", "01A0", "01C0"};
-            r.kind = Req::Bitmap;
-            r.slot = static_cast<unsigned>(next_base_);
-            r.name = bitmaps[next_base_ / 32];
+            kind = Req::Bitmap;
+            slot = static_cast<unsigned>(next_base_);
+            name = bitmaps[next_base_ / 32];
             if (!next_base_ && !ecu_seen_) deadline = cfg_.first_deadline_ms;
         } else if (state_ == AcquisitionState::Polling) {
-            int pick = -1;
             for (unsigned i = 0; i < poll_count; ++i) {
                 if (poll_due_[i] > now) continue;
                 if (poll_pids[i] && support_.supports(poll_pids[i]) != true) continue;
@@ -320,20 +323,31 @@ private:
             }
             if (pick < 0) return {};
             const auto i = static_cast<unsigned>(pick);
-            r.kind = poll_pids[i] ? Req::Pid : Req::Voltage;
-            r.name = poll_commands[i];
-            r.slot = poll_pids[i];
-            poll_due_[i] = std::max(poll_due_[i] + interval(i), now);
+            kind = poll_pids[i] ? Req::Pid : Req::Voltage;
+            name = poll_commands[i];
+            slot = poll_pids[i];
         } else {
             return {};
         }
         // Allowlist: the bytes come from the constant table or nothing is sent.
-        const auto wire = request(r.name);
+        const auto wire = request(name);
         if (!wire) { ++stats_.internal_errors; return {}; }
-        r.deadline_at = now + deadline;
-        req_ = r;
+        if (pick >= 0) {
+            const auto i = static_cast<unsigned>(pick);
+            poll_due_[i] = std::max(poll_due_[i] + interval(i), now);
+        }
+        req_.kind = kind;
+        req_.name = name;
+        req_.slot = slot;
+        req_.deadline_at = now + deadline;
+        req_.grace_until = 0;
+        req_.prompt_ms = 0;
+        req_.resume = AcquisitionState::Polling;
+        req_.assembler.used = 0;
+        req_.assembler.prompt = false;
+        req_.assembler.overflow = false;
         pending_ = true;
-        return {ActionKind::Write, link_, r.name, *wire};
+        return {ActionKind::Write, link_, name, *wire};
     }
     std::uint32_t interval(unsigned i) const {
         const std::uint32_t intervals[poll_count] = {cfg_.poll_rpm_ms, cfg_.poll_oil_ms, cfg_.poll_intake_ms,

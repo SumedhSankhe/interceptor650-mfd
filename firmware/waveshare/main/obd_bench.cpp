@@ -32,6 +32,8 @@ constexpr std::uint64_t status_ms = 5000;
 
 std::unique_ptr<Application> app;
 SemaphoreHandle_t app_lock;
+// Static storage: the state machine holds a 4 KB reply assembler, too large for the task stack.
+obd::Acquisition acq;
 std::uint64_t app_ecu_link;  // the application's ECU generation for the current adapter link
 
 std::uint64_t now_ms() { return std::uint64_t(esp_timer_get_time() / 1000); }
@@ -46,7 +48,7 @@ void log_reading(const char *what, const Reading &r) {
              mfd::name(r.source).data(), r.value ? *r.value : -1.0, r.acquired_ms);
 }
 
-void status_line(const obd::Acquisition &acq) {
+void status_line() {
     static char elf[65];
     if (!elf[0]) esp_app_get_elf_sha256(elf, sizeof elf);
     const auto &s = acq.stats();
@@ -85,7 +87,6 @@ void config_line() {
 
 void supervisor(void *) {
     vgate_link_attach();
-    obd::Acquisition acq;
     std::uint32_t current = 0;  // the link layer's ready generation as last seen
     std::uint64_t last = now_ms(), next_status = last + status_ms;
     config_line();
@@ -169,7 +170,7 @@ void supervisor(void *) {
 
         if (now >= next_status) {
             next_status += status_ms;
-            status_line(acq);
+            status_line();
         }
     }
 }
@@ -195,5 +196,5 @@ ApplicationSnapshot obd_bench_snapshot(Timestamp clock) {
 extern "C" void obd_bench_start(void) {
     vgate_link_start();
     // Float formatting and long log lines; the same priority as the Vgate bench supervisor.
-    xTaskCreate(supervisor, "obd", 8192, nullptr, 3, nullptr);
+    xTaskCreate(supervisor, "obd", 8192, nullptr, 3, nullptr); // stack_hwm in the status line
 }
