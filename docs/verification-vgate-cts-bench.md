@@ -259,3 +259,28 @@ The owner chose to go to A1 after S2-01. S2-01's cold-boot connect took 2.7 s, a
   - free internal heap ≥ 155,195 B; largest DMA-capable block 69,632 B.
 - **Deviation:** the plan called for A1 twice; the owner skipped A1-02.
 - **Observation for the voltage decision:** a brownout reading (5.3 V) reached the tile for one reading before the link dropped. On the bike, a value like this could briefly look like a real battery reading.
+
+### F1-01: phone Bluetooth off (Control Center) — PASS, with an observation
+
+This ran on the S2-01 boot. The owner used the Control Center Bluetooth button for both off and on.
+
+| Time (UTC) | Event |
+|---|---|
+| 06:44:21.3 | Bluetooth off: iOS kept the LE link open, sent a Service Changed indication and withdrew the Current Time Service. The board's 5 rediscovery attempts found it absent (status 14) and stopped. The link stayed encrypted and bonded, with no time service, and the board did not advertise |
+| 06:46:13.7 | Bluetooth on: iOS ended the link (reason 531 = 0x213, remote user terminated). The board advertised again |
+| 06:46:15.8 | The phone reconnected **by itself**, with no tap |
+| 06:46:16.2 | Secured with the stored keys |
+| 06:46:16.8 | CTS rediscovered |
+| 06:46:17.0 | Trusted read, `jump_ms=239`, resubscribed |
+
+- **Voltage unaffected:**
+  - tile = `ATRV` in 339 of 339 frames, never stale;
+  - 169 intervals, 930.0–1,080.0 ms;
+  - 0 timeouts, 0 adapter drops.
+- **Clock:** ran from the RTC throughout (22:43–22:46) and kept its trusted set.
+- **No `ENOMEM`, allocation failures or resets.** Free internal heap ≥ 155,195 B; largest DMA-capable block 69,632 B.
+
+**Observation:**
+- The Control Center button is not a radio-off. For about 2 min the board held a phone link with no time service and could not get the time back on its own.
+- Recovery here came only because iOS ended the link when Bluetooth was turned on. If iOS had kept the link without republishing the service, the board would have stayed there until the link dropped.
+- A later image could restart discovery periodically while linked without the service. This does not fail a criterion here: the clock keeps its last trusted time during phone loss.
