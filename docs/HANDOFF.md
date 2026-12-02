@@ -1,5 +1,9 @@
 # Agent handoff and working agreement
 
+## Epic-aware execution
+
+Use the [epic and milestone mapping](roadmap.md#epic-organization-2026-12-01) when planning work. Every new actionable issue should identify one primary epic (#50–#59), milestone, dependencies, acceptance criteria and execution constraints. Cross-cutting PRs may reference multiple epics. Preserve the owner's approvals, existing issue scope and verification criteria; do not create speculative child issues for every unchecked epic deliverable. Prioritize #51/#2/#15 for live telemetry; PR #49 is merged; #48 retains its independent reproducible-build scope. Native GitHub hierarchy and milestone operations remain separate administrative work.
+
 GitHub is the shared, durable engineering record. ChatGPT Project chats and Codex threads are useful working context but are not the authority for implementation status. Do not depend on model memory or assume access to the other agent's conversation.
 
 ## Independent BLE bench
