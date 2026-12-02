@@ -237,3 +237,25 @@ Recorded, not judged:
 **Owner decision (2026-12-02 UTC):** accepted as an artifact of the adapter's first-reply latency. The raw interval stays in the record.
 - For the remaining runs, a short first interval after a new adapter connection, with a slow first reply as the cause, is reported in the same way.
 - Any other out-of-range interval is judged as written.
+
+### S2: second run skipped by owner decision
+
+The owner chose to go to A1 after S2-01. S2-01's cold-boot connect took 2.7 s, and R1 is another cold boot.
+
+### A1: adapter power cycle — PASS (one run, by owner decision)
+
+**A1-01** ran on the S2-01 boot, about 4 min after power-on, with both links up.
+- **Power off at about 06:40:26 UTC.**
+  - The last reading was **5.30 V**, the adapter measuring its own collapsing supply. The tile showed it, equal to `ATRV`.
+  - The next request timed out, and the link dropped with reason `0x208`.
+  - The tile went stale 3.1 s after the last reading and stayed stale in all 121 outage frames.
+- **Power on.** The watcher saw the first 0x18F0 advertisement at 06:41:28.69. `ATI` followed about 1.1 s later, with no action.
+- **Outage:** about 62 s, not the planned 30 s (operator timing; deviation).
+- **Phone link and clock:** no phone drop; checkpoint read `jump_ms=−327`.
+- **Whole capture:**
+  - tile = `ATRV` in 100 of 100 frames;
+  - 47 intervals, 975.0–1,080.0 ms;
+  - 0 `ENOMEM`, allocation failures or resets; the only timeout was at the planned loss;
+  - free internal heap ≥ 155,195 B; largest DMA-capable block 69,632 B.
+- **Deviation:** the plan called for A1 twice; the owner skipped A1-02.
+- **Observation for the voltage decision:** a brownout reading (5.3 V) reached the tile for one reading before the link dropped. On the bike, a value like this could briefly look like a real battery reading.
