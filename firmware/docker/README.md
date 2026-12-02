@@ -9,11 +9,13 @@ writes a manifest (#48). The verification results are in the
 From the repository root, in Git Bash on Windows or a shell on Linux, with Docker running:
 
 ~~~sh
-firmware/build.sh --list            # the variant table
+firmware/build.sh --list            # the variant table, retired variants marked
 firmware/build.sh dashboard         # one variant
-firmware/build.sh vgate vgate-cts   # several, in order
-firmware/build.sh all               # every variant (24 min at 12 CPUs on the bench PC)
+firmware/build.sh dashboard obd     # several, in order
+firmware/build.sh all               # every variant that is not retired (what CI builds)
 ~~~
+
+**Retired variants (owner decision, 2026-12-02).** `rtc`, `wifi`, `ble-central`, `ble-peripheral`, `ble-dual`, `cts`, `cts-persist`, `vgate`, `vgate-cts` and `coex` are finished qualification benches whose results are in the verification records. They remain in the table and still build when named, so a record's image can be rebuilt, but `all` and CI skip them. Nothing checks that they still compile, and `build.sh` prints a note when one is named. Retiring them cut a CI firmware run from 15 builds (23–37 min in CI on 2026-12-02) to 5.
 
 Every named variant is attempted; the command fails at the end if any did. Each variant builds from a clean `firmware/waveshare/builds/<variant>/` (ignored by git), with its own
 `sdkconfig` there, and writes `builds/<variant>/mfd-build-manifest.json`. Flash as before, from that
