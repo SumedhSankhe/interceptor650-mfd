@@ -139,4 +139,4 @@ storage-adapter concerns. **Gate:** RT-001/002, V02/V05/V09, Issues #4,
 - It does not handle transient readings around a link or power loss, such as the 5.3 V brownout reading in the [Vgate and iPhone time record](../verification-vgate-cts-bench.md). Rejecting or flagging those is separate provider work (#15).
 - TEL-003 is met for labelling only. "Validated against reference" waits for the Gate.
 
-**Gate:** one on-bike comparison at idle: a meter across the battery terminals read at the same moment as an `ATRV` logged by `tools/ble/vgate_probe.py pids`. Proposed acceptance: within ±0.2 V of `ATRV + 1.0 V`, to be confirmed by the owner before the check. If it fails, revisit this decision rather than tuning the constant silently.
+**Gate:** one on-bike comparison at idle: a meter across the battery terminals read at the same moment as an `ATRV` logged by `tools/ble/vgate_probe.py pids`. Acceptance (owner, 2026-12-02): within ±0.2 V of `ATRV + 1.0 V`. If it fails, revisit this decision rather than tuning the constant silently.

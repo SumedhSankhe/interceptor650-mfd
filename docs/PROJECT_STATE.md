@@ -213,7 +213,7 @@ Steps 1–4 are on the critical path, in order. Step 5 can run alongside them. E
 3. **Voltage (decided 2026-12-02, [ADR-016](adr/README.md)).**
    - The tile shows `ATRV + 1.0 V`, labelled as corrected adapter voltage. Raw `ATRV` stays available to logs and recordings. No `ATCV`.
    - No further bench sweep is needed: within the charging range the earlier sweep cannot distinguish offset from scale.
-   - Remaining: one on-bike check at idle, with a meter on the battery terminals read at the same moment as a logged `ATRV`. Proposed acceptance is ±0.2 V; the owner confirms it before the check.
+   - Remaining: one on-bike check at idle, with a meter on the battery terminals read at the same moment as a logged `ATRV`. Acceptance is ±0.2 V (owner, 2026-12-02).
 4. **Integration image and stationary qualification (#15, #6; owner present).**
    - A dedicated image, Wi-Fi off, one 58-row draw buffer.
    - Waveshare on USB power, Vgate on the diagnostic socket.
