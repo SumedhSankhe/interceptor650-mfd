@@ -1,6 +1,6 @@
 # Project state — hardware-validation checkpoint
 
-Last updated: 2026-12-02 UTC (reproducible firmware builds, PR #61 open; Vgate and iPhone time bench; physical coexistence session 2 also ran 2026-12-02 UTC). This is a dated checkpoint, not a substitute for inspecting live repository state.
+Last updated: 2026-12-02 UTC (reproducible firmware builds, PR #61 merged; on-bike OBD discovery, PR #64; Vgate and iPhone time bench; physical coexistence session 2 also ran 2026-12-02 UTC). This is a dated checkpoint, not a substitute for inspecting live repository state.
 
 ## Backlog organization
 
@@ -8,7 +8,7 @@ The owner-approved epic structure is tracked in #50–#59, with reciprocal links
 
 ## Reproducible firmware builds (#48, PR #61, 2026-12-02 UTC)
 
-PR #61 (open, not merged) gives every firmware image one entry point, `firmware/build.sh <variant>|all`. It builds in a project container `FROM espressif/idf@sha256:bf72fe7a15c22849a9a94147301165a545fb8905d97c176cf748e3e4614cac84`. The container fetches the Waveshare tree by commit and verifies it, so builds need no local vendor checkout. It also carries the bench tools, hash-pinned. Each build writes a JSON manifest. CI builds all 14 variants through it, including the combined Vgate/CTS image.
+PR #61 (merged 2026-12-02 as `7dac69e`) gives every firmware image one entry point, `firmware/build.sh <variant>|all`. It builds in a project container `FROM espressif/idf@sha256:bf72fe7a15c22849a9a94147301165a545fb8905d97c176cf748e3e4614cac84`. The container fetches the Waveshare tree by commit and verifies it, so builds need no local vendor checkout. It also carries the bench tools, hash-pinned. Each build writes a JSON manifest. CI builds all 14 variants through it, including the combined Vgate/CTS image.
 
 - **Variants build, and options and sdkconfig layers are unchanged.** All 14 variants built locally three times and once in CI.
 - **Unchanged against main.** For the dashboard and vgate-cts images, the new path matches main's documented `idf.py` flow except for compile-time fields.
