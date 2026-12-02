@@ -26,7 +26,7 @@ else
   after="wait \$qpid || true"
 fi
 MSYS_NO_PATHCONV=1 docker run --rm --cpus="$cpus" --memory=2g --network=none \
-  -v "$repo:/repo" -w "/repo/$build" espressif/idf:v5.5.6 bash -c "
+  -v "$repo:/repo" -w "/repo/$build" espressif/idf@sha256:bf72fe7a15c22849a9a94147301165a545fb8905d97c176cf748e3e4614cac84 bash -c "
 set -e
 . \$IDF_PATH/export.sh >/dev/null 2>&1
 python -m esptool --chip esp32s3 merge_bin --output /tmp/flash.bin --fill-flash-size 16MB @flash_args >/dev/null

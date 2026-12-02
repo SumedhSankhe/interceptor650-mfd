@@ -54,7 +54,7 @@ if [[ "$peers" != none ]]; then mounts+=(-v "$BUMBLE_VENV:/bumble:ro"); fi
 
 MSYS_NO_PATHCONV=1 docker run --rm --cpus="$cpus" --memory=3g --network=none "${mounts[@]}" \
   -e BUILD="$build" -e ELF="$elf" -e OUT="$out" -e SECONDS_RUN="$seconds" -e PEERS="$peers" -e HOTSPOT="$hotspot" \
-  espressif/idf:v5.5.6 bash -c '
+  espressif/idf@sha256:bf72fe7a15c22849a9a94147301165a545fb8905d97c176cf748e3e4614cac84 bash -c '
 set -e
 . $IDF_PATH/export.sh >/dev/null 2>&1
 cd /repo/$BUILD

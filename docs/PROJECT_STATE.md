@@ -1,10 +1,22 @@
 # Project state — hardware-validation checkpoint
 
-Last updated: 2026-12-02 UTC (Vgate and iPhone time bench; physical coexistence session 2 also ran 2026-12-02 UTC). This is a dated checkpoint, not a substitute for inspecting live repository state.
+Last updated: 2026-12-02 UTC (reproducible firmware builds, PR #61 open; Vgate and iPhone time bench; physical coexistence session 2 also ran 2026-12-02 UTC). This is a dated checkpoint, not a substitute for inspecting live repository state.
 
 ## Backlog organization
 
 The owner-approved epic structure is tracked in #50–#59, with reciprocal links from all 17 existing issues. See [roadmap](roadmap.md#epic-organization-2026-12-01) for milestone alignment and conventions. The hierarchy is administrative: no issue was closed, no verification verdict changed, and no new feature implementation authorized. Live telemetry remains the critical path (#51, #2, #15). Consult current PR and issue state, including PR #49, before updating technical checkpoints.
+
+## Reproducible firmware builds (#48, PR #61, 2026-12-02 UTC)
+
+PR #61 (open, not merged) gives every firmware image one entry point, `firmware/build.sh <variant>|all`. It builds in a project container `FROM espressif/idf@sha256:bf72fe7a15c22849a9a94147301165a545fb8905d97c176cf748e3e4614cac84`. The container fetches the Waveshare tree by commit and verifies it, so builds need no local vendor checkout. It also carries the bench tools, hash-pinned. Each build writes a JSON manifest. CI builds all 14 variants through it, including the combined Vgate/CTS image.
+
+- **Variants build, and options and sdkconfig layers are unchanged.** All 14 variants built locally three times and once in CI.
+- **Unchanged against main.** For the dashboard and vgate-cts images, the new path matches main's documented `idf.py` flow except for compile-time fields.
+- **Rebuilds are not byte-identical.** ESP-IDF embeds the compile time. Every image's build-time-masked app hash reproduced across rebuilds, commits, Windows and Linux.
+- **The app version depends on the checkout.** It reads `1` wherever Git cannot read the checkout inside the container.
+- **Owner decision, 2026-12-02: keep the timestamps.** `CONFIG_APP_REPRODUCIBLE_BUILD=y` gave byte-identical rebuilds in a scratch test but changes images; it stays off, and rebuilds are compared by the masked hash. Fixing `PROJECT_VER` is still open.
+
+New records cite the full digest. See the [reproducible-build record](verification-reproducible-builds.md).
 
 ## Vgate adapter and iPhone time on one board (#15, #28, #32; 2026-12-02 UTC)
 

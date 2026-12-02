@@ -1,0 +1,164 @@
+#!/usr/bin/env bash
+# Build one or more firmware/waveshare image variants in the pinned build container and write a
+# manifest for each (#48). See firmware/docker/README.md.
+#
+#   firmware/build.sh --list                 list the variants
+#   firmware/build.sh <variant>...           build the named variants, in order
+#   firmware/build.sh all                    build every variant
+#
+# Each variant builds from a clean directory, firmware/waveshare/builds/<variant>/, with its own
+# sdkconfig there, and writes builds/<variant>/mfd-build-manifest.json.
+#
+# Environment:
+#   MFD_IMAGE        use this local image instead of building firmware/docker (no manifest digest check)
+#   MFD_BUILD_CPUS   container CPU limit (default 4), as in firmware/virtual/idf.sh
+#   MFD_CCACHE_DIR   optional host directory for a persistent compiler cache
+#   MFD_SOURCE_HEAD  optional pull-request head commit, recorded when HEAD is a CI merge commit
+#
+# Flashing, serial ports and USB devices are never touched: no device is passed into the container.
+set -euo pipefail
+
+# ---------------------------------------------------------------------------------------------------
+# The variant table: the one place that holds every supported image's options and sdkconfig layers.
+# Columns, separated by '|':
+#   name | kind | CMake options | SDKCONFIG_DEFAULTS layers, in order | description
+# kind: ordinary (the everyday image), bench (bench-only, flash the app only), diagnostic, emulator
+# (never flash). Sources: firmware/waveshare/README.md, firmware/virtual/README.md and the guards in
+# firmware/waveshare/main/CMakeLists.txt.
+# ---------------------------------------------------------------------------------------------------
+VARIANTS='
+dashboard|ordinary||sdkconfig.defaults|Interactive mock dashboard (the ordinary image)
+endurance|bench|-DMFD_ENDURANCE=ON|sdkconfig.defaults|Deterministic endurance dashboard
+endurance-58|bench|-DMFD_ENDURANCE=ON -DMFD_REDUCED_DRAW_BUFFERS=ON|sdkconfig.defaults|Radio-free endurance baseline with one 58-row draw buffer
+rtc|bench|-DMFD_RTC_BENCH=ON|sdkconfig.defaults|Rider clock and RTC bench (#23)
+wifi|bench|-DMFD_ENDURANCE=ON -DMFD_WIFI_BENCH=ON|sdkconfig.defaults;sdkconfig.wifi.defaults|Wi-Fi qualification diagnostic
+ble-central|bench|-DMFD_ENDURANCE=ON -DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_BLE_BENCH=central|sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.ble-central.defaults|BLE qualification, central role
+ble-peripheral|bench|-DMFD_ENDURANCE=ON -DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_BLE_BENCH=peripheral|sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.ble-peripheral.defaults|BLE qualification, peripheral role
+ble-dual|bench|-DMFD_ENDURANCE=ON -DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_BLE_BENCH=dual|sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.ble-dual.defaults|Concurrent BLE central and peripheral (#32)
+cts|bench|-DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_CTS_BENCH=ON|sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.ble-cts.defaults|Phone time over CTS, RAM bonds (#28)
+cts-persist|bench|-DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_CTS_BENCH=ON -DMFD_CTS_PERSIST=ON|sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.ble-cts.defaults;sdkconfig.ble-cts-persist.defaults|Phone time over CTS, persistent bonds (#28)
+vgate|bench|-DMFD_ENDURANCE=ON -DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_VGATE_BENCH=ON|sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.ble-central.defaults|Vgate adapter client, ATI/AT@1/ATRV only (#15)
+vgate-cts|bench|-DMFD_ENDURANCE=ON -DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_VGATE_CTS_BENCH=ON -DMFD_CTS_PERSIST=ON|sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.ble-cts.defaults;sdkconfig.ble-cts-persist.defaults;sdkconfig.vgate-cts.defaults|Vgate adapter and phone time on one host (#15, #28, #32)
+coex|diagnostic|-DMFD_ENDURANCE=ON -DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_COEX_BENCH=ON|sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.coex.defaults|Combined BLE and Wi-Fi diagnostic
+qemu-endurance|emulator|-DMFD_ENDURANCE=ON -DMFD_VIRTUAL_PANEL=ON|sdkconfig.defaults;../virtual/sdkconfig.qemu.defaults|Espressif QEMU endurance image; never flash
+'
+
+BASE_IMAGE='espressif/idf@sha256:bf72fe7a15c22849a9a94147301165a545fb8905d97c176cf748e3e4614cac84'
+PROJECT_DIR=firmware/waveshare
+
+variant_row() {
+  local row
+  row=$(printf '%s\n' "$VARIANTS" | awk -F'|' -v n="$1" 'NF && $1 == n')
+  [[ -n "$row" ]] || { echo "build.sh: unknown variant '$1' (see --list)" >&2; return 1; }
+  printf '%s\n' "$row"
+}
+
+variant_names() { printf '%s\n' "$VARIANTS" | awk -F'|' 'NF {print $1}'; }
+
+# ---------------------------------------------------------------------------------------------------
+# Inside the container: build one variant and write its manifest.
+# ---------------------------------------------------------------------------------------------------
+if [[ "${1:-}" == "--in-container" ]]; then
+  name=$2
+  IFS='|' read -r _ kind options layers description < <(variant_row "$name")
+  cd "/repo/$PROJECT_DIR"
+  build_dir="builds/$name"
+  rm -rf "$build_dir"
+  mkdir -p "$build_dir"
+  lock_before=$(sha256sum dependencies.lock | cut -d' ' -f1)
+  # shellcheck disable=SC2086  # options is a space-separated list of -D arguments without spaces
+  nice -n 10 idf.py -B "$build_dir" -DSDKCONFIG="$build_dir/sdkconfig" $options \
+    "-DSDKCONFIG_DEFAULTS=$layers" build
+  lock_after=$(sha256sum dependencies.lock | cut -d' ' -f1)
+  if [[ "$lock_before" != "$lock_after" ]]; then
+    echo "build.sh: $name changed dependencies.lock; the component set is not the pinned one" >&2
+    exit 1
+  fi
+  # '=' keeps argparse from reading an option list that starts with -D as a flag.
+  python /repo/firmware/build_manifest.py --variant="$name" --kind="$kind" --description="$description" \
+    --options="$options" --layers="$layers" --build-dir="$build_dir" \
+    --output "$build_dir/mfd-build-manifest.json"
+  exit 0
+fi
+
+# ---------------------------------------------------------------------------------------------------
+# On the host.
+# ---------------------------------------------------------------------------------------------------
+usage() { sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; }
+
+case "${1:-}" in
+  "") usage; exit 2 ;;
+  -h|--help) usage; exit 0 ;;
+  --list)
+    printf '%s\n' "$VARIANTS" | awk -F'|' 'NF {printf "%-15s %-10s %s\n", $1, $2, $5}'
+    exit 0 ;;
+esac
+
+if [[ "$1" == "all" ]]; then
+  [[ $# -eq 1 ]] || { echo "build.sh: 'all' takes no other variants" >&2; exit 2; }
+  mapfile -t selected < <(variant_names)
+else
+  selected=("$@")
+fi
+for name in "${selected[@]}"; do variant_row "$name" > /dev/null; done
+
+repo_unix=$(cd "$(dirname "$0")/.." && pwd)
+# Git Bash: give Docker a Windows path; a POSIX path such as /tmp/... would resolve inside the VM.
+repo_mount=$(cd "$repo_unix" && { pwd -W 2>/dev/null || pwd; })
+
+commit=$(git -C "$repo_unix" rev-parse HEAD)
+if [[ -n "$(git -C "$repo_unix" status --porcelain)" ]]; then dirty=true; else dirty=false; fi
+
+# The image tag follows the build context's content, so editing firmware/docker builds a new image.
+# Hash "name content-hash" lines, not sha256sum's own output, whose format differs on Git Bash ('*name').
+context_sha=$(cd "$repo_unix/firmware/docker" && for f in Dockerfile .dockerignore bench-build-requirements.txt \
+  bench-requirements.txt; do printf '%s %s\n' "$f" "$(sha256sum < "$f" | cut -d' ' -f1)"; done \
+  | sha256sum | cut -d' ' -f1)
+if [[ -n "${MFD_IMAGE:-}" ]]; then
+  image=$MFD_IMAGE
+  image_source=override
+else
+  image="interceptor650-mfd-idf:ctx-${context_sha:0:16}"
+  image_source=firmware/docker
+  if ! docker image inspect "$image" > /dev/null 2>&1; then
+    echo "build.sh: building $image from firmware/docker" >&2
+    docker build -t "$image" "$repo_mount/firmware/docker"
+  fi
+fi
+image_id=$(docker image inspect --format '{{.Id}}' "$image")
+image_base=$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.base.name"}}' "$image" 2>/dev/null || true)
+if [[ "$image_source" == override ]]; then
+  echo "build.sh: MFD_IMAGE override; the manifest records its declared base (${image_base:-none})" >&2
+elif [[ "$image_base" != "docker.io/$BASE_IMAGE" ]]; then
+  echo "build.sh: $image does not declare base $BASE_IMAGE" >&2
+  exit 1
+fi
+
+cache_args=()
+if [[ -n "${MFD_CCACHE_DIR:-}" ]]; then
+  cache_args=(-v "${MFD_CCACHE_DIR}:/ccache" -e CCACHE_DIR=/ccache -e CCACHE_BASEDIR=/repo -e CCACHE_NOHASHDIR=1)
+fi
+
+# Every selected variant is attempted; a failed one leaves no manifest (its directory is cleared first).
+failed=()
+for name in "${selected[@]}"; do
+  echo "build.sh: building $name" >&2
+  # --init: Ctrl-C and SIGTERM reach the build (bash as PID 1 would ignore them).
+  if ! MSYS_NO_PATHCONV=1 docker run --rm --init --cpus="${MFD_BUILD_CPUS:-4}" --memory=6g \
+      -v "$repo_mount:/repo" ${cache_args[@]+"${cache_args[@]}"} -w /repo \
+      -e MFD_SOURCE_COMMIT="$commit" -e MFD_SOURCE_DIRTY="$dirty" -e MFD_SOURCE_HEAD="${MFD_SOURCE_HEAD:-}" \
+      -e MFD_IMAGE_REF="$image" -e MFD_IMAGE_ID="$image_id" -e MFD_IMAGE_SOURCE="$image_source" \
+      -e MFD_IMAGE_CONTEXT_SHA256="$context_sha" -e MFD_BASE_IMAGE="${image_base#docker.io/}" \
+      -e MFD_CCACHE="${MFD_CCACHE_DIR:+persistent}" \
+      "$image" bash /repo/firmware/build.sh --in-container "$name"; then
+    echo "build.sh: $name FAILED" >&2
+    failed+=("$name")
+    continue
+  fi
+  echo "build.sh: $name -> $PROJECT_DIR/builds/$name/mfd-build-manifest.json" >&2
+done
+if [[ ${#failed[@]} -gt 0 ]]; then
+  echo "build.sh: FAILED: ${failed[*]}" >&2
+  exit 1
+fi
+echo "build.sh: built ${#selected[@]} variant(s): ${selected[*]}" >&2

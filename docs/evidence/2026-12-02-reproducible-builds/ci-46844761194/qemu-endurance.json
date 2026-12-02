@@ -1,0 +1,97 @@
+{
+  "schema": "interceptor650-mfd/firmware-build-manifest/v1",
+  "variant": "qemu-endurance",
+  "kind": "emulator",
+  "description": "Espressif QEMU endurance image; never flash",
+  "source": {
+    "commit": "bb619612e5d9c5d2e89310065245a1429a3e66c0",
+    "dirty": false,
+    "pull_request_head": "d25aaea237c8562c89d24e002a8f880eb2a78fad"
+  },
+  "container": {
+    "base_image": "espressif/idf@sha256:bf72fe7a15c22849a9a94147301165a545fb8905d97c176cf748e3e4614cac84",
+    "image": "interceptor650-mfd-idf:ctx-8ca6cec884301fb2",
+    "image_id": "sha256:0bfb204e6da6d28b34bb4415e52099a44b6a3d373c27cb50f9f88b13d2fe56b8",
+    "image_source": "firmware/docker",
+    "context_sha256": "8ca6cec884301fb285425b407826c05fac1dd14a10ab6e5b5a42021e59d0e4d5"
+  },
+  "vendor": {
+    "repository": "https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.43.git",
+    "commit": "39154b69667ae35597c326768c9811de727f7e3f",
+    "subtree": "examples/esp-idf/07_LVGL_Test/components",
+    "subtree_git_tree": "1fa544094acfb1bfb78f25b993c5f98305a43db0"
+  },
+  "toolchain": {
+    "idf_version": "v5.5.6",
+    "compiler": "xtensa-esp-elf-gcc (crosstool-NG esp-14.2.0_20260121) 14.2.0",
+    "cmake": "cmake version 3.30.2",
+    "ccache": "container-local"
+  },
+  "configuration": {
+    "cmake_options": [
+      "-DMFD_ENDURANCE=ON",
+      "-DMFD_VIRTUAL_PANEL=ON"
+    ],
+    "sdkconfig_defaults": [
+      {
+        "path": "sdkconfig.defaults",
+        "sha256_lf": "d98ad1405a18ee46132b8ac375034f859fcfc0ebe4dc9f17b7f860fb79609c5c"
+      },
+      {
+        "path": "../virtual/sdkconfig.qemu.defaults",
+        "sha256_lf": "e06f1ee4f1545728780ee20a5b9bd41b5f2c515e244f96d9734f4182cf080420"
+      }
+    ],
+    "sdkconfig_sha256": "9069a8a87e4f14c4c42dcb5d61868a8f3e204ad1f8e1da87e6e774f58d4e9535",
+    "dependencies_lock_sha256_lf": "9b2ec8a32a158e82a64f6e1b8936b8b30ed5b79d81559ce0ad6061aec4884fa5",
+    "selected": {
+      "CONFIG_APP_REPRODUCIBLE_BUILD": "n",
+      "CONFIG_APP_COMPILE_TIME_DATE": "y",
+      "CONFIG_APP_EXCLUDE_PROJECT_VER_VAR": "n",
+      "CONFIG_COMPILER_HIDE_PATHS_MACROS": "y",
+      "CONFIG_BT_ENABLED": "n",
+      "CONFIG_BT_NIMBLE_NVS_PERSIST": null
+    }
+  },
+  "outputs": {
+    "app": {
+      "path": "builds/qemu-endurance/interceptor650_mfd.bin",
+      "size": 1086768,
+      "sha256": "83e86980eff12c0183750ea2bfd616113e844f1afc4a84b2ed8b71c369e45d72"
+    },
+    "elf": {
+      "path": "builds/qemu-endurance/interceptor650_mfd.elf",
+      "size": 14087468,
+      "sha256": "523cef4b02c52ddf4baa2cee9df53c9b16de38943456915d8c90c6a290671f83"
+    },
+    "bootloader": {
+      "path": "builds/qemu-endurance/bootloader/bootloader.bin",
+      "size": 21904,
+      "sha256": "17b7703a78db2cfe667e327fdeb9e5bc7497a0a3e90d995b4fb3bbdf272472f7"
+    },
+    "partition_table": {
+      "path": "builds/qemu-endurance/partition_table/partition-table.bin",
+      "size": 3072,
+      "sha256": "73c0b5c3e5fcba3a151cc70c453c93dd5f4798899e7f2f8cca76da1f32ffc501"
+    },
+    "flash_args": {
+      "path": "builds/qemu-endurance/flash_args",
+      "size": 156,
+      "sha256": "363806872068c87e185182ba028050de0e39fed526c81e275de51d96d2b42f71"
+    }
+  },
+  "app_desc": {
+    "version": "emulator-only-do-not-flash",
+    "project_name": "interceptor650_mfd",
+    "compile_time": "09:10:30",
+    "compile_date": "Dec  2 2026",
+    "idf_version": "v5.5.6",
+    "elf_sha256_embedded": "523cef4b02c52ddf4baa2cee9df53c9b16de38943456915d8c90c6a290671f83",
+    "hash_appended": true,
+    "sha256_excluding_build_time": "c40a09d787acb4c403065686eecd63846ca0ed3a0f1b0e28ca20d721f41723ec"
+  },
+  "reproducibility": {
+    "compile_time_embedded": true,
+    "note": "While the compile time and date are embedded (CONFIG_APP_COMPILE_TIME_DATE), the app and ELF SHA-256 change on every rebuild; compare app_desc.sha256_excluding_build_time between builds of the same commit instead."
+  }
+}

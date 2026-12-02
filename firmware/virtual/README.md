@@ -4,14 +4,16 @@ Emulator tooling for [#33](https://github.com/SumedhSankhe/interceptor650-mfd/is
 fidelity limits are in [docs/verification-virtual.md](../../docs/verification-virtual.md). Virtual results
 are never physical qualification. Never flash a probe image or an `MFD_VIRTUAL_PANEL` image to the board.
 
-Everything runs in the pinned `espressif/idf:v5.5.6` container with no host devices. Emulator runs
+Everything runs in the `espressif/idf` v5.5.6 container, pinned by digest
+(`sha256:bf72fe7a15c22849a9a94147301165a545fb8905d97c176cf748e3e4614cac84`), with no host devices. Emulator runs
 also have no network. Scripts are bash; on Windows run them from Git Bash with Docker Desktop.
 
 ## Prerequisites
 
-- Docker with the `espressif/idf:v5.5.6` image (QEMU `esp_develop_9.2.2_20260417` is inside it).
+- Docker with that `espressif/idf` image (QEMU `esp_develop_9.2.2_20260417` is inside it).
 - For board images: the Waveshare checkout at 39154b69667ae35597c326768c9811de727f7e3f, exported
-  as `WAVESHARE_VENDOR_HOST` (mounted read-only). The probe does not need it.
+  as `WAVESHARE_VENDOR_HOST` (mounted read-only). The probe does not need it. `firmware/build.sh qemu-endurance`
+  builds the QEMU endurance image without a local checkout ([firmware builds](../docker/README.md)).
 - For esp-emu: the v1.3.0 Linux release, verified and extracted into an empty directory outside
   the repository:
 
