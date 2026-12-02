@@ -237,3 +237,49 @@ python tools/ble/vgate_probe.py scan     PRIVATE/vgate/<date>/scan.jsonl
 python tools/ble/vgate_probe.py gatt     PRIVATE/vgate/<date>/gatt.jsonl
 python tools/ble/vgate_probe.py identity PRIVATE/vgate/<date>/identity.jsonl
 ~~~
+
+## On-bike PID discovery: procedure (#2, #15)
+
+Procedure only. No result is recorded here yet. `vgate_probe.py pids` has passed only offline tests against a scripted fake adapter (`python3 -m unittest discover -s tools/ble`). It is **untested on macOS, on the adapter's ECU path and on any ECU**. Record results, with raw replies and UTC times, as a new dated section of this record or the #2 diagnostic record, not in this procedure.
+
+**What it sends.** The allowlist lives in `tools/ble/obd_discovery.py` and is checked before every write. Anything else, including a typo, is refused before a byte is written.
+
+- Adapter: `ATI`, `AT@1`, `ATRV`, then `ATE0`, `ATL0`, `ATS1`, `ATH1`. No `ATZ`, `ATSP`, `ATTP`, `ATWS`, `ATCV` or any other command that resets or stores adapter settings. The adapter keeps its default automatic protocol search.
+- ECU: `0100` first, with an 8 s deadline for the protocol search. Then `ATDP` and `ATDPN`; the summary records whether they followed a valid ECU reply. If `0100` gets no valid reply, the run stops there.
+- Each further Mode 01 bitmap (`0120` … `01C0`) only when some responder's previous bitmap sets its last bit.
+- Then exactly one read of each priority PID that some responder advertises: `010C`, `015C`, `010F`, `0142`, `0105`, `010B`, `0111`, `010D`, `0104`, `010E`, `0106`, `0107`, `012F`, `011F`. A final `ATRV` follows.
+- With `--mode09-bitmap` only, `0900` (the Mode 09 support bitmap). The VIN request `0902` is refused, as are trouble-code reads and clears (Modes 03, 04, 07, 0A), Mode 08, and services 2F, 31, 3B and every other write or actuator service.
+
+**How it waits.** One request at a time. After a missed deadline (2 s, except `0100`), the reply is marked `timeout` and not used. The tool then waits up to one more deadline for the prompt without sending anything. If the prompt never comes, or the BLE link drops, the run stops.
+
+**What it records.** The private JSON-lines log gets every raw notification chunk, each reply's lines and its status lines (`SEARCHING...`, `BUS INIT`), adapter errors (`NO DATA`, `UNABLE TO CONNECT`, `?`, ...), timeouts, and a final `summary` record:
+
+- supported PIDs per responder header (for example `7E8`, `7E9`), kept apart;
+- each priority PID marked `ok` (decoded value with unit), `unsupported` (bitmap read, bit clear), `range_not_read`, `no_data`, `timeout`, `error` or `malformed`;
+- `ATRV`, labelled as adapter input at start and end. This is a separate quantity from `0142`, the ECU's module voltage.
+
+**Before the run**
+
+1. Board: power it off, or run the ordinary dashboard image. The adapter accepts one BLE connection, and the `MFD_VGATE_BENCH` and `MFD_VGATE_CTS_BENCH` images would take it. Close any phone OBD app too.
+2. Bike stationary, on its stand, in a ventilated place. Key ON, engine **off**, for the first run. Follow the electrical clearance for the diagnostic socket and cable in #2 before mating the adapter.
+3. Keep logs in a private folder outside the repository. They contain the adapter's BLE identifier and ECU replies.
+
+**macOS setup (one time, untested)**
+
+~~~sh
+cd interceptor650-mfd
+python3 -m venv ~/.venvs/mfd-ble
+source ~/.venvs/mfd-ble/bin/activate
+pip install bleak==3.1.0
+mkdir -p ~/mfd-private/vgate
+~~~
+
+macOS asks for Bluetooth permission for the terminal app (Terminal, iTerm, ...) on the first scan. Allow it. If it was refused earlier, enable the terminal app under System Settings > Privacy & Security > Bluetooth and restart the terminal. On macOS bleak reports a CoreBluetooth device UUID in place of the adapter's MAC address. The console shows only its hash.
+
+**Run** (key ON, engine off)
+
+~~~sh
+python3 tools/ble/vgate_probe.py pids ~/mfd-private/vgate/$(date -u +%Y%m%dT%H%M%SZ)-pids-key-on.jsonl
+~~~
+
+Optionally repeat once at idle, still stationary, with a new log name (`-pids-idle`), to see RPM and temperatures change. Add `--mode09-bitmap` only if the Mode 09 support bitmap is wanted. Note the ignition/engine state, ambient conditions and anything unusual next to each log name.

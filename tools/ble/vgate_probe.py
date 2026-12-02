@@ -1,16 +1,23 @@
 """Read-only bench probe for the Vgate iCar Pro BLE 4.0 adapter (advertised as IOS-Vlink).
 
-Three subcommands, each appending JSON lines with host UTC timestamps to a private log:
+Four subcommands, each appending JSON lines with host UTC timestamps to a private log:
 
     python tools/ble/vgate_probe.py scan LOG [--seconds 12]
     python tools/ble/vgate_probe.py gatt LOG [--name IOS-Vlink]
     python tools/ble/vgate_probe.py identity LOG [--name IOS-Vlink]
+    python tools/ble/vgate_probe.py pids LOG [--name IOS-Vlink] [--mode09-bitmap]
 
 `scan` only listens to advertisements. `gatt` connects, records services, characteristics and
 properties, and reads only the Device Information model, firmware, hardware, software and
 manufacturer strings (never the serial number). `identity` subscribes to 0x2AF0 and writes only the
 adapter-identity commands ATI, AT@1 and ATRV to 0x2AF1. Nothing here sends a reset, a protocol
 setting, a calibration or any OBD request; with no ECU attached nothing can reach a vehicle anyway.
+
+`pids` is the one subcommand that talks to an ECU. It sends only the strict allowlist in
+`obd_discovery.py` (adapter ATI, AT@1, ATRV, ATE0, ATL0, ATS1, ATH1, ATDP, ATDPN; ECU Mode 01
+supported-PID bitmaps and one read of each advertised priority PID; optionally the Mode 09 bitmap
+0900), serialized, one request per `>` prompt, and stops on link loss. It never requests the VIN,
+reads or clears trouble codes, or changes adapter settings that persist.
 
 Logs contain device addresses: keep them outside the repository. Console output shows only a short
 hash of each address.
@@ -23,6 +30,8 @@ import json
 import sys
 
 from bleak import BleakClient, BleakScanner
+
+import obd_discovery
 
 SERVICE = "000018f0-0000-1000-8000-00805f9b34fb"
 RX = "00002af0-0000-1000-8000-00805f9b34fb"  # adapter to client: notify, indicate
@@ -118,6 +127,29 @@ async def identity(a, log):
         await c.stop_notify(RX)
 
 
+async def pids(a, log):
+    dev = await find(a.name)
+    elm = None
+
+    def on_disconnect(_):
+        if elm is not None:
+            elm.lost()
+
+    async with BleakClient(dev, timeout=20, disconnected_callback=on_disconnect) as c:
+        log(event="connected", address=dev.address, mtu=c.mtu_size)
+        print("connected to %s (address hash %s); mtu %s" % (a.name, tag(dev.address), c.mtu_size))
+
+        async def write(data):
+            await c.write_gatt_char(TX, data, response=True)
+
+        elm = obd_discovery.Elm(write, log, grace=a.deadline)
+        await c.start_notify(RX, lambda _, data: elm.on_notify(data))
+        await obd_discovery.discover(elm, first_deadline=a.first_deadline, deadline=a.deadline,
+                                     mode09=a.mode09_bitmap)
+        if not elm.link_lost:
+            await c.stop_notify(RX)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -128,10 +160,16 @@ def main():
         s = sub.add_parser(name)
         s.add_argument("log")
         s.add_argument("--name", default="IOS-Vlink")
+    s = sub.add_parser("pids", help="read-only Mode 01 supported-PID discovery (ECU attached)")
+    s.add_argument("log")
+    s.add_argument("--name", default="IOS-Vlink")
+    s.add_argument("--first-deadline", type=float, default=8.0, help="seconds to prompt for 0100 (protocol search)")
+    s.add_argument("--deadline", type=float, default=2.0, help="seconds to prompt for every other request")
+    s.add_argument("--mode09-bitmap", action="store_true", help="also send 0900 (Mode 09 support bitmap only)")
     a = p.parse_args()
     log = Log(a.log)
     log(event="start", command=a.cmd, argv=sys.argv[1:])
-    asyncio.run({"scan": scan, "gatt": gatt, "identity": identity}[a.cmd](a, log))
+    asyncio.run({"scan": scan, "gatt": gatt, "identity": identity, "pids": pids}[a.cmd](a, log))
 
 
 if __name__ == "__main__":
