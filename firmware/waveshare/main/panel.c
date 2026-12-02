@@ -558,7 +558,7 @@ void app_main(void)
 #if defined(MFD_VGATE_BENCH) && !defined(MFD_VGATE_CTS_BENCH) // the combined image starts it from cts_bench.c
     vgate_bench_start();
 #endif
-#ifdef MFD_OBD_BENCH
+#if defined(MFD_OBD_BENCH) && !defined(MFD_OBD_PHONE) // the combined image starts it from cts_bench.c
     obd_bench_start();
 #endif
 }

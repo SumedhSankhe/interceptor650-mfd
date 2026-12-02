@@ -32,7 +32,7 @@
 #include "services/gap/ble_svc_gap.h"
 #include "services/gatt/ble_svc_gatt.h"
 #include "cts_bench.h"
-#ifdef MFD_VGATE_CTS_BENCH
+#if defined(MFD_VGATE_CTS_BENCH) || defined(MFD_OBD_PHONE) // the adapter link shares this host
 #include "vgate_bench.h"
 #endif
 #ifdef MFD_CTS_PERSIST
@@ -653,7 +653,7 @@ static void on_sync(void) {
 #endif
         own_addr_type = BLE_OWN_ADDR_RANDOM;
         synced = true;
-#ifdef MFD_VGATE_CTS_BENCH
+#if defined(MFD_VGATE_CTS_BENCH) || defined(MFD_OBD_PHONE) // the adapter link shares this host
         vgate_client_sync(own_addr_type); // the adapter link uses the same static random identity
 #endif
 #ifdef MFD_CTS_PERSIST
@@ -671,12 +671,12 @@ static void on_sync(void) {
 
 static void on_reset(int reason) {
     printf("CTS host-reset reason=%d\n", reason);
-#ifdef MFD_VGATE_CTS_BENCH
+#if defined(MFD_VGATE_CTS_BENCH) || defined(MFD_OBD_PHONE) // the adapter link shares this host
     vgate_client_reset(reason);
 #endif
 }
 
-#ifdef MFD_VGATE_CTS_BENCH
+#if defined(MFD_VGATE_CTS_BENCH) || defined(MFD_OBD_PHONE) // the adapter link shares this host
 // Combined image (two links): NimBLE's round-robin policy (ble_store_util_status_rr) unpairs the
 // oldest peer when the bond store overflows, and unpairing a connected peer terminates its link
 // (#32, ADR-015). Evict only bonds whose peer is not connected; with none, refuse the new bond.
@@ -929,7 +929,7 @@ void cts_bench_start(void) {
     }
     ble_hs_cfg.sync_cb = on_sync;
     ble_hs_cfg.reset_cb = on_reset;
-#ifdef MFD_VGATE_CTS_BENCH
+#if defined(MFD_VGATE_CTS_BENCH) || defined(MFD_OBD_PHONE) // the adapter link shares this host
     ble_hs_cfg.store_status_cb = store_status;
 #else
     ble_hs_cfg.store_status_cb = ble_store_util_status_rr;
@@ -945,7 +945,7 @@ void cts_bench_start(void) {
     ble_svc_gap_device_name_set(DEVICE_NAME);
     // RAM only unless built with MFD_CTS_PERSIST, the only build allowed CONFIG_BT_NIMBLE_NVS_PERSIST.
     ble_store_config_init();
-#ifdef MFD_VGATE_CTS_BENCH
+#if defined(MFD_VGATE_CTS_BENCH) || defined(MFD_OBD_PHONE) // the adapter link shares this host
     store_write_next = ble_hs_cfg.store_write_cb;
     ble_hs_cfg.store_write_cb = store_write;
 #endif
@@ -961,7 +961,7 @@ void cts_bench_start(void) {
     nimble_port_freertos_init(host_task);
     ble_ready = true;
     cts_auto_start();
-#ifdef MFD_VGATE_CTS_BENCH
+#if defined(MFD_VGATE_CTS_BENCH) || defined(MFD_OBD_PHONE) // the adapter link shares this host
     vgate_client_start();
 #endif
 
