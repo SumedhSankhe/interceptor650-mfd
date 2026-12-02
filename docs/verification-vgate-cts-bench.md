@@ -288,3 +288,19 @@ This ran on the S2-01 boot. The owner used the Control Center Bluetooth button f
 ### F2: phone out of range — not run, by owner decision
 
 The owner judged it not a realistic case for this setup, because the phone stays next to the display in use (as decided for the phone-time bench on 2026-11-30). The nearest real-world event, walking away at a stop, is close to the R1 power-cycle case.
+
+### R1-01: board power cycle with both links up — PASS
+
+Both links were up (status at 06:48:04). The owner unplugged the board's USB at about 06:51:57 UTC and plugged it back in at about 06:52:10 (port loss logged for about 12 s). Reset reason was power-on, and the status lines identify the image as `elf=1352e0444`.
+
+| Criterion | Result |
+|---|---|
+| Adapter: `ATI` ≤ 30 s after boot, no human action | 2.7 s |
+| Phone link return | **Not automatic.** The board advertised fast for 30 s and then slow; no reconnect in 77 s. After **one tap** in Settings > My Devices, the link was secured with the stored keys at 78.1 s board time (no passkey, no re-pairing) |
+| Clock after power loss | `--:--` from boot (RTC `oscillator-stopped`). Two agreeing trusted reads 7 s apart set the RTC at 06:53:36.7 (`ESP_OK`). Checkpoint `jump_ms=75`. Dashboard showed `22:53` |
+| Tile = `ATRV` | 196 of 196 frames |
+| `ATRV` spacing | 98 intervals, 944.0–1,021.0 ms |
+| Timeouts, `ENOMEM`, allocation failures, drops, store refusals | 0 |
+| Memory floors | Free internal heap ≥ 155,179 B; largest DMA-capable block 69,632 B |
+
+The phone result matches the phone-time record (iOS 26.6.1): with persistent bonds, iOS needs one tap after the board restarts. In F1, iOS reconnected by itself only because it had restarted the link from its own side.
