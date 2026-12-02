@@ -2,7 +2,9 @@
 // Interceptor payloads published in tools/obd/reconstructed-64.tsv and with synthetic faults. Run from the
 // repository root. All time is explicit and simulated in 10 ms steps.
 #include "mfd/obd_acquisition.hpp"
+#include <algorithm>
 #include <cassert>
+#include <cmath>
 #include <cstdio>
 #include <fstream>
 #include <functional>
@@ -61,6 +63,15 @@ struct Reply {
 };
 using Behaviour = std::function<Reply(const std::string &cmd, unsigned n)>;  // n: how often cmd was written
 
+// SYNTHETIC: the bike advertises 0101 0103 0108 0109 0112 011C 0121 but no payload for them has been captured.
+// These values only exercise the plumbing. They are not measurements.
+const std::map<std::string, std::string> &synthetic_payloads() {
+    static const std::map<std::string, std::string> p = {
+        {"0101", "00070000"}, {"0103", "0200"}, {"0108", "80"}, {"0109", "81"}, {"0112", "01"}, {"011C", "06"},
+        {"0121", "0000"}};
+    return p;
+}
+
 // The Interceptor as measured. `run` is key-on, idle-1 or idle-2.
 Behaviour interceptor(const std::string &run) {
     return [run](const std::string &cmd, unsigned n) -> Reply {
@@ -70,12 +81,17 @@ Behaviour interceptor(const std::string &run) {
         if (cmd == "ATRV") return {(n ? p.at("ATRV_end") : p.at("ATRV_start")) + tail};
         if (cmd == "0100") return {"SEARCHING...\r" + frame("7E8", cmd, p.at(cmd)) + tail, 120};
         if (p.count(cmd)) return {frame("7E8", cmd, p.at(cmd)) + tail, 100};
+        if (synthetic_payloads().count(cmd)) return {frame("7E8", cmd, synthetic_payloads().at(cmd)) + tail, 100};
+        if (cmd == "03" || cmd == "07" || cmd == "0A")  // SYNTHETIC: no code read has been captured on the bike
+            return {"7E8 02 " + std::string(cmd == "03" ? "43" : cmd == "07" ? "47" : "4A") + " 00" + tail, 90};
         return {"NO DATA" + std::string(tail)};
     };
 }
 
-const std::vector<std::string> forbidden = {"ATZ", "ATSP0", "ATSP6", "ATWS", "ATCV", "ATPP", "ATD", "0902", "03", "04",
-                                            "07", "0A", "08", "0142", "0900", "0160"};
+// Never sent, whatever the ECU advertises. 03, 07 and 0A are the read-only code services and are allowed now;
+// 02, 04 (clear), 08 and 0902 (VIN) never are.
+const std::vector<std::string> forbidden = {"ATZ", "ATSP0", "ATSP6", "ATWS", "ATCV", "ATPP", "ATD", "0902", "04",
+                                            "08", "0201", "0202", "0900", "0160"};
 
 // --- test bench -------------------------------------------------------------------------------------
 struct Bench {
@@ -88,6 +104,10 @@ struct Bench {
     bool auto_connect = true;
     std::vector<std::string> sent;
     std::vector<TelemetryEvent> events;
+    ParameterStore params;
+    DtcStore dtcs;
+    std::vector<ParameterEvent> pevents;
+    std::vector<std::pair<std::uint64_t, DtcRead>> dreads;  // time applied, read
     std::map<std::string, unsigned> counts;
     unsigned connects = 0, drops = 0;
     bool awaiting_prompt = false;
@@ -106,6 +126,8 @@ struct Bench {
         if (!link) return;
         acq.link_down(link, now);
         app.set_ecu(false, now);
+        params.begin_link(0);
+        dtcs.begin_link(0);
         link = 0;
         awaiting_prompt = false;
     }
@@ -143,16 +165,25 @@ struct Bench {
         }
         }
     }
+    void collect() {
+        while (auto e = acq.take_event()) {
+            events.push_back(*e);
+            app.ingest(*e, now);
+        }
+        while (auto e = acq.take_parameter()) {
+            pevents.push_back(*e);
+            params.apply(*e, now);
+        }
+        while (const DtcRead *r = acq.peek_dtc()) {
+            dreads.emplace_back(now, *r);
+            dtcs.apply(*r, now);
+            acq.pop_dtc();
+        }
+    }
     void drain() {
-        while (auto e = acq.take_event()) {
-            events.push_back(*e);
-            app.ingest(*e, now);
-        }
+        collect();
         for (int i = 0; i < 8; ++i) handle(acq.next_action(now));
-        while (auto e = acq.take_event()) {
-            events.push_back(*e);
-            app.ingest(*e, now);
-        }
+        collect();
     }
     void step() {
         now += 10;
@@ -160,6 +191,8 @@ struct Bench {
             connecting = false;
             link = app.set_ecu(true, now);
             assert(acq.link_up(link, now));
+            params.begin_link(link);
+            dtcs.begin_link(link);
             awaiting_prompt = false;
         }
         if (dropping && now >= down_at) {
@@ -653,6 +686,289 @@ void test_cadence_is_configurable() {
     assert(b.count("ATRV") >= 3 && b.count("ATRV") <= 5);
     assert(b.count("010F") >= 17 && b.count("010F") <= 21);
 }
+
+// --- all-PID acquisition, trouble codes and cadence ---------------------------------------------------
+
+// Latency model for the cadence tests: reproducible pseudo-random replies in [lo, hi] ms. The measured replies of
+// the Interceptor over the Vgate adapter are about 60 to 250 ms.
+Behaviour jittery(Behaviour base, unsigned lo, unsigned hi) {
+    std::uint32_t state = 12345;
+    return [base, state, lo, hi](const std::string &cmd, unsigned n) mutable -> Reply {
+        auto r = base(cmd, n);
+        state = state * 1664525u + 1013904223u;
+        if (cmd.size() >= 2 && cmd != "0100") r.latency = lo + (state >> 16) % (hi - lo + 1);
+        return r;
+    };
+}
+
+struct Gaps { unsigned count = 0; std::uint64_t first = 0, last = 0, max_gap = 0; };
+Gaps gaps_of(const std::vector<std::uint64_t> &times, std::uint64_t from) {
+    Gaps g;
+    std::uint64_t prev = 0;
+    for (auto t : times) {
+        if (t < from) continue;
+        if (prev) g.max_gap = std::max(g.max_gap, t - prev);
+        if (!g.count) g.first = t;
+        g.last = t;
+        prev = t;
+        ++g.count;
+    }
+    return g;
+}
+std::vector<std::uint64_t> times_of(const Bench &b, unsigned pid) {
+    std::vector<std::uint64_t> out;
+    for (const auto &e : b.pevents) if (e.pid == pid && e.quality == Quality::Valid) out.push_back(e.acquired_ms);
+    return out;
+}
+std::vector<std::uint64_t> voltage_times(const Bench &b) {
+    std::vector<std::uint64_t> out;
+    for (const auto &e : b.events)
+        if (e.metric == Metric::Voltage && e.reading.source == Source::Adapter && e.reading.quality == Quality::Valid)
+            out.push_back(e.reading.acquired_ms);
+    return out;
+}
+
+void test_every_advertised_pid_is_polled_and_stored() {
+    Bench b(interceptor("idle-1"));
+    b.run(130000);
+    const auto &st = b.acq.stats();
+    assert(st.timeouts == 0 && st.desyncs == 0 && st.drops_requested == 0 && st.events_dropped == 0 &&
+           st.internal_errors == 0 && st.old_link_input == 0);
+    // Exactly the PIDs the bitmaps advertise were requested, plus the bitmaps and the code services.
+    const char *advertised[] = {"0101", "0103", "0104", "0106", "0107", "0108", "0109", "010B", "010C", "010D", "010E",
+                                "010F", "0111", "0112", "011C", "0121", "015C"};
+    const char *unsupported[] = {"0105", "0142", "011F", "012F", "0160"};
+    for (auto cmd : advertised) assert(b.count(cmd) >= 2);
+    for (auto cmd : unsupported) assert(b.count(cmd) == 0);
+    for (const auto &cmd : b.sent) {
+        const bool known = cmd.rfind("AT", 0) == 0 || cmd == "0100" || cmd == "0120" || cmd == "0140" || cmd == "03" ||
+                           cmd == "07" || cmd == "0A" || std::find(std::begin(advertised), std::end(advertised), cmd) !=
+                           std::end(advertised);
+        assert(known);
+    }
+    // Store: every advertised PID holds its measured raw bytes (synthetic for the ones never captured).
+    struct Expect { unsigned pid; const char *raw; double value; };
+    for (auto e : {Expect{0x0C, "19 58", 1622}, Expect{0x5C, "3B", 19}, Expect{0x0F, "3A", 18}, Expect{0x0B, "3E", 62},
+                   Expect{0x04, "3C", 23.5}, Expect{0x0E, "AA", 21}, Expect{0x0D, "00", 0}, Expect{0x11, "28", 15.7},
+                   Expect{0x06, "80", 0}, Expect{0x07, "81", 0.8}, Expect{0x08, "80", 0}, Expect{0x09, "81", 0.8},
+                   Expect{0x21, "00 00", 0}}) {
+        const auto *entry = b.params.find(e.pid);
+        assert(entry && entry->quality == Quality::Valid && b.params.quality(*entry, b.now) == Quality::Valid);
+        std::string hexed;
+        for (unsigned i = 0; i < entry->raw_len; ++i) { char t[4]; std::snprintf(t, sizeof t, "%s%02X", i ? " " : "", unsigned(entry->raw[i])); hexed += t; }
+        assert(hexed == e.raw && std::fabs(entry->fields[0].value - e.value) < 0.05 && entry->link == b.link);
+    }
+    for (unsigned pid : {0x01u, 0x03u, 0x12u, 0x1Cu}) {  // synthetic coded payloads
+        const auto *entry = b.params.find(pid);
+        assert(entry->quality == Quality::Valid && entry->field_count >= 1 && b.params.quality(*entry, b.now) == Quality::Valid);
+    }
+    assert(b.params.find(0x1C)->fields[0].label == "EOBD (Europe)" && b.params.find(0x12)->fields[0].value == 1);
+    for (unsigned pid : {0x05u, 0x42u, 0x1Fu, 0x2Fu}) assert(b.params.find(pid)->quality == Quality::Unsupported);
+    // Slow and once-per-link groups follow their intervals: a read at start, then every 10 s or 60 s after the last.
+    assert(b.count("0106") >= 11 && b.count("0106") <= 14 && b.count("0121") == 3 && b.count("0101") == 3);
+    // Trouble codes: after the first bitmap, once per link and then every 60 s. "No codes" in all three modes.
+    assert(b.count("03") == 3 && b.count("07") == 3 && b.count("0A") == 3);
+    const auto first_code = std::find(b.sent.begin(), b.sent.end(), "03") - b.sent.begin();
+    assert(first_code > std::find(b.sent.begin(), b.sent.end(), "0100") - b.sent.begin());
+    for (auto mode : {DtcMode::Stored, DtcMode::Pending, DtcMode::Permanent}) {
+        const auto &l = b.dtcs.list(mode);
+        assert(l.status == DtcStatus::None && l.count == 0 && l.link == b.link && l.layout == 1);
+        assert(!b.dtcs.stale(mode, b.now, DtcStore::default_stale_ms));
+    }
+    assert(b.dreads.size() == 9);
+    // Telemetry is untouched: 0142 is unsupported and the voltage comes from ATRV.
+    const auto snap = b.snapshot();
+    assert(snap.telemetry[3].value == 1622 && snap.telemetry[2].source == Source::AdapterCorrected);
+}
+
+void test_trouble_code_results() {
+    // SYNTHETIC replies: stored codes in three frames, pending NO DATA, permanent a negative response. The first
+    // pending read is also late (after the deadline): its result is a timeout, never a list.
+    auto base = interceptor("idle-1");
+    Bench b([base](const std::string &cmd, unsigned n) -> Reply {
+        if (cmd == "03")
+            return {"7E8 10 10 43 07 01 33 02 34\r7E8 21 03 01 04 20 05 01 06\r7E8 22 02 07 03 00 00 00 00\r\r>", 150};
+        if (cmd == "07") return n == 0 ? Reply{"NO DATA\r\r>", 2300} : Reply{"NO DATA\r\r>", 90};
+        if (cmd == "0A") return {"7E8 03 7F 0A 12\r\r>", 90};
+        return base(cmd, n);
+    });
+    b.run(9000);
+    const auto &stored = b.dtcs.list(DtcMode::Stored);
+    assert(stored.status == DtcStatus::Ok && stored.count == 7 && std::string(stored.codes[3].text.data()) == "P0420" &&
+           stored.codes[3].raw[0] == 0x04 && stored.codes[3].raw[1] == 0x20 && stored.codes[0].responder.view() == "7E8");
+    const auto &pending = b.dtcs.list(DtcMode::Pending);
+    assert(pending.status == DtcStatus::Timeout && pending.count == 0);  // the late reply is never a list
+    assert(b.acq.stats().late_replies == 1 && b.drops == 0);
+    const auto &permanent = b.dtcs.list(DtcMode::Permanent);
+    assert(permanent.status == DtcStatus::Error && permanent.negative_code == 0x12 && permanent.count == 0);
+    // "None", "no data", "error" and "timeout" are four different things.
+    assert(stored.status != pending.status && pending.status != permanent.status);
+    assert(b.acq.stats().events_dropped == 0 && b.acq.stats().timeouts == 1);
+    // After the next interval every mode is read again. The pending read now answers NO DATA in time.
+    const auto stored_at = stored.read_ms;
+    b.run(61000);
+    assert(b.count("03") == 2 && b.dtcs.list(DtcMode::Stored).read_ms >= stored_at + 59000);
+    assert(b.dtcs.list(DtcMode::Pending).status == DtcStatus::NoData && b.dtcs.list(DtcMode::Stored).count == 7);
+}
+
+void test_codes_need_an_ecu() {
+    // No ECU answers 0100: no code service and no PID request is ever sent.
+    Bench b([](const std::string &cmd, unsigned) -> Reply {
+        if (cmd == "ATE0") return {"ATE0\rOK\r\r>"};
+        if (cmd == "ATL0" || cmd == "ATS1" || cmd == "ATH1") return {"OK\r\r>"};
+        if (cmd == "ATRV") return {"12.1V\r\r>"};
+        return {"UNABLE TO CONNECT\r\r>", 150};
+    });
+    b.run(40000);
+    for (const auto &cmd : b.sent) assert(cmd.rfind("AT", 0) == 0 || cmd == "0100");
+    assert(b.dreads.empty() && b.pevents.empty() && b.dtcs.list(DtcMode::Stored).status == DtcStatus::NotRead);
+}
+
+// All 17 advertised PIDs plus the code reads, one request at a time, with reply latency drawn from [lo, hi] ms.
+// The priority metrics (010C, 015C, 010F, ATRV) must keep about one update a second whatever the others cost.
+struct CadenceResult { double medium_not_valid_percent; unsigned medium_min_count; std::uint64_t medium_max_gap; };
+CadenceResult check_priority_cadence(unsigned lo, unsigned hi) {
+    Bench b(jittery(interceptor("idle-1"), lo, hi));
+    unsigned priority_samples = 0, priority_bad = 0, medium_samples = 0, medium_bad = 0;
+    const std::uint64_t start = 15000, end = 135000;
+    b.run(start);
+    while (b.now < end) {
+        b.run(100);
+        for (unsigned pid : {0x0Cu, 0x5Cu, 0x0Fu}) {
+            ++priority_samples;
+            priority_bad += b.params.quality(*b.params.find(pid), b.now) != Quality::Valid;
+        }
+        for (unsigned pid : {0x11u, 0x0Bu, 0x04u, 0x0Eu, 0x0Du}) {
+            ++medium_samples;
+            medium_bad += b.params.quality(*b.params.find(pid), b.now) != Quality::Valid;
+        }
+    }
+    assert(b.acq.stats().timeouts == 0 && b.acq.stats().drops_requested == 0 && b.acq.stats().events_dropped == 0 &&
+           b.acq.stats().late_replies == 0);
+    const double span = double(end - start) / 1000.0;
+    const std::vector<std::vector<std::uint64_t>> series = {times_of(b, 0x0C), times_of(b, 0x5C), times_of(b, 0x0F),
+                                                            voltage_times(b)};
+    for (const auto &times : series) {
+        const auto g = gaps_of(times, start);
+        const double rate = (g.count - 1) / (double(g.last - g.first) / 1000.0);
+        std::fprintf(stderr, "latency %u-%u ms: priority n=%u rate=%.3f/s max_gap=%llu ms\n", lo, hi, g.count, rate,
+                     (unsigned long long)g.max_gap);
+        assert(g.count >= unsigned(span) - 2 && g.count <= unsigned(span) + 2);  // about one a second
+        assert(rate > 0.97 && rate < 1.03);
+        assert(g.max_gap <= 2000);  // measured maximum is below 1.6 s; a single non-priority request can delay a round
+    }
+    assert(priority_bad == 0);  // the priority parameters were never stale, sampled every 100 ms
+    CadenceResult r{100.0 * medium_bad / medium_samples, ~0u, 0};
+    for (unsigned pid : {0x11u, 0x0Bu, 0x04u, 0x0Eu, 0x0Du}) {
+        const auto g = gaps_of(times_of(b, pid), start);
+        std::fprintf(stderr, "latency %u-%u ms: medium %02X n=%u max_gap=%llu ms\n", lo, hi, pid, g.count,
+                     (unsigned long long)g.max_gap);
+        r.medium_min_count = std::min(r.medium_min_count, g.count);
+        r.medium_max_gap = std::max(r.medium_max_gap, g.max_gap);
+    }
+    // The slower groups are served at their own pace, without starving whatever the latency.
+    for (unsigned pid : {0x06u, 0x07u, 0x08u, 0x09u}) {
+        const auto g = gaps_of(times_of(b, pid), start);
+        assert(g.count >= 9 && g.count <= 14 && g.max_gap <= 16000);
+    }
+    assert(b.count("0101") >= 2 && b.count("0101") <= 3 && b.count("03") >= 2 && b.count("03") <= 3);  // each 60 s
+    return r;
+}
+
+void test_priority_cadence_with_everything_advertised() {
+    // Replies measured on the motorcycle at idle took 59-120 ms: the bus has room for everything. The medium
+    // PIDs then keep their 1 s cadence and none is ever stale.
+    const auto idle = check_priority_cadence(59, 120);
+    std::fprintf(stderr, "idle: medium not valid %.2f%% min_n=%u max_gap=%llu\n", idle.medium_not_valid_percent,
+                 idle.medium_min_count, (unsigned long long)idle.medium_max_gap);
+    assert(idle.medium_not_valid_percent == 0 && idle.medium_min_count >= 110 && idle.medium_max_gap <= 2500);
+    // The wider 60-250 ms span (key-on replies were up to 254 ms): 9 requests a second no longer fit in a second.
+    // The priority metrics are unaffected. The medium group slows down evenly and is never starved.
+    const auto slow = check_priority_cadence(60, 250);
+    std::fprintf(stderr, "slow: medium not valid %.2f%% min_n=%u max_gap=%llu\n", slow.medium_not_valid_percent,
+                 slow.medium_min_count, (unsigned long long)slow.medium_max_gap);
+    assert(slow.medium_min_count >= 40 && slow.medium_max_gap <= 8000);
+}
+
+void test_priority_cadence_at_the_latency_limit() {
+    // Every reply takes the full 250 ms. Four priority requests then need the whole second. The priority metrics
+    // must still hold about 1 Hz. The lower groups get whatever is left, which here is little.
+    Bench b(jittery(interceptor("idle-1"), 250, 250));
+    const std::uint64_t start = 15000, end = 75000;
+    b.run(end);
+    for (const auto &times : {times_of(b, 0x0C), times_of(b, 0x5C), times_of(b, 0x0F), voltage_times(b)}) {
+        const auto g = gaps_of(times, start);
+        const double rate = (g.count - 1) / (double(g.last - g.first) / 1000.0);
+        std::fprintf(stderr, "limit cadence: n=%u rate=%.3f/s max_gap=%llu ms\n", g.count, rate, (unsigned long long)g.max_gap);
+        assert(rate > 0.95 && rate < 1.05 && g.max_gap <= 1600);
+    }
+    assert(b.acq.stats().timeouts == 0 && b.acq.stats().drops_requested == 0);
+}
+
+void test_tier_intervals_are_configurable() {
+    AcquisitionConfig cfg;
+    cfg.poll_medium_ms = 4000;
+    cfg.poll_slow_ms = 2000;
+    cfg.poll_info_ms = 5000;
+    cfg.dtc_ms = 7000;
+    Bench b(interceptor("idle-1"), cfg);
+    b.run(31000);
+    assert(b.count("0111") >= 7 && b.count("0111") <= 9);    // 4 s
+    assert(b.count("0106") >= 14 && b.count("0106") <= 17);  // 2 s
+    assert(b.count("0112") >= 6 && b.count("0112") <= 8);    // 5 s
+    assert(b.count("03") >= 4 && b.count("03") <= 6);        // 7 s
+    assert(b.count("010C") >= 28 && b.count("010C") <= 32);  // the priority group is unchanged
+    // The staleness rule follows the tier intervals.
+    const auto pc = parameter_config(cfg);
+    assert(pc.interval_ms[0] == 1000 && pc.interval_ms[1] == 4000 && pc.interval_ms[2] == 2000 && pc.interval_ms[3] == 5000);
+    ParameterStore store(pc);
+    assert(store.stale_after_ms(*find_param(0x11)) == 12000 && store.stale_after_ms(*find_param(0x06)) == 6000 &&
+           store.stale_after_ms(*find_param(0x0C)) == 3000);
+}
+
+void test_ecu_voltage_pid_stays_out_of_telemetry() {
+    // 0142 advertised: it is polled into the parameter store only. Telemetry keeps the four-slot behaviour.
+    auto base = interceptor("idle-1");
+    Bench b([base](const std::string &cmd, unsigned n) -> Reply {
+        if (cmd == "0140") return {"7E8 06 41 40 40 00 00 00\r\r>", 100};
+        if (cmd == "0142") return {"7E8 04 41 42 30 39\r\r>", 100};
+        return base(cmd, n);
+    });
+    b.run(8000);
+    assert(b.count("0142") >= 5 && b.count("0160") == 0);
+    const auto *volts = b.params.find(0x42);
+    assert(volts->quality == Quality::Valid && std::fabs(volts->fields[0].value - 12.345) < 1e-9 && volts->fields[0].unit == "V");
+    for (const auto &e : b.events) assert(!(e.metric == Metric::Voltage && e.reading.source == Source::Ecu));
+    assert(b.snapshot().telemetry[2].source == Source::AdapterCorrected);
+}
+
+void test_stores_follow_the_link() {
+    Bench b(interceptor("idle-1"));
+    b.run(6000);
+    const auto old_link = b.link;
+    assert(old_link && b.params.link() == old_link && b.params.find(0x0C)->quality == Quality::Valid);
+    const auto stale_event = b.pevents.back();
+    b.lose_link();
+    assert(b.params.link() == 0 && b.params.find(0x0C)->quality == Quality::Missing &&
+           b.dtcs.list(DtcMode::Stored).status == DtcStatus::NotRead);
+    b.run_until([&] { return b.link != 0 && b.link != old_link; }, 10000);
+    assert(b.link != old_link && b.params.link() == b.link);
+    assert(!b.params.apply(stale_event, b.now));  // an event of the old link is never applied
+    b.run(6000);
+    assert(b.params.find(0x0C)->link == b.link && b.params.find(0x0C)->quality == Quality::Valid);
+    assert(b.dtcs.list(DtcMode::Stored).link == b.link && b.acq.stats().events_dropped == 0);
+}
+
+void test_no_request_outside_the_allowlist() {
+    Bench b(jittery(interceptor("idle-1"), 60, 250));
+    b.run(130000);
+    for (const auto &cmd : b.sent) {
+        assert(request(cmd));  // present in wire_requests
+        assert(cmd != "04" && cmd != "0902" && cmd.rfind("02", 0) != 0 && cmd != "0900" && cmd.rfind("09", 0) != 0 &&
+               cmd.rfind("08", 0) != 0 && cmd != "ATZ" && cmd.rfind("ATSP", 0) != 0 && cmd.rfind("ATPP", 0) != 0 &&
+               cmd.rfind("ATCV", 0) != 0 && cmd != "ATWS");
+    }
+}
 } // namespace
 
 int main() {
@@ -672,5 +988,14 @@ int main() {
     test_reconnect_backoff_is_bounded();
     test_stop_and_input_hygiene();
     test_cadence_is_configurable();
+    test_every_advertised_pid_is_polled_and_stored();
+    test_trouble_code_results();
+    test_codes_need_an_ecu();
+    test_priority_cadence_with_everything_advertised();
+    test_priority_cadence_at_the_latency_limit();
+    test_tier_intervals_are_configurable();
+    test_ecu_voltage_pid_stays_out_of_telemetry();
+    test_stores_follow_the_link();
+    test_no_request_outside_the_allowlist();
     std::cout << "OBD acquisition assertions passed\n";
 }
