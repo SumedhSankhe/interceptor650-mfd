@@ -714,7 +714,9 @@ static int store_write(int obj_type, const union ble_store_value *val) {
                              : obj_type == BLE_STORE_OBJ_TYPE_CCCD ? &val->cccd.peer_addr
                              : obj_type == BLE_STORE_OBJ_TYPE_CSFC ? &val->csfc.peer_addr
                                                                    : NULL;
-    if (peer && vgate_is_adapter(peer)) {
+    const bool rpa_match = obj_type == BLE_STORE_OBJ_TYPE_PEER_ADDR &&
+                           (vgate_is_adapter(&val->rpa_rec.peer_addr) || vgate_is_adapter(&val->rpa_rec.peer_rpa_addr));
+    if (rpa_match || (peer && vgate_is_adapter(peer))) {
         printf("CTS store-refused=adapter type=%d\n", obj_type);
         return BLE_HS_EREJECT;
     }

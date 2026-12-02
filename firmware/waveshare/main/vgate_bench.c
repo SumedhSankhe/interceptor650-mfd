@@ -16,6 +16,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "esp_app_desc.h"
+#include "esp_attr.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_rom_sys.h"
@@ -91,10 +92,14 @@ static volatile bool adapter_known;
 // connection handle reused by the other link can never receive an adapter command (two-link image).
 static TaskHandle_t supervisor_task;
 static struct ble_npl_event tx_event, drop_event;
+// The staged write (tx_*) is handed over under `lock`: the host task claims it or the supervisor
+// cancels it, never both, so a late event can neither write a cancelled command nor a half-staged line.
 static uint8_t tx_line[8];
 static size_t tx_len;
-static volatile uint16_t tx_conn = BLE_HS_CONN_HANDLE_NONE, drop_conn = BLE_HS_CONN_HANDLE_NONE;
-static volatile uint32_t tx_gen;
+static uint16_t tx_conn = BLE_HS_CONN_HANDLE_NONE;
+static uint32_t tx_gen;
+static bool tx_pending;
+static volatile uint16_t drop_conn = BLE_HS_CONN_HANDLE_NONE;
 static volatile int tx_rc;
 static const char *volatile drop_why;
 
@@ -353,6 +358,11 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
     case BLE_GAP_EVENT_REPEAT_PAIRING:
         LOG("link event=repeat_pairing action=ignore");
         return BLE_GAP_REPEAT_PAIRING_IGNORE;
+    case BLE_GAP_EVENT_IDENTITY_RESOLVED:
+        // Posted before NimBLE stores the keys: the store must refuse the distributed identity too.
+        adapter_id = event->identity_resolved.peer_id_addr;
+        LOG("link event=identity_resolved");
+        return 0;
 #endif
     case BLE_GAP_EVENT_NOTIFY_RX: {
         uint8_t buf[REPLY_MAX];
@@ -378,11 +388,25 @@ static int on_write(uint16_t c, const struct ble_gatt_error *error, struct ble_g
 // Host task: writes the staged allowlist line only if the link it was staged for is still the ready
 // adapter link (same handle, same ready generation, and we are its central).
 static void on_tx_event(struct ble_npl_event *ev) {
+    uint8_t line[sizeof tx_line];
+    size_t len;
+    uint16_t c;
+    uint32_t gen;
+    portENTER_CRITICAL(&lock);
+    const bool claimed = tx_pending;
+    tx_pending = false;
+    memcpy(line, tx_line, sizeof line);
+    len = tx_len;
+    c = tx_conn;
+    gen = tx_gen;
+    portEXIT_CRITICAL(&lock);
+    if (!claimed)
+        return; // cancelled by the supervisor's timeout: write nothing
     struct ble_gap_conn_desc desc;
     int rc = BLE_HS_ENOTCONN;
-    if (st == S_READY && tx_conn == conn && tx_gen == ready_gen && ble_gap_conn_find(conn, &desc) == 0 &&
+    if (st == S_READY && c == conn && gen == ready_gen && ble_gap_conn_find(c, &desc) == 0 &&
         desc.role == BLE_GAP_ROLE_MASTER)
-        rc = ble_gattc_write_flat(conn, h_tx, tx_line, tx_len, on_write, NULL);
+        rc = ble_gattc_write_flat(c, h_tx, line, len, on_write, NULL);
     tx_rc = rc;
     xTaskNotifyGive(supervisor_task);
 }
@@ -401,15 +425,27 @@ static void request_drop(const char *why) {
 
 // Supervisor task: stages one allowlist command and waits for the host task's write result.
 static int send_command(const char *c, uint32_t gen) {
-    const size_t n = strlen(c);
+    const size_t n = strlen(c); // at most 4: every allowlist command fits tx_line with its CR
+    ulTaskNotifyTake(pdTRUE, 0); // discard any stale completion
+    portENTER_CRITICAL(&lock);
     memcpy(tx_line, c, n);
     tx_line[n] = '\r';
     tx_len = n + 1;
     tx_conn = conn;
     tx_gen = gen;
-    ulTaskNotifyTake(pdTRUE, 0); // discard a late completion from an earlier attempt
-    ble_npl_eventq_put(nimble_port_get_dflt_eventq(), &tx_event);
-    return ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(500)) ? tx_rc : BLE_HS_ETIMEOUT;
+    tx_pending = true;
+    portEXIT_CRITICAL(&lock);
+    ble_npl_eventq_put(nimble_port_get_dflt_eventq(), &tx_event); // no-op if an earlier event is still queued
+    if (ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(500)))
+        return tx_rc;
+    portENTER_CRITICAL(&lock);
+    const bool cancelled = tx_pending; // not yet claimed by the host task
+    tx_pending = false;
+    portEXIT_CRITICAL(&lock);
+    if (cancelled)
+        return BLE_HS_ETIMEOUT;
+    ulTaskNotifyTake(pdTRUE, portMAX_DELAY); // claimed: the host task finishes the write and reports
+    return tx_rc;
 }
 
 static void init_events(void) {
@@ -589,7 +625,7 @@ static void supervisor(void *arg) {
                 } else {
                     ++n_sent;
                     cmd = next;
-                    sent_us = now;
+                    sent_us = esp_timer_get_time(); // after the hand-off: reply time excludes it
                     if (next == CMD_ATRV)
                         next_poll_us = now + VGATE_POLL_US;
                     else
@@ -626,9 +662,9 @@ static void config_line(void) {
 #ifdef MFD_VGATE_CTS_BENCH
 // Combined image: cts_bench.c owns the NimBLE host and calls vgate_client_sync/reset from its own
 // sync and reset callbacks; this module only runs the adapter link.
-static void alloc_failed(size_t size, uint32_t caps, const char *function_name) {
-    esp_rom_printf("VGATE alloc_fail size=%u caps=0x%08" PRIx32 " fn=%s\n", (unsigned)size, caps,
-                   function_name ? function_name : "?");
+static void IRAM_ATTR alloc_failed(size_t size, uint32_t caps, const char *function_name) {
+    esp_rom_printf(DRAM_STR("VGATE alloc_fail size=%u caps=0x%08" PRIx32 " fn=%s\n"), (unsigned)size, caps,
+                   function_name ? function_name : DRAM_STR("?"));
 }
 
 void vgate_client_start(void) {
