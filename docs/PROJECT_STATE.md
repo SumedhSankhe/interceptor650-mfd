@@ -141,6 +141,19 @@ On 2026-11-29/30 the Waveshare was qualified over Bluetooth LE in two separate b
 
 The Waveshare completed 655 verified periodic exchanges over 655.004 s with 656 full-panel refreshes. Windows also completed two secured ESP AP connections and 120 verified exchanges. The ordinary dashboard was restored and flash-verified. The [Wi-Fi qualification report](verification-wifi.md) records the physical station and access-point checks, allocation limits, dashboard timing and recovery procedure. Reproduce the USB bench with the dedicated diagnostic configuration in [PR #22](https://github.com/SumedhSankhe/interceptor650-mfd/pull/22). Keep independent Wi-Fi results separate from BLE and motorcycle integration.
 
+## Display design language, second generation (#3, 2026-12-02)
+
+A desk design exploration followed the on-bike discovery. On 2026-12-02 the owner chose one direction, Warm minimalist, with night as the reference palette. Other owner decisions that day:
+
+- the voltage is labelled BATTERY;
+- vertical swipes change mode, and telemetry pages rotate automatically at 10 s each;
+- trouble codes get their own mode, present only while codes exist;
+- battery and oil values are coloured by range in place of status words.
+
+The day palette is unresolved (black or paper ground, to be judged on the panel). The oil colour edges are provisional placeholders, and the owner's battery limits (12.5 V and 15 V, engine running) need the voltage correction under #15 first. Reading trouble codes has not been tried on the motorcycle.
+
+This is a design record only: no firmware, renderer or simulator change, and nothing run on hardware. The three existing faces are unchanged. See the [design language record](research/mfd-hmi-gen2.md) for decisions, proposals, geometry and colour tokens.
+
 ## Physical dashboard bench checkpoint
 
 The USB-powered board runs the shared mock timeline in Telemetry, Navigation and Hybrid. The owner reviewed Cool minimalist, Warm minimalist and Instrument-inspired at the same panel drive and liked all three. See the [physical verification record](verification-physical-mfd.md) and [embedded target](../firmware/waveshare/README.md). Production face selection remains open.
