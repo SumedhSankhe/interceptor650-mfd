@@ -1,5 +1,10 @@
 # Physical mock dashboard
 
+The flashed face is the second-generation design ([design record](../../docs/research/mfd-hmi-gen2.md)): Telemetry
+(Oil, Engine, Fuel and ignition), Hybrid, Navigation and Codes, in a Night and a Day (paper ground) palette. The
+earlier Cool minimalist, Warm minimalist and Instrument-inspired faces stay in the tree as source only (see
+[Earlier faces](#earlier-faces-source-only)).
+
 Build every image with `firmware/build.sh <variant>` from the repository root
 (`firmware/build.sh --list` for the variants); see [firmware builds and manifests](../docker/README.md).
 It builds in a project container `FROM espressif/idf@sha256:bf72fe7a15c22849a9a94147301165a545fb8905d97c176cf748e3e4614cac84`
@@ -48,26 +53,50 @@ cd ../../../..
 python tools/capture_boot.py COM3 PRIVATE/boot.log --seconds 42
 ~~~
 
-Use an existing private output directory and an unused log filename. Swipe
-horizontally to cycle telemetry, navigation and hybrid. The 18-second fixture
-loops; steps 3–7 include guidance. All inputs are simulated and storage is
-in memory. The checked-in icon masks use the desktop SVG paths. Regeneration
-uses generate_maneuvers.py with resvg-py 0.5.0 and Pillow 13.0.0.
+Use an existing private output directory and an unused log filename. A vertical
+swipe changes mode (Telemetry, Hybrid, Navigation, then Codes while codes exist);
+a horizontal swipe and a tap do nothing. Telemetry rotates Oil, Engine, and Fuel
+and ignition every 10 s. The 18-second fixture loops; steps 3–7 include guidance.
+All inputs are simulated and storage is in memory. The checked-in icon masks use
+the desktop SVG paths. Regeneration uses generate_maneuvers.py with resvg-py
+0.5.0 and Pillow 13.0.0.
 
-## Gallery comparison
+## Gen2 face
 
-The comparison starts on Cool minimalist. Swipe up to select Warm minimalist,
-then Instrument-inspired; swipe down to reverse. Swipe left/right for the three
-application modes. A face change keeps the current timeline and panel drive.
-The two minimalist views share geometry. The instrument view uses serif figures,
-fixed category arcs and dial marks. Their positions do not indicate limits or
-measured values. Colors are the day values from simulator/design_gallery/render_designs.py.
-A compact mock header and link footer identify the bench source on the device.
+Source: `main/gen2_face.cpp` draws what the portable logic derives (`include/mfd/hmi.hpp`, `hmi_navigator.hpp`) at the
+design record's coordinates. The face rebuilds every LVGL object per render, as the earlier faces did, and the render
+timer feeds the navigator, which also takes the gesture handler's vertical swipes.
 
-The large numeric glyphs were generated with lv_font_conv 1.5.3, four-bit
-coverage and Liberation Sans Bold / Liberation Serif Bold. Font notices accompany
-the assets. Secondary labels use LVGL Montserrat. The hardware typefaces are
-substitutes for the gallery's browser Arial and Georgia families.
+- **Theme.** Night and Day (paper ground `#F2E8D5`) with the record's tokens. The theme follows the rider clock
+  (day 07:00 to 17:00 local, night otherwise and whenever the clock would show `--:--`). There is no manual switch.
+- **Fixture data.** The ordinary and endurance images take oil, intake, battery and navigation from the mock timeline.
+  The Engine and Fuel and ignition pages show the recorded idle reading of 2026-12-02 UTC 17:57:11Z, and the Codes
+  mode shows illustrative generic codes (two, then five) in timeline steps 8 to 12. That data is fixture data, not
+  readings; it is in `simulator/gen2_fixture.hpp` and goes through the real `Application` ingest on the fixture's ECU
+  link. The `obd` bench image draws live data through the same face. Hybrid and Navigation carry a `MOCK NAV` label
+  in the fixture images; a live bench image carries its own label on every screen.
+- **Placeholders.** Every label is placeholder wording in one table, `include/mfd/gen2_text.hpp`. The oil colour edges
+  (60 and 120 C) are the provisional ones in `hmi.hpp`.
+- **Fonts.** One Liberation Sans Bold font per size in the layout table, `main/gen2_<size>.c`, 4 bits per pixel,
+  uncompressed, each carrying only the glyphs the face can draw at that size. Letter spacing is LVGL's. They were
+  generated with lv_font_conv 1.5.3 from Liberation Sans 2.1.5 (SIL OFL 1.1; source, tarball SHA-256 and
+  converter are in `main/font-notices.txt`) by `tools/fonts/gen2_fonts.py`, which derives the glyph sets from
+  the label table. A label that needs a glyph its font lacks draws blank, so after editing wording run
+  `python -m unittest discover -s tools/fonts -p "test_*.py"`.
+- **Endurance.** There is no touch input, so the image steps modes with synthetic vertical swipes (up at the start of
+  each 22-step block, and down from Telemetry at scene 10, inside the codes window). The serial log keeps its
+  fields and the `labels=` read-back of the real LVGL labels. `tools/verify_endurance.py` still expects the earlier
+  faces' design labels and the nine face and mode combinations, and needs updating before it can verify a gen2 log.
+
+## Earlier faces (source only)
+
+The three earlier faces (Cool minimalist, Warm minimalist, Instrument-inspired) are `main/dashboard.cpp` and the
+`mfd_*.c` and `dial_*.c` fonts. They compile only with `-DMFD_LEGACY_FACES=ON`, which is off by default; no
+`firmware/build.sh` variant and no CI job sets it. With it on, the mock dashboard is the earlier gallery again:
+swipe up and down to select a face, left and right for the three application modes. The face geometry is shared
+by the two minimalist views and the instrument view uses serif figures and dial marks. Their large numeric glyphs
+were generated with lv_font_conv 1.5.3, four-bit coverage and Liberation Sans Bold / Liberation Serif Bold, and
+their secondary labels use LVGL Montserrat.
 
 ## Rider clock and RTC bench
 
@@ -75,8 +104,7 @@ The dashboard reads the PCF85063A RTC once at boot on the shared I²C bus. It th
 advances that reading with the monotonic timer and shows hours and minutes in the
 top-center header. Unknown, unverified or unzoned time shows `--:--`. Bench builds
 use US Pacific rules and 24-hour time; the endurance build alternates 12- and
-24-hour blocks. The mock/design label moves to the footer, and the storage warning
-appears above the link footer. This placement is a candidate pending owner review.
+24-hour blocks. The gen2 face draws no storage warning and no link footer.
 The shared I²C clock is set to 400 kHz, the RTC data sheet maximum.
 
 The RTC qualification build adds a USB Serial/JTAG console for setting and
@@ -109,14 +137,14 @@ python tools/verify_endurance.py PRIVATE/endurance.log endurance.csv
 
 The diagnostic build advances every second. Each 22-step block runs the 18-step
 mock timeline followed by explicit stale, unsupported oil, ECU disconnect, and
-navigation expiry. Faces change each block, modes every three blocks, and units
-alternate each block. The complete pattern including units repeats after 396
-ticks. The serial capture includes actual LVGL label text, heap samples and
-completed display-driver refreshes. The CSV writer retains just these
-measurement fields. The verifier checks continuity, full panel refreshes and
-fault labels in all nine face/mode combinations. It also checks the clock
-format, the design label and a zero on-device count of clock-layout overlaps.
-Use panel observations to check glyph visibility and clipping.
+navigation expiry. Modes step by synthetic swipes (see [Gen2 face](#gen2-face))
+and units alternate each block. The serial capture includes actual LVGL label
+text, heap samples and completed display-driver refreshes; `layout=` counts the
+clock, footer label and code pill overlaps and circle violations. The fixture's
+OBD stores (about 14 KB) are allocated and freed on every render, so the `min`
+heap field includes that transient. The face-specific checks of the verifier
+above are written for the earlier faces. Use panel observations to check glyph
+visibility and clipping.
 
 To return to the interactive timeline, run
 `idf.py -DMFD_ENDURANCE=OFF reconfigure build` and flash the interactive image.
@@ -237,7 +265,7 @@ service `0x18F0` ([Vgate bench record](../../docs/verification-vgate-bench.md)).
 - **Connection.** It scans until the adapter appears and again after any loss. It cancels a connect attempt still pending
   after 8 s, and drops a silent link after three `ATRV` timeouts.
 - **Display.** Each `ATRV` value reaches the dashboard's voltage tile through the application as an adapter reading, and
-  goes stale 3 s after the last one. The header reads `VGATE BENCH`.
+  goes stale 3 s after the last one. The footer label reads `VGATE BENCH`.
 - **NVS.** The image neither initialises nor writes NVS.
 
 ~~~sh
@@ -253,8 +281,8 @@ Time Service reads only, trust rule and automatic RTC setting unchanged). `cts_b
 console, and starts the Vgate client; both links share one static random identity.
 - **Isolation.** Each link's events reach only its own client. The adapter link refuses any pairing; the bond
   store never evicts a connected peer's bond.
-- **Display.** The Vgate bench's live dashboard with the rider clock (RTC set from trusted phone time). The header
-  reads `VGATE+CTS BENCH`.
+- **Display.** The Vgate bench's live dashboard with the rider clock (RTC set from trusted phone time). The footer
+  label reads `VGATE+CTS BENCH`.
 - **NVS.** With `MFD_CTS_PERSIST` (the owner's choice for this bench) the image stores the phone bond and the
   identity address in NVS. Back up and restore NVS around every session.
 
