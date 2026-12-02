@@ -160,14 +160,14 @@ Record exact procedures, raw measurements, photos where appropriate, results and
 ## Issue inventory (checkpoint 2026-11-28 Pacific)
 
 - #1 closed by owner approval: functional boot, clock, pairing and navigation verified. Protected V01 characterization deferred, not passed; vehicle repair #14 remains open.
-- #2 ECU and diagnostic connector physically identified with high confidence; verify electrical mapping and live read-only compatibility.
+- #2 ECU and diagnostic connector physically identified with high confidence. Delivered cable mapped off-bike and Vgate identified on a bench supply (2026-12-02 UTC, [Vgate bench record](verification-vgate-bench.md)); verify the motorcycle socket's pinout and live read-only compatibility.
 - #3 Waveshare board bring-up; independent Wi-Fi and BLE qualification and concurrent BLE roles recorded; concurrent BLE and Wi-Fi physically in progress (stages 1–3 run; stage 4 FAIL on a stuck adapter connect, now bounded, and on adapter liveness); remaining peripherals open.
 - #4 mock dashboard (host implemented; remaining verification must be assessed).
 - #5 automotive power and enclosure.
 - #6 live telemetry and road readiness.
 - #7 iOS navigation feasibility.
 - #14 trace missing positive supply at OEM Tripper connector (parallel mechanic work).
-- #15 implement and validate ESP32-S3 BLE OBD telemetry provider (after #2/#3 prerequisites); central-role transport qualified against a Windows stand-in only.
+- #15 implement and validate ESP32-S3 BLE OBD telemetry provider (after #2/#3 prerequisites); central-role transport qualified against a Windows stand-in. The real adapter's GATT layout (`0x18F0`: `0x2AF1` write, `0x2AF0` notify) and ELM327 identity replies were recorded from a PC on the bench; the board has not yet connected to it.
 - #23 rider-facing clock and RTC qualification (PR #25 merged 2026-11-30; physical RTC results recorded; backup hardware, clock placement and font, and zone/format persistence await owner decisions).
 - #27 RTC backup source for J2 (research only; nothing bought or connected).
 - #32 concurrent BLE central and peripheral: bench results recorded in the PR under review; real-peer repetition belongs with #15 and #7.

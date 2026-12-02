@@ -153,6 +153,18 @@ if(MFD_COEX_BENCH)
     target_sources(${COMPONENT_LIB} PRIVATE coex_bench.c ble_frames.c)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_COEX_BENCH=1)
 endif()
+if(MFD_VGATE_BENCH)
+    # The board as BLE central and GATT client of the delivered Vgate adapter (docs/verification-vgate-bench.md).
+    # Read-only: only ATI, AT@1 and ATRV are ever sent. The adapter's voltage feeds the real application.
+    if(NOT MFD_ENDURANCE OR MFD_WIFI_BENCH OR MFD_BLE_BENCH OR MFD_RTC_BENCH OR MFD_CTS_BENCH OR MFD_COEX_BENCH
+       OR MFD_VIRTUAL_PANEL OR NOT MFD_REDUCED_DRAW_BUFFERS OR NOT CONFIG_BT_NIMBLE_ROLE_CENTRAL
+       OR NOT CONFIG_BT_NIMBLE_GATT_CLIENT OR CONFIG_BT_NIMBLE_NVS_PERSIST OR CONFIG_BT_NIMBLE_EXT_ADV
+       OR MFD_RESOURCE_MONITOR OR MFD_NVS_STRESS)
+        message(FATAL_ERROR "MFD_VGATE_BENCH requires endurance mode, the 58-row draw buffers, no other bench option (Wi-Fi is never started) and sdkconfig.ble.defaults;sdkconfig.ble-central.defaults")
+    endif()
+    target_sources(${COMPONENT_LIB} PRIVATE vgate_bench.c)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_VGATE_BENCH=1)
+endif()
 if(MFD_CTS_PERSIST AND NOT MFD_CTS_BENCH)
     message(FATAL_ERROR "MFD_CTS_PERSIST is an option of the CTS bench (MFD_CTS_BENCH)")
 endif()

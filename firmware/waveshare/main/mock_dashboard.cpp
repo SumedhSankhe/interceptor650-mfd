@@ -6,6 +6,10 @@
 #include "esp_timer.h"
 #include "esp_system.h"
 #include "esp_heap_caps.h"
+#ifdef MFD_VGATE_BENCH
+#include <memory>
+#include "vgate_bench.h"
+#endif
 
 extern "C" uint32_t dashboard_boot_ms(void);
 
@@ -25,6 +29,32 @@ Timestamp clock_now() {
     return {*anchor.unix_ms + (esp_timer_get_time() - rtc.monotonic_us) / 1000, anchor.quality};
 }
 
+#ifdef MFD_VGATE_BENCH
+// Live data, no mock: the real application receives the adapter's ATRV voltage (source Adapter, no ECU
+// link). Oil, intake and RPM stay missing. The application marks the voltage stale 3 s after the last value.
+std::unique_ptr<Application> app;
+uint32_t voltage_seq;
+
+std::uint64_t now_ms() { return std::uint64_t(esp_timer_get_time() / 1000); }
+
+ApplicationSnapshot make_snapshot() {
+    double volts;
+    int64_t acquired_us;
+    uint32_t seq;
+    const bool have = vgate_voltage(&volts, &acquired_us, &seq); // before `now`: never newer than now
+    const auto now = now_ms();
+    if (have && seq != voltage_seq) {
+        voltage_seq = seq;
+        const Reading reading{volts, Source::Adapter, Quality::Valid, std::uint64_t(acquired_us / 1000)};
+        if (!app->ingest(TelemetryEvent{Metric::Voltage, reading, 0}, now))
+            ESP_LOGW("bench", "voltage rejected seq=%u", unsigned(seq));
+    }
+    app->set_clock(clock_now(), now);
+    app->tick(now);
+    app->publish();
+    return app->latest();
+}
+#else
 ApplicationSnapshot make_snapshot() {
     simulator::RuntimeFixture fixture(settings);
 #ifdef MFD_ENDURANCE
@@ -43,9 +73,14 @@ ApplicationSnapshot make_snapshot() {
     fixture.set_clock(clock_now(), clock_settings);
     return fixture.snapshot();
 }
+#endif
 
 void render() {
+#ifdef MFD_VGATE_BENCH
+    render_dashboard(make_snapshot(),0,"VGATE BENCH");
+#else
     render_dashboard(make_snapshot(),design);
+#endif
 #ifdef MFD_ENDURANCE
     // Read back the actual LVGL labels after the new tree has replaced the previous view.
     std::string labels;
@@ -96,6 +131,10 @@ void dashboard_reload_clock() {
 
 extern "C" void dashboard_start(void) {
     dashboard_reload_clock();
+#ifdef MFD_VGATE_BENCH
+    app = std::make_unique<Application>(now_ms(), settings);
+    app->apply_clock_settings(clock_settings, now_ms());
+#endif
     lv_obj_set_style_bg_color(lv_scr_act(),lv_color_hex(0x090d12),0);
     lv_obj_clear_flag(lv_scr_act(),LV_OBJ_FLAG_SCROLLABLE);
 #ifndef MFD_ENDURANCE
@@ -111,7 +150,9 @@ extern "C" void dashboard_start(void) {
 #endif
     render();
     lv_timer_create([](lv_timer_t *) {
-#ifdef MFD_ENDURANCE
+#ifdef MFD_VGATE_BENCH
+        ++step; // fixed design and mode; 500 ms so a stale value shows within 3.5 s of the last reading
+#elif defined(MFD_ENDURANCE)
         ++step;
         design=(step/22)%3;
         settings.mode=DisplayMode((step/66)%3);
@@ -122,5 +163,9 @@ extern "C" void dashboard_start(void) {
         step=(step+1)%18;
 #endif
         render();
+#ifdef MFD_VGATE_BENCH
+    },500,nullptr);
+#else
     },1000,nullptr);
+#endif
 }

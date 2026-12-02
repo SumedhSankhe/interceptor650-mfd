@@ -6,6 +6,12 @@ GitHub is the shared, durable engineering record. ChatGPT Project chats and Code
 
 Both BLE roles passed independently against a Windows peer; see the [BLE qualification report](verification-ble.md) for the bench procedure, measurements and the PASS/FAIL/UNTESTED table. Reproduce with `tools/ble/central.py` and `tools/ble/peripheral.py` and the two diagnostic images described in the [target README](../firmware/waveshare/README.md). The diagnostic is not a provider: #15 still needs the delivered adapter's GATT layout, pairing model and timing after #2, and #7 needs an iPhone. Do not infer BLE with Wi-Fi from these results; concurrent central and peripheral operation is covered by #32 below. Radio images keep 58-row draw buffers; since 2026-12-01 they allocate one ([draw-buffer record](verification-draw-buffers.md#owner-decision)).
 
+## Vgate adapter handoff (#2, #15)
+
+The delivered Vgate iCar Pro BLE 4.0 and its OBD-II to 6-position cable were identified off-bike on 2026-12-02 UTC; see the [Vgate bench record](verification-vgate-bench.md). The cable is mapped by continuity. On a bench supply the adapter advertises `IOS-Vlink` and carries ELM327 traffic over `0x18F0`: write to `0x2AF1`, notify on `0x2AF0`, `>` prompt. It answered `ATI`, `AT@1` and `ATRV` in under 50 ms. Reproduce with `tools/ble/vgate_probe.py` (read-only; logs stay private).
+
+Next: the board as BLE client of the real adapter, sending identity commands only, then pairing, sleep and power-loss behaviour. Every OBD request waits for #2: the motorcycle socket's pinout and read-only compatibility.
+
 ## Concurrent BLE handoff (#32)
 
 The [concurrent BLE record](verification-ble-concurrent.md) has the pre-registered criteria, the PASS/FAIL/UNTESTED table and the bench procedure. Reproduce with the `MFD_BLE_BENCH=dual` image in the [target README](../firmware/waveshare/README.md) and `tools/ble/dual.py`, one fresh boot per section, then `dual_summary.py` and `dual_export.py`.

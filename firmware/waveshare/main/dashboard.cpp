@@ -129,7 +129,7 @@ void metric(const Settings &settings, int x, const char *title, const Reading &r
 
 }
 
-void render_dashboard(const mfd::ApplicationSnapshot &s, unsigned design) {
+void render_dashboard(const mfd::ApplicationSnapshot &s, unsigned design, const char *header) {
     const auto &p=design==0?cool:warm;
     bool dial=design==2, hybrid=s.preferences.mode==DisplayMode::Hybrid;
     lv_obj_clean(lv_scr_act());
@@ -181,7 +181,7 @@ void render_dashboard(const mfd::ApplicationSnapshot &s, unsigned design) {
     if(s.recording.last_error!=StorageResult::Ok)
         checked[2]=label(233,storage_baseline,name(s.recording.last_error).data(),&lv_font_montserrat_16,p.accent);
     constexpr const char *headers[]{"MOCK / COOL","MOCK / WARM","MOCK / INSTRUMENT"};
-    checked[1]=label(233,mock_baseline,headers[design],&lv_font_montserrat_16,p.accent);
+    checked[1]=label(233,mock_baseline,header?header:headers[design],&lv_font_montserrat_16,p.accent);
 }
 
 // Count overlaps between the relocated elements and everything else, plus any corner of

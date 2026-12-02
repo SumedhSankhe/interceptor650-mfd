@@ -125,7 +125,7 @@ Use integrated module functions once the delivered revision and capabilities are
 
 ## Diagnostic candidates
 
-Six-position capped diagnostic socket with five wires physically identified with very high confidence. Verify exact US-model pinout and passive cable continuity off-bike before mating. BLE (not Classic or Wi-Fi) is required for the selected prototype transport. USB power bank is temporary stationary test equipment, not a permanent backup battery. OEM Tripper connector positive feed suspected missing; #14 tracks repair. See ADR-012 and #2/#15.
+Six-position capped diagnostic socket with five wires physically identified with very high confidence. Verify exact US-model pinout before mating. Delivered 2026-12 (owner): Vgate iCar Pro BLE 4.0 (advertises `IOS-Vlink`; Feasycom FSC-BT826N BLE module; ELM327 v2.3) and an OBD-II female to 6-position cable. The cable's passive continuity was mapped off-bike: OBD 4+5, 6, 7, 14 and 16 reach five of its six terminals, and one terminal is unwired. See the [Vgate bench record](../docs/verification-vgate-bench.md). BLE (not Classic or Wi-Fi) is required for the selected prototype transport. USB power bank is temporary stationary test equipment, not a permanent backup battery. OEM Tripper connector positive feed suspected missing; #14 tracks repair. See ADR-012 and #2/#15.
 
 ## Deferred items and qualification
 
