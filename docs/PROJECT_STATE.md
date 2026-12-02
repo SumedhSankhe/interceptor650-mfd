@@ -210,11 +210,10 @@ Steps 1–4 are on the critical path, in order. Step 5 can run alongside them. E
    - Close the known gaps in the merged parser first; they are listed in the [handoff](HANDOFF.md#vgate-adapter-handoff-2-15).
    - Carry the ADR-015 rules and the connect watchdog and adapter liveness requirements from the coexistence sessions.
    - Keep the state machine independent of LVGL and storage, and keep the mock provider working.
-3. **Voltage source (owner decision, independent of step 2).**
-   - Record `ATRV` against a meter at the adapter's OBD input over several bench setpoints.
-   - On the bike, measure battery terminal and socket together to separate harness drop from adapter error.
-   - Then choose: raw `ATRV` with a stated accuracy limit, a measured software correction, or separate battery sensing. `ATCV` writes an adapter setting.
-   - Until then the tile stays labelled as adapter voltage.
+3. **Voltage (decided 2026-12-02, [ADR-016](adr/README.md)).**
+   - The tile shows `ATRV + 1.0 V`, labelled as corrected adapter voltage. Raw `ATRV` stays available to logs and recordings. No `ATCV`.
+   - No further bench sweep is needed: within the charging range the earlier sweep cannot distinguish offset from scale.
+   - Remaining: one on-bike check at idle, with a meter on the battery terminals read at the same moment as a logged `ATRV`. Proposed acceptance is ±0.2 V; the owner confirms it before the check.
 4. **Integration image and stationary qualification (#15, #6; owner present).**
    - A dedicated image, Wi-Fi off, one 58-row draw buffer.
    - Waveshare on USB power, Vgate on the diagnostic socket.
