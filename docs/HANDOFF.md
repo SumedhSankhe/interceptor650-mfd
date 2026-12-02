@@ -1,10 +1,41 @@
 # Agent handoff and working agreement
 
+## Epic-aware execution
+
+Use the [epic and milestone mapping](roadmap.md#epic-organization-2026-12-01) when planning work. Every new actionable issue should identify one primary epic (#50–#59), milestone, dependencies, acceptance criteria and execution constraints. Cross-cutting PRs may reference multiple epics. Preserve the owner's approvals, existing issue scope and verification criteria; do not create speculative child issues for every unchecked epic deliverable. Prioritize #51/#2/#15 for live telemetry; PR #49 is merged; #48 retains its independent reproducible-build scope. Native GitHub hierarchy and milestone operations remain separate administrative work.
+
 GitHub is the shared, durable engineering record. ChatGPT Project chats and Codex threads are useful working context but are not the authority for implementation status. Do not depend on model memory or assume access to the other agent's conversation.
 
 ## Independent BLE bench
 
 Both BLE roles passed independently against a Windows peer; see the [BLE qualification report](verification-ble.md) for the bench procedure, measurements and the PASS/FAIL/UNTESTED table. Reproduce with `tools/ble/central.py` and `tools/ble/peripheral.py` and the two diagnostic images described in the [target README](../firmware/waveshare/README.md). The diagnostic is not a provider: #15 still needs the delivered adapter's GATT layout, pairing model and timing after #2, and #7 needs an iPhone. Do not infer BLE with Wi-Fi from these results; concurrent central and peripheral operation is covered by #32 below. Radio images keep 58-row draw buffers; since 2026-12-01 they allocate one ([draw-buffer record](verification-draw-buffers.md#owner-decision)).
+
+## Vgate adapter handoff (#2, #15)
+
+The delivered Vgate iCar Pro BLE 4.0 and its OBD-II to 6-position cable were identified off-bike on 2026-12-02 UTC; see the [Vgate bench record](verification-vgate-bench.md). The cable is mapped by continuity. On a bench supply the adapter advertises `IOS-Vlink` and carries ELM327 traffic over `0x18F0`: write to `0x2AF1`, notify on `0x2AF0`, `>` prompt. It answered `ATI`, `AT@1` and `ATRV` in under 50 ms. Reproduce with `tools/ble/vgate_probe.py` (read-only; logs stay private).
+
+On 2026-12-02 UTC the board connected to it with `MFD_VGATE_BENCH`. It reconnects on its own in either power order and shows the adapter's `ATRV` voltage on the dashboard tile, which goes stale 3 s after the last value. Results are in the same record.
+
+Next, owner decisions first:
+- **Voltage correction.** The adapter reads about 1 V below the supply, so a 14.5 V charging voltage showed as 13.4 V. Whether that is a scale or an offset error needs several recorded setpoints with a meter at the OBD socket. Choose one: a correction measured on the bench (several recorded setpoints), adapter calibration (`ATCV`, which writes an adapter setting), or the ECU's own reading (#2).
+- **Untested:** pairing, sleep, and reconnect timing after adapter power returns. Every OBD request waits for #2, the motorcycle socket's pinout and read-only compatibility.
+
+## Vgate and iPhone time handoff (#15, #28, #32)
+
+On 2026-12-02 UTC, `MFD_VGATE_CTS_BENCH` ran the Vgate link and the iPhone time link together on one host. See the [record](verification-vgate-cts-bench.md), with parsed figures in `docs/evidence/2026-12-02-vgate-cts/`.
+- **Build and design:** the build is in the [target README](../firmware/waveshare/README.md). `cts_bench.c` owns the host. Adapter writes run on the host task through a claim-or-cancel hand-off, and the bond store refuses adapter records.
+- **Bench procedure:**
+  - back up `nvs` and the app first;
+  - flash the app only;
+  - pair once from nRF Connect with a one-time `key`;
+  - restore both at the end.
+- **Logging:** use a no-reset capture for runs. The owner treats a USB-triggered reset as unrepresentative; use a real USB power cycle for boot cases.
+
+Next, owner decisions first:
+- **Phone reconnect after power-on.** iOS 26.6.1 needs one tap in Settings > My Devices after every board power-on. Automatic reconnection probably needs a companion app (#7; expectation, not tested).
+- **Phone link with no time service.** After the Control Center Bluetooth button, iOS kept the link but withdrew CTS. The board gave up after 5 discovery attempts and did not advertise. A later image could retry discovery periodically while linked.
+- **Voltage.** The adapter still reads about 1 V low, and is shown raw. A 5.3 V brownout reading reached the tile once at adapter power loss. The voltage decision should include rejecting or flagging readings around a link loss.
+- **Untested:** adapter sleep (the adapter may have slept unconnected before the first boot), phone range loss (F2, not run by owner decision), and concurrent Wi-Fi.
 
 ## Concurrent BLE handoff (#32)
 
@@ -17,21 +48,27 @@ Carry these rules into any provider work (ADR-015, proposed):
 - a bond-store policy that never evicts a connected peer;
 - pacing, or `BLE_HS_ENOMEM` handling, on both links.
 
-Open observations: a 15 s NimBLE stop seen twice, and one wrong-handler event during an adapter connection attempt. Concurrent BLE and Wi-Fi is physically untested; see the virtual handoff below.
+Open observations: a 15 s NimBLE stop seen twice, and one wrong-handler event during an adapter connection attempt (possibly related to the missing connect events in the coexistence sessions). Concurrent BLE and Wi-Fi is in physical qualification; see the handoff below.
+
+## Concurrent BLE and Wi-Fi handoff (physical)
+
+Session 1 (2026-12-01) ran stages 1 and 2 and session 2 (2026-12-02 UTC) stages 3 and 4; see the [physical record](verification-coex-physical.md). Stage 3 was FAIL as written on C8 drift and PASS by owner decision; Stage 4 FAILED at S4R-04. The current frozen bench image is ELF `5aac9362…` (commit `07d06bc`, with the stuck-connect watchdog). Next, with the owner at the bench:
+
+- **Adapter liveness (blocks Stage 4).** The board keeps a silent adapter link marked ready. The owner decides whether to drop and reconnect after a run of metric timeouts. Then rerun the disappearance case as a real radio loss (PC Bluetooth off, or a separate stand-in device), because stopping `coex_adapter.py` leaves Windows holding the link. Then run the flood case (S4R-05; decision 7 judges adapter `BLE_HS_ENOMEM` as the known #32 FAIL).
+- **Stuck connect.** A central connect attempt sometimes gets no `BLE_GAP_EVENT_CONNECT` (4 of 9 boots; the host then holds no pending connect). The watchdog bounds it at about 12 s; the cause is open.
+- **C8 drift method.** The per-minute minimum dips by about 11 kB in some minutes (inferred: a short allocation that some samples catch). Settle the method before the 60 min run, and timestamp run edges on one clock so C5's edge reconciliation can be shown.
+- **Bench.** `tools/wifi/coex_echo.py` on the hotspot address (TCP 7777) plus a scoped `firewall.ps1 -TcpPorts 7777 -UdpPorts 0` rule (UAC at the PC). The iPhone (nRF Connect) subscribes to `…C00F0003` after every boot; it does not reconnect on its own.
+- **Procedure.** Back up `nvs` and the app region first, write NVS with `--after no-reset` (so the captured boot is `boots=1`), and restore and verify both at the end. Any source change voids the freeze and needs a new image record.
 
 ## Concurrent BLE and Wi-Fi handoff (virtual)
 
 The [virtual coexistence record](verification-virtual-coex.md) has the results, the reproduction commands and the fidelity limits. Rerun with `firmware/virtual/coex_matrix.sh` against images built with `sdkconfig.coex.defaults`. BLE runs also need `../virtual/sdkconfig.virtual-ble.defaults`; never use those images for physical measurements.
 
-Before any physical run, the [physical plan](research/ble-wifi-physical-plan.md) needs owner approval of its criteria and gates:
-
-- the display-buffer configuration: #34 selected one internal 58-row buffer (owner decision 2026-12-01), now the default for the combined image;
-- hotspot credentials provisioned into NVS over USB, never committed;
-- the adapter's real GATT layout (#2, #15).
+The [physical plan](research/ble-wifi-physical-plan.md) holds the approved session 1 criteria and the owner's decisions (2026-12-01); the adapter's real GATT layout (#2, #15) is still open.
 
 Two items carry over:
 
-- **Budget the BLE controller.** Virtual BLE heap figures omit the controller, so add its internal cost (estimated in the record) when budgeting memory.
+- **Budget the BLE controller.** Virtual BLE heap figures omit the controller. On the board, NimBLE initialisation with the controller cost 38,124 B in this image ([physical record](verification-coex-physical.md)).
 - **Pacing.** Pace both links; shared-buffer starvation (#32) reproduced virtually.
 
 ## Draw-buffer qualification handoff (#34)

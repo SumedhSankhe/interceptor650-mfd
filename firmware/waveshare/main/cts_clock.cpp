@@ -81,6 +81,7 @@ extern "C" void cts_evaluate(const cts_capture *capture) {
     const auto current = current_of(*capture);
     const auto local = local_of(*capture);
     const auto result = cts::to_utc(current, local, link_of(*capture), policy, std::nullopt, offsets_of(*capture));
+    flockfile(stdout); // one line, never spliced by other tasks' logging
     std::printf("CTS result source=%s", capture->source ? capture->source : "?");
     print_hex("ct_raw", capture->current, capture->current_size, sizeof(capture->current));
     if (capture->local_present) {
@@ -113,6 +114,7 @@ extern "C" void cts_evaluate(const cts_capture *capture) {
                 capture->link.encrypted, capture->link.authenticated, capture->link.bonded, capture->link.key_size,
                 (long long)capture->received_us);
     std::fflush(stdout);
+    funlockfile(stdout);
     // Only directly read values (not notifications with cached offsets) are kept for "rtc".
     if (std::strcmp(capture->source ? capture->source : "", "read") == 0) {
         portENTER_CRITICAL(&latest_lock);

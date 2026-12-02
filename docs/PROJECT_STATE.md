@@ -1,6 +1,38 @@
 # Project state — hardware-validation checkpoint
 
-Last updated: 2026-12-01 (Pacific time). This is a dated checkpoint, not a substitute for inspecting live repository state.
+Last updated: 2026-12-02 UTC (Vgate and iPhone time bench; physical coexistence session 2 also ran 2026-12-02 UTC). This is a dated checkpoint, not a substitute for inspecting live repository state.
+
+## Backlog organization
+
+The owner-approved epic structure is tracked in #50–#59, with reciprocal links from all 17 existing issues. See [roadmap](roadmap.md#epic-organization-2026-12-01) for milestone alignment and conventions. The hierarchy is administrative: no issue was closed, no verification verdict changed, and no new feature implementation authorized. Live telemetry remains the critical path (#51, #2, #15). Consult current PR and issue state, including PR #49, before updating technical checkpoints.
+
+## Vgate adapter and iPhone time on one board (#15, #28, #32; 2026-12-02 UTC)
+
+A bench image (`MFD_VGATE_CTS_BENCH`) ran two BLE links on one NimBLE host:
+- central to the real Vgate on the bench supply (no ECU), sending only `ATI`, `AT@1` and 1 Hz `ATRV`;
+- peripheral to the owner's iPhone (iOS 26.6.1), reading Current Time with persistent bonds.
+
+The plan was owner-approved and pre-registered. The image (ELF `1352e044…`) was frozen after three independent reviews.
+
+**Results:**
+- **Voltage tile:** equal to `ATRV` in every compared frame; it went stale 3.1 s after adapter power loss.
+- **Clock:** set from trusted phone time after power loss. Checkpoint reads stayed within 380 ms of the phone.
+- **Endurance:** 30 min with zero timeouts, link drops, `ENOMEM` or allocation failures. Free internal heap stayed at about 155 kB, and the largest DMA-capable block at 69,632 B.
+
+| Case | Result |
+|---|---|
+| P0 (pairing), B1, S1, A1, F1, R1, E1 | PASS |
+| S2 | FAIL as written, PASS by owner decision (first-reply interval 894.5 ms) |
+| F2 | Not run, by owner decision |
+| S1, S2, A1 repeats | Skipped by the owner |
+
+**Findings:**
+- After every board power-on, the phone needs one tap in Settings > My Devices. The adapter needs nothing.
+- The Control Center Bluetooth button leaves a phone link with no time service, which the board does not retry.
+- A 5.3 V brownout reading reached the tile once as the adapter lost power.
+- Adapter sleep is untested.
+
+The ordinary dashboard and NVS were restored and verified. See the [Vgate and iPhone time record](verification-vgate-cts-bench.md).
 
 ## Draw-buffer physical qualification (#34, PR #42)
 
@@ -46,9 +78,35 @@ Seven of eleven pre-registered criteria FAILED, each with a recorded cause:
 
 NimBLE's default bond eviction disconnects the other link; the diagnostic replaces it. [ADR-015](adr/README.md) proposes the single-host design with these rules. The ordinary firmware is unchanged (`MAX_CONNECTIONS=1`) and was restored and flash-verified. The real adapter, an iPhone, RF loss and concurrent Wi-Fi remain untested. See the [concurrent BLE record](verification-ble-concurrent.md).
 
+## Concurrent BLE and Wi-Fi, physical sessions 1 and 2 (2026-12-01/02)
+
+Stages 1 and 2 of the owner-approved [physical plan](research/ble-wifi-physical-plan.md#physical-session-1-approved-subset) were run on the board over USB, with the owner reachable remotely. The image was the frozen `MFD_COEX_BENCH` in its production layout, with one 58-row buffer (ELF `4002003b…`). The adapter side was a Windows stand-in (`tools/ble/coex_adapter.py`). Before freezing, the image gained a service-UUID match for that stand-in and fixes for the two known residuals.
+
+- **Memory at boot: PASS.**
+  - With all three radios started, the lowest sampled free internal heap was 79,519 B (floor 24,576 B) and the smallest DMA-capable largest block 31,744 B (floor 16,384 B). No allocation failed and the board did not reset.
+  - BLE initialisation costs 38,124 B with the controller (the virtual host-only figure was 6,532 B). Wi-Fi costs 56,648 B, as virtually.
+  - The all-radio low-water was 44,332 B, 24 kB below the virtual one-buffer figure. The largest internal block was 31,744 B, equal to the virtual two-buffer figure and below the virtual one-buffer figure (36,864 B).
+- **Adapter burst: PASS, 5 of 5 runs.** A 200-frame burst caused no abort or reset, and the board's status lines showed no frame errors. The phone link was advertising and Wi-Fi was scanning; neither was connected. Isolated bursts did not abort in the emulator either. The virtual assert came only in the full scenario with all three links connected, which is still untested on the board.
+- **Restored.** The ordinary dashboard and NVS were restored from the session backups and verified.
+
+**Session 2 (2026-12-02 UTC, owner at the bench with the iPhone, iOS 26.6.1)** ran stages 3 and 4. The Windows Mobile Hotspot with a new TCP 7777 echo (`tools/wifi/coex_echo.py`) carried the Wi-Fi side.
+
+- **Stage 3, 30 min endurance: FAIL as written, PASS by owner decision.**
+  - All three links held for 30 min with zero frame errors, zero allocation failures and no reset.
+  - C8's drift rule missed (−1,057 B over 25 min against ≤ 512 B). The owner judged it an artifact of the per-minute-minimum method, because the largest block and the per-minute maxima were flat.
+  - The edge-reconciliation sub-check of C5 was not shown. That is also a miss as written, and it was reported to the owner before the decision.
+- **Stuck adapter connect (Stage 4 FAIL on the session 1 image).** In 4 of 9 boots an adapter connect attempt got no completion event. On the session 1 image the link then never came up (180 s). A reviewed watchdog (commit `07d06bc`, new frozen image ELF `5aac9362…`) recovers it in about 12 s. The root cause is open.
+- **Stage 4: FAIL**, on both images: the stuck connect above on the first, adapter liveness on the second.
+  - On the new image, Wi-Fi cycling, restart and wrong password passed.
+  - Stopping the adapter stand-in left Windows holding the LE link. The board kept a silent link marked ready with no recovery: it has no liveness check.
+  - The flood case and Stage 5 were not run.
+- **Restored.** The ordinary dashboard and NVS were restored and verified again.
+
+See the [physical coexistence record](verification-coex-physical.md#session-2-2026-12-02-utc).
+
 ## Concurrent BLE and Wi-Fi, virtual only (PR for this study, 2026-11-30)
 
-A diagnostic image (`-DMFD_COEX_BENCH=ON`; since PR #42 with one 58-row draw buffer by default) runs NimBLE as central toward an adapter stand-in and as peripheral toward a phone stand-in, plus a Wi-Fi station, with the endurance dashboard. It has run only in esp-emu, against two Bumble peers and an echo service behind the emulator's access point. It has never been flashed. Ordinary defaults are unchanged.
+A diagnostic image (`-DMFD_COEX_BENCH=ON`; since PR #42 with one 58-row draw buffer by default) runs NimBLE as central toward an adapter stand-in and as peripheral toward a phone stand-in, plus a Wi-Fi station, with the endurance dashboard. Virtually it ran in esp-emu against two Bumble peers and an echo service behind the emulator's access point; physical sessions 1 and 2 are above. Ordinary defaults are unchanged.
 
 - **Phase 2 cause found.** esp-emu 1.3.0 does not intercept BLE for these images while `CONFIG_SPIRAM_FETCH_INSTRUCTIONS` is on: 0 of 8 runs with it, 5 of 5 without. An emulator-only overlay turns it off.
 - **Fidelity limit.** Interception removes the BLE controller, so virtual BLE heap figures omit its internal memory.
@@ -61,7 +119,7 @@ Results:
 - **Bursts.** A 200-frame adapter burst aborted the firmware with a FreeRTOS scheduler assert in 5 of 6 runs of the full scenario. The cause is not established; an emulator artefact is suspected.
 - **Not measured.** RF coexistence, airtime, latency and the iPhone hotspot are not measurable virtually.
 
-See the [virtual coexistence record](verification-virtual-coex.md) and the [physical plan](research/ble-wifi-physical-plan.md), which is not executed and has owner gates.
+See the [virtual coexistence record](verification-virtual-coex.md) and the [physical plan](research/ble-wifi-physical-plan.md).
 
 ## Independent BLE bench
 
@@ -136,18 +194,18 @@ Record exact procedures, raw measurements, photos where appropriate, results and
 ## Issue inventory (checkpoint 2026-11-28 Pacific)
 
 - #1 closed by owner approval: functional boot, clock, pairing and navigation verified. Protected V01 characterization deferred, not passed; vehicle repair #14 remains open.
-- #2 ECU and diagnostic connector physically identified with high confidence; verify electrical mapping and live read-only compatibility.
-- #3 Waveshare board bring-up; independent Wi-Fi and BLE qualification and concurrent BLE roles recorded; concurrent BLE and Wi-Fi exercised only virtually; remaining peripherals and physical concurrent BLE and Wi-Fi open.
+- #2 ECU and diagnostic connector physically identified with high confidence. Delivered cable mapped off-bike and Vgate identified on a bench supply (2026-12-02 UTC, [Vgate bench record](verification-vgate-bench.md)); verify the motorcycle socket's pinout and live read-only compatibility.
+- #3 Waveshare board bring-up; independent Wi-Fi and BLE qualification and concurrent BLE roles recorded; concurrent BLE and Wi-Fi physically in progress (stages 1–3 run; stage 4 FAIL on a stuck adapter connect, now bounded, and on adapter liveness); remaining peripherals open.
 - #4 mock dashboard (host implemented; remaining verification must be assessed).
 - #5 automotive power and enclosure.
 - #6 live telemetry and road readiness.
 - #7 iOS navigation feasibility.
 - #14 trace missing positive supply at OEM Tripper connector (parallel mechanic work).
-- #15 implement and validate ESP32-S3 BLE OBD telemetry provider (after #2/#3 prerequisites); central-role transport qualified against a Windows stand-in only.
+- #15 implement and validate ESP32-S3 BLE OBD telemetry provider (after #2/#3 prerequisites). On 2026-12-02 UTC a bench image (`MFD_VGATE_BENCH`) connected the board to the real Vgate on a bench supply, with no ECU. It reconnects on its own in either power order: `ATI` 3.6 s after a board power-on and 4.6–5.4 s after a board reset. The adapter's `ATRV` voltage reaches the dashboard tile through the application, matching in all 2,474 compared frames and going stale 3.15 s after the last reading. Reconnect timing after adapter power returns was not measured. The adapter reads about 1 V below the supply (11.0 V at 11.9 V; 13.4 V at an owner-reported 14.5 V); whether that is a scale or an offset error is open, and any correction is an owner decision. See the [Vgate bench record](verification-vgate-bench.md#board-as-client-results-2026-12-02-utc). On 2026-12-02 UTC the same adapter ran alongside the iPhone time link on one host (`MFD_VGATE_CTS_BENCH`), with no cross-link interference ([record](verification-vgate-cts-bench.md)).
 - #23 rider-facing clock and RTC qualification (PR #25 merged 2026-11-30; physical RTC results recorded; backup hardware, clock placement and font, and zone/format persistence await owner decisions).
 - #27 RTC backup source for J2 (research only; nothing bought or connected).
-- #32 concurrent BLE central and peripheral: bench results recorded in the PR under review; real-peer repetition belongs with #15 and #7.
-- #28 phone time over Bluetooth CTS (iPhone bench results merged with PR #29; pairing needs a one-time scanner app; persistent bonds keep the pairing but iOS needs one tap in Settings to reconnect; production bonds, key encryption, zone adoption and manual-time handling await owner decisions).
+- #32 concurrent BLE central and peripheral: bench results recorded in the PR under review; real-peer repetition belongs with #15 and #7. Real peers (Vgate and iPhone) on one host: [Vgate and iPhone time record](verification-vgate-cts-bench.md), 2026-12-02 UTC.
+- #28 phone time over Bluetooth CTS (iPhone bench results merged with PR #29; pairing needs a one-time scanner app; persistent bonds keep the pairing but iOS needs one tap in Settings to reconnect; production bonds, key encryption, zone adoption and manual-time handling await owner decisions). Run alongside the Vgate link on 2026-12-02 UTC: after a board power-on the phone still needs one tap; the clock was set from it within about 9 s ([record](verification-vgate-cts-bench.md)).
 
 Open physical gates include USB/display, glare/readability, glove operation, board scheduling, actual ECU data, BLE pairing and companion, RTC quality, power interruption, microSD integrity/endurance and environmental testing. Live SD replacement is unsupported pending mount identity design. Session IDs are scoped to the retained directory. Archive scan and queue sizing need measured embedded evidence.
 

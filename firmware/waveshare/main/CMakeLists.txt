@@ -153,6 +153,41 @@ if(MFD_COEX_BENCH)
     target_sources(${COMPONENT_LIB} PRIVATE coex_bench.c ble_frames.c)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_COEX_BENCH=1)
 endif()
-if(MFD_CTS_PERSIST AND NOT MFD_CTS_BENCH)
-    message(FATAL_ERROR "MFD_CTS_PERSIST is an option of the CTS bench (MFD_CTS_BENCH)")
+if(MFD_VGATE_BENCH)
+    # The board as BLE central and GATT client of the delivered Vgate adapter (docs/verification-vgate-bench.md).
+    # Read-only: only ATI, AT@1 and ATRV are ever sent. The adapter's voltage feeds the real application.
+    if(NOT MFD_ENDURANCE OR MFD_WIFI_BENCH OR MFD_BLE_BENCH OR MFD_RTC_BENCH OR MFD_CTS_BENCH OR MFD_COEX_BENCH
+       OR MFD_VIRTUAL_PANEL OR NOT MFD_REDUCED_DRAW_BUFFERS OR NOT CONFIG_BT_NIMBLE_ROLE_CENTRAL
+       OR NOT CONFIG_BT_NIMBLE_GATT_CLIENT OR CONFIG_BT_NIMBLE_NVS_PERSIST OR CONFIG_BT_NIMBLE_EXT_ADV
+       OR MFD_RESOURCE_MONITOR OR MFD_NVS_STRESS)
+        message(FATAL_ERROR "MFD_VGATE_BENCH requires endurance mode, the 58-row draw buffers, no other bench option (Wi-Fi is never started) and sdkconfig.ble.defaults;sdkconfig.ble-central.defaults")
+    endif()
+    target_sources(${COMPONENT_LIB} PRIVATE vgate_bench.c)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_VGATE_BENCH=1)
+endif()
+if(MFD_VGATE_CTS_BENCH)
+    # Two links on one NimBLE host (docs/verification-vgate-cts-bench.md): the Vgate client (central; only ATI,
+    # AT@1 and ATRV) and the phone-time client (peripheral; CTS reads only). cts_bench.c owns the host and
+    # starts the Vgate client; the dashboard is the Vgate bench's live path with the rider clock.
+    if(NOT MFD_ENDURANCE OR MFD_WIFI_BENCH OR MFD_BLE_BENCH OR MFD_RTC_BENCH OR MFD_CTS_BENCH OR MFD_COEX_BENCH
+       OR MFD_VGATE_BENCH OR MFD_VIRTUAL_PANEL OR NOT MFD_REDUCED_DRAW_BUFFERS OR MFD_RESOURCE_MONITOR OR MFD_NVS_STRESS
+       OR NOT CONFIG_BT_NIMBLE_ENABLED OR NOT CONFIG_BT_NIMBLE_ROLE_CENTRAL OR NOT CONFIG_BT_NIMBLE_ROLE_PERIPHERAL
+       OR NOT CONFIG_BT_NIMBLE_GATT_CLIENT OR CONFIG_BT_NIMBLE_MAX_CONNECTIONS LESS 2 OR CONFIG_BT_NIMBLE_SM_LEGACY
+       OR NOT CONFIG_BT_NIMBLE_SM_SC OR CONFIG_BT_NIMBLE_EXT_ADV OR CONFIG_BT_CTRL_BLE_MAX_ACT LESS 4)
+        message(FATAL_ERROR "MFD_VGATE_CTS_BENCH requires endurance mode, the 58-row draw buffers, no other bench option and sdkconfig.ble.defaults;sdkconfig.ble-cts.defaults[;sdkconfig.ble-cts-persist.defaults];sdkconfig.vgate-cts.defaults")
+    endif()
+    if(MFD_CTS_PERSIST AND NOT CONFIG_BT_NIMBLE_NVS_PERSIST)
+        message(FATAL_ERROR "MFD_CTS_PERSIST requires sdkconfig.ble-cts-persist.defaults")
+    endif()
+    if(NOT MFD_CTS_PERSIST AND CONFIG_BT_NIMBLE_NVS_PERSIST)
+        message(FATAL_ERROR "Persistent NimBLE bonds are allowed only with MFD_CTS_PERSIST")
+    endif()
+    target_sources(${COMPONENT_LIB} PRIVATE vgate_bench.c cts_bench.c cts_clock.cpp)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_VGATE_CTS_BENCH=1 MFD_VGATE_BENCH=1 MFD_CTS_BENCH=1)
+    if(MFD_CTS_PERSIST)
+        target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_CTS_PERSIST=1)
+    endif()
+endif()
+if(MFD_CTS_PERSIST AND NOT MFD_CTS_BENCH AND NOT MFD_VGATE_CTS_BENCH)
+    message(FATAL_ERROR "MFD_CTS_PERSIST is an option of the CTS bench (MFD_CTS_BENCH) or MFD_VGATE_CTS_BENCH")
 endif()

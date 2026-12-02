@@ -23,8 +23,8 @@ Known installation subtotal: $117.35, including $88.38 ordered and $28.97 in car
 
 | Item | Qty | Price USD | Procurement / purpose |
 |---|---:|---:|---|
-| DORHEA C120503 | 1 | Display converter, owner reports load behavior checked |
-| Cable ties | On hand | Routing and strain relief |
+| DORHEA C120503 | 1 | — | Display converter, owner reports load behavior checked |
+| Cable ties | On hand | — | Routing and strain relief |
 | Wefomey variable-voltage 3–24 V, 3 A supply | 1 | 17.09 | Owned; bench prototyping, not a verified current-limited supply |
 | BOCEUC miniature SMD grabber clips | 1 set | 7.99 | Owned; secure probe connections |
 | Extended needle multimeter probes | 1 set | Unknown | Diagnostic probing; price not recorded |
@@ -189,7 +189,7 @@ Removing the Xilaghy ribbon from the cart saves $12.99.
 
 ## Diagnostic candidates
 
-Six-position capped diagnostic socket with five wires physically identified with very high confidence. Verify exact US-model pinout and passive cable continuity off-bike before mating. BLE (not Classic or Wi-Fi) is required for the selected prototype transport. USB power bank is temporary stationary test equipment, not a permanent backup battery. OEM Tripper connector positive feed suspected missing; #14 tracks repair. See ADR-012 and #2/#15.
+Six-position capped diagnostic socket with five wires physically identified with very high confidence. Verify exact US-model pinout before mating. Delivered 2026-12 (owner): Vgate iCar Pro BLE 4.0 (advertises `IOS-Vlink`; Feasycom FSC-BT826N BLE module; ELM327 v2.3) and an OBD-II female to 6-position cable. The cable's passive continuity was mapped off-bike: OBD 4+5, 6, 7, 14 and 16 reach five of its six terminals, and one terminal is unwired. See the [Vgate bench record](../docs/verification-vgate-bench.md). BLE (not Classic or Wi-Fi) is required for the selected prototype transport. USB power bank is temporary stationary test equipment, not a permanent backup battery. OEM Tripper connector positive feed suspected missing; #14 tracks repair. See ADR-012 and #2/#15.
 
 ## Deferred items and qualification
 

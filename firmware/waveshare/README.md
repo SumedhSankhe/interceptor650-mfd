@@ -228,14 +228,53 @@ Physical qualification diagnostics ([draw-buffer record](../../docs/verification
 `firmware/waveshare`, `python ../../tools/draw_buffers/matrix.py build A58x2-T` builds one into
 `build-dbq/A58x2-T`. Builds share `managed_components`, so let the first one finish before starting parallel builds.
 
+## Vgate adapter bench build
+
+The board as BLE central and GATT client of the delivered Vgate iCar Pro BLE 4.0 adapter, which advertises
+service `0x18F0` ([Vgate bench record](../../docs/verification-vgate-bench.md)).
+- **Read-only.** Only `ATI` and `AT@1` once per connection, then `ATRV` once per second, are ever sent.
+- **Connection.** It scans until the adapter appears and again after any loss. It cancels a connect attempt still pending
+  after 8 s, and drops a silent link after three `ATRV` timeouts.
+- **Display.** Each `ATRV` value reaches the dashboard's voltage tile through the application as an adapter reading, and
+  goes stale 3 s after the last one. The header reads `VGATE BENCH`.
+- **NVS.** The image neither initialises nor writes NVS.
+
+~~~sh
+idf.py -B build-vgate -DSDKCONFIG=build-vgate/sdkconfig -DMFD_ENDURANCE=ON -DMFD_REDUCED_DRAW_BUFFERS=ON \
+  -DMFD_VGATE_BENCH=ON "-DSDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.ble-central.defaults" build
+~~~
+
+## Vgate adapter and phone time bench build
+
+Both links on one NimBLE host ([plan and record](../../docs/verification-vgate-cts-bench.md)): the Vgate client
+above (central; only `ATI`, `AT@1` and `ATRV`) and the phone-time client of the CTS bench (peripheral; Current
+Time Service reads only, trust rule and automatic RTC setting unchanged). `cts_bench.c` owns the host and its
+console, and starts the Vgate client; both links share one static random identity.
+- **Isolation.** Each link's events reach only its own client. The adapter link refuses any pairing; the bond
+  store never evicts a connected peer's bond.
+- **Display.** The Vgate bench's live dashboard with the rider clock (RTC set from trusted phone time). The header
+  reads `VGATE+CTS BENCH`.
+- **NVS.** With `MFD_CTS_PERSIST` (the owner's choice for this bench) the image stores the phone bond and the
+  identity address in NVS. Back up and restore NVS around every session.
+
+~~~sh
+idf.py -B build-vgate-cts -DSDKCONFIG=build-vgate-cts/sdkconfig -DMFD_ENDURANCE=ON -DMFD_REDUCED_DRAW_BUFFERS=ON \
+  -DMFD_VGATE_CTS_BENCH=ON -DMFD_CTS_PERSIST=ON \
+  "-DSDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.ble-cts.defaults;sdkconfig.ble-cts-persist.defaults;sdkconfig.vgate-cts.defaults" build
+~~~
+
 ## Combined-radio diagnostic build
 
 Diagnostic image for the [combined-radio record](../../docs/verification-virtual-coex.md). One NimBLE
-host is central and GATT client toward an adapter stand-in advertising `VOBD-SIM`, and peripheral and
+host is central and GATT client toward an adapter stand-in advertising `VOBD-SIM` or the adapter
+service UUID (on the physical bench, a Windows GATT server: `tools/ble/coex_adapter.py`), and peripheral and
 GATT server (`MFD-COEX`) toward a phone stand-in, while a Wi-Fi station exchanges verified frames
-with an echo service at its gateway. Payloads are synthetic. The endurance dashboard keeps rendering.
-It has run only in esp-emu and has never been flashed; the
-[physical plan](../../docs/research/ble-wifi-physical-plan.md) lists what it needs before bench use.
+with an echo service at its gateway (on the physical bench, `tools/wifi/coex_echo.py` on TCP 7777 at
+the Windows hotspot address). Payloads are synthetic. The endurance dashboard keeps rendering. An
+adapter connect attempt still in `connecting` after 8 s is cancelled and retried (`obd_stuck` in the
+status line); the image has no liveness check on an adapter link that stops answering.
+It ran in esp-emu and, from 2026-12-01, on the board
+([physical record](../../docs/verification-coex-physical.md); [physical plan](../../docs/research/ble-wifi-physical-plan.md)).
 
 ~~~sh
 idf.py -B build-coex -DSDKCONFIG=build-coex/sdkconfig -DMFD_ENDURANCE=ON -DMFD_REDUCED_DRAW_BUFFERS=ON \
