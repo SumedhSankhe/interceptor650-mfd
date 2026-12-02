@@ -1,9 +1,12 @@
 #pragma once
 #include "mfd/clock.hpp"
 #include "mfd/navigation.hpp"
+#include "mfd/obd_view.hpp"
 #include "mfd/recording.hpp"
 #include "mfd/settings.hpp"
 #include <algorithm>
+#include <memory>
+#include <new>
 
 namespace mfd {
 enum class SettingsRecovery { Defaults, Restored, Saved, SaveFailed };
@@ -58,12 +61,11 @@ struct ApplicationSnapshot {
     ClockSettings clock{};
     // Raw ATRV (Source::Adapter), without the ADR-016 correction that telemetry[2] carries.
     Reading adapter_voltage_raw{};
-};
-
-struct TelemetryEvent {
-    Metric metric;
-    Reading reading;
-    std::uint64_t ecu_link;
+    // True once an accepted reading or parameter from the ECU has arrived on the current ECU link, until that
+    // link ends. It separates "the ECU has not answered yet" from "the ECU answered and went quiet" (hmi.hpp).
+    bool ecu_answered = false;
+    // The OBD parameter slots and trouble-code summary, reduced from the stores at publish() (obd_view.hpp).
+    ObdView obd{};
 };
 
 struct NavigationEvent {
@@ -73,6 +75,14 @@ struct NavigationEvent {
 };
 
 // Single-owner reducer. Adapters transfer values across their task boundary; this class owns no I/O or locks.
+//
+// OBD stores. The parameter store and the trouble-code store (about 14 KB together) belong to the application
+// and live on the heap behind one pointer, so an Application without OBD data (the mock dashboard builds one per
+// frame on the LVGL task's 16 KB stack) stays small. enable_obd() allocates them, once, with a configuration
+// and without exceptions; call it at start-up, before radio memory fragments the heap. The first OBD event
+// allocates them with defaults if that was not done. Events are accepted on the same rules as TelemetryEvent:
+// the ECU link must be up, the event's link must be the current ECU generation that set_ecu(true) returned, and
+// it must have been acquired after that link began. set_ecu() starts or ends the stores' link with it.
 class Application {
 public:
     static constexpr std::size_t recording_capacity = 4;
@@ -90,6 +100,7 @@ public:
         if (!advance(now)) return 0;
         if (connected != ecu_connected_) {
             ecu_connected_ = connected;
+            ecu_answered_ = false;
             if (connected) {
                 ++ecu_generation_;
                 ecu_since_ = now_;
@@ -97,6 +108,7 @@ public:
                 telemetry_.disconnect_ecu();
                 engine_ = EngineState::Unknown;
             }
+            if (obd_) obd_->begin_link(connected ? ecu_generation_ : 0);
             publish();
         }
         return connected ? ecu_generation_ : 0;
@@ -126,12 +138,43 @@ public:
         if (independent_voltage ? event.ecu_link != 0 :
             (!ecu_connected_ || event.ecu_link != ecu_generation_ || event.reading.acquired_ms < ecu_since_)) return false;
         if (!telemetry_.ingest(event.metric, event.reading, now_)) return false;
+        if (!independent_voltage && (event.reading.quality == Quality::Valid ||
+                                     event.reading.quality == Quality::Simulated)) ecu_answered_ = true;
         const auto next = engine_state(telemetry_, ecu_connected_, now_);
         const bool stopped = engine_ == EngineState::Running && next == EngineState::Stopped;
         engine_ = next;
         if (stopped) schedule(true);
         return true;
     }
+
+    // Reserve the OBD stores now. Returns false when the heap cannot supply them. Idempotent: the first call
+    // fixes the configuration.
+    bool enable_obd(obd::ParameterConfig config = {}) {
+        if (obd_) return true;
+        obd_.reset(new (std::nothrow) ObdStores(config));
+        if (!obd_) return false;
+        obd_->begin_link(ecu_connected_ ? ecu_generation_ : 0);
+        return true;
+    }
+
+    bool ingest(const obd::ParameterEvent &event, std::uint64_t now) {
+        if (!advance(now)) return false;
+        if (!obd_link_ok(event.link, event.acquired_ms) || !enable_obd()) return false;
+        if (!obd_->params.apply(event, now_)) return false;
+        if (event.quality == Quality::Valid) ecu_answered_ = true;
+        return true;
+    }
+
+    // `read` is about 1 KB: it is passed by reference and never copied.
+    bool ingest(const obd::DtcRead &read, std::uint64_t now) {
+        if (!advance(now)) return false;
+        if (!obd_link_ok(read.link, read.read_ms) || !enable_obd()) return false;
+        return obd_->dtcs.apply(read, now_);
+    }
+
+    // Read-only access for logging. Null until the stores exist. The caller serialises with the application.
+    const obd::ParameterStore *parameters() const { return obd_ ? &obd_->params : nullptr; }
+    const obd::DtcStore *trouble_codes() const { return obd_ ? &obd_->dtcs : nullptr; }
 
     bool ingest(NavigationEvent event, std::uint64_t now) {
         if (!advance(now)) return false;
@@ -181,7 +224,8 @@ public:
         latest_ = {latest_.sequence + 1, now_, now_ - boot_ms_, telemetry_.snapshot(now_),
                    ecu_connected_, engine_, navigation_.get(now_), phone_connected_, preferences_, settings_,
                    clock_at_now(), recording_, recovery_, queue_, clock_regressions_, rejected_navigation_,
-                   clock_settings_, telemetry_.adapter_voltage_raw(now_)};
+                   clock_settings_, telemetry_.adapter_voltage_raw(now_), ecu_answered_,
+                   obd_ ? make_obd_view(&obd_->params, &obd_->dtcs, now_) : ObdView{}};
     }
 
     ApplicationSnapshot latest() const { return latest_; }
@@ -195,6 +239,20 @@ public:
     }
 
 private:
+    struct ObdStores {
+        obd::ParameterStore params;
+        obd::DtcStore dtcs;
+        explicit ObdStores(obd::ParameterConfig config) : params(config) {}
+        void begin_link(std::uint64_t link) {
+            params.begin_link(link);
+            dtcs.begin_link(link);
+        }
+    };
+
+    bool obd_link_ok(std::uint64_t link, std::uint64_t acquired_ms) const {
+        return ecu_connected_ && link == ecu_generation_ && acquired_ms >= ecu_since_;
+    }
+
     bool advance(std::uint64_t now) {
         if (now < now_) {
             ++clock_regressions_;
@@ -250,6 +308,7 @@ private:
     std::uint64_t ecu_since_ = 0;
     std::uint64_t phone_generation_ = 0;
     bool ecu_connected_ = false;
+    bool ecu_answered_ = false;
     bool phone_connected_ = false;
     Telemetry telemetry_;
     Navigation navigation_;
@@ -269,5 +328,6 @@ private:
     std::optional<std::uint64_t> last_sample_;
     std::uint64_t clock_regressions_ = 0;
     std::uint64_t rejected_navigation_ = 0;
+    std::unique_ptr<ObdStores> obd_;
 };
 } // namespace mfd

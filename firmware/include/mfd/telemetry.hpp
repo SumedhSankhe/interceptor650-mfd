@@ -18,6 +18,14 @@ struct Reading {
 };
 using TelemetryReadings = std::array<Reading, 4>;
 
+// One reading handed to the application. It lives here, not in application.hpp, so that obd.hpp (which the
+// OBD stores include) needs no application types and application.hpp can own those stores without a cycle.
+struct TelemetryEvent {
+    Metric metric;
+    Reading reading;
+    std::uint64_t ecu_link;
+};
+
 // Reading rules.
 //  Age: a numeric reading becomes Stale (no value) once stale_ms have passed since acquisition.
 //  Failed polls: an Error reading from a live source (Ecu, Adapter, Battery) never erases a numeric reading
