@@ -93,7 +93,7 @@ Any source change voids the freeze.
 - **App:** 1,227,920 B, SHA-256 `7dc0c4542998607802b368fd5465eaaf08b571bca26724ffbc9b51b260f5b7c2`.
 - **ELF SHA-256 `1352e044480bab0bb541b04683a51c0ab4a5c7f5072babdfae0df052f0beca08`.**
   - The boot log shows its first 9 characters.
-  - Every `VGATE status` line carries it in full (`elf=`).
+  - Every `VGATE status` line carries it as `elf=`. Correction after the first boot: only the first 9 characters (`1352e0444`). `esp_app_get_elf_sha256` is limited by `CONFIG_APP_RETRIEVE_LEN_ELF_SHA=9`, like the boot line. The full value is checked on the private image copy.
 - **Shared-source regressions:** the standalone `MFD_VGATE_BENCH` and `MFD_CTS_BENCH` (persistent) images build with no warnings from project code. Their behaviour differs from their frozen records only in logging and in the adapter-write hand-off. They are not run in this session.
 
 **Independent review.** Three passes, each checked against the NimBLE 5.5.6 source. None found a blocker.
@@ -114,7 +114,7 @@ Changes made in response:
 - **Measurable logs:**
   - DMA-capable heap figures;
   - a line for every failed allocation;
-  - the full ELF SHA-256 in every status line;
+  - the ELF SHA-256 in every status line (9 characters; see the correction above);
   - the `ATRV` arrival time;
   - the stored bond count;
   - phone-time lines printed whole under the stdout lock;
