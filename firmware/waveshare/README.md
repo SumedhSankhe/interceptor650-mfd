@@ -234,7 +234,10 @@ Diagnostic image for the [combined-radio record](../../docs/verification-virtual
 host is central and GATT client toward an adapter stand-in advertising `VOBD-SIM` or the adapter
 service UUID (on the physical bench, a Windows GATT server: `tools/ble/coex_adapter.py`), and peripheral and
 GATT server (`MFD-COEX`) toward a phone stand-in, while a Wi-Fi station exchanges verified frames
-with an echo service at its gateway. Payloads are synthetic. The endurance dashboard keeps rendering.
+with an echo service at its gateway (on the physical bench, `tools/wifi/coex_echo.py` on TCP 7777 at
+the Windows hotspot address). Payloads are synthetic. The endurance dashboard keeps rendering. An
+adapter connect attempt still in `connecting` after 8 s is cancelled and retried (`obd_stuck` in the
+status line); the image has no liveness check on an adapter link that stops answering.
 It ran in esp-emu and, from 2026-12-01, on the board
 ([physical record](../../docs/verification-coex-physical.md); [physical plan](../../docs/research/ble-wifi-physical-plan.md)).
 

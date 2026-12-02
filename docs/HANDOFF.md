@@ -17,15 +17,17 @@ Carry these rules into any provider work (ADR-015, proposed):
 - a bond-store policy that never evicts a connected peer;
 - pacing, or `BLE_HS_ENOMEM` handling, on both links.
 
-Open observations: a 15 s NimBLE stop seen twice, and one wrong-handler event during an adapter connection attempt. Concurrent BLE and Wi-Fi is physically untested; see the virtual handoff below.
+Open observations: a 15 s NimBLE stop seen twice, and one wrong-handler event during an adapter connection attempt (possibly related to the missing connect events in the coexistence sessions). Concurrent BLE and Wi-Fi is in physical qualification; see the handoff below.
 
 ## Concurrent BLE and Wi-Fi handoff (physical)
 
-Session 1 (2026-12-01) ran stages 1 and 2 of the approved plan; see the [physical record](verification-coex-physical.md). Memory at boot and the adapter burst passed. Stages 3–5 are next and need the owner at the bench:
+Session 1 (2026-12-01) ran stages 1 and 2 and session 2 (2026-12-02 UTC) stages 3 and 4; see the [physical record](verification-coex-physical.md). Stage 3 was FAIL as written on C8 drift and PASS by owner decision; Stage 4 FAILED at S4R-04. The current frozen bench image is ELF `5aac9362…` (commit `07d06bc`, with the stuck-connect watchdog). Next, with the owner at the bench:
 
-- **Phone side.** The iPhone with a generic BLE app connected to `MFD-COEX`. The bench PC already plays the adapter (`tools/ble/coex_adapter.py`); one PC must not play both peers (#32).
-- **Hotspot.** The Windows Mobile Hotspot with a session password in NVS keys `ssid` and `pass`, plus a 48-byte TCP echo on port 7777 at the gateway. That echo is still to write; `tools/wifi/endpoint.py` transforms frames.
-- **Procedure.** Back up `nvs` and the app region first, flash the frozen image (ELF `4002003b…`) at 0x10000, and restore and verify both at the end. Any source change voids the freeze and needs a new image record.
+- **Adapter liveness (blocks Stage 4).** The board keeps a silent adapter link marked ready. The owner decides whether to drop and reconnect after a run of metric timeouts. Then rerun the disappearance case as a real radio loss (PC Bluetooth off, or a separate stand-in device), because stopping `coex_adapter.py` leaves Windows holding the link. Then run the flood case (S4R-05; decision 7 judges adapter `BLE_HS_ENOMEM` as the known #32 FAIL).
+- **Stuck connect.** A central connect attempt sometimes gets no `BLE_GAP_EVENT_CONNECT` (4 of 9 boots; the host then holds no pending connect). The watchdog bounds it at about 12 s; the cause is open.
+- **C8 drift method.** The per-minute minimum dips by about 11 kB in some minutes (inferred: a short allocation that some samples catch). Settle the method before the 60 min run, and timestamp run edges on one clock so C5's edge reconciliation can be shown.
+- **Bench.** `tools/wifi/coex_echo.py` on the hotspot address (TCP 7777) plus a scoped `firewall.ps1 -TcpPorts 7777 -UdpPorts 0` rule (UAC at the PC). The iPhone (nRF Connect) subscribes to `…C00F0003` after every boot; it does not reconnect on its own.
+- **Procedure.** Back up `nvs` and the app region first, write NVS with `--after no-reset` (so the captured boot is `boots=1`), and restore and verify both at the end. Any source change voids the freeze and needs a new image record.
 
 ## Concurrent BLE and Wi-Fi handoff (virtual)
 
