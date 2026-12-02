@@ -140,3 +140,37 @@ storage-adapter concerns. **Gate:** RT-001/002, V02/V05/V09, Issues #4,
 - TEL-003 is met for labelling only. "Validated against reference" waits for the Gate.
 
 **Gate:** one on-bike comparison at idle: a meter across the battery terminals read at the same moment as an `ATRV` logged by `tools/ble/vgate_probe.py pids`. Acceptance (owner, 2026-12-02): within ±0.2 V of `ATRV + 1.0 V`. If it fails, revisit this decision rather than tuning the constant silently.
+
+## ADR-017 — Acquire every advertised Mode 01 PID and read trouble codes, read-only
+
+**Status:** owner decision 2026-12-02 (#15, Epic #51). Extends ADR-003; it does not relax it.
+
+**Context:**
+- The motorcycle advertises 17 Mode 01 PIDs ([on-bike results](../verification-vgate-bench.md#on-bike-pid-discovery-results-2026-12-02-utc)): `0101 0103 0104 0106 0107 0108 0109 010B 010C 010D 010E 010F 0111 0112 011C 0121 015C`.
+- Until now the provider polled only `010C`, `015C`, `010F` and the adapter's `ATRV`, the inputs to the four-slot telemetry model.
+- The owner wants everything the Vgate can read from this motorcycle, with trouble codes included.
+
+**Decision:**
+- **Mode 01.** Acquire every Mode 01 PID that a bitmap read on the current link advertises and the firmware can decode with standard SAE J1979 formulas, plus `ATRV`.
+  - Support stays bitmap-driven per link; this motorcycle's list is not hard-coded.
+  - Bitfield and enumerated PIDs keep their raw bytes alongside the decoded fields.
+- **Trouble codes.** Read stored (`03`), pending (`07`) and permanent (`0A`) codes, once per link and then on a slow interval.
+  - "No codes" stays distinct from "not read" or "no data".
+- **Still excluded:**
+  - clearing codes (`04`) and every write, reset or actuator service;
+  - the VIN (`0902`), which is private;
+  - Mode 02 freeze frames, which await an owner decision.
+- **Cadence.** RPM, oil temperature, intake temperature and `ATRV` keep 1 Hz. The others are tiered and configurable: about 1 Hz rotating for throttle, manifold pressure, load, timing and speed; 10 s for fuel trims; once per link and every 60 s for status PIDs.
+- **Data model.** The four-slot telemetry model and ADR-016 are unchanged. The other values go to a separate parameter store and a trouble-code store.
+- **Scope for now.**
+  - Ride recordings keep their current format; the extra values are live and logged only.
+  - The display does not change. Showing the values and the codes needs a dedicated UI, designed with integration together with the reworked labels.
+
+**Consequences:**
+- Every new request joins the exact allowlist in both `obd.hpp` and `obd_discovery.py`, with a parity test.
+- Trouble-code replies can span several CAN frames, so the parser must reassemble ISO-TP multi-frame replies.
+- More requests share one serialized link, so the priority cadence must be shown to hold under measured reply latencies (59–254 ms).
+- Values beyond the original three metrics have no reference comparison yet; they are reported as the ECU states them.
+
+**Gate:** host tests for decoding, multi-frame reassembly and cadence; then the on-bike bench session with the `obd` image (#6), which also checks the trouble-code reads against the ECU.
+
