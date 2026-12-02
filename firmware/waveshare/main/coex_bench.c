@@ -1,6 +1,6 @@
 // Combined-radio diagnostic image (concurrent BLE central, BLE peripheral and Wi-Fi station).
 // Bench and emulator diagnostic only; not part of the portable runtime or the interactive image.
-// See docs/verification-virtual-coex.md. It has run only in esp-emu; it has never been flashed.
+// See docs/verification-virtual-coex.md and docs/verification-coex-physical.md (physical bench).
 //
 // One NimBLE host carries two links, and Wi-Fi runs as a station:
 //  - OBD link:   GAP central and GATT client toward a peer advertising the name "VOBD-SIM" or the
@@ -47,6 +47,7 @@
 #define REPLY_TIMEOUT_US 3000000LL
 #define WIFI_TIMEOUT_S 3
 #define WIFI_PORT 7777
+#define OBD_CONNECT_STUCK_US 8000000LL // > the 5 s connect timeout passed to ble_gap_connect
 #define EXHAUST_ATTEMPTS 3000
 #define EXHAUST_US 3000000LL
 #define WIFI_BURST 32
@@ -82,12 +83,13 @@ static volatile enum link_state obd = L_OFF;
 static uint16_t obd_conn = BLE_HS_CONN_HANDLE_NONE, obd_end, h_data, h_resp, h_cmd, h_cccd[2];
 static unsigned obd_cccd_done, obd_backoff_s = 1;
 static int64_t obd_retry_us, obd_discover_us;
+static uint32_t obd_scan_fail_run; // consecutive ble_gap_disc failures
 static struct seq_track obd_rx;
 static struct elm_assembler reply;
 static volatile uint32_t req_seq, req_metric;
 static volatile int64_t req_us; // 0: no request outstanding
 static volatile uint32_t m_sent, m_ok, m_bad, m_timeout, m_stale, m_aborted, m_write_enomem, m_write_err;
-static volatile uint32_t obd_connects, obd_drops, obd_conn_fail;
+static volatile uint32_t obd_connects, obd_drops, obd_conn_fail, obd_conn_stuck;
 
 // Phone peripheral link.
 static volatile enum link_state ph = L_OFF;
@@ -288,11 +290,20 @@ static void obd_scan(void) {
     obd = L_SCAN; // before starting: the host task may report a device before ble_gap_disc returns
     int rc = ble_gap_disc(own_addr_type, 4000, &p, gap_event, NULL);
     if (rc == 0) {
+        obd_scan_fail_run = 0;
         LOG("link name=obd state=scan");
     } else {
         obd = L_IDLE;
-        obd_retry_us = esp_timer_get_time() + 1000000;
-        LOG("link name=obd event=scan_fail rc=%d", rc);
+        ++obd_scan_fail_run;
+        // The host refuses to scan while it still holds a connect (see the stuck-connect watchdog in
+        // coex_task); cancel it again, with backoff. No automatic restart: the bench keeps the evidence.
+        const int conn_active = ble_gap_conn_active();
+        const int cancel_rc = conn_active ? ble_gap_conn_cancel() : 0;
+        obd_retry_us = esp_timer_get_time() + (obd_scan_fail_run < 5 ? 1000000LL : 5000000LL);
+        LOG("link name=obd event=scan_fail rc=%d conn_active=%d disc_active=%d cancel_rc=%d n=%" PRIu32, rc, conn_active,
+            ble_gap_disc_active(), cancel_rc, obd_scan_fail_run);
+        if (obd_scan_fail_run == 10)
+            LOG("link name=obd event=host_wedged scan_fail_n=%" PRIu32, obd_scan_fail_run);
     }
 }
 
@@ -494,9 +505,12 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
     case BLE_GAP_EVENT_CONNECT:
         if (event->connect.status != 0) {
             // A failed connect is reported for the central attempt; advertising stops on its own error.
+            // EAPP (our cancel) and ETIMEOUT (the host's own timeout) are central results; one that arrives
+            // after the watchdog released the link must not demote the phone state.
+            const bool central = event->connect.status == BLE_HS_EAPP || event->connect.status == BLE_HS_ETIMEOUT;
             if (obd == L_CONNECTING)
                 ++obd_conn_fail, obd_lost("connect_status");
-            else if (ph != L_READY)
+            else if (!central && ph != L_READY)
                 ph = L_IDLE; // never demote a connected phone link (as ADV_COMPLETE)
             LOG("link event=connect_fail status=%d", event->connect.status);
             return 0;
@@ -504,6 +518,11 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
         if (ble_gap_conn_find(event->connect.conn_handle, &desc) != 0)
             return 0;
         if (desc.role == BLE_GAP_ROLE_MASTER) {
+            if (obd != L_CONNECTING) { // completed after the watchdog released the attempt: never orphan it
+                LOG("link name=obd event=late_connect state=%s action=terminate", LSTATE[obd]);
+                ble_gap_terminate(event->connect.conn_handle, BLE_ERR_REM_USER_CONN_TERM);
+                return 0;
+            }
             obd_conn = event->connect.conn_handle;
             obd = L_DISCOVER;
             obd_discover_us = esp_timer_get_time();
@@ -746,13 +765,13 @@ static void status_line(void) {
         " w_assoc=%" PRIu32 " w_drops=%" PRIu32 " w_reason=%" PRIu32 " obd=%s obd_rx=%" PRIu32 " obd_missing=%" PRIu32
         " obd_dup=%" PRIu32 " obd_reorder=%" PRIu32 " obd_corrupt=%" PRIu32 " m_sent=%" PRIu32 " m_ok=%" PRIu32 " m_bad=%" PRIu32
         " m_timeout=%" PRIu32 " m_stale=%" PRIu32 " m_aborted=%" PRIu32 " m_enomem=%" PRIu32 " m_err=%" PRIu32 " obd_conn=%" PRIu32
-        " obd_drops=%" PRIu32 " obd_conn_fail=%" PRIu32 " phone=%s sub=%d ph_rx=%" PRIu32 " ph_missing=%" PRIu32
+        " obd_drops=%" PRIu32 " obd_conn_fail=%" PRIu32 " obd_stuck=%" PRIu32 " phone=%s sub=%d ph_rx=%" PRIu32 " ph_missing=%" PRIu32
         " ph_corrupt=%" PRIu32 " ph_tx_ok=%" PRIu32 " ph_tx_enomem=%" PRIu32 " ph_tx_nombuf=%" PRIu32
         " ph_tx_err=%" PRIu32 " ph_conn=%" PRIu32 " ph_drops=%" PRIu32 " exh_enomem=%" PRIu32 " exh_nombuf=%" PRIu32
         " alloc_fail=%" PRIu32 " alloc_fail_max=%" PRIu32,
         uptime_s(), WSTATE[wifi], w_ok, w_bad, w_timeout, w_closed, w_connects, w_drops, w_reason, LSTATE[obd],
         obd_rx.count, obd_rx.missing, obd_rx.duplicate, obd_rx.reordered, obd_rx.corrupt, m_sent, m_ok, m_bad,
-        m_timeout, m_stale, m_aborted, m_write_enomem, m_write_err, obd_connects, obd_drops, obd_conn_fail, LSTATE[ph], ph_subscribed,
+        m_timeout, m_stale, m_aborted, m_write_enomem, m_write_err, obd_connects, obd_drops, obd_conn_fail, obd_conn_stuck, LSTATE[ph], ph_subscribed,
         ph_rx_track.count, ph_rx_track.missing, ph_rx_track.corrupt, ph_tx_ok, ph_tx_enomem, ph_tx_nombuf, ph_tx_err,
         ph_connects, ph_drops, exh_enomem, exh_nombuf, alloc_fail, alloc_fail_max);
 }
@@ -761,7 +780,8 @@ static void coex_task(void *arg) {
     bool wifi_started = false, obd_started = false, ph_started = false, restarted = false;
     unsigned exhaust_count = 0;
     int64_t next_status = esp_timer_get_time() + STATUS_MS * 1000LL, next_tasks = esp_timer_get_time() + 30000000LL;
-    int64_t next_notify = 0, hold_until = 0;
+    int64_t next_notify = 0, hold_until = 0, connecting_since = 0;
+    bool stuck_cancelled = false;
     uint32_t last_cycle = 0;
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(100));
@@ -788,6 +808,30 @@ static void coex_task(void *arg) {
             obd_discover_us = now; // terminate once; the disconnect event resets the state
             LOG("link name=obd event=discover_timeout");
             ble_gap_terminate(obd_conn, BLE_ERR_REM_USER_CONN_TERM);
+        }
+        // A failed connect is reported only through BLE_GAP_EVENT_CONNECT. Physical session 2 saw one
+        // attempt with no such event for 180 s (the 5 s connect timeout never reported). Measured here, from
+        // when this task first sees L_CONNECTING: cancel once after OBD_CONNECT_STUCK_US; release to the
+        // retry path if the host holds no attempt, or if the cancel's event does not follow in the same time.
+        if (obd != L_CONNECTING) {
+            connecting_since = 0;
+            stuck_cancelled = false;
+        } else if (!connecting_since) {
+            connecting_since = now;
+        } else if (now - connecting_since > OBD_CONNECT_STUCK_US) {
+            connecting_since = now;
+            if (!stuck_cancelled) {
+                stuck_cancelled = true;
+                ++obd_conn_stuck;
+                const int rc = ble_gap_conn_cancel();
+                const int active = ble_gap_conn_active();
+                LOG("link name=obd event=connect_stuck action=cancel rc=%d conn_active=%d", rc, active);
+                if (rc != 0 && !active && obd == L_CONNECTING)
+                    ++obd_conn_fail, obd_lost("connect_stuck");
+            } else if (obd == L_CONNECTING) {
+                ++obd_conn_fail, obd_lost("connect_stuck_no_event"); // straight after the check; log after
+                LOG("link name=obd event=connect_stuck action=release conn_active=%d", ble_gap_conn_active());
+            }
         }
         obd_request(); // at most one outstanding request; a new one only after the reply or the timeout
         if (ph == L_READY && ph_subscribed && now >= next_notify) {
