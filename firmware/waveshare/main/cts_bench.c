@@ -437,18 +437,22 @@ static int on_local_after(uint16_t c, const struct ble_gatt_error *error, struct
         last_local_size = capture.local_size;
         last_local_valid = true;
     }
+    flockfile(stdout); // one line, never spliced by other tasks' logging
     print_local("after", error, capture.local, capture.local_size, ok);
     printf(" confirmed=%d\n", capture.local_confirmed);
+    funlockfile(stdout);
     finish_capture();
     return 0;
 }
 
 static int on_current_read(uint16_t c, const struct ble_gatt_error *error, struct ble_gatt_attr *attr, void *arg) {
     const struct cts_link link = link_now();
+    flockfile(stdout); // one line, never spliced by other tasks' logging
     printf("CTS read chr=2a2b status=%d att=%d enc=%u auth=%u bonded=%u", error->status, att_code(error->status),
            link.encrypted, link.authenticated, link.bonded);
     if (error->status != 0 || !attr) {
         printf("\n");
+        funlockfile(stdout);
         const int att = att_code(error->status);
         // Apple ADG 57.10: request pairing only after an insufficient-authentication rejection.
         if (!link.encrypted && (att == BLE_ATT_ERR_INSUFFICIENT_AUTHEN || att == BLE_ATT_ERR_INSUFFICIENT_ENC))
@@ -464,6 +468,7 @@ static int on_current_read(uint16_t c, const struct ble_gatt_error *error, struc
     print_hex("raw", capture.current,
               capture.current_size < sizeof(capture.current) ? capture.current_size : sizeof(capture.current));
     printf(" us=%lld\n", (long long)capture.received_us);
+    funlockfile(stdout);
     if (lti_val && ble_gattc_read(conn, lti_val, on_local_after, NULL) == 0)
         return 0;
     finish_capture();
@@ -482,8 +487,10 @@ static int on_local_before(uint16_t c, const struct ble_gatt_error *error, struc
     local_before_ok = error->status == 0 && attr;
     if (local_before_ok)
         copy_value(attr->om, local_before, sizeof(local_before), &local_before_size);
+    flockfile(stdout);
     print_local("before", error, local_before, local_before_size, local_before_ok);
     printf("\n");
+    funlockfile(stdout);
     read_current();
     return 0;
 }
@@ -519,10 +526,12 @@ static void on_notify(const struct ble_gap_event *event) {
     notified.link = link_now();
     notified.source = "notify";
     copy_value(event->notify_rx.om, notified.current, sizeof(notified.current), &notified.current_size);
+    flockfile(stdout);
     printf("CTS notify chr=2a2b indication=%u", event->notify_rx.indication);
     print_hex("raw", notified.current,
               notified.current_size < sizeof(notified.current) ? notified.current_size : sizeof(notified.current));
     printf(" us=%lld\n", (long long)notified.received_us);
+    funlockfile(stdout);
     if (last_local_valid) {
         memcpy(notified.local, last_local, sizeof(last_local));
         notified.local_size = last_local_size;
@@ -678,9 +687,13 @@ static int store_status(struct ble_store_status_event *event, void *arg) {
     int count = 0;
     if (ble_store_util_bonded_peers(peers, &count, MYNEWT_VAL(BLE_STORE_MAX_BONDS)))
         return BLE_HS_EUNKNOWN;
+    // As in ble_store_util_status_rr, a CCCD or CSFC overflow never evicts the record's own peer.
+    const ble_addr_t *own = event->overflow.obj_type == BLE_STORE_OBJ_TYPE_CCCD   ? &event->overflow.value->cccd.peer_addr
+                            : event->overflow.obj_type == BLE_STORE_OBJ_TYPE_CSFC ? &event->overflow.value->csfc.peer_addr
+                                                                                  : NULL;
     for (int i = 0; i < count; ++i) {
         struct ble_gap_conn_desc desc;
-        if (ble_gap_conn_find_by_addr(&peers[i], &desc) == 0)
+        if (ble_gap_conn_find_by_addr(&peers[i], &desc) == 0 || (own && ble_addr_cmp(own, &peers[i]) == 0))
             continue; // a connected peer's bond is never evicted
         const int rc = ble_store_util_delete_peer(&peers[i]);
         printf("CTS bond-evicted=1 rc=%d type=%d bonds=%d\n", rc, event->overflow.obj_type, count);
@@ -688,6 +701,24 @@ static int store_status(struct ble_store_status_event *event, void *arg) {
     }
     printf("CTS bond-store-full=1 type=%d bonds=%d\n", event->overflow.obj_type, count);
     return BLE_HS_ESTORE_CAP;
+}
+
+// The adapter link never bonds. NimBLE persists keys before the application sees the encryption
+// event, so the store itself refuses security and subscription records for the adapter's addresses.
+bool vgate_is_adapter(const ble_addr_t *addr);
+static ble_store_write_fn *store_write_next;
+
+static int store_write(int obj_type, const union ble_store_value *val) {
+    const ble_addr_t *peer = obj_type == BLE_STORE_OBJ_TYPE_OUR_SEC || obj_type == BLE_STORE_OBJ_TYPE_PEER_SEC
+                                 ? &val->sec.peer_addr
+                             : obj_type == BLE_STORE_OBJ_TYPE_CCCD ? &val->cccd.peer_addr
+                             : obj_type == BLE_STORE_OBJ_TYPE_CSFC ? &val->csfc.peer_addr
+                                                                   : NULL;
+    if (peer && vgate_is_adapter(peer)) {
+        printf("CTS store-refused=adapter type=%d\n", obj_type);
+        return BLE_HS_EREJECT;
+    }
+    return store_write_next(obj_type, val);
 }
 #endif
 
@@ -733,6 +764,12 @@ esp_err_t cts_request_read(void) {
     return ESP_OK;
 }
 
+static unsigned stored_bonds(void) {
+    ble_addr_t peers[MYNEWT_VAL(BLE_STORE_MAX_BONDS)];
+    int count = 0;
+    return ble_store_util_bonded_peers(peers, &count, MYNEWT_VAL(BLE_STORE_MAX_BONDS)) == 0 ? (unsigned)count : 0;
+}
+
 static void status(void) {
     if (!ble_ready) {
         printf("CTS status ble=0\n");
@@ -742,9 +779,9 @@ static void status(void) {
     multi_heap_info_t in;
     heap_caps_get_info(&in, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
     printf("CTS status link=%d advertising=%d discovered=%d subscribed=%d enc=%u auth=%u bonded=%u keysize=%u "
-           "captures=%" PRIu32 " auto=%d free=%u largest=%u us=%lld\n",
+           "captures=%" PRIu32 " auto=%d bonds=%u free=%u largest=%u us=%lld\n",
            conn != BLE_HS_CONN_HANDLE_NONE, ble_gap_adv_active(), discovered, subscribed, link.encrypted,
-           link.authenticated, link.bonded, link.key_size, cts_capture_count(), cts_auto_enabled(),
+           link.authenticated, link.bonded, link.key_size, cts_capture_count(), cts_auto_enabled(), stored_bonds(),
            (unsigned)in.total_free_bytes,
            (unsigned)in.largest_free_block, (long long)esp_timer_get_time());
 }
@@ -906,6 +943,10 @@ void cts_bench_start(void) {
     ble_svc_gap_device_name_set(DEVICE_NAME);
     // RAM only unless built with MFD_CTS_PERSIST, the only build allowed CONFIG_BT_NIMBLE_NVS_PERSIST.
     ble_store_config_init();
+#ifdef MFD_VGATE_CTS_BENCH
+    store_write_next = ble_hs_cfg.store_write_cb;
+    ble_hs_cfg.store_write_cb = store_write;
+#endif
 
     struct ble_npl_eventq *queue = nimble_port_get_dflt_eventq();
     ble_npl_callout_init(&auth_timer, queue, on_auth_deadline, NULL);

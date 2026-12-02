@@ -14,6 +14,7 @@ void vgate_bench_start(void);
 void vgate_client_start(void);
 void vgate_client_sync(uint8_t addr_type);
 void vgate_client_reset(int reason);
+// vgate_is_adapter(const ble_addr_t *) is declared where NimBLE headers are included (cts_bench.c).
 // Latest valid ATRV value in volts, its esp_timer acquisition time and a sequence number that increments
 // with every new value. Returns false until the first value arrives.
 bool vgate_voltage(double *volts, int64_t *acquired_us, uint32_t *seq);
