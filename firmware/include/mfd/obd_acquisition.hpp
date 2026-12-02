@@ -5,7 +5,8 @@
 // class with explicit events and a monotonic millisecond clock:
 //
 //   inputs   start/stop, link_up/link_down(link id), notify(link id, bytes), write_failed, connect_failed, tick
-//   outputs  next_action(): Connect, Write(wire bytes), Drop or None;   take_event(): TelemetryEvent
+//   outputs  next_action(): Connect, Write(wire bytes), Drop or None;   take_event(): TelemetryEvent;
+//            take_parameter(): ParameterEvent (obd_parameters.hpp);   peek_dtc()/pop_dtc(): DtcRead (obd_dtc.hpp)
 //
 // Integration boundary (a transport adapter is not part of this header):
 //   * On Action::Connect the transport connects to the adapter and calls link_up(id) or connect_failed().
@@ -17,13 +18,28 @@
 //     class. Events are applied with Application::ingest(). Use the same id for Application::set_ecu().
 //
 // Sequence. link up -> init (ATE0, ATL0, ATS1, ATH1, each must return OK) -> discovery (0100, then the next
-// range 0120, 0140, ... only while the previous bitmap's last bit is set) -> polling of 010C, 015C, 010F (only
-// when a bitmap that was read advertises them) and ATRV, one request outstanding at a time.
+// range 0120, 0140, ... only while the previous bitmap's last bit is set) -> polling, one request outstanding at
+// a time. A Mode 01 PID is polled only when a bitmap that was read on this link advertises it.
+//
+// Poll schedule (every interval is configurable in AcquisitionConfig). Items are due on their own interval and
+// are served one at a time:
+//   priority  010C, 015C, 010F, ATRV, 1000 ms each. They are always served before anything else that is due, so
+//             their cadence does not depend on how many other PIDs the ECU advertises.
+//   medium    0111 010B 0104 010E 010D 0105 0142, 3000 ms each, in turn: earliest due first. Owner, 2026-12-02:
+//             1 s did not fit the link once replies averaged over about 110 ms; 3 s fits up to 250 ms.
+//   slow      0106 0107 0108 0109 011F 012F, every 10 s after the last read.
+//   info      0101 0103 0112 011C 0121, once per link, then every 60 s after the last read.
+//   codes     Mode 03, 07, 0A, once per link after the first bitmap was read, then every 60 s after the last read.
+// Everything below the priority group is served earliest-due-first, so a busy bus slows medium PIDs down evenly
+// (their staleness limit is 3 x the interval, floor 3 s, see obd_parameters.hpp) and never starves slow ones.
+// The four telemetry PIDs/ATRV feed TelemetryEvent exactly as before. Every PID is also reported as a
+// ParameterEvent. 0142 is reported only that way, never to Telemetry. Trouble-code reads are reported as DtcRead.
 //
 // Read-only. Every command is taken from the constant table `wire_requests` in obd.hpp through request(),
 // which is the exact allowlist shared with tools/ble/obd_discovery.py. No command comes from a caller string.
-// Nothing here resets or stores adapter settings (ATZ, ATSP, ATWS, ATCV, ATPP) and no mode 03, 04, 07, 08, 0A
-// or 09 request (including VIN 0902) is ever issued.
+// Nothing here resets or stores adapter settings (ATZ, ATSP, ATWS, ATCV, ATPP). The only non-Mode-01 requests
+// are the read-only trouble-code services 03, 07 and 0A. Mode 02, 04 (clear), 08 and 09 (including VIN 0902)
+// are never issued.
 //
 // Time. A request has a deadline: first_deadline_ms for 0100 until one has succeeded on the link, otherwise
 // deadline_ms. After a missed deadline the reply is invalidated for good (never yields a value, even if it
@@ -34,6 +50,8 @@
 // Stale data. Every link has an id. Bytes tagged with any other id are ignored, bitmaps and header mode are
 // reset on each link, and a reply that was not in time is never evidence.
 #include "mfd/obd_decision.hpp"
+#include "mfd/obd_dtc.hpp"
+#include "mfd/obd_parameters.hpp"
 
 namespace mfd::obd {
 
@@ -60,6 +78,10 @@ struct AcquisitionConfig {
     std::uint32_t poll_oil_ms = 1000;
     std::uint32_t poll_intake_ms = 1000;
     std::uint32_t poll_voltage_ms = 1000;     // ATRV
+    std::uint32_t poll_medium_ms = 3000;      // 0111 010B 0104 010E 010D 0105 0142 (owner, 2026-12-02: fits the link at 60-250 ms replies)
+    std::uint32_t poll_slow_ms = 10000;       // 0106 0107 0108 0109 011F 012F
+    std::uint32_t poll_info_ms = 60000;       // 0101 0103 0112 011C 0121; also once per link
+    std::uint32_t dtc_ms = 60000;             // Modes 03, 07, 0A; also once per link after discovery
     unsigned max_consecutive_timeouts = 3;    // then drop the link and reconnect
     std::uint32_t discovery_retry_ms = 5000;  // retry of a failed bitmap read (for example key off)
     unsigned range_attempts = 3;              // for ranges after 0100; 0100 retries until the link ends
@@ -90,6 +112,14 @@ struct AcquisitionStats {
     std::uint64_t events_dropped = 0;
     std::uint64_t internal_errors = 0;   // a command missing from the allowlist table; nothing was sent
 };
+
+// The store settings that match an acquisition config: each tier's staleness follows its poll interval.
+inline ParameterConfig parameter_config(const AcquisitionConfig &c) {
+    ParameterConfig p;
+    p.interval_ms = {std::max({c.poll_rpm_ms, c.poll_oil_ms, c.poll_intake_ms}), c.poll_medium_ms, c.poll_slow_ms,
+                     c.poll_info_ms};
+    return p;
+}
 
 class Acquisition {
 public:
@@ -174,6 +204,23 @@ public:
         }
     }
 
+    std::optional<ParameterEvent> take_parameter() {
+        if (!params_used_) return {};
+        const auto event = params_[params_head_];
+        params_head_ = (params_head_ + 1) % params_.size();
+        --params_used_;
+        return event;
+    }
+    // The next undelivered trouble-code read, or nullptr. It stays valid until pop_dtc(). A newer read of the same
+    // mode replaces an undelivered one (counted in events_dropped).
+    const DtcRead *peek_dtc() const {
+        for (std::size_t i = 0; i < dtc_.size(); ++i) if (dtc_ready_[i]) return &dtc_[i];
+        return nullptr;
+    }
+    void pop_dtc() {
+        for (std::size_t i = 0; i < dtc_.size(); ++i) if (dtc_ready_[i]) { dtc_ready_[i] = false; return; }
+    }
+
     std::optional<TelemetryEvent> take_event() {
         if (!events_used_) return {};
         const auto event = events_[events_head_];
@@ -197,11 +244,13 @@ public:
     unsigned failed_links() const { return failures_; }
 
 private:
-    enum class Req : std::uint8_t { Setup, Bitmap, Pid, Voltage };
+    enum class Req : std::uint8_t { Setup, Bitmap, Pid, Voltage, Dtc };
+    enum class PollKind : std::uint8_t { Pid, Voltage, Dtc };
+    struct PollItem { View command; unsigned pid; PollKind kind; DtcMode mode; };
     struct Request {
         Req kind = Req::Setup;
         View name{};
-        unsigned slot = 0;             // Setup: step. Bitmap: base. Pid: PID.
+        unsigned slot = 0;             // Setup: step. Bitmap: base. Pid: PID. Dtc: DtcMode.
         std::uint64_t deadline_at = 0;
         std::uint64_t grace_until = 0;
         std::uint64_t prompt_ms = 0;
@@ -209,9 +258,24 @@ private:
         Assembler assembler{};
     };
     static constexpr View setup_commands[] = {"ATE0", "ATL0", "ATS1", "ATH1"};
-    static constexpr unsigned poll_count = 4;  // 010C, 015C, 010F, ATRV
-    static constexpr View poll_commands[poll_count] = {"010C", "015C", "010F", "ATRV"};
-    static constexpr unsigned poll_pids[poll_count] = {0x0C, 0x5C, 0x0F, 0};
+    // The poll table. Index order breaks ties. The first `priority_items` entries are the priority group.
+    static constexpr PollItem polls[] = {
+        {"010C", 0x0C, PollKind::Pid, DtcMode::Stored}, {"015C", 0x5C, PollKind::Pid, DtcMode::Stored},
+        {"010F", 0x0F, PollKind::Pid, DtcMode::Stored}, {"ATRV", 0, PollKind::Voltage, DtcMode::Stored},
+        {"0111", 0x11, PollKind::Pid, DtcMode::Stored}, {"010B", 0x0B, PollKind::Pid, DtcMode::Stored},
+        {"0104", 0x04, PollKind::Pid, DtcMode::Stored}, {"010E", 0x0E, PollKind::Pid, DtcMode::Stored},
+        {"010D", 0x0D, PollKind::Pid, DtcMode::Stored}, {"0105", 0x05, PollKind::Pid, DtcMode::Stored},
+        {"0142", 0x42, PollKind::Pid, DtcMode::Stored},
+        {"0106", 0x06, PollKind::Pid, DtcMode::Stored}, {"0107", 0x07, PollKind::Pid, DtcMode::Stored},
+        {"0108", 0x08, PollKind::Pid, DtcMode::Stored}, {"0109", 0x09, PollKind::Pid, DtcMode::Stored},
+        {"011F", 0x1F, PollKind::Pid, DtcMode::Stored}, {"012F", 0x2F, PollKind::Pid, DtcMode::Stored},
+        {"0101", 0x01, PollKind::Pid, DtcMode::Stored}, {"0103", 0x03, PollKind::Pid, DtcMode::Stored},
+        {"0112", 0x12, PollKind::Pid, DtcMode::Stored}, {"011C", 0x1C, PollKind::Pid, DtcMode::Stored},
+        {"0121", 0x21, PollKind::Pid, DtcMode::Stored},
+        {"03", 0, PollKind::Dtc, DtcMode::Stored}, {"07", 0, PollKind::Dtc, DtcMode::Pending},
+        {"0A", 0, PollKind::Dtc, DtcMode::Permanent}};
+    static constexpr unsigned poll_count = sizeof(polls) / sizeof(polls[0]);
+    static constexpr unsigned priority_items = 4;
 
     bool advance(std::uint64_t now) {
         if (now < now_) { ++stats_.clock_regressions; return false; }
@@ -237,8 +301,34 @@ private:
         ++events_used_;
     }
     void emit_failure(const Request &r, std::uint64_t at) {
-        if (r.kind == Req::Pid) emit(event(static_cast<int>(r.slot), support_.supports(r.slot), {}, at, link_));
-        else if (r.kind == Req::Voltage) emit(adapter_voltage(View{}, at));
+        if (r.kind == Req::Pid) {
+            if (r.slot != 0x42) emit(event(static_cast<int>(r.slot), support_.supports(r.slot), {}, at, link_));
+            emit_parameter(r.slot, Quality::Error, nullptr, at);
+        } else if (r.kind == Req::Voltage) {
+            emit(adapter_voltage(View{}, at));
+        } else if (r.kind == Req::Dtc) {
+            DtcRead &out = dtc_slot(static_cast<DtcMode>(r.slot), at);
+            out.status = DtcStatus::Timeout;
+        }
+    }
+    void emit_parameter(unsigned pid, Quality quality, const ParameterReply *reply, std::uint64_t at) {
+        if (params_used_ == params_.size()) { ++stats_.events_dropped; return; }
+        ParameterEvent &event = params_[(params_head_ + params_used_) % params_.size()];
+        event = ParameterEvent{};
+        event.pid = static_cast<std::uint8_t>(pid);
+        event.quality = quality;
+        event.link = link_;
+        event.acquired_ms = at;
+        if (reply) { event.raw_len = reply->raw_len; event.raw = reply->raw; }
+        ++params_used_;
+    }
+    // The result slot of a mode, reset for a read that happened at `at`. No copy of a DtcRead is ever made.
+    DtcRead &dtc_slot(DtcMode mode, std::uint64_t at) {
+        const auto index = static_cast<std::size_t>(mode);
+        if (dtc_ready_[index]) ++stats_.events_dropped;
+        dtc_ready_[index] = true;
+        dtc_[index].reset(mode, link_, at);
+        return dtc_[index];
     }
 
     void missed() {
@@ -295,6 +385,8 @@ private:
         range_tries_ = 0;
         poll_due_ = {};
         events_head_ = events_used_ = 0;
+        params_head_ = params_used_ = 0;
+        dtc_ready_ = {};
         drop_pending_ = false;
     }
 
@@ -316,16 +408,24 @@ private:
             name = bitmaps[next_base_ / 32];
             if (!next_base_ && !ecu_seen_) deadline = cfg_.first_deadline_ms;
         } else if (state_ == AcquisitionState::Polling) {
+            // Priority group first, then earliest due; ties go to the table order.
             for (unsigned i = 0; i < poll_count; ++i) {
                 if (poll_due_[i] > now) continue;
-                if (poll_pids[i] && support_.supports(poll_pids[i]) != true) continue;
-                if (pick < 0 || poll_due_[i] < poll_due_[static_cast<unsigned>(pick)]) pick = static_cast<int>(i);
+                if (polls[i].kind == PollKind::Pid && support_.supports(polls[i].pid) != true) continue;
+                if (polls[i].kind == PollKind::Dtc && !ecu_seen_) continue;  // only after a bitmap was read
+                if (pick >= 0) {
+                    const auto p = static_cast<unsigned>(pick);
+                    const bool first = i < priority_items, held = p < priority_items;
+                    if (held && !first) continue;
+                    if (held == first && poll_due_[i] >= poll_due_[p]) continue;
+                }
+                pick = static_cast<int>(i);
             }
             if (pick < 0) return {};
             const auto i = static_cast<unsigned>(pick);
-            kind = poll_pids[i] ? Req::Pid : Req::Voltage;
-            name = poll_commands[i];
-            slot = poll_pids[i];
+            kind = polls[i].kind == PollKind::Pid ? Req::Pid : polls[i].kind == PollKind::Voltage ? Req::Voltage : Req::Dtc;
+            name = polls[i].command;
+            slot = kind == Req::Dtc ? static_cast<unsigned>(polls[i].mode) : polls[i].pid;
         } else {
             return {};
         }
@@ -334,7 +434,12 @@ private:
         if (!wire) { ++stats_.internal_errors; return {}; }
         if (pick >= 0) {
             const auto i = static_cast<unsigned>(pick);
-            poll_due_[i] = std::max(poll_due_[i] + interval(i), now);
+            // Priority and medium items keep their phase (previous due time plus interval), so their rate holds.
+            // Slow, once-per-link and code reads repeat one interval after they were last sent. They start
+            // together at the link start, and this spreads them out instead of letting them arrive in one burst.
+            const auto *def = polls[i].kind == PollKind::Pid ? find_param(polls[i].pid) : nullptr;
+            const bool phase = i < priority_items || (def && def->tier == ParamTier::Medium);
+            poll_due_[i] = phase ? std::max(poll_due_[i] + interval(i), now) : now + interval(i);
         }
         req_.kind = kind;
         req_.name = name;
@@ -350,9 +455,18 @@ private:
         return {ActionKind::Write, link_, name, *wire};
     }
     std::uint32_t interval(unsigned i) const {
-        const std::uint32_t intervals[poll_count] = {cfg_.poll_rpm_ms, cfg_.poll_oil_ms, cfg_.poll_intake_ms,
-                                                     cfg_.poll_voltage_ms};
-        return std::max<std::uint32_t>(intervals[i], 100);  // never faster than 10 Hz per metric
+        std::uint32_t ms = cfg_.dtc_ms;
+        if (i < priority_items) {
+            const std::uint32_t intervals[priority_items] = {cfg_.poll_rpm_ms, cfg_.poll_oil_ms, cfg_.poll_intake_ms,
+                                                             cfg_.poll_voltage_ms};
+            ms = intervals[i];
+        } else if (polls[i].kind == PollKind::Pid) {
+            const auto *def = find_param(polls[i].pid);
+            const auto tier = def ? def->tier : ParamTier::Info;
+            ms = tier == ParamTier::Medium ? cfg_.poll_medium_ms : tier == ParamTier::Slow ? cfg_.poll_slow_ms :
+                 cfg_.poll_info_ms;
+        }
+        return std::max<std::uint32_t>(ms, 100);  // never faster than 10 Hz per item
     }
 
     // A prompt arrived in time.
@@ -360,6 +474,12 @@ private:
         pending_ = false;
         consecutive_ = 0;
         const auto at = req_.prompt_ms;
+        if (req_.kind == Req::Dtc) {
+            const auto mode = static_cast<DtcMode>(req_.slot);
+            DtcRead &out = dtc_slot(mode, at);
+            dtc_reader_.parse(mode, req_.assembler.text(), headers_, {true, true, req_.assembler.overflow}, out);
+            return;
+        }
         const auto e = evaluate(req_.name, req_.assembler.text(), headers_,
                                 {true, true, req_.assembler.overflow}, support_);
         switch (req_.kind) {
@@ -369,13 +489,21 @@ private:
             if (++init_step_ == 4) { state_ = AcquisitionState::Discovery; discovery_due_ = at; }
             break;
         case Req::Bitmap: bitmap_reply(e, at); break;
-        case Req::Pid:
-            emit(event(static_cast<int>(req_.slot), support_.supports(req_.slot),
-                       e.outcome == Outcome::Ok ? e.value : std::nullopt, at, link_));
+        case Req::Pid: {
+            // Telemetry exactly as before, except 0142, which only the parameter store receives.
+            if (req_.slot != 0x42)
+                emit(event(static_cast<int>(req_.slot), support_.supports(req_.slot),
+                           e.outcome == Outcome::Ok ? e.value : std::nullopt, at, link_));
+            const auto reply = evaluate_parameter(req_.name, req_.assembler.text(), headers_,
+                                                  {true, true, req_.assembler.overflow}, support_);
+            const bool good = reply.outcome == Outcome::Ok && reply.have;
+            emit_parameter(req_.slot, good ? Quality::Valid : Quality::Error, good ? &reply : nullptr, at);
             break;
+        }
         case Req::Voltage:
             emit(adapter_voltage(e.outcome == Outcome::Ok ? e.answer : View{}, at));
             break;
+        case Req::Dtc: break;  // handled above
         }
     }
 
@@ -385,6 +513,11 @@ private:
             if (!base) ecu_seen_ = true;
             for (int pid : {0x0C, 0x5C, 0x0F, 0x42}) {
                 if (support_.supports(static_cast<unsigned>(pid)) == false) emit(event(pid, false, {}, at, link_));
+            }
+            // Every known PID in the range just read whose bit is clear is Unsupported for the parameter store.
+            for (const auto &def : param_defs) {
+                if (def.pid > static_cast<unsigned>(base) && def.pid <= static_cast<unsigned>(base) + 32 &&
+                    support_.supports(def.pid) == false) emit_parameter(def.pid, Quality::Unsupported, nullptr, at);
             }
             range_tries_ = 0;
             const int next = base + 32;
@@ -420,6 +553,12 @@ private:
     Support support_{};
     std::array<TelemetryEvent, 8> events_{};
     std::size_t events_head_ = 0, events_used_ = 0;
+    std::array<ParameterEvent, 32> params_{};
+    std::size_t params_head_ = 0, params_used_ = 0;
+    // Trouble-code work areas live here, in the caller's (static) storage, never on a task stack.
+    DtcReader dtc_reader_{};
+    std::array<DtcRead, dtc_mode_count> dtc_{};
+    std::array<bool, dtc_mode_count> dtc_ready_{};
     AcquisitionStats stats_{};
 };
 } // namespace mfd::obd

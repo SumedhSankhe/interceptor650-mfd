@@ -96,8 +96,8 @@ class AllowlistTest(TestCase):
             self.assertEqual(od.require_allowed(cmd), cmd)
 
     def test_everything_else_is_refused(self):
-        refused = ["0902", "0904", "090A", "0901", "03", "04", "07", "0A", "0800", "2F", "3101", "3B90", "22F190",
-                   "1003", "2701", "14FF00", "0101", "0200", "0120 1", "0100\r0902", "0100\r", " 0100", "atrv",
+        refused = ["0902", "0904", "090A", "0901", "04", "0800", "0200", "0201", "2F", "3101", "3B90", "22F190",
+                   "1003", "2701", "14FF00", "0102", "0120 1", "0100\r0902", "0100\r", " 0100", "atrv",
                    "ATZ", "ATWS", "ATD", "ATSP0", "ATSP6", "ATTP6", "ATCV1250", "ATPP0CSV", "ATSH7E0", "ATMA",
                    "ATCRA7E8", "STDI", "", None, 0x0100]
         for cmd in refused:

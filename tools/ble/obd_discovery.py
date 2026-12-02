@@ -7,8 +7,9 @@ serialized discovery sequence. The transport is injected as an async `write(byte
 
 Read-only by construction: `require_allowed` admits only the exact strings in `ADAPTER_COMMANDS`
 and `ECU_COMMANDS`, and `Elm.transact` calls it before anything is written. Nothing stores adapter
-settings (no ATSP/ATTP/ATZ/ATWS/ATCV/ATPP), and no ECU request outside Mode 01 except the optional
-Mode 09 supported-PID bitmap `0900`. VIN (`0902`), DTC read/clear (03/04/07/0A), Mode 08, 2F, 31,
+settings (no ATSP/ATTP/ATZ/ATWS/ATCV/ATPP). Besides Mode 01 the allowlist holds the optional Mode 09
+supported-PID bitmap `0900` and the read-only trouble-code services 03, 07 and 0A. Only the firmware table uses the
+latter (`discover` never sends them). VIN (`0902`), DTC clear (04), freeze frame (02xx), Mode 08, 2F, 31,
 3B and every write, routine or actuator service are refused.
 
 Decoding formulas are the standard SAE J1979 Mode 01 definitions (as summarised in
@@ -54,8 +55,24 @@ PRIORITY = {
     0x1F: ("run_time_since_engine_start", "s", (2,), lambda p: 256 * p[0] + p[1]),
 }
 
+# Further Mode 01 PIDs the firmware can poll (firmware/include/mfd/obd_parameters.hpp). They are allowlisted so the
+# C++ and Python tables stay the same set, but `discover` never requests them: its request sequence is `PRIORITY`
+# only. Numeric ones are decoded here with the same formulas as the firmware (shared vectors in tools/obd/values.tsv).
+# 0101, 0103, 0112 and 011C are bitfield or enumerated PIDs. Only the firmware decodes those.
+EXTENDED = {
+    0x08: ("short_term_fuel_trim_bank2", "%", (1, 2), _trim),  # B (bank 4) not decoded
+    0x09: ("long_term_fuel_trim_bank2", "%", (1, 2), _trim),
+    0x21: ("distance_traveled_with_mil_on", "km", (2,), lambda p: 256 * p[0] + p[1]),
+}
+UNDECODED_PIDS = (0x01, 0x03, 0x12, 0x1C)
+
+# Read-only trouble-code services: stored (03), pending (07) and permanent (0A). Allowlisted for the firmware table
+# only. `discover` never sends them and this module cannot parse their multi-frame replies. Never 04 (clear) or 02.
+DTC_COMMANDS = ("03", "07", "0A")
+
 MODE09_BITMAP = "0900"
-ECU_COMMANDS = tuple(["01%02X" % b for b in BITMAP_BASES] + ["01%02X" % p for p in PRIORITY] + [MODE09_BITMAP])
+ECU_COMMANDS = tuple(["01%02X" % b for b in BITMAP_BASES] + ["01%02X" % p for p in PRIORITY] + [MODE09_BITMAP] +
+                     ["01%02X" % p for p in tuple(EXTENDED) + UNDECODED_PIDS] + list(DTC_COMMANDS))
 _ALLOWED = frozenset(ADAPTER_COMMANDS + ECU_COMMANDS)
 
 
@@ -181,7 +198,7 @@ def decode_bitmap(base, payload_hex):
 
 def decode_value(pid, payload_hex):
     """Decode a priority PID payload; returns dict(value, unit) or raises ValueError if malformed."""
-    name, unit, lengths, fn = PRIORITY[pid]
+    name, unit, lengths, fn = {**PRIORITY, **EXTENDED}[pid]
     payload = bytes.fromhex(payload_hex)
     if len(payload) not in lengths:
         raise ValueError("%s expects %s payload bytes, got %d" % (name, "/".join(map(str, lengths)), len(payload)))

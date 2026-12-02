@@ -10,7 +10,11 @@ namespace mfd::obd {
 using View = std::string_view;
 inline constexpr View wire_requests[] = {"ATI\r","AT@1\r","ATRV\r","ATE0\r","ATL0\r","ATS1\r","ATH1\r","ATDP\r","ATDPN\r",
     "0100\r","0120\r","0140\r","0160\r","0180\r","01A0\r","01C0\r","010C\r","015C\r","010F\r","0142\r","0105\r","010B\r",
-    "0111\r","010D\r","0104\r","010E\r","0106\r","0107\r","012F\r","011F\r","0900\r"};
+    "0111\r","010D\r","0104\r","010E\r","0106\r","0107\r","012F\r","011F\r","0900\r",
+    // Added for all-PID acquisition (#15): the remaining Mode 01 PIDs the firmware can decode, and the three
+    // read-only trouble-code services 03 (stored), 07 (pending) and 0A (permanent). Never 04 (clear), 02
+    // (freeze frame) or 0902 (VIN).
+    "0101\r","0103\r","0108\r","0109\r","0112\r","011C\r","0121\r","03\r","07\r","0A\r"};
 inline std::optional<View> request(View cmd) {
     for (View wire : wire_requests) {
         if (wire.substr(0, wire.size()-1) == cmd) return wire;
@@ -149,8 +153,8 @@ struct Bitmaps {
 struct Value { double number; View unit; };
 // SAE J1979 Mode 01 definitions in docs/research/phase-2-ecu.md.
 inline std::optional<Value> decode(int pid, View data) {
-    bool wide = pid==0x0C || pid==0x42 || pid==0x1F;
-    bool trim = pid==6 || pid==7;
+    bool wide = pid==0x0C || pid==0x42 || pid==0x1F || pid==0x21;
+    bool trim = pid==6 || pid==7 || pid==8 || pid==9;
     if (data.size()!=(wide ? 5u : 2u) && !(trim && data.size()==5)) return {};
     auto first = pop(data);
     int a = hex(first), b = data.empty() ? 0 : hex(data);
@@ -160,12 +164,13 @@ inline std::optional<Value> decode(int pid, View data) {
     case 0x0C: return Value{word/4,"rpm"};
     case 0x42: return Value{word/1000,"V"};
     case 0x1F: return Value{word,"s"};
+    case 0x21: return Value{word,"km"};
     case 5: case 0x0F: case 0x5C: return Value{a-40.0,"degC"};
     case 0x0B: return Value{double(a),"kPa"};
     case 0x0D: return Value{double(a),"km/h"};
     case 0x0E: return Value{a/2.0-64,"deg before TDC"};
     case 4: case 0x11: case 0x2F: return Value{std::round(a*1000.0/255)/10,"%"};
-    case 6: case 7: return Value{std::nearbyint((a-128)*1000.0/128)/10,"%"};
+    case 6: case 7: case 8: case 9: return Value{std::nearbyint((a-128)*1000.0/128)/10,"%"};
     default: return {};
     }
 }

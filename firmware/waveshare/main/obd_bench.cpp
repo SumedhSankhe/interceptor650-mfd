@@ -5,6 +5,12 @@
 // Read-only by construction: every byte written to the adapter is an Action::wire view into the
 // `wire_requests` allowlist table of obd.hpp. Nothing here composes a command. Wi-Fi is never started.
 //
+// Every Mode 01 PID the bike advertises is polled, and the three read-only trouble-code services (03, 07, 0A) are
+// read once per link and then every 60 s. Their results go to two portable stores (obd_parameters.hpp, obd_dtc.hpp)
+// that live here in static storage and are guarded by `app_lock` like the application. Nothing from them reaches
+// the dashboard or the recording. They are logged: one compact line per value as it arrives ("OBD param ...",
+// "OBD dtc ...") and a summary of every parameter and code list in each status interval ("OBD sum ...").
+//
 // Threads. One supervisor task owns the state machine and the link. The application is shared with the
 // LVGL task under `app_lock`; both read esp_timer inside the lock, so the application's clock is monotonic.
 // Link ids: the state machine uses the link layer's ready generation. The application's ECU link is
@@ -32,8 +38,12 @@ constexpr std::uint64_t status_ms = 5000;
 
 std::unique_ptr<Application> app;
 SemaphoreHandle_t app_lock;
-// Static storage: the state machine holds a 4 KB reply assembler, too large for the task stack.
+// Static storage: the state machine holds a 4 KB reply assembler plus the trouble-code workspace, far too large for
+// the 8 KB task stack. The stores are large too. Both are read and written under app_lock.
 obd::Acquisition acq;
+obd::ParameterStore params{obd::parameter_config(obd::AcquisitionConfig{})};
+obd::DtcStore dtcs;
+char log_line[400];  // one formatted line at a time; supervisor task only, so not on its stack
 std::uint64_t app_ecu_link;  // the application's ECU generation for the current adapter link
 
 std::uint64_t now_ms() { return std::uint64_t(esp_timer_get_time() / 1000); }
@@ -73,6 +83,21 @@ void status_line() {
         log_reading(metric_name(m), snap.telemetry[static_cast<unsigned>(m)]);
     log_reading("voltage_raw", snap.adapter_voltage_raw);
     vgate_link_mem_line("periodic");
+    // Summary of everything the stores hold. One line at a time, so the lock is never held across the logger.
+    for (std::size_t i = 0; i < params.size(); ++i) {
+        xSemaphoreTake(app_lock, portMAX_DELAY);
+        obd::format_parameter(params, params.at(i), now_ms(), log_line, sizeof log_line);
+        xSemaphoreGive(app_lock);
+        ESP_LOGI(TAG, "OBD sum %s", log_line);
+    }
+    for (unsigned m = 0; m < obd::dtc_mode_count; ++m) {
+        const auto mode = static_cast<obd::DtcMode>(m);
+        xSemaphoreTake(app_lock, portMAX_DELAY);
+        obd::format_dtc(dtcs.list(mode), log_line, sizeof log_line);
+        const bool stale = dtcs.stale(mode, now_ms(), obd::DtcStore::default_stale_ms);
+        xSemaphoreGive(app_lock);
+        ESP_LOGI(TAG, "OBD sum dtc %s stale=%d", log_line, stale ? 1 : 0);
+    }
 }
 
 void config_line() {
@@ -83,6 +108,9 @@ void config_line() {
              unsigned(c.first_deadline_ms), unsigned(c.deadline_ms), unsigned(c.grace_ms), unsigned(c.poll_rpm_ms),
              unsigned(c.poll_oil_ms), unsigned(c.poll_intake_ms), unsigned(c.poll_voltage_ms),
              c.max_consecutive_timeouts, Telemetry::adapter_voltage_correction_v, unsigned(Telemetry::stale_ms));
+    ESP_LOGI(TAG, "OBD config tiers medium_ms=%u slow_ms=%u info_ms=%u dtc_ms=%u param_stale_factor=%u param_stale_floor_ms=%u",
+             unsigned(c.poll_medium_ms), unsigned(c.poll_slow_ms), unsigned(c.poll_info_ms), unsigned(c.dtc_ms),
+             params.config().stale_factor, unsigned(params.config().min_stale_ms));
 }
 
 void supervisor(void *) {
@@ -103,6 +131,8 @@ void supervisor(void *) {
                 xSemaphoreTake(app_lock, portMAX_DELAY);
                 now = std::max(now_ms(), now);
                 app->set_ecu(false, now);
+                params.begin_link(0);
+                dtcs.begin_link(0);
                 xSemaphoreGive(app_lock);
                 app_ecu_link = 0;
                 ESP_LOGI(TAG, "OBD link down gen=%" PRIu32, current);
@@ -112,6 +142,8 @@ void supervisor(void *) {
                 xSemaphoreTake(app_lock, portMAX_DELAY);
                 now = std::max(now_ms(), now);
                 app_ecu_link = app->set_ecu(true, now);
+                params.begin_link(gen);  // the stores use the adapter link id, as the state machine's events do
+                dtcs.begin_link(gen);
                 xSemaphoreGive(app_lock);
                 acq.link_up(gen, now);
                 ESP_LOGI(TAG, "OBD link up gen=%" PRIu32 " app_link=%" PRIu64, gen, app_ecu_link);
@@ -167,6 +199,28 @@ void supervisor(void *) {
                      event.reading.value ? *event.reading.value : -1.0, event.reading.acquired_ms, ok ? 1 : 0);
         }
         if (locked) xSemaphoreGive(app_lock);
+
+        // Parameters and trouble codes. Events of an older link are dropped. Each line is formatted under the lock
+        // from the stored entry and logged after it is released.
+        while (auto pe = acq.take_parameter()) {
+            if (pe->link != current) continue;
+            xSemaphoreTake(app_lock, portMAX_DELAY);
+            const bool ok = params.apply(*pe, std::max(now_ms(), now));
+            const auto *entry = params.find(pe->pid);
+            if (entry) obd::format_parameter(params, *entry, std::max(now_ms(), now), log_line, sizeof log_line);
+            xSemaphoreGive(app_lock);
+            if (entry) ESP_LOGI(TAG, "OBD param %s ok=%d", log_line, ok ? 1 : 0);
+        }
+        while (const obd::DtcRead *read = acq.peek_dtc()) {
+            if (read->link == current) {
+                xSemaphoreTake(app_lock, portMAX_DELAY);
+                const bool ok = dtcs.apply(*read, std::max(now_ms(), now));
+                xSemaphoreGive(app_lock);
+                obd::format_dtc(*read, log_line, sizeof log_line);
+                ESP_LOGI(TAG, "OBD dtc %s ok=%d", log_line, ok ? 1 : 0);
+            }
+            acq.pop_dtc();
+        }
 
         if (now >= next_status) {
             next_status += status_ms;

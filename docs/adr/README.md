@@ -160,7 +160,7 @@ storage-adapter concerns. **Gate:** RT-001/002, V02/V05/V09, Issues #4,
   - clearing codes (`04`) and every write, reset or actuator service;
   - the VIN (`0902`), which is private;
   - Mode 02 freeze frames, which await an owner decision.
-- **Cadence.** RPM, oil temperature, intake temperature and `ATRV` keep 1 Hz. The others are tiered and configurable: about 1 Hz rotating for throttle, manifold pressure, load, timing and speed; 10 s for fuel trims; once per link and every 60 s for status PIDs.
+- **Cadence.** RPM, oil temperature, intake temperature and `ATRV` keep 1 Hz. The others are tiered and configurable: every 3 s, rotating, for throttle, manifold pressure, load, timing and speed (owner, 2026-12-02: 1 s did not fit the link once replies averaged over about 110 ms); 10 s for fuel trims; once per link and every 60 s for status PIDs.
 - **Data model.** The four-slot telemetry model and ADR-016 are unchanged. The other values go to a separate parameter store and a trouble-code store.
 - **Scope for now.**
   - Ride recordings keep their current format; the extra values are live and logged only.
