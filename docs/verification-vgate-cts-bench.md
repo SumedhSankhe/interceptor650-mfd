@@ -189,3 +189,25 @@ Recorded, not judged:
 - `ATI` reply time was 91 ms, and the first `ATRV` took 139 ms. Later `ATRV` replies took about 37–40 ms (standalone image: about 45 ms).
 - The phone link ran at a 30 ms connection interval with a 720 ms supervision timeout.
 - The dashboard's `ECU OFF / PHONE OFF` line reports the ECU and navigation phone sources, which this image does not provide. It does not reflect the CTS link.
+
+### S1: phone first — PASS (one run, by owner decision)
+
+**S1-01** (board restarted at 06:28:38 with the adapter off):
+- **Phone.** The phone reconnected with the stored bond after one tap in Settings > My Devices, with no passkey. The link was secured at 06:29:35.8, 56 s after boot (`enc=1 auth=1 bonded=1`).
+  - The RTC had kept the time across the software restart, so auto-sync found it in sync and did not write it.
+  - `jump_ms` at reads: −85, −214, −73.
+- **Adapter, powered once the phone was trusted:**
+  - The owner was asked to switch it on after 06:30:19.1. The board found it at 06:30:39.0 and received `ATI` at 06:30:39.8, so `ATI` came at most 20.7 s after power-on.
+  - The PC scan used to timestamp power-on records only a summary at its end, so no tighter bound exists.
+- **Whole capture:**
+  - tile = `ATRV` in 237 of 237 frames;
+  - 118 `ATRV` intervals, 933.7–1,078.9 ms;
+  - 0 timeouts, `ENOMEM`, allocation failures or link drops; the only reset was the planned one;
+  - free internal heap ≥ 155,199 B; largest DMA-capable block 69,632 B.
+
+**Deviation:** the plan called for S1 twice. The owner judged a repeat unnecessary after a clean S1-01. Later cases reconnect the adapter several more times.
+
+**Unplanned observation** (end of the P0/B1 capture, adapter supply switched off at about 06:28:20):
+- One `ATRV` timed out, then the link dropped with reason `0x208` (supervision timeout).
+- The tile went stale, and the board went back to scanning.
+- The phone link stayed up.
