@@ -188,6 +188,19 @@ if(MFD_VGATE_CTS_BENCH)
         target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_CTS_PERSIST=1)
     endif()
 endif()
+if(MFD_OBD_BENCH)
+    # Read-only OBD acquisition (#15): the portable state machine in firmware/include/mfd/obd_acquisition.hpp
+    # drives the Vgate over vgate_bench.c's link layer (its fixed command loop is not compiled). Every command
+    # comes from the allowlist table in obd.hpp. Adapter link only; Wi-Fi is never started.
+    if(NOT MFD_ENDURANCE OR MFD_WIFI_BENCH OR MFD_BLE_BENCH OR MFD_RTC_BENCH OR MFD_CTS_BENCH OR MFD_COEX_BENCH
+       OR MFD_VGATE_BENCH OR MFD_VGATE_CTS_BENCH OR MFD_VIRTUAL_PANEL OR NOT MFD_REDUCED_DRAW_BUFFERS
+       OR NOT CONFIG_BT_NIMBLE_ROLE_CENTRAL OR NOT CONFIG_BT_NIMBLE_GATT_CLIENT OR CONFIG_BT_NIMBLE_NVS_PERSIST
+       OR CONFIG_BT_NIMBLE_EXT_ADV OR MFD_RESOURCE_MONITOR OR MFD_NVS_STRESS)
+        message(FATAL_ERROR "MFD_OBD_BENCH requires endurance mode, the 58-row draw buffers, no other bench option (Wi-Fi is never started) and sdkconfig.ble.defaults;sdkconfig.ble-central.defaults")
+    endif()
+    target_sources(${COMPONENT_LIB} PRIVATE vgate_bench.c obd_bench.cpp)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_OBD_BENCH=1)
+endif()
 if(MFD_CTS_PERSIST AND NOT MFD_CTS_BENCH AND NOT MFD_VGATE_CTS_BENCH)
     message(FATAL_ERROR "MFD_CTS_PERSIST is an option of the CTS bench (MFD_CTS_BENCH) or MFD_VGATE_CTS_BENCH")
 endif()
