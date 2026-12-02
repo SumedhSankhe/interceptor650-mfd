@@ -68,7 +68,11 @@ struct Replay {
             if (e.reading.value) std::cout<<"adapter "<<*e.reading.value<<" V\n";
         }
         if (bitmap && valid && ok) {
+            app.publish();
+            auto voltage = app.latest().telemetry[static_cast<unsigned>(Metric::Voltage)];
             for (int p : {12,15,66,92}) {
+                // ECU capability discovery says nothing about the adapter measurement.
+                if (p==0x42 && voltage.source==Source::Adapter) continue;
                 if (support(p)==false) app.ingest(*event(p,false,{},ms,link),ms);
             }
         }

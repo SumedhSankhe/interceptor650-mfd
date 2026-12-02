@@ -60,3 +60,10 @@ The prompt notification timestamps each reading. The recorded transaction timeou
 An unread bitmap range leaves support unknown. If advertising responders give conflicting valid values,
 the replay reports each value and publishes an error for that metric. ATRV updates the shared voltage slot
 with adapter provenance. See the [ECU research](../docs/research/phase-2-ecu.md) for the SAE J1979 definitions.
+
+The host regression suite also reconstructs the key-on and two idle runs from the [published
+motorcycle measurements in PR #64](https://github.com/SumedhSankhe/interceptor650-mfd/pull/64).
+`tools/obd/reconstructed-64.tsv` contains the published bitmap and PID payloads and the initial
+and final adapter voltage for each run. The tests generate CAN framing for the value replies,
+notification boundaries, transaction events and timestamps. They compare the C++ replay to Python
+discovery on those reconstructed inputs. Original capture timing and full-log parity remain unverified.

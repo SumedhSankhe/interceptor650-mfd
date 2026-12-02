@@ -1,4 +1,7 @@
 """Integration checks using the host CI replay binary and a synthetic probe capture."""
+import asyncio
+import csv
+from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
 import subprocess
@@ -9,9 +12,85 @@ import unittest
 HERE = Path(__file__).resolve().parent
 
 
+# Reuse the discovery suite's offline transport. Only the published payloads
+# and adapter answers are measured. All transport events and times are generated.
+sys.path.insert(0, str(HERE.parent / "ble"))
+from test_obd_discovery import FakeAdapter, od
+
+
+def reconstruct(run):
+    with (HERE / "reconstructed-64.tsv").open() as stream:
+        data = {row["command"]: row[run] for row in csv.DictReader(stream, delimiter="\t")}
+    start, end = data.pop("ATRV_start"), data.pop("ATRV_end")
+    script = {cmd: "OK\r>" for cmd in od.SETUP_COMMANDS}
+    script.update(ATI="synthetic\r>", ATDP="CAN\r>", ATDPN="A6\r>", ATRV=start + "\r>")
+    script["AT@1"] = "synthetic\r>"
+    for cmd, payload in data.items():
+        frame = bytes.fromhex("41" + cmd[2:] + payload)
+        script[cmd] = f"7E8 {len(frame):02X} {frame.hex(' ').upper()}\r>"
+    fake = FakeAdapter(script, chunk=6)
+    records = []
+
+    async def write(raw):
+        await fake.write(raw)
+        if raw == b"ATRV\r":
+            fake.script["ATRV"] = end + "\r>"
+
+    elm = od.Elm(write, lambda **record: records.append(record))
+    fake.elm = elm
+    asyncio.run(od.discover(elm, show=lambda _: None))
+    origin = datetime(2000, 1, 1, tzinfo=timezone.utc)
+    return [dict(utc=(origin + timedelta(milliseconds=i)).isoformat(timespec="milliseconds"), **r)
+            for i, r in enumerate(records)]
+
+
 class ReplayTest(unittest.TestCase):
     def run_capture(self, path):
         return subprocess.run([sys.executable, HERE / "replay.py", path], text=True, capture_output=True)
+
+    def replay_records(self, records):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "reconstructed.jsonl"
+            path.write_text("".join(json.dumps(record) + "\n" for record in records))
+            return self.run_capture(path)
+
+    def test_documented_runs(self):
+        for run, rpm, oil, volts in (("key-on", 0, 17, 10.8), ("idle-1", 1622, 19, 13.3),
+                                     ("idle-2", 1648.25, 28, 13.1)):
+            with self.subTest(run=run):
+                records = reconstruct(run)
+                result = self.replay_records(records)
+                self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+                summary = records[-1]
+                commands = [r["text"] for r in records if r["event"] == "tx"]
+                for cmd in ("010C", "010F", "015C"):
+                    self.assertEqual(summary["priority"][cmd]["advertised_by"], ["7E8"])
+                for cmd in ("0142", "0105", "012F", "011F"):
+                    self.assertEqual(summary["priority"][cmd]["status"], "unsupported")
+                    self.assertNotIn(cmd, commands)
+                    self.assertNotIn(f"status {cmd} ", result.stdout)
+                for expected in (f"snapshot Rpm Valid Ecu {rpm} ", f"snapshot Oil Valid Ecu {oil} ",
+                                 "snapshot Intake Valid Ecu 18 ", f"snapshot Voltage Valid Adapter {volts} "):
+                    self.assertIn(expected, result.stdout)
+
+    def test_voltage_at_discovery_staleness_and_error(self):
+        records = reconstruct("idle-1")
+        last = next(i for i, r in enumerate(records) if r.get("command") == "0140" and r["event"] == "reply")
+        prefix = records[:last + 1]
+        anchor = next(i for i, r in enumerate(records) if r.get("command") == "ATRV" and r["event"] == "reply") - 1
+        self.assertEqual(records[anchor]["event"], "rx")
+        def check(records, expected):
+            result = self.replay_records(records)
+            self.assertEqual(result.returncode, 2, result.stderr + result.stdout)  # truncated before summary
+            self.assertIn(f"snapshot Voltage {expected}\n", result.stdout)
+        check(prefix, f"Valid Adapter 13.1 {anchor}")
+        delayed = dict(event="time", utc="2000-01-01T00:00:04.000+00:00")
+        check(prefix + [delayed], f"Stale Adapter - {anchor}")
+        # Replace only the final adapter response with a prompted ELM error.
+        tx = max(i for i, r in enumerate(records) if r.get("text") == "ATRV")
+        error = dict(records[tx + 1], hex=b"NO DATA\r>".hex())
+        reply = next(r for r in records[tx:] if r["event"] == "reply")
+        check(records[:tx + 1] + [error, reply], f"Error Adapter - {tx + 1}")
 
     def test_fixture(self):
         result = self.run_capture(HERE / "synthetic.jsonl")
