@@ -42,13 +42,19 @@ See [simulator](../simulator/README.md) for strict C++17 compilation, portable t
 
 ## OBD acquisition
 
-`include/mfd/obd_acquisition.hpp` is the portable, read-only acquisition state machine for the Vgate adapter: init, capability discovery, serialized polling, deadlines, liveness and reconnect. It has no BLE, RTOS or storage dependency; the header comment defines the integration boundary for a transport adapter. `include/mfd/obd_decision.hpp` holds the support, conflict-selection and reply-grading logic shared with the replay tool. The `wire_requests` table in `obd.hpp` is the only source of outgoing bytes and must match the Python allowlist in `tools/ble/obd_discovery.py` (checked by `tools/ble/test_obd_allowlist.py`).
+`include/mfd/obd_acquisition.hpp` is the portable, read-only acquisition state machine for the Vgate adapter: init, capability discovery, serialized polling, deadlines, liveness and reconnect. It has no BLE, RTOS or storage dependency; the header comment defines the integration boundary for a transport adapter. `include/mfd/obd_decision.hpp` holds the support, conflict-selection and reply-grading logic shared with the replay tool. The `wire_requests` table in `obd.hpp` is the only source of outgoing bytes and must match the Python allowlist in `tools/ble/obd_discovery.py` (checked by `tools/ble/test_obd_allowlist.py`, which also asserts that Modes 02 and 04, `0902`, `ATZ`, `ATSP`, `ATWS`, `ATCV` and `ATPP` stay refused).
+
+All-PID acquisition adds two portable stores next to the four-slot `Telemetry`, which is unchanged. Recording is unchanged too; the extra values live in memory and the serial log only.
+
+- `include/mfd/obd_parameters.hpp`: every Mode 01 PID the firmware can request and decode (`param_defs`), one store entry per PID with raw bytes, decoded fields with units, quality, link and acquisition time, the per-tier staleness rule (3 x the poll interval, 3 s floor) and the compact log text. A PID is polled only when a bitmap read on the current link advertises it. Bitfield and enumerated PIDs (`0101`, `0103`, `0112`, `011C`) keep raw bytes and expose reserved values as unknown.
+- `include/mfd/obd_dtc.hpp`: the read-only trouble-code services 03 (stored), 07 (pending) and 0A (permanent): J2012 code decoding, ISO-TP reassembly of multi-frame replies per responder with sequence and length checks, a bounded per-mode store (32 codes, overflow counted) and the status set `ok`, `none`, `no_data`, `error`, `timeout`, `not_read`. Mode 04 (clear), Mode 02 and `0902` are never requested.
+- Poll schedule in `obd_acquisition.hpp`: priority group (`010C`, `015C`, `010F`, `ATRV`) every 1 s and always served first; medium PIDs about every 1 s; slow PIDs every 10 s; once-per-link PIDs and code reads then every 60 s. Every interval is a field of `AcquisitionConfig`.
 
 From the repository root, on a machine with g++:
 
 ```sh
 mkdir -p simulator/build
-for t in obd_test obd_decision_test obd_acquisition_test; do
+for t in obd_test obd_decision_test obd_acquisition_test obd_dtc_test obd_parameters_test; do
   g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/include firmware/test/$t.cpp -o simulator/build/$t && simulator/build/$t
 done
 python3 -m unittest discover -s tools/ble -p "test_*.py"
