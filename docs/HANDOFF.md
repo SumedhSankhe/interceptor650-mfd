@@ -162,7 +162,7 @@ owner deferred size reduction and production face selection until bike integrati
 
 The diagnostic prerequisites (#2) are complete; the BLE central provider (#15)
 is next. USB power suffices for stationary testing (#6). The vehicle socket feed
-(#14, closed 2026-12-02 without recorded repair evidence), mounting, sealing and
+(#14; closed 2026-12-02 but not repaired, positive continuity test still to do), mounting, sealing and
 road-readiness qualification remain separate.
 The board layout matches the standard 1.43-inch model. The printed revision and
 unexercised peripherals remain open under #3.
