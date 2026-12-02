@@ -2,6 +2,8 @@
 #include "application.hpp"
 #include <algorithm>
 #include <array>
+#include <cmath>
+#include <optional>
 #include <string_view>
 
 namespace mfd::obd {
@@ -99,26 +101,33 @@ inline Line classify(View cmd, View raw, bool headers) {
         }
     }
     auto service = hex(pop(data)), pid = hex(pop(data));
-    if (service==0x7F && !data.empty()) out.kind = Kind::Negative;
+    // A negative response names the rejected service. It answers this request only if that is the requested one.
+    if (service==0x7F && !data.empty() && pid==hex(cmd.substr(0,2))) out.kind = Kind::Negative;
     else if (service==hex(cmd.substr(0,2))+0x40 && pid==hex(cmd.substr(2))) {
         out.kind = Kind::Ok;
         out.payload = data;
     }
     return out;
 }
+// The characters Python str.strip() removes from an ASCII line: space, tab, VT, FF and the information
+// separators 0x1C to 0x1F. CR and LF end lines before this is applied.
+inline constexpr View line_whitespace = " \t\v\f\x1c\x1d\x1e\x1f";
 template<class Visitor>
 inline void parse_reply(View cmd, View text, bool headers, Visitor visit) {
     while (!text.empty()) {
         auto end = text.find_first_of("\r\n");
         auto line = text.substr(0,end);
         text.remove_prefix(end==View::npos ? text.size() : end+1);
-        auto start = line.find_first_not_of(" \t\v\f");
-        if (start!=View::npos) visit(classify(cmd,line.substr(start,line.find_last_not_of(" \t\v\f")-start+1),headers));
+        auto start = line.find_first_not_of(line_whitespace);
+        if (start!=View::npos) visit(classify(cmd,line.substr(start,line.find_last_not_of(line_whitespace)-start+1),headers));
     }
 }
 // Store one instance per responder. An unread range has unknown support.
+// Re-reading a range replaces it, so a bitmap never keeps bits an ECU stopped reporting.
+// Call reset() whenever the link or the ECU session changes.
 struct Bitmaps {
     std::array<std::optional<uint32_t>,7> ranges{};
+    void reset() { ranges = {}; }
     bool record(unsigned base, View data) {
         if (base%32 || base/32>=ranges.size() || data.size()!=11) return false;
         uint32_t bits = 0;
@@ -127,7 +136,7 @@ struct Bitmaps {
             if (byte.size()!=2 || hex(byte)<0) return false;
             bits = (bits<<8) | unsigned(hex(byte));
         }
-        ranges[base/32] = ranges[base/32].value_or(0) | bits;
+        ranges[base/32] = bits;
         return true;
     }
     std::optional<bool> supports(unsigned pid) const {
@@ -160,8 +169,13 @@ inline std::optional<Value> decode(int pid, View data) {
     default: return {};
     }
 }
-inline std::optional<TelemetryEvent> event(int pid, bool supported, std::optional<Value> decoded,
+// Unknown support (the PID's bitmap range was never read) yields no event: the metric stays Missing.
+// Known support yields Valid, Unsupported or, for a failed poll, Error. Telemetry keeps a fresh valid value
+// across an Error (see telemetry.hpp).
+inline std::optional<TelemetryEvent> event(int pid, std::optional<bool> support, std::optional<Value> decoded,
                                             uint64_t ms, uint64_t link) {
+    if (!support) return {};
+    const bool supported = *support;
     Metric metric;
     switch(pid) {
     case 0x0C: metric=Metric::Rpm; break;

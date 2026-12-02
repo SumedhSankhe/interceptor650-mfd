@@ -104,6 +104,22 @@ void test_disconnect_masks_ecu_readings() {
     assert(recorder.status().engine == EngineState::Stopped && recorder.status().sync_requests == 0);
 }
 
+// ADR-016: the display corrects adapter voltage; recordings keep the raw ATRV reading and stay recoverable.
+void test_adapter_voltage_recorded_raw() {
+    MemoryRecordingStorage storage;
+    Telemetry telemetry;
+    Recorder recorder(storage, 0, {100, 500});
+    assert(telemetry.ingest(Metric::Voltage, {12.4, Source::Adapter, Quality::Valid, 0}, 0));
+    assert(telemetry.get(Metric::Voltage, 0).source == Source::AdapterCorrected);
+    recorder.tick(0, telemetry, true);
+    recorder.tick(100, telemetry, true);
+    const auto &bytes = storage.sessions.at(1);
+    assert(bytes.find(",12.4,valid,adapter,") != std::string::npos);
+    assert(bytes.find("adapter_corrected") == std::string::npos);
+    assert(storage.recover(1).state == RecoveryState::Interrupted);
+    assert(storage.recover(1).samples == recorder.status().records);
+}
+
 void test_failures_and_truncation() {
     assert(record_format::crc32("123456789") == 0xcbf43926u);
     MemoryRecordingStorage storage;
@@ -247,6 +263,7 @@ void test_filesystem() {
 } // namespace
 
 int main() {
+    test_adapter_voltage_recorded_raw();
     test_rpm();
     test_lifecycle();
     test_disconnect_masks_ecu_readings();

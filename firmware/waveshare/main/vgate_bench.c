@@ -11,6 +11,11 @@
 // NimBLE end attempts without an event). Three consecutive ATRV timeouts drop the link (liveness).
 // Each valid ATRV value is published for the dashboard, which feeds it to the application as an
 // adapter-sourced voltage reading.
+//
+// MFD_OBD_BENCH reuses only the link layer here (scan, connect, stuck-connect watchdog, discovery, the
+// host-task write hand-off and drops). The fixed command loop below is not compiled; obd_bench.cpp drives
+// the link with the portable acquisition state machine (firmware/include/mfd/obd_acquisition.hpp), whose
+// commands all come from the allowlist table in obd.hpp.
 #include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -49,9 +54,12 @@
 enum state { S_IDLE, S_SCAN, S_CONNECTING, S_DISCOVER, S_READY };
 static const char *const SNAME[] = {"idle", "scan", "connecting", "discover", "ready"};
 
+#ifndef MFD_OBD_BENCH // the fixed command loop only
 // The allowlist. Index 0 and 1 run once per connection; index 2 repeats.
 static const char *const COMMANDS[] = {"ATI", "AT@1", "ATRV"};
 enum { CMD_ATI, CMD_AT1, CMD_ATRV, CMD_NONE };
+
+#endif
 
 static const ble_uuid16_t svc_uuid = BLE_UUID16_INIT(VGATE_SERVICE), rx_uuid = BLE_UUID16_INIT(VGATE_RX),
                           tx_uuid = BLE_UUID16_INIT(VGATE_TX), cccd_uuid = BLE_UUID16_INIT(BLE_GATT_DSC_CLT_CFG_UUID16);
@@ -78,9 +86,11 @@ static int64_t pub_us;
 static uint32_t pub_seq;
 
 // Counters for the status line.
-static uint32_t n_scans, n_connects, n_drops, n_conn_fail, n_stuck, n_disc_fail, n_sent, n_ok, n_timeout, n_mismatch,
-    n_bad, n_liveness, n_write_err;
+static uint32_t n_scans, n_connects, n_drops, n_conn_fail, n_stuck, n_disc_fail, n_write_err;
+#ifndef MFD_OBD_BENCH // the fixed command loop only
+static uint32_t n_sent, n_ok, n_timeout, n_mismatch, n_bad, n_liveness;
 static int last_ms = -1, max_ms = -1;
+#endif
 
 // Adapter addresses of the latest adapter link (over the air and identity), recorded on the host task
 // at connect and kept for the rest of the boot. The combined image refuses to store any bond record
@@ -423,6 +433,7 @@ static void request_drop(const char *why) {
     ble_npl_eventq_put(nimble_port_get_dflt_eventq(), &drop_event);
 }
 
+#ifndef MFD_OBD_BENCH // the fixed command loop only
 // Supervisor task: stages one allowlist command and waits for the host task's write result.
 static int send_command(const char *c, uint32_t gen) {
     const size_t n = strlen(c); // at most 4: every allowlist command fits tx_line with its CR
@@ -448,11 +459,14 @@ static int send_command(const char *c, uint32_t gen) {
     return tx_rc;
 }
 
+#endif
+
 static void init_events(void) {
     ble_npl_event_init(&tx_event, on_tx_event, NULL);
     ble_npl_event_init(&drop_event, on_drop_event, NULL);
 }
 
+#ifndef MFD_OBD_BENCH // the fixed command loop only
 // Parses an ELM reply to `cmd`: the echo line, then the answer line, then the prompt. Returns the answer
 // in `out`, or false if the echo does not match (a late reply to an earlier command).
 static bool answer(const char *text, const char *cmd, char *out, size_t out_size) {
@@ -509,11 +523,47 @@ static void status_line(void) {
     mem_line("periodic");
 }
 
+#endif
+
+// Supervisor task: scanning (when allowed), the stuck-connect watchdog and the discovery timeout.
+static void link_housekeeping(int64_t now, bool allow_scan) {
+    static int64_t connecting_since;
+    static bool stuck_cancelled;
+    if (allow_scan && synced && st == S_IDLE && now >= retry_us)
+        scan();
+    // Stuck-connect watchdog, measured from when this task first sees the attempt.
+    if (st != S_CONNECTING) {
+        connecting_since = 0;
+        stuck_cancelled = false;
+    } else if (!connecting_since) {
+        connecting_since = now;
+    } else if (now - connecting_since > VGATE_CONNECT_STUCK_US) {
+        connecting_since = now;
+        if (!stuck_cancelled) {
+            stuck_cancelled = true;
+            ++n_stuck;
+            const int rc = ble_gap_conn_cancel();
+            const int active = ble_gap_conn_active();
+            LOG("link event=connect_stuck action=cancel rc=%d conn_active=%d", rc, active);
+            if (rc != 0 && !active && st == S_CONNECTING)
+                ++n_conn_fail, link_lost("connect_stuck");
+        } else if (st == S_CONNECTING) {
+            ++n_conn_fail, link_lost("connect_stuck_no_event");
+            LOG("link event=connect_stuck action=release conn_active=%d", ble_gap_conn_active());
+        }
+    }
+    if (st == S_DISCOVER && now - discover_us > VGATE_DISCOVER_US) {
+        discover_us = now;
+        LOG("link event=discover_timeout");
+        request_drop("discover_timeout");
+    }
+}
+
+#ifndef MFD_OBD_BENCH
 static void supervisor(void *arg) {
     int cmd = CMD_NONE;        // outstanding command
     int next = CMD_ATI;        // next command on this connection
-    int64_t sent_us = 0, next_poll_us = 0, connecting_since = 0, next_status = esp_timer_get_time() + VGATE_STATUS_US;
-    bool stuck_cancelled = false;
+    int64_t sent_us = 0, next_poll_us = 0, next_status = esp_timer_get_time() + VGATE_STATUS_US;
     unsigned timeouts_in_row = 0;
     uint32_t cmd_gen = 0; // ready_gen of the link the sequence belongs to; 0 = none
     for (;;) {
@@ -528,34 +578,7 @@ static void supervisor(void *arg) {
             next_poll_us = 0;
             cmd_gen = gen;
         }
-        if (synced && st == S_IDLE && now >= retry_us)
-            scan();
-        // Stuck-connect watchdog, measured from when this task first sees the attempt.
-        if (st != S_CONNECTING) {
-            connecting_since = 0;
-            stuck_cancelled = false;
-        } else if (!connecting_since) {
-            connecting_since = now;
-        } else if (now - connecting_since > VGATE_CONNECT_STUCK_US) {
-            connecting_since = now;
-            if (!stuck_cancelled) {
-                stuck_cancelled = true;
-                ++n_stuck;
-                const int rc = ble_gap_conn_cancel();
-                const int active = ble_gap_conn_active();
-                LOG("link event=connect_stuck action=cancel rc=%d conn_active=%d", rc, active);
-                if (rc != 0 && !active && st == S_CONNECTING)
-                    ++n_conn_fail, link_lost("connect_stuck");
-            } else if (st == S_CONNECTING) {
-                ++n_conn_fail, link_lost("connect_stuck_no_event");
-                LOG("link event=connect_stuck action=release conn_active=%d", ble_gap_conn_active());
-            }
-        }
-        if (st == S_DISCOVER && now - discover_us > VGATE_DISCOVER_US) {
-            discover_us = now;
-            LOG("link event=discover_timeout");
-            request_drop("discover_timeout");
-        }
+        link_housekeeping(now, true);
         if (st == S_READY) {
             bool done;
             char text[REPLY_MAX];
@@ -639,6 +662,65 @@ static void supervisor(void *arg) {
         }
     }
 }
+#endif // !MFD_OBD_BENCH
+
+#ifdef MFD_OBD_BENCH
+// Link-layer API for obd_bench.cpp (vgate_bench.h). All of it runs on the caller's supervisor task.
+void vgate_link_attach(void) { supervisor_task = xTaskGetCurrentTaskHandle(); }
+void vgate_link_poll(bool allow_scan) { link_housekeeping(esp_timer_get_time(), allow_scan); }
+uint32_t vgate_link_ready(void) { return st == S_READY ? ready_gen : 0; }
+void vgate_link_drop(const char *why) {
+    if (st == S_READY || st == S_DISCOVER)
+        request_drop(why);
+}
+bool vgate_link_take_reply(char *out, size_t out_size, int64_t *at_us) {
+    bool done;
+    portENTER_CRITICAL(&lock);
+    done = reply_ready;
+    if (done) {
+        size_t n = strlen(reply);
+        if (n >= out_size)
+            n = out_size - 1;
+        memcpy(out, reply, n);
+        out[n] = 0;
+        *at_us = reply_us;
+        reply_ready = false;
+    }
+    portEXIT_CRITICAL(&lock);
+    return done;
+}
+// Writes exactly `len` bytes (an allowlist entry with its CR, from obd.hpp) on ready link `gen`.
+int vgate_link_write(const char *wire, size_t len, uint32_t gen) {
+    if (len == 0 || len > sizeof tx_line)
+        return BLE_HS_EINVAL;
+    ulTaskNotifyTake(pdTRUE, 0); // discard any stale completion
+    portENTER_CRITICAL(&lock);
+    rx_used = 0; // a new request: drop any partial unsolicited bytes and any unread prompt
+    rx_overflow = reply_ready = false;
+    memcpy(tx_line, wire, len);
+    tx_len = len;
+    tx_conn = conn;
+    tx_gen = gen;
+    tx_pending = true;
+    portEXIT_CRITICAL(&lock);
+    ble_npl_eventq_put(nimble_port_get_dflt_eventq(), &tx_event); // no-op if an earlier event is still queued
+    if (ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(500)))
+        return tx_rc;
+    portENTER_CRITICAL(&lock);
+    const bool cancelled = tx_pending; // not yet claimed by the host task
+    tx_pending = false;
+    portEXIT_CRITICAL(&lock);
+    if (cancelled)
+        return BLE_HS_ETIMEOUT;
+    ulTaskNotifyTake(pdTRUE, portMAX_DELAY); // claimed: the host task finishes the write and reports
+    return tx_rc;
+}
+void vgate_link_counters(uint32_t out[7]) {
+    const uint32_t v[7] = {n_scans, n_connects, n_drops, n_conn_fail, n_stuck, n_disc_fail, n_write_err};
+    memcpy(out, v, sizeof v);
+}
+void vgate_link_mem_line(const char *phase) { mem_line(phase); }
+#endif
 
 void vgate_client_sync(uint8_t addr_type) {
     own_addr_type = addr_type;
@@ -653,11 +735,14 @@ void vgate_client_reset(int reason) {
     LOG("ble event=host_reset reason=%d", reason);
 }
 
+#ifndef MFD_OBD_BENCH // the fixed command loop only
 static void config_line(void) {
     LOG("config service=0x%04X rx=0x%04X tx=0x%04X poll_ms=%d reply_timeout_ms=%d liveness=%d commands=ATI,AT@1,ATRV",
         VGATE_SERVICE, VGATE_RX, VGATE_TX, (int)(VGATE_POLL_US / 1000), (int)(VGATE_REPLY_TIMEOUT_US / 1000),
         VGATE_LIVENESS_TIMEOUTS);
 }
+
+#endif
 
 #ifdef MFD_VGATE_CTS_BENCH
 // Combined image: cts_bench.c owns the NimBLE host and calls vgate_client_sync/reset from its own
@@ -675,6 +760,7 @@ void vgate_client_start(void) {
     xTaskCreate(supervisor, "vgate", 6144, NULL, 3, &supervisor_task); // float formatting and long LOG lines
 }
 #else
+#ifndef MFD_OBD_BENCH // the fixed command loop only
 static void on_sync(void) {
     uint8_t addr_type;
     ble_hs_util_ensure_addr(0);
@@ -682,11 +768,37 @@ static void on_sync(void) {
     vgate_client_sync(addr_type);
 }
 
+#endif
+
 static void host_task(void *arg) {
     nimble_port_run();
     nimble_port_freertos_deinit();
 }
 
+#ifdef MFD_OBD_BENCH
+static void on_obd_sync(void) {
+    uint8_t addr_type;
+    ble_hs_util_ensure_addr(0);
+    ble_hs_id_infer_auto(0, &addr_type);
+    vgate_client_sync(addr_type);
+}
+// Starts the NimBLE host and the link layer only; the caller's task supervises (vgate_link_*).
+void vgate_link_start(void) {
+    mem_line("before_nimble_init");
+    esp_err_t err = nimble_port_init();
+    LOG("init name=nimble_port_init err=%s", esp_err_to_name(err));
+    if (err != ESP_OK)
+        return;
+    ble_hs_cfg.sync_cb = on_obd_sync;
+    ble_hs_cfg.reset_cb = vgate_client_reset;
+    ble_svc_gap_init();
+    ble_svc_gatt_init();
+    ble_svc_gap_device_name_set("MFD-OBD");
+    nimble_port_freertos_init(host_task);
+    mem_line("after_nimble_init");
+    init_events();
+}
+#else
 void vgate_bench_start(void) {
     config_line();
     mem_line("before_nimble_init");
@@ -704,4 +816,5 @@ void vgate_bench_start(void) {
     init_events();
     xTaskCreate(supervisor, "vgate", 6144, NULL, 3, &supervisor_task); // float formatting and long LOG lines
 }
+#endif // MFD_OBD_BENCH
 #endif

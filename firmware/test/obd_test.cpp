@@ -6,6 +6,17 @@
 #include <string>
 using namespace mfd;
 using namespace mfd::obd;
+// Vector lines may carry control characters as backslash, 'x' and two hex digits. The Python reader decodes the same way.
+static std::string unescape(const std::string &text) {
+    std::string out;
+    for (size_t i=0;i<text.size();++i) {
+        if (text[i]=='\\' && i+3<text.size() && text[i+1]=='x') {
+            out.push_back(char(std::stoi(text.substr(i+2,2),nullptr,16)));
+            i+=3;
+        } else out.push_back(text[i]);
+    }
+    return out;
+}
 int main() {
     std::ifstream corpus("tools/obd/vectors.tsv");
     assert(corpus);
@@ -18,6 +29,7 @@ int main() {
         std::string cmd,headers,line,kind,header,payload;
         std::getline(in,cmd,'\t'); std::getline(in,headers,'\t'); std::getline(in,line,'\t');
         std::getline(in,kind,'\t'); std::getline(in,header,'\t'); std::getline(in,payload);
+        line=unescape(line);
         auto wire=line+"\r\n>";
         for (size_t i=0;i<=wire.size();++i) {
             Assembler a;

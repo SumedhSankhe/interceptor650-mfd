@@ -27,6 +27,8 @@ jobs:
           python3 --version
           node --version
           npm --version
+      - name: Test BLE and OBD Python tools
+        run: python3 -m unittest discover -s tools/ble -p "test_*.py"
       - name: Build and test C++17 and SVG renderer
         run: |
           mkdir -p simulator/build
@@ -38,6 +40,8 @@ jobs:
           g++ "${flags[@]}" firmware/test/clock_test.cpp -o simulator/build/clock_test
           g++ "${flags[@]}" firmware/test/cts_test.cpp -o simulator/build/cts_test
           g++ "${flags[@]}" firmware/test/obd_test.cpp -o simulator/build/obd_test
+          g++ "${flags[@]}" firmware/test/obd_decision_test.cpp -o simulator/build/obd_decision_test
+          g++ "${flags[@]}" firmware/test/obd_acquisition_test.cpp -o simulator/build/obd_acquisition_test
           g++ "${flags[@]}" simulator/obd_replay.cpp -o simulator/build/obd_replay
           g++ "${flags[@]}" simulator/fixture.cpp -o simulator/build/fixture
           simulator/build/telemetry_test
@@ -47,6 +51,8 @@ jobs:
           simulator/build/clock_test
           simulator/build/cts_test
           simulator/build/obd_test
+          simulator/build/obd_decision_test
+          simulator/build/obd_acquisition_test
           python3 tools/obd/test_replay.py
           python3 simulator/test_render.py
       - name: Install browser dependencies

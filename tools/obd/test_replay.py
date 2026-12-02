@@ -70,7 +70,10 @@ class ReplayTest(unittest.TestCase):
                     self.assertNotIn(cmd, commands)
                     self.assertNotIn(f"status {cmd} ", result.stdout)
                 for expected in (f"snapshot Rpm Valid Ecu {rpm} ", f"snapshot Oil Valid Ecu {oil} ",
-                                 "snapshot Intake Valid Ecu 18 ", f"snapshot Voltage Valid Adapter {volts} "):
+                                 "snapshot Intake Valid Ecu 18 ",
+                                 # ADR-016: displayed adapter voltage is raw ATRV + 1.0 V; the raw value stays available.
+                                 f"snapshot Voltage Valid AdapterCorrected {round(volts + 1, 1)} ",
+                                 f"snapshot AdapterRaw Valid Adapter {volts} "):
                     self.assertIn(expected, result.stdout)
 
     def test_voltage_at_discovery_staleness_and_error(self):
@@ -83,23 +86,31 @@ class ReplayTest(unittest.TestCase):
             result = self.replay_records(records)
             self.assertEqual(result.returncode, 2, result.stderr + result.stdout)  # truncated before summary
             self.assertIn(f"snapshot Voltage {expected}\n", result.stdout)
-        check(prefix, f"Valid Adapter 13.1 {anchor}")
+        check(prefix, f"Valid AdapterCorrected 14.1 {anchor}")
         delayed = dict(event="time", utc="2000-01-01T00:00:04.000+00:00")
-        check(prefix + [delayed], f"Stale Adapter - {anchor}")
-        # Replace only the final adapter response with a prompted ELM error.
+        check(prefix + [delayed], f"Stale AdapterCorrected - {anchor}")
+        # Replace only the final adapter response with a prompted ELM error. A failed poll must not erase a
+        # fresh value; the value then ages out on its own.
         tx = max(i for i, r in enumerate(records) if r.get("text") == "ATRV")
         error = dict(records[tx + 1], hex=b"NO DATA\r>".hex())
         reply = next(r for r in records[tx:] if r["event"] == "reply")
-        check(records[:tx + 1] + [error, reply], f"Error Adapter - {tx + 1}")
+        check(records[:tx + 1] + [error, reply], f"Valid AdapterCorrected 14.1 {anchor}")
+        # Once the value is old, a failure is visible as Error. Error ages to Stale too.
+        late = dict(event="time", utc="2000-01-01T00:00:10.000+00:00")
+        late_error = dict(error, utc="2000-01-01T00:00:10.001+00:00")
+        late_reply = dict(reply, utc="2000-01-01T00:00:10.002+00:00")
+        check(records[:tx + 1] + [late, late_error, late_reply], "Error AdapterCorrected - 10001")
 
     def test_fixture(self):
         result = self.run_capture(HERE / "synthetic.jsonl")
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
-        for expected in ("value 0142 7E8 12.345 V", "snapshot Voltage Valid Adapter 12.4",
+        for expected in ("value 0142 7E8 12.345 V", "summary snapshot Voltage Valid Ecu 12.345",
+                         "snapshot AdapterRaw Valid Adapter 12.4",
                          "snapshot Oil Unsupported Ecu -", "snapshot Rpm Valid Ecu 1726",
                          "summary snapshot Rpm Valid Ecu 1726", "disconnected snapshot Rpm Missing None -",
                          "disconnected snapshot Intake Missing None -", "disconnected snapshot Oil Missing None -",
-                         "disconnected snapshot Voltage Valid Adapter 12.4", "Mode 01 summary diff: none"):
+                         "disconnected snapshot Voltage Valid AdapterCorrected 13.4",
+                         "disconnected snapshot AdapterRaw Valid Adapter 12.4", "Mode 01 summary diff: none"):
             self.assertIn(expected, result.stdout)
 
     def test_late_rpm_cannot_publish_a_value(self):

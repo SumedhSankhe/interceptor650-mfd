@@ -204,7 +204,38 @@ void test_boot_storage_and_fault_combinations() {
 }
 } // namespace
 
+// ADR-016 and source independence through the reducer: adapter voltage is shown corrected with the raw value
+// kept in the snapshot, and an ECU link change neither erases it nor lets an ECU reading overwrite it.
+void test_adapter_voltage_through_application() {
+    Application app(0);
+    assert(app.ingest({Metric::Voltage, {12.4, Source::Adapter, Quality::Valid, 10}, 0}, 10));
+    app.publish();
+    auto snap = app.latest();
+    assert(snap.telemetry[2].source == Source::AdapterCorrected && snap.telemetry[2].value == 12.4 + 1.0);
+    assert(snap.adapter_voltage_raw.source == Source::Adapter && snap.adapter_voltage_raw.value == 12.4);
+    const auto link = app.set_ecu(true, 20);
+    assert(app.ingest({Metric::Voltage, {14.0, Source::Ecu, Quality::Valid, 30}, link}, 30));
+    app.publish();
+    snap = app.latest();
+    assert(snap.telemetry[2].source == Source::Ecu && snap.adapter_voltage_raw.value == 12.4);
+    app.set_ecu(false, 40);
+    snap = app.latest();
+    assert(snap.telemetry[2].source == Source::AdapterCorrected && snap.telemetry[2].value == 13.4);
+    assert(snap.adapter_voltage_raw.value == 12.4);
+    // An ECU "unsupported 0142" does not hide the adapter reading.
+    const auto next = app.set_ecu(true, 50);
+    assert(app.ingest({Metric::Voltage, {std::nullopt, Source::Ecu, Quality::Unsupported, 60}, next}, 60));
+    app.publish();
+    assert(app.latest().telemetry[2].source == Source::AdapterCorrected);
+    // A failed poll does not erase a fresh RPM value.
+    assert(app.ingest({Metric::Rpm, {1500, Source::Ecu, Quality::Valid, 70}, next}, 70));
+    assert(app.ingest({Metric::Rpm, {std::nullopt, Source::Ecu, Quality::Error, 80}, next}, 80));
+    app.publish();
+    assert(app.latest().telemetry[3].quality == Quality::Valid && app.latest().telemetry[3].value == 1500);
+}
+
 int main() {
+    test_adapter_voltage_through_application();
     test_source_isolation();
     test_scheduler_and_backpressure();
     test_coalesced_sync_barriers();

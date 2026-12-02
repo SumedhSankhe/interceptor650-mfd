@@ -73,7 +73,7 @@ public:
         RecordingWork work;
         if (stopped || !last_sample_ || now - *last_sample_ >= intervals_.sample_ms) {
             last_sample_ = now;
-            work.sample = RecordingSample{now, telemetry.snapshot(now), engine, ecu_connected, timestamp};
+            work.sample = RecordingSample{now, telemetry.recorded(now), engine, ecu_connected, timestamp};
         }
         if (stopped || now - last_sync_ >= intervals_.sync_ms) work.sync_ms = now;
         consume(work);

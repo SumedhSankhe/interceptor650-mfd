@@ -56,6 +56,8 @@ struct ApplicationSnapshot {
     std::uint64_t clock_regressions = 0;
     std::uint64_t rejected_navigation = 0;
     ClockSettings clock{};
+    // Raw ATRV (Source::Adapter), without the ADR-016 correction that telemetry[2] carries.
+    Reading adapter_voltage_raw{};
 };
 
 struct TelemetryEvent {
@@ -179,7 +181,7 @@ public:
         latest_ = {latest_.sequence + 1, now_, now_ - boot_ms_, telemetry_.snapshot(now_),
                    ecu_connected_, engine_, navigation_.get(now_), phone_connected_, preferences_, settings_,
                    clock_at_now(), recording_, recovery_, queue_, clock_regressions_, rejected_navigation_,
-                   clock_settings_};
+                   clock_settings_, telemetry_.adapter_voltage_raw(now_)};
     }
 
     ApplicationSnapshot latest() const { return latest_; }
@@ -222,7 +224,7 @@ private:
             if (queue_.depth == work_.size()) {
                 ++queue_.dropped_samples;
             } else {
-                push({RecordingSample{now_, telemetry_.snapshot(now_), engine_, ecu_connected_, clock_at_now()}, {}});
+                push({RecordingSample{now_, telemetry_.recorded(now_), engine_, ecu_connected_, clock_at_now()}, {}});
             }
         }
         if (sync) {

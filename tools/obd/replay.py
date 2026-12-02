@@ -3,11 +3,14 @@ import argparse
 import datetime as dt
 import difflib
 import json
+import os
 import subprocess
 import sys
 
 
 def replay(path, binary):
+    if not os.path.exists(binary) and os.path.exists(binary + ".exe"):
+        binary = os.path.normpath(binary + ".exe")  # Windows builds
     commands, summary = [], None
     start = None
     with open(path, encoding="utf-8") as src:
