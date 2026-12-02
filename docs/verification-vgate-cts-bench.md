@@ -142,3 +142,50 @@ Changes made in response:
 - **Solicitation: CTS and ANCS (2026-12-02 UTC, before P0).** The first boot showed `solicit=1805+ancs`, a setting stored in NVS by the 2026-11-30 CTS bench and kept in the backed-up NVS. The owner chose to keep it rather than switch to CTS only. This is a deviation from the plan's "Current Time Service solicitation"; the cases and criteria are unchanged.
   - The board never subscribes to ANCS, and the image has no ANCS client.
   - In the 2026-11-30 tests, ANCS solicitation changed nothing in pairing, reconnection or trusted time, and iOS showed no notification-sharing prompt ([phone time record](verification-cts.md#persistent-bond-variant-owner-authorized-2026-11-30)).
+
+## Results (2026-12-02 UTC)
+
+The owner was at the bench, with the iPhone on iOS 26.6.1. The board ran the frozen image (`elf=1352e0444` in every status line). Raw logs are kept privately, one directory per run. Figures were parsed from the raw logs with a scratch judge script. A second reviewer will recompute them before the PR.
+
+### Setup (not a pre-registered run)
+
+- **Backup:** `nvs` and the app region were each read twice. The two reads were identical and matched the state restored after the Vgate session (`nvs` `0d2f21da…`, app `40804f6d…`).
+- **Flash:** the frozen app was written at 0x10000 with `--after no-reset` and verified.
+- **First boot (B0-01):**
+  - ELF `1352e0444…`; NVS OK; a new identity address stored; 0 bonds; advertising.
+  - The adapter was not found in 55 s (6 scans). Its light was off. When the owner restarted it, the board connected without any action on the board. `ATI` arrived about 1.4 s after the connect attempt began.
+  - Whether the adapter had gone to sleep, lost power or had a loose contact was not determined. Adapter sleep is still untested.
+- **Solicitation:** `1805+ancs`, from earlier NVS contents, kept by owner decision (above).
+
+### P0: first pairing with the adapter connected — PASS
+
+- Phone link up at 06:19:46.9.
+- iOS refused the unencrypted reads (ATT 0x05), so the board requested pairing. The owner entered the one-time passkey in nRF Connect.
+- Secured at 06:20:06.0: `enc=1 auth=1 bonded=1`, key size 16.
+- First trusted read at 06:20:06.2: offset −480 min, `rule_match=1`. A confirming read 7 s later was also trusted, and the RTC was set at 06:20:13.6 (`error=ESP_OK`, `synchronized`).
+- Status: `bonds=1`, subscribed to Current Time notifications.
+- The owner confirmed that the displayed hours and minutes matched the phone *(note)*.
+- **Adapter, from capture start to secured (06:19:41–06:20:06):**
+  - 25 `ATRV` readings, 960–1,035 ms apart;
+  - 49 of 49 frames with tile = `ATRV`;
+  - 0 timeouts, 0 drops, 0 security events, 0 store refusals.
+
+### B1: both links held — PASS
+
+Window 06:20:06–06:25:40 (5.6 min), no intervention.
+
+| Criterion | Result |
+|---|---|
+| Tile = latest `ATRV` (one decimal) | 666 of 666 frames; 0 stale |
+| `ATRV` spacing 0.9–1.1 s | 332 intervals, 947.7–1,051.1 ms, none outside |
+| Timeouts, mismatches, unparseable replies | 0 (status counters: 583 sent, 583 answered) |
+| `BLE_HS_ENOMEM`, allocation failures, resets | 0 |
+| Drops of either link | 0 |
+| Clock: \|`jump_ms`\| ≤ 1,000 at checkpoint reads | −11 ms (06:20:37), −194 ms (06:25:30); RTC whole-second quantisation applies |
+| Free internal heap ≥ 24,576 B | Lowest sample 155,215 B (lifetime low-water 110,624 B, at start-up) |
+| Largest DMA-capable block ≥ 16,384 B | 69,632 B at every sample |
+
+Recorded, not judged:
+- `ATI` reply time was 91 ms, and the first `ATRV` took 139 ms. Later `ATRV` replies took about 37–40 ms (standalone image: about 45 ms).
+- The phone link ran at a 30 ms connection interval with a 720 ms supervision timeout.
+- The dashboard's `ECU OFF / PHONE OFF` line reports the ECU and navigation phone sources, which this image does not provide. It does not reflect the CTS link.
