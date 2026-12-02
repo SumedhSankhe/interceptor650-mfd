@@ -11,24 +11,37 @@ permissions:
 jobs:
   waveshare:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          repository: waveshareteam/ESP32-S3-Touch-AMOLED-1.43
-          ref: 39154b69667ae35597c326768c9811de727f7e3f
-          path: .vendor
-          persist-credentials: false
-      - name: Build interactive, endurance, RTC bench, CTS bench and radio diagnostic firmware (including the concurrent BLE image)
+      - name: Record Docker and disk
         run: |
-          docker run --rm -v "$PWD:/repo" -v "$PWD/.vendor:/vendor:ro" \
-            -e WAVESHARE_VENDOR=/vendor -w /repo/firmware/waveshare \
-            espressif/idf:v5.5.6@sha256:bf72fe7a15c22849a9a94147301165a545fb8905d97c176cf748e3e4614cac84 \
-            bash -ec 'idf.py build && idf.py -DMFD_ENDURANCE=ON reconfigure build && idf.py -B build-rtc -DMFD_RTC_BENCH=ON build && idf.py -B build-wifi -DSDKCONFIG=/tmp/mfd-wifi-config -DMFD_ENDURANCE=ON -DMFD_WIFI_BENCH=ON "-DSDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.wifi.defaults" build && for role in central peripheral; do idf.py -B build-ble-$role -DSDKCONFIG=/tmp/mfd-ble-$role-config -DMFD_ENDURANCE=ON -DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_BLE_BENCH=$role "-DSDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.ble-$role.defaults" build; done && idf.py -B build-ble-dual -DSDKCONFIG=/tmp/mfd-ble-dual-config -DMFD_ENDURANCE=ON -DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_BLE_BENCH=dual "-DSDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.ble-dual.defaults" build && idf.py -B build-cts -DSDKCONFIG=/tmp/mfd-cts-config -DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_CTS_BENCH=ON "-DSDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.ble-cts.defaults" build && idf.py -B build-cts-persist -DSDKCONFIG=/tmp/mfd-cts-persist-config -DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_CTS_BENCH=ON -DMFD_CTS_PERSIST=ON "-DSDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.ble-cts.defaults;sdkconfig.ble-cts-persist.defaults" build'
+          docker version --format 'client {{.Client.Version}} server {{.Server.Version}}'
+          docker buildx version
+          df -h / /mnt
+      - name: Test the build manifest writer
+        run: python3 -m unittest discover -s firmware -p 'test_*.py'
+      # The same entry point as local builds: firmware/build.sh builds the project image from
+      # firmware/docker (FROM the pinned espressif/idf digest, with the Waveshare tree fetched and
+      # verified by commit) and then every variant in its table, each with a manifest.
+      - name: Build every firmware variant
+        run: MFD_BUILD_CPUS="$(nproc)" firmware/build.sh all
+      - name: Check the component lock and the variant manifests
+        run: |
           git diff --exit-code -- firmware/waveshare/dependencies.lock
+          test -z "$(git status --porcelain)"
+          python3 firmware/build_manifest.py summary firmware/waveshare/builds/*/mfd-build-manifest.json \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Upload the build manifests
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: firmware-build-manifests
+          path: firmware/waveshare/builds/*/mfd-build-manifest.json
+          if-no-files-found: warn
+          retention-days: 14
       - name: Test Wi-Fi, RTC and CTS bench tools
         run: |
           python3 -m unittest discover -s tools/wifi

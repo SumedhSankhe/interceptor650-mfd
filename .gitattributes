@@ -1,0 +1,4 @@
+# Files the Linux build container reads directly: keep LF on every checkout (#48).
+firmware/build.sh text eol=lf
+firmware/build_manifest.py text eol=lf
+firmware/docker/** text eol=lf
