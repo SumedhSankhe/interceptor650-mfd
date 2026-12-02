@@ -31,8 +31,9 @@ The delivered Vgate iCar Pro BLE 4.0 and its OBD-II to 6-position cable were ide
 On 2026-12-02 UTC the board connected to it with `MFD_VGATE_BENCH`. It reconnects on its own in either power order and shows the adapter's `ATRV` voltage on the dashboard tile, which goes stale 3 s after the last value. Results are in the same record.
 
 Next, owner decisions first:
-- **Voltage correction.** The adapter reads about 1 V below the supply, so a 14.5 V charging voltage showed as 13.4 V. Whether that is a scale or an offset error needs several recorded setpoints with a meter at the OBD socket. Choose one: a correction measured on the bench (several recorded setpoints), adapter calibration (`ATCV`, which writes an adapter setting), or the ECU's own reading (#2).
-- **Untested:** pairing, sleep, and reconnect timing after adapter power returns. Every OBD request waits for #2, the motorcycle socket's pinout and read-only compatibility.
+- **Voltage correction.** The adapter reads about 1 V below the supply, so a 14.5 V charging voltage showed as 13.4 V. Whether that is a scale or an offset error needs several recorded setpoints with a meter at the OBD socket. Choose one: a correction measured on the bench (several recorded setpoints), or adapter calibration (`ATCV`, which writes an adapter setting). The ECU's own reading is no longer an option: the motorcycle does not support `0142` (2026-12-02 UTC). A separate battery measurement is the remaining alternative.
+- **Untested:** pairing, sleep, and reconnect timing after adapter power returns.
+- **On-bike discovery (2026-12-02 UTC, [results](verification-vgate-bench.md#on-bike-pid-discovery-results-2026-12-02-utc)).** From a Mac at the motorcycle, `vgate_probe.py pids` reached the ECU on ISO 15765-4 CAN 11/500 with one responder, `7E8`. RPM `010C`, oil temperature `015C` and intake air temperature `010F` are supported; `0142` and `0105` are not. Replies took 59–254 ms. The socket pinout works in use but was not metered. Next: owner decides the voltage source; then a sustained read-only polling measurement and comparison with reference instruments (#6) before provider work in #15.
 
 ## Vgate and iPhone time handoff (#15, #28, #32)
 

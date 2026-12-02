@@ -1,6 +1,6 @@
 # Vgate adapter and diagnostic cable: bench identification (off-bike)
 
-Date: 2026-12-02 UTC (2026-12-01 Pacific), owner at the bench. Scope: #2 (cable and adapter identity) and #15 (BLE transport). Nothing was connected to the motorcycle and no ECU was present. The only data sent to the adapter were its own identity commands. This record identifies the delivered parts and their BLE transport. It does **not** verify the motorcycle's diagnostic pinout, protocol, PIDs or any ECU value.
+Date: 2026-12-02 UTC (2026-12-01 Pacific), owner at the bench. Scope: #2 (cable and adapter identity) and #15 (BLE transport). Nothing was connected to the motorcycle and no ECU was present. The only data sent to the adapter were its own identity commands. This record identifies the delivered parts and their BLE transport. It does **not** verify the motorcycle's diagnostic pinout, protocol, PIDs or any ECU value. The exception is the [on-bike PID discovery results](#on-bike-pid-discovery-results-2026-12-02-utc) at the end, recorded later the same day.
 
 ## Summary
 
@@ -240,7 +240,7 @@ python tools/ble/vgate_probe.py identity PRIVATE/vgate/<date>/identity.jsonl
 
 ## On-bike PID discovery: procedure (#2, #15)
 
-Procedure only. No result is recorded here yet. `vgate_probe.py pids` has passed only offline tests against a scripted fake adapter (`python3 -m unittest discover -s tools/ble`). It is **untested on macOS, on the adapter's ECU path and on any ECU**. Record results, with raw replies and UTC times, as a new dated section of this record or the #2 diagnostic record, not in this procedure.
+Procedure as written before the first run. Results are in [On-bike PID discovery: results](#on-bike-pid-discovery-results-2026-12-02-utc) below; that run used macOS and reached the ECU. Record results, with raw replies and UTC times, as a new dated section of this record or the #2 diagnostic record, not in this procedure.
 
 **What it sends.** The allowlist lives in `tools/ble/obd_discovery.py` and is checked before every write. Anything else, including a typo, is refused before a byte is written.
 
@@ -285,3 +285,85 @@ python3 tools/ble/vgate_probe.py pids ~/mfd-private/vgate/$(date -u +%Y%m%dT%H%M
 ~~~
 
 Optionally repeat once at idle, still stationary, with a new log name (`-pids-idle`), to see RPM and temperatures change. Add `--mode09-bitmap` only if the Mode 09 support bitmap is wanted. Note the ignition/engine state, ambient conditions and anything unusual next to each log name.
+
+## On-bike PID discovery: results (2026-12-02 UTC)
+
+The owner ran `tools/ble/vgate_probe.py pids` at the motorcycle from a MacBook, following the procedure above. This is the first contact with the target ECU. Raw JSON-lines logs are kept privately; the frames and values below are copied from them. Owner notes that are not in the logs are marked *(note)*.
+
+**Setting**
+
+- Host: macOS, Python 3.14, `bleak` 3.1.0 (CoreBluetooth). The checkout was a fresh clone of `main` on 2026-12-02; its exact commit was not recorded *(note)*. `python3 -m unittest discover -s tools/ble` ran 76 tests, OK, on that host *(note)*.
+- Bike stationary on its stand. Waveshare board off. The cable was mated to the motorcycle's diagnostic socket and the adapter to the cable.
+- **Not done:** no meter readings were taken at the socket or the cable's OBD end *(note)*, and ambient temperature was not recorded. The socket pinout is therefore shown to work in use (adapter powered, ECU answering over CAN) but is **not metered**.
+
+**Runs**
+
+| UTC | Log | Conditions | Result |
+|---|---|---|---|
+| 17:35:30 | `dry-scan` | Bench supply, no ECU | `IOS-Vlink` found, service `0x18F0`, RSSI −41 dBm |
+| 17:35:46 | `dry-identity` | Bench supply, no ECU | `ELM327 v2.3`, `OBDII to RS232 Interpreter`, `ATRV` 11.1 V |
+| 17:35:48 | `dry-pids-no-ecu` | Bench supply, no ECU | Setup OK; `0100` → `SEARCHING...`, `UNABLE TO CONNECT` after 5,608 ms; stopped as designed |
+| 17:37:47 | `20261202T173747Z-pids-key-on` | **Bench supply, no ECU** *(note: named key-on in error)* | Same as the dry run (5,609 ms). Echo was already off, consistent with no power loss since 17:35:48 |
+| 17:55:21 | `20261202T175521Z-pids-key-on` | Bike, key ON, engine off | **ECU answered.** Adapter freshly powered (echo on) |
+| 17:55:51 | `20261202T175551Z-pids-idle` | Bike, engine idling | ECU answered |
+| 17:57:11 | `20261202T175711Z-pids-idle` | Bike, engine idling | ECU answered |
+| 17:59:46 | `20261202T175946Z-scan-key-off` | Bike, key OFF, after the relay click below | Ran `pids`, not `scan`: `IOS-Vlink not found` within the 15 s search. The log holds only its `start` line, because the tool exits on "not found" without logging |
+
+**Protocol and responder**
+
+- `ATDP` `AUTO, ISO 15765-4 (CAN 11/500)`, `ATDPN` `A6`, recorded after a valid ECU reply (`after_valid_ecu_reply: true`) in all three bike runs.
+- One responder, header `7E8`. No other responder appeared.
+
+**Supported PIDs** (`7E8`, identical in all three bike runs)
+
+| Request | Raw frame | Bitmap |
+|---|---|---|
+| `0100` | `7E8 06 41 00 B7 BE C0 11` | `B7BEC011` |
+| `0120` | `7E8 06 41 20 80 00 00 01` | `80000001` |
+| `0140` | `7E8 06 41 40 00 00 00 10` | `00000010` |
+
+Decoded: `0101 0103 0104 0106 0107 0108 0109 010B 010C 010D 010E 010F 0111 0112 011C 0121 015C` (plus the range bits `0120`, `0140`). `0160` was not requested because bit `0160` is clear.
+
+These three bitmaps are identical to the independent 2019 Interceptor capture cited in [phase-2-ecu.md](research/phase-2-ecu.md), which is now confirmed on this motorcycle rather than inferred from it.
+
+**Priority PID values** (raw payload → decoded, SAE J1979 formulas in `obd_discovery.py`)
+
+| PID | 17:55:21 key ON | 17:55:51 idle | 17:57:11 idle |
+|---|---|---|---|
+| `010C` engine speed | `0000` → 0 rpm | `1958` → 1,622 rpm | `19C1` → 1,648.25 rpm |
+| `015C` engine oil temperature | `39` → 17 °C | `3B` → 19 °C | `44` → 28 °C |
+| `010F` intake air temperature | `3A` → 18 °C | `3A` → 18 °C | `3A` → 18 °C |
+| `010B` intake manifold absolute pressure | `64` → 100 kPa | `3E` → 62 kPa | `3F` → 63 kPa |
+| `0111` throttle position | `29` → 16.1 % | `28` → 15.7 % | `28` → 15.7 % |
+| `0104` calculated engine load | `00` → 0.0 % | `3C` → 23.5 % | `39` → 22.4 % |
+| `010E` timing advance | `80` → 0.0° | `AA` → 21.0° | `A8` → 20.0° before TDC |
+| `0106` short-term fuel trim bank 1 | `80` → 0.0 % | `80` → 0.0 % | `7A` → −4.7 % |
+| `0107` long-term fuel trim bank 1 | `81` → 0.8 % | `81` → 0.8 % | `81` → 0.8 % |
+| `010D` vehicle speed | `00` → 0 km/h | `00` → 0 km/h | `00` → 0 km/h |
+| `0142` control module voltage | unsupported | unsupported | unsupported |
+| `0105` engine coolant temperature | unsupported | unsupported | unsupported |
+| `012F` fuel tank level | unsupported | unsupported | unsupported |
+| `011F` run time since engine start | unsupported | unsupported | unsupported |
+| `ATRV` adapter input, start → end | 10.8 → 10.8 V | 13.1 → 13.3 V | 13.0 → 13.1 V |
+
+No reply in any bike run was late, overflowed, malformed, negative or `NO DATA`.
+
+**Timing**
+
+- ECU replies, request to prompt: 59–120 ms at idle; 91–254 ms in the key-on run, where the first four requests took 238–254 ms.
+- The ten advertised priority PIDs took 0.71 s and 0.89 s at idle and 1.21 s with the key on, serialized one request per prompt.
+- `0100` to the summary record, including bitmaps and `ATDP`/`ATDPN`: 1.13–2.06 s.
+- The adapter kept its echo-off setting from the key-on run into the idle run 30 s later, so it was not reset by engine start. Whether the owner cranked between those two runs is inferred from the RPM, not noted.
+
+**Key-off behaviour** *(note)*
+
+- After engine off and the kill switch to STOP, the adapter's red light stayed on for roughly 30–45 s (estimated, not timed). A relay clicked and the light went off.
+- About 2.5 min after the last idle run, the adapter was not found (17:59:46 log above).
+- **Hypothesis, not verified:** the diagnostic socket's supply is relay-switched with a short after-run, so the adapter is unpowered when parked. A meter reading of OBD 16 to 4 after the click, or a parked current measurement, would confirm it. A sleeping adapter would also stop advertising.
+
+### Findings
+
+- **Available from the ECU over CAN 11/500:** engine speed, engine oil temperature and intake air temperature, the three ECU-sourced dashboard metrics. All decoded to plausible values: 0 rpm with the engine off and about 1,600 rpm at idle, MAP at about atmospheric with the engine off and about 62 kPa at idle.
+- **`0142` is not supported.** The voltage tile cannot use the ECU's own reading. The open voltage decision in this record narrows to a bench-measured correction of `ATRV`, adapter calibration (`ATCV`, a write), or a separate battery measurement. With the key on, `ATRV` read 10.8 V; at idle, 13.0–13.3 V. No reference meter reading was taken, so the adapter's offset on the bike is not measured.
+- **Not validated:** no value was compared with a reference instrument (#6). The oil temperature rose from 19 °C to 28 °C in about 80 s of idle; that rate is recorded, not judged. A throttle position of about 16 % with the throttle closed looks like a sensor offset (inference). Coolant being unsupported fits the air- and oil-cooled engine (inference). `0108`/`0109` (bank 2 fuel trims) and `0101` (monitor status) are advertised but outside the discovery allowlist and were not read.
+- **Polling budget:** at idle, four PIDs fit in about 0.3–0.5 s, well within the one-second sample target. This is a single-shot discovery, not a sustained polling measurement.
