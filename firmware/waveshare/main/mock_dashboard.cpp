@@ -27,7 +27,8 @@ unsigned step;
 unsigned design;  // earlier-face index; always 0 (and only logged) unless MFD_LEGACY_FACES
 Settings settings;
 
-std::uint64_t now_ms() { return std::uint64_t(esp_timer_get_time() / 1000); }
+// Unused only in a MFD_LEGACY_FACES image without a bench.
+[[maybe_unused]] std::uint64_t now_ms() { return std::uint64_t(esp_timer_get_time() / 1000); }
 
 #ifndef MFD_LEGACY_FACES
 // Bench labels come from the gen2 text table, so every glyph they need is in the embedded fonts.
