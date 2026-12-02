@@ -139,6 +139,8 @@ storage-adapter concerns. **Gate:** RT-001/002, V02/V05/V09, Issues #4,
 - It does not handle transient readings around a link or power loss, such as the 5.3 V brownout reading in the [Vgate and iPhone time record](../verification-vgate-cts-bench.md). Rejecting or flagging those is separate provider work (#15).
 - TEL-003 is met for labelling only. "Validated against reference" waits for the Gate.
 
+**Amendment, owner decision 2026-12-02 (gen2 display, [design record](../research/mfd-hmi-gen2.md)):** the rider-facing tile is labelled BATTERY and shows `ATRV + 1.0 V` with no tilde or other accuracy mark. This supersedes "never shown as battery-terminal voltage" for the display only. The data model still carries the source as corrected adapter voltage (`Source::AdapterCorrected`), recordings still store raw `ATRV`, and the Gate is unchanged: if the on-bike comparison misses ±0.2 V, revisit this decision.
+
 **Gate:** one on-bike comparison at idle: a meter across the battery terminals read at the same moment as an `ATRV` logged by `tools/ble/vgate_probe.py pids`. Acceptance (owner, 2026-12-02): within ±0.2 V of `ATRV + 1.0 V`. If it fails, revisit this decision rather than tuning the constant silently.
 
 ## ADR-017 — Acquire every advertised Mode 01 PID and read trouble codes, read-only

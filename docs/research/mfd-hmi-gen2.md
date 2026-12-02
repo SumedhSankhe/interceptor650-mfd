@@ -29,6 +29,10 @@ The owner reviewed the designs on a private design canvas. The [render gallery](
 | Rotation hold | While an oil warning or a lost link is showing, rotation holds on the Oil page and resumes when it clears. An out-of-range battery does not hold the rotation. |
 | Position marks | Page dots and a mode rail were drawn and removed. The swipe layout is known to the rider. Skipped for now; revisit only if someone else needs to learn it. |
 | Trouble codes | Shown in the UI as their own mode on the vertical swipe, present in the cycle only while codes exist. |
+| Battery accuracy mark (later on 2026-12-02) | No tilde. BATTERY shows the corrected value plainly ([ADR-016](../adr/README.md), amended). |
+| Rotation hold conditions (later on 2026-12-02) | Hold on the Oil page while oil is above the hot edge, the adapter is not linked, or the ECU is stale. Cold oil does not hold. |
+| Permanent codes (later on 2026-12-02) | Mode `0A` codes are listed with `PERMANENT` beside them, alongside `STORED` and `PENDING`. |
+| Open proposals (later on 2026-12-02) | The first port uses every proposal below as drawn, each as an easily changed setting, night palette only. They stay proposals until seen on the panel. |
 | Value colour | Battery, with the engine running: an alert colour below 12.5 V or above 15 V, green otherwise. Oil temperature uses colour in place of the words HOT and COLD. |
 
 ## Proposals awaiting a decision
@@ -50,7 +54,7 @@ The owner reviewed the designs on a private design canvas. The [render gallery](
 | Oil temperature, primary reading | ECU `015C` | Confirmed on the motorcycle |
 | Intake air temperature | ECU `010F` | Confirmed |
 | Engine state (running or stopped) | ECU `010C` | Confirmed. RPM is not shown as a number; the stock tachometer remains the rev counter. |
-| Battery voltage | Adapter `ATRV` | Available. The adapter read about 1 V low on the bench; the correction is an open owner decision under #15. |
+| Battery voltage | Adapter `ATRV` | Available. Shown as `ATRV + 1.0 V` ([ADR-016](../adr/README.md), decided 2026-12-02); an on-bike ±0.2 V check against a meter at the battery is still to run. |
 | Rider clock | RTC set from iPhone CTS | Bench demonstrated |
 | Load, throttle, manifold pressure, ignition advance, fuel trims | ECU `0104`, `0111`, `010B`, `010E`, `0106`, `0107` | Confirmed. Drawn on telemetry pages 2 and 3. |
 | Vehicle speed | ECU `010D` | Confirmed, not shown. It duplicates the stock speedometer. |
@@ -66,7 +70,7 @@ The owner reviewed the designs on a private design canvas. The [render gallery](
 | | Fuel and ignition | Ignition advance, short-term trim, long-term trim |
 | Hybrid | One | Next turn and distance; oil and battery below |
 | Navigation | One | Next turn and distance; telemetry appears only by exception |
-| Codes | One, only while codes exist | Trouble codes with STORED or PENDING beside each |
+| Codes | One, only while codes exist | Trouble codes with STORED, PENDING or PERMANENT beside each |
 
 ## Renders
 
@@ -158,7 +162,7 @@ The night and day-black primaries, secondaries and accents derive from the first
 
 Points to carry into any implementation:
 
-- **The battery limits are the owner's, for true battery voltage.** The adapter read about 1 V low on the bench. Applied to the uncorrected reading, a healthy battery could show as low. The limits are usable only once the correction under #15 is decided.
+- **The battery limits are the owner's, for true battery voltage.** They apply to the corrected value (`ATRV + 1.0 V`, ADR-016), never to raw `ATRV`, which reads about 1 V low.
 - **The oil edges are provisional.** The drawings use 60 °C and 120 °C so the colours could be judged. No validated oil temperature limit is on record. They must not ship as limits without reference-instrument comparison under #6.
 - **State rests on hue alone.** This replaces the first sprint's rule of conveying state by text and shape, by owner direction, to save space. Battery low and high share one alert colour; the number tells them apart. Red and green are the pair most often confused in colour-vision deficiency.
 - **Engine stopped does not alarm.** The recorded key-on reading of 10.8 V stays neutral.
@@ -173,7 +177,7 @@ Points to carry into any implementation:
 | ECU stale | Oil and intake become a dash; `ECU STALE` in the slot. Battery voltage stays, because `ATRV` does not depend on the ECU answering. |
 | Adapter disconnected | Oil, intake and battery become a dash; `NO ADAPTER`. Navigation continues. |
 | Unsupported metric | A dash and `UNSUPPORTED`. |
-| Battery accuracy unqualified | A tilde before the value (`~13.2V`) until the correction is decided. |
+| Battery accuracy | No mark (owner, 2026-12-02). The renders drawn before that decision show a tilde (`~13.2V`). |
 | Navigation unavailable | Arrow, distance and caption clear together; `No guidance`, `No active route`. |
 | Phone disconnected | The same, with `Phone offline`, `Navigation unavailable`. Telemetry is unaffected. |
 | Unknown time | `--:--`. |
@@ -187,7 +191,7 @@ An unavailable reading is always a dash. It is never zero and never the last val
 - **Unknown.** With the ECU stale the screen shows a dash, never `NONE`, and the count pill is hidden because the count cannot be trusted.
 - **Read-only.** The interface lists codes and offers no way to clear them. Clearing codes is an ECU write and is outside this project's rules.
 - **Relation to the stock lamp.** The pill supplements the stock warning lamp and does not replace it. A count is not a judgement of severity.
-- **Unverified.** Reading codes has not been attempted on this motorcycle. The codes in the drawings are illustrative generic codes, not readings.
+- **Unverified.** Reading codes has not been attempted on this motorcycle. The codes in the drawings are illustrative generic codes, not readings. The firmware reads stored, pending and permanent codes read-only since PR #71 (ADR-017); no on-bike read has run yet.
 
 ## What carried over from the earlier faces
 
