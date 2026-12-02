@@ -211,3 +211,29 @@ Recorded, not judged:
 - One `ATRV` timed out, then the link dropped with reason `0x208` (supervision timeout).
 - The tile went stale, and the board went back to scanning.
 - The phone link stayed up.
+
+### S2-01: adapter first, board power-on — FAIL as written, PASS by owner decision
+
+**Owner amendment before the run:** the owner judged a reset over USB not representative of "board boots", because the board stays powered. S2 was therefore run as a real power-on: the board's USB was unplugged for about 10 s while the adapter was on and connected. The capture logged through the port loss. Boot ROM lines were lost during USB re-enumeration, so the image is identified by `elf=1352e0444` in the status lines.
+
+| Criterion | Result |
+|---|---|
+| `ATI` ≤ 30 s after boot, no human action | 2.7 s (reset reason 1, power-on) |
+| Phone back with the stored bond | One tap in Settings, no passkey; `enc=1 auth=1 bonded=1` at 43.1 s board time |
+| Clock after power loss | RTC `oscillator-stopped` at boot (`--:--`). Two agreeing trusted reads 7 s apart set it at 06:36:35.7 (`ESP_OK`). Checkpoint read `jump_ms=87` |
+| Tile = `ATRV` | 119 of 119 frames |
+| `ATRV` spacing 0.9–1.1 s | **Missed: 1 of 59 intervals, 894.5 ms.** The other 58 were within the range |
+| Timeouts, `ENOMEM`, allocation failures, drops, store refusals | 0 (166 sent, 166 answered by the checkpoint) |
+| Memory floors | Free internal heap ≥ 155,195 B; largest DMA-capable block 69,632 B |
+
+**Cause of the miss.** The board schedules `ATRV` 1 s apart, but the criterion is judged on reply arrival. The adapter's first `ATRV` reply after a connection was slow (142 ms; the next was 36 ms). That shortened the first reply-to-reply interval to 894.5 ms. Nothing on the board ran late or skipped a reading. The same pattern appeared at the other connections:
+
+| Connection | First reply | Next reply | First interval |
+|---|---|---|---|
+| B0-02 | 139 ms | — | — |
+| S1-01 | 85 ms | 45 ms | about 960 ms |
+| S2-01 | 142 ms | 36 ms | 894.5 ms |
+
+**Owner decision (2026-12-02 UTC):** accepted as an artifact of the adapter's first-reply latency. The raw interval stays in the record.
+- For the remaining runs, a short first interval after a new adapter connection, with a slow first reply as the cause, is reported in the same way.
+- Any other out-of-range interval is judged as written.
