@@ -1,4 +1,22 @@
-idf_component_register(SRCS "panel.c" "dashboard.cpp" "mock_dashboard.cpp" "rtc.cpp" "mfd_132.c" "mfd_76.c" "mfd_67.c" "mfd_43.c" "dial_101.c" "dial_66.c" "dial_59.c" "dial_40.c" INCLUDE_DIRS "." "../../include" "../../../simulator")
+# The face is the gen2 design (docs/research/mfd-hmi-gen2.md): gen2_face.cpp and its fonts, gen2_<size>.c
+# (regenerate with tools/fonts/gen2_fonts.py). The three earlier faces (Cool minimalist, Warm minimalist,
+# Instrument-inspired) stay in the tree as source only: dashboard.cpp and their fonts (mfd_*.c, dial_*.c) are
+# compiled only with -DMFD_LEGACY_FACES=ON, which is OFF by default and which no firmware/build.sh variant and no
+# CI job sets. With it on, the mock dashboard is the earlier three-face gallery again.
+set(MFD_FACE_SOURCES "gen2_face.cpp" "gen2_14.c" "gen2_16.c" "gen2_17.c" "gen2_19.c" "gen2_21.c" "gen2_22.c"
+    "gen2_23.c" "gen2_24.c" "gen2_30.c" "gen2_38.c" "gen2_42.c" "gen2_44.c" "gen2_62.c" "gen2_76.c" "gen2_132.c")
+if(MFD_LEGACY_FACES)
+    list(APPEND MFD_FACE_SOURCES "dashboard.cpp" "mfd_132.c" "mfd_76.c" "mfd_67.c" "mfd_43.c" "dial_101.c" "dial_66.c"
+         "dial_59.c" "dial_40.c")
+endif()
+idf_component_register(SRCS "panel.c" "mock_dashboard.cpp" "rtc.cpp" ${MFD_FACE_SOURCES} INCLUDE_DIRS "." "../../include" "../../../simulator")
+
+if(MFD_LEGACY_FACES)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_LEGACY_FACES=1)
+endif()
+# The vendor LVGL header's lv_obj_remove_style_all() ORs two enumerations, which C++20 deprecates. It warned in every C++
+# file here that includes lvgl.h; the vendor tree is pinned and not edited, so the diagnostic is turned off for them.
+target_compile_options(${COMPONENT_LIB} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-Wno-deprecated-enum-enum-conversion>)
 
 if(MFD_ENDURANCE)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_ENDURANCE=1)

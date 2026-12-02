@@ -29,6 +29,8 @@ jobs:
           npm --version
       - name: Test BLE and OBD Python tools
         run: python3 -m unittest discover -s tools/ble -p "test_*.py"
+      - name: Test the gen2 font glyph sets
+        run: python3 -m unittest discover -s tools/fonts -p "test_*.py"
       - name: Build and test C++17 and SVG renderer
         run: |
           mkdir -p simulator/build
@@ -47,6 +49,7 @@ jobs:
           g++ "${flags[@]}" firmware/test/obd_view_test.cpp -o simulator/build/obd_view_test
           g++ "${flags[@]}" firmware/test/hmi_test.cpp -o simulator/build/hmi_test
           g++ "${flags[@]}" firmware/test/hmi_navigator_test.cpp -o simulator/build/hmi_navigator_test
+          g++ "${flags[@]}" firmware/test/gen2_test.cpp -o simulator/build/gen2_test
           g++ "${flags[@]}" simulator/obd_replay.cpp -o simulator/build/obd_replay
           g++ "${flags[@]}" simulator/fixture.cpp -o simulator/build/fixture
           simulator/build/telemetry_test
@@ -63,6 +66,7 @@ jobs:
           simulator/build/obd_view_test
           simulator/build/hmi_test
           simulator/build/hmi_navigator_test
+          simulator/build/gen2_test
           python3 tools/obd/test_replay.py
           python3 simulator/test_render.py
       - name: Install browser dependencies

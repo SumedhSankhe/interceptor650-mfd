@@ -56,6 +56,22 @@ public:
 
     ApplicationSnapshot snapshot() const { return app_->latest(); }
 
+    // Hooks for the gen2 display fixture (gen2_fixture.hpp): OBD parameters and trouble-code reads go through the
+    // real Application ingest path at the fixture's current time. A link of 0 (ECU lost) is rejected by the
+    // application like any other stale-link event. Both republish on success.
+    std::uint64_t now_ms() const { return now_; }
+    std::uint64_t ecu_link() const { return ecu_link_; }
+    bool ingest(const obd::ParameterEvent &event) {
+        if (!app_->ingest(event, now_)) return false;
+        app_->publish();
+        return true;
+    }
+    bool ingest(const obd::DtcRead &read) {
+        if (!app_->ingest(read, now_)) return false;
+        app_->publish();
+        return true;
+    }
+
     // A simulated RTC reading taken at the fixture's current monotonic time.
     bool set_clock(Timestamp clock, ClockSettings settings) {
         if (!app_->apply_clock_settings(settings, now_) || !app_->set_clock(clock, now_)) return false;
