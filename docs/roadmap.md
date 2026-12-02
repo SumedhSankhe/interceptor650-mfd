@@ -59,7 +59,7 @@ Phase gates are sequential for deployment; research and host simulation can over
 - [x] Observe standalone Tripper boot, clock and RE-app turn-by-turn navigation (2026-11-28; see diagnostics).
 - [x] Close #1 on owner-approved functional evidence; protected electrical characterization deferred unless required for later OEM reuse (V01 not fully passed).
 - [x] Unloaded vehicle-side measurements: yellow socket has no positive feed; ground reference present (2026-11-28).
-- [ ] Mechanic traces feed, verifies repair and load behavior (#14; closed 2026-12-02 but not repaired, owner report. The positive continuity test is still to be done).
+- [ ] Mechanic traces feed, verifies repair and load behavior (#14, open; the positive continuity test is still to be done).
 - [ ] Confirm Waveshare board revision; run vendor USB example.
 - [x] Build the host mock telemetry dashboard, stale-data state and integrated application runtime.
 - [x] ECU label cross-referenced and diagnostic connector physically identified with very high confidence.
