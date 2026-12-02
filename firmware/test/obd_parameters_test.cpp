@@ -288,9 +288,9 @@ void test_staleness_per_tier() {
     auto store = std::make_unique<ParameterStore>();
     store->begin_link(1);
     struct Case { unsigned pid; const char *payload; std::uint64_t stale_ms; };
-    // Priority and medium: 3 s. Slow: 30 s. Once per link and every 60 s: 180 s. The floor is 3 s.
-    for (auto c : {Case{0x0C, "00 00", 3000}, Case{0x5C, "50", 3000}, Case{0x0F, "50", 3000}, Case{0x0B, "50", 3000},
-                   Case{0x11, "50", 3000}, Case{0x42, "30 39", 3000}, Case{0x06, "80", 30000}, Case{0x08, "80", 30000},
+    // Priority: 3 s. Medium (polled every 3 s): 9 s. Slow: 30 s. Once per link and every 60 s: 180 s. The floor is 3 s.
+    for (auto c : {Case{0x0C, "00 00", 3000}, Case{0x5C, "50", 3000}, Case{0x0F, "50", 3000}, Case{0x0B, "50", 9000},
+                   Case{0x11, "50", 9000}, Case{0x42, "30 39", 9000}, Case{0x06, "80", 30000}, Case{0x08, "80", 30000},
                    Case{0x1F, "00 10", 30000}, Case{0x2F, "80", 30000}, Case{0x01, "00 00 00 00", 180000},
                    Case{0x03, "01 00", 180000}, Case{0x12, "01", 180000}, Case{0x1C, "06", 180000},
                    Case{0x21, "00 0A", 180000}}) {

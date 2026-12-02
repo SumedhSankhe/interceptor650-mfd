@@ -25,7 +25,8 @@
 // are served one at a time:
 //   priority  010C, 015C, 010F, ATRV, 1000 ms each. They are always served before anything else that is due, so
 //             their cadence does not depend on how many other PIDs the ECU advertises.
-//   medium    0111 010B 0104 010E 010D 0105 0142, 1000 ms each, in turn: earliest due first.
+//   medium    0111 010B 0104 010E 010D 0105 0142, 3000 ms each, in turn: earliest due first. Owner, 2026-12-02:
+//             1 s did not fit the link once replies averaged over about 110 ms; 3 s fits up to 250 ms.
 //   slow      0106 0107 0108 0109 011F 012F, every 10 s after the last read.
 //   info      0101 0103 0112 011C 0121, once per link, then every 60 s after the last read.
 //   codes     Mode 03, 07, 0A, once per link after the first bitmap was read, then every 60 s after the last read.
@@ -77,7 +78,7 @@ struct AcquisitionConfig {
     std::uint32_t poll_oil_ms = 1000;
     std::uint32_t poll_intake_ms = 1000;
     std::uint32_t poll_voltage_ms = 1000;     // ATRV
-    std::uint32_t poll_medium_ms = 1000;      // 0111 010B 0104 010E 010D 0105 0142
+    std::uint32_t poll_medium_ms = 3000;      // 0111 010B 0104 010E 010D 0105 0142 (owner, 2026-12-02: fits the link at 60-250 ms replies)
     std::uint32_t poll_slow_ms = 10000;       // 0106 0107 0108 0109 011F 012F
     std::uint32_t poll_info_ms = 60000;       // 0101 0103 0112 011C 0121; also once per link
     std::uint32_t dtc_ms = 60000;             // Modes 03, 07, 0A; also once per link after discovery

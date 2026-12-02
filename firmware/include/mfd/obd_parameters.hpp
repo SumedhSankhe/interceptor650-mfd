@@ -19,8 +19,8 @@
 //
 // Staleness rule. A Valid or Error entry becomes Stale once its age reaches
 //   max(min_stale_ms, stale_factor x interval of its tier)
-// with the defaults min_stale_ms 3000, stale_factor 3 and tier intervals 1 s, 1 s, 10 s and 60 s. So priority and
-// medium parameters go stale after 3 s, slow ones after 30 s and the once-per-link group after 180 s. The tier
+// with the defaults min_stale_ms 3000, stale_factor 3 and tier intervals 1 s, 3 s, 10 s and 60 s. So priority
+// parameters go stale after 3 s, medium ones after 9 s, slow ones after 30 s and the once-per-link group after 180 s. The tier
 // intervals are those the acquisition polls at (parameter_config() in obd_acquisition.hpp keeps them in step).
 // Like Telemetry, a failed poll never erases a value that is still fresh. Unsupported never ages and is cleared
 // by begin_link(). A stale entry keeps its raw bytes for diagnosis, but its values must not be used.
@@ -177,7 +177,7 @@ struct ParameterEntry {
 };
 
 struct ParameterConfig {
-    std::array<std::uint32_t, param_tier_count> interval_ms{1000, 1000, 10000, 60000};
+    std::array<std::uint32_t, param_tier_count> interval_ms{1000, 3000, 10000, 60000};
     unsigned stale_factor = 3;
     std::uint32_t min_stale_ms = 3000;
 };

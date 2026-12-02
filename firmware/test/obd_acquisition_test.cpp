@@ -104,7 +104,7 @@ struct Bench {
     bool auto_connect = true;
     std::vector<std::string> sent;
     std::vector<TelemetryEvent> events;
-    ParameterStore params;
+    ParameterStore params{parameter_config(cfg)};  // as the board does: staleness follows the poll intervals
     DtcStore dtcs;
     std::vector<ParameterEvent> pevents;
     std::vector<std::pair<std::uint64_t, DtcRead>> dreads;  // time applied, read
@@ -876,18 +876,18 @@ CadenceResult check_priority_cadence(unsigned lo, unsigned hi) {
 }
 
 void test_priority_cadence_with_everything_advertised() {
-    // Replies measured on the motorcycle at idle took 59-120 ms: the bus has room for everything. The medium
-    // PIDs then keep their 1 s cadence and none is ever stale.
+    // Medium PIDs poll every 3 s (owner, 2026-12-02), a load the link carries at any measured latency.
+    // Replies measured on the motorcycle at idle took 59-120 ms: every medium PID keeps its 3 s cadence, never stale.
     const auto idle = check_priority_cadence(59, 120);
     std::fprintf(stderr, "idle: medium not valid %.2f%% min_n=%u max_gap=%llu\n", idle.medium_not_valid_percent,
                  idle.medium_min_count, (unsigned long long)idle.medium_max_gap);
-    assert(idle.medium_not_valid_percent == 0 && idle.medium_min_count >= 110 && idle.medium_max_gap <= 2500);
-    // The wider 60-250 ms span (key-on replies were up to 254 ms): 9 requests a second no longer fit in a second.
-    // The priority metrics are unaffected. The medium group slows down evenly and is never starved.
+    assert(idle.medium_not_valid_percent == 0 && idle.medium_min_count >= 38 && idle.medium_max_gap <= 4000);
+    // The wider 60-250 ms span (key-on replies were up to 254 ms): the 3 s medium cadence still fits, and the
+    // medium group is never stale either.
     const auto slow = check_priority_cadence(60, 250);
     std::fprintf(stderr, "slow: medium not valid %.2f%% min_n=%u max_gap=%llu\n", slow.medium_not_valid_percent,
                  slow.medium_min_count, (unsigned long long)slow.medium_max_gap);
-    assert(slow.medium_min_count >= 40 && slow.medium_max_gap <= 8000);
+    assert(slow.medium_not_valid_percent == 0 && slow.medium_min_count >= 38 && slow.medium_max_gap <= 7000);  // below the 9 s stale window
 }
 
 void test_priority_cadence_at_the_latency_limit() {
@@ -934,7 +934,7 @@ void test_ecu_voltage_pid_stays_out_of_telemetry() {
         if (cmd == "0142") return {"7E8 04 41 42 30 39\r\r>", 100};
         return base(cmd, n);
     });
-    b.run(8000);
+    b.run(20000);  // medium tier: every 3 s
     assert(b.count("0142") >= 5 && b.count("0160") == 0);
     const auto *volts = b.params.find(0x42);
     assert(volts->quality == Quality::Valid && std::fabs(volts->fields[0].value - 12.345) < 1e-9 && volts->fields[0].unit == "V");
