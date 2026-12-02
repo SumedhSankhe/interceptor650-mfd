@@ -284,3 +284,7 @@ This ran on the S2-01 boot. The owner used the Control Center Bluetooth button f
 - The Control Center button is not a radio-off. For about 2 min the board held a phone link with no time service and could not get the time back on its own.
 - Recovery here came only because iOS ended the link when Bluetooth was turned on. If iOS had kept the link without republishing the service, the board would have stayed there until the link dropped.
 - A later image could restart discovery periodically while linked without the service. This does not fail a criterion here: the clock keeps its last trusted time during phone loss.
+
+### F2: phone out of range — not run, by owner decision
+
+The owner judged it not a realistic case for this setup, because the phone stays next to the display in use (as decided for the phone-time bench on 2026-11-30). The nearest real-world event, walking away at a stop, is close to the R1 power-cycle case.
