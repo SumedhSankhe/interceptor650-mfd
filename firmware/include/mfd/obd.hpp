@@ -6,15 +6,14 @@
 
 namespace mfd::obd {
 using View = std::string_view;
-inline constexpr View allowed[] = {"ATI","AT@1","ATRV","ATE0","ATL0","ATS1","ATH1","ATDP","ATDPN",
-    "0100","0120","0140","0160","0180","01A0","01C0","010C","015C","010F","0142","0105","010B",
-    "0111","010D","0104","010E","0106","0107","012F","011F","0900"};
-inline std::optional<std::array<char,6>> request(View cmd) {
-    if (std::find(std::begin(allowed), std::end(allowed), cmd) == std::end(allowed)) return {};
-    std::array<char,6> bytes{};
-    std::copy(cmd.begin(), cmd.end(), bytes.begin());
-    bytes[cmd.size()] = '\r';
-    return bytes;
+inline constexpr View wire_requests[] = {"ATI\r","AT@1\r","ATRV\r","ATE0\r","ATL0\r","ATS1\r","ATH1\r","ATDP\r","ATDPN\r",
+    "0100\r","0120\r","0140\r","0160\r","0180\r","01A0\r","01C0\r","010C\r","015C\r","010F\r","0142\r","0105\r","010B\r",
+    "0111\r","010D\r","0104\r","010E\r","0106\r","0107\r","012F\r","011F\r","0900\r"};
+inline std::optional<View> request(View cmd) {
+    for (View wire : wire_requests) {
+        if (wire.substr(0, wire.size()-1) == cmd) return wire;
+    }
+    return {};
 }
 
 struct Assembler {

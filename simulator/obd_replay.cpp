@@ -94,8 +94,24 @@ struct Replay {
         cmd.clear();
     }
 };
+void print_snapshot(Application &app, uint64_t now, View label) {
+    app.tick(now);
+    app.publish();
+    const char *metrics[]={"Oil","Intake","Voltage","Rpm"};
+    const char *quality[]={"Missing","Valid","Simulated","Unsupported","Error","Stale"};
+    const char *sources[]={"None","Mock","Ecu","Adapter","Battery"};
+    auto snapshot=app.latest();
+    for (size_t i=0;i<snapshot.telemetry.size();++i) {
+        auto v=snapshot.telemetry[i];
+        std::cout<<label<<" snapshot "<<metrics[i]<<" "<<quality[int(v.quality)]<<" "<<sources[int(v.source)]<<" ";
+        if (v.value) std::cout<<*v.value; else std::cout<<"-";
+        std::cout<<" "<<v.acquired_ms<<"\n";
+    }
+}
+
 int main() {
     Replay r;
+    bool summarized=false;
     uint64_t now=0;
     std::cout<<std::setprecision(15);
     std::string line;
@@ -124,9 +140,14 @@ int main() {
             int timely;
             if (!(in>>timely)) return 2;
             r.finish(timely,now);
+        } else if (op=="summary") {
+            if (!r.cmd.empty()) r.finish(false,now);
+            print_snapshot(r.app,now,"summary");
+            summarized=true;
         } else if (op=="lost") {
             r.cmd.clear();
             r.app.set_ecu(false,now);
+            if (summarized) print_snapshot(r.app,now,"disconnected");
         }
     }
     if (!r.cmd.empty()) r.finish(false,now);
@@ -137,16 +158,5 @@ int main() {
         for (unsigned p=1;p<=224;++p) if (entry.second.supports(p)==true)
             std::cout<<"supported "<<entry.first<<" "<<p<<"\n";
     }
-    r.app.tick(now);
-    r.app.publish();
-    const char *metrics[]={"Oil","Intake","Voltage","Rpm"};
-    const char *quality[]={"Missing","Valid","Simulated","Unsupported","Error","Stale"};
-    const char *sources[]={"None","Mock","Ecu","Adapter","Battery"};
-    auto snapshot=r.app.latest();
-    for (size_t i=0;i<snapshot.telemetry.size();++i) {
-        auto v=snapshot.telemetry[i];
-        std::cout<<"snapshot "<<metrics[i]<<" "<<quality[int(v.quality)]<<" "<<sources[int(v.source)]<<" ";
-        if (v.value) std::cout<<*v.value; else std::cout<<"-";
-        std::cout<<" "<<v.acquired_ms<<"\n";
-    }
+    if (!summarized) print_snapshot(r.app,now,"final");
 }

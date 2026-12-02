@@ -48,7 +48,12 @@ int main() {
         if (expected=="-") assert(!v);
         else assert(v && v->number==std::stod(expected) && v->unit==unit);
     }
-    for (auto c : allowed) assert(request(c) && (*request(c))[c.size()]=='\r');
+    for (View wire : wire_requests) {
+        auto cmd = wire.substr(0, wire.size()-1);
+        auto encoded = request(cmd);
+        assert(encoded && *encoded == std::string(cmd) + "\r");
+        assert(encoded->find('\0') == View::npos);
+    }
     for (auto c : {"ATZ","0902","04","010C\r","010c","010C ","ATSP0"}) assert(!request(c));
     Assembler a;
     assert(!a.feed(std::string(4096,'A')) && !a.overflow);

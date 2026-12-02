@@ -51,7 +51,7 @@ python3 tools/obd/replay.py tools/obd/synthetic.jsonl
 python3 tools/obd/test_replay.py
 ```
 
-Supply a private `vgate_probe.py pids` JSONL path in place of the fixture to replay a ride capture locally.
+Supply a private `vgate_probe.py pids` JSONL path in place of the fixture to replay a single-shot discovery capture locally.
 The output includes per-responder Mode 01 values, metric quality, source and acquisition time in milliseconds
 since the first record. The summary comparison covers Mode 01 support, priority outcomes and values.
 A difference exits with status 1. A missing summary exits with status 2. Keep real logs outside Git.
@@ -66,4 +66,4 @@ motorcycle measurements in PR #64](https://github.com/SumedhSankhe/interceptor65
 `tools/obd/reconstructed-64.tsv` contains the published bitmap and PID payloads and the initial
 and final adapter voltage for each run. The tests generate CAN framing for the value replies,
 notification boundaries, transaction events and timestamps. They compare the C++ replay to Python
-discovery on those reconstructed inputs. Original capture timing and full-log parity remain unverified.
+discovery on those reconstructed inputs. The PR reviewer also ran replay at commit `79c76ec` on the five original private captures (three on-bike and two bench runs). All five Mode 01 summary comparisons matched. Replay labels the snapshot at summary time and, when present, the subsequent disconnected state.

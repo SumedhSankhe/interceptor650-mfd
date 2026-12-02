@@ -97,14 +97,16 @@ class ReplayTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
         for expected in ("value 0142 7E8 12.345 V", "snapshot Voltage Valid Adapter 12.4",
                          "snapshot Oil Unsupported Ecu -", "snapshot Rpm Valid Ecu 1726",
-                         "Mode 01 summary diff: none"):
+                         "summary snapshot Rpm Valid Ecu 1726", "disconnected snapshot Rpm Missing None -",
+                         "disconnected snapshot Intake Missing None -", "disconnected snapshot Oil Missing None -",
+                         "disconnected snapshot Voltage Valid Adapter 12.4", "Mode 01 summary diff: none"):
             self.assertIn(expected, result.stdout)
 
     def test_late_rpm_cannot_publish_a_value(self):
         records = [json.loads(line) for line in (HERE / "synthetic.jsonl").read_text().splitlines()]
         reply = next(r for r in records if r["event"] == "reply" and r["command"] == "010C")
         reply["timed_out"] = True
-        priority = records[-1]["priority"]["010C"]
+        priority = next(r for r in records if r["event"] == "summary")["priority"]["010C"]
         priority["status"] = "timeout"
         del priority["values"]
         with tempfile.TemporaryDirectory() as directory:
@@ -117,7 +119,7 @@ class ReplayTest(unittest.TestCase):
 
     def test_summary_mismatch(self):
         records = [json.loads(line) for line in (HERE / "synthetic.jsonl").read_text().splitlines()]
-        records[-1]["priority"]["010C"]["values"]["7E8"]["value"] = 0
+        next(r for r in records if r["event"] == "summary")["priority"]["010C"]["values"]["7E8"]["value"] = 0
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "synthetic.jsonl"
             path.write_text("".join(json.dumps(record) + "\n" for record in records))

@@ -33,7 +33,7 @@ def replay(path, binary):
             elif event == "link_lost":
                 op = "lost"
             else:
-                op = "time"
+                op = "summary" if event == "summary" else "time"
             commands.append(f"{ms} {op}\n")
             if event == "summary":
                 summary = rec
