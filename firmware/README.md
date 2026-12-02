@@ -39,3 +39,24 @@ Navigation provider remains undecided; see [research](../docs/research/navigatio
 ## Host implementation
 
 See [simulator](../simulator/README.md) for strict C++17 compilation, portable telemetry tests, the desktop fixture and actual rendered snapshots. The simulator exercises the v1 navigation decoder with synthetic frames. The portable recorder uses RPM, an explicit ECU connectivity signal and a monotonic clock. Host file and memory storage adapters exercise recording and settings independently of navigation. See the [recording contract](../docs/protocol/ride-recording.md). The portable application reducer in `include/mfd/application.hpp` owns both live domains, publishes copies and schedules recording work. See the [runtime contract](../docs/runtime.md) and [Phase 1D evidence](../docs/verification-phase-1d.md). Physical BLE and hardware verification remain open.
+
+## OBD replay
+
+From the repository root, build the portable decoder and run the synthetic discovery capture.
+
+```sh
+mkdir -p simulator/build
+g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/include simulator/obd_replay.cpp -o simulator/build/obd_replay
+python3 tools/obd/replay.py tools/obd/synthetic.jsonl
+python3 tools/obd/test_replay.py
+```
+
+Supply a private `vgate_probe.py pids` JSONL path in place of the fixture to replay a ride capture locally.
+The output includes per-responder Mode 01 values, metric quality, source and acquisition time in milliseconds
+since the first record. The summary comparison covers Mode 01 support, priority outcomes and values.
+A difference exits with status 1. A missing summary exits with status 2. Keep real logs outside Git.
+
+The prompt notification timestamps each reading. The recorded transaction timeout invalidates late replies.
+An unread bitmap range leaves support unknown. If advertising responders give conflicting valid values,
+the replay reports each value and publishes an error for that metric. ATRV updates the shared voltage slot
+with adapter provenance. See the [ECU research](../docs/research/phase-2-ecu.md) for the SAE J1979 definitions.
