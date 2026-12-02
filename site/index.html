@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Interceptor 650 MFD | Sumedh R. Sankhe</title>
-    <meta name="description" content="A round display prototype for the Royal Enfield Interceptor 650. Explore the simulated dashboard and verified motorcycle diagnostics.">
+    <meta name="description" content="A round display prototype for the Royal Enfield Interceptor 650. Try the simulated dashboard and explore the hardware behind it.">
     <meta name="author" content="Sumedh R. Sankhe">
     <meta name="robots" content="index, follow">
     <meta name="color-scheme" content="light dark">
@@ -17,7 +17,7 @@
     <meta property="og:site_name" content="Sumedh R. Sankhe Portfolio">
     <meta property="og:url" content="https://sumedhsankhe.github.io/interceptor650-mfd/">
     <meta property="og:title" content="Interceptor 650 MFD — experimental motorcycle instrument">
-    <meta property="og:description" content="A round display prototype for the Royal Enfield Interceptor 650. Explore the simulated dashboard and verified motorcycle diagnostics.">
+    <meta property="og:description" content="A round display prototype for the Royal Enfield Interceptor 650. Try the simulated dashboard and explore the hardware behind it.">
     <meta property="og:image" content="https://sumedhsankhe.github.io/interceptor650-mfd/assets/renders/gallery-active-hybrid.png">
     <meta property="og:image:alt" content="Four experimental round display faces showing simulated navigation, oil temperature and voltage">
     <meta property="og:image:width" content="1944">
@@ -25,7 +25,7 @@
     <meta property="og:locale" content="en_US">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Interceptor 650 MFD — experimental motorcycle instrument">
-    <meta name="twitter:description" content="A round display prototype for the Royal Enfield Interceptor 650. Explore the simulated dashboard and verified motorcycle diagnostics.">
+    <meta name="twitter:description" content="A round display prototype for the Royal Enfield Interceptor 650. Try the simulated dashboard and explore the hardware behind it.">
     <meta name="twitter:image" content="https://sumedhsankhe.github.io/interceptor650-mfd/assets/renders/gallery-active-hybrid.png">
 
     <script type="application/ld+json">
@@ -102,8 +102,7 @@
                     <p class="hero-kicker">Independent engineering project</p>
                     <h1>Interceptor 650 MFD</h1>
                     <p class="hero-lede">
-                        A small round display for the Royal Enfield Interceptor 650 designed to show what the stock
-                        gauges don't, alongside the original instruments.
+                        A round display prototype for the Interceptor 650, designed to put oil temperature and the next turn beside the stock gauges.
                     </p>
                     <div class="cta-buttons">
                         <a class="btn btn-primary" href="#demo">Try the demo</a>
@@ -126,11 +125,11 @@
                 <div class="section-header fade-in">
                     <p class="section-label">Why</p>
                     <h2 class="section-title" id="why-title">The numbers the stock dash leaves out</h2>
-                    <p class="section-description">In a <a href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/docs/verification-vgate-bench.md#on-bike-pid-discovery-results-2026-12-02-utc">read-only test on the motorcycle</a>, the ECU reported oil temperature, intake air temperature and RPM over 11-bit CAN at 500 kbps. The ECU does not report voltage. Adapter voltage accuracy is still under evaluation.</p>
+                    <p class="section-description">The engine computer on this Interceptor can report <a href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/docs/verification-vgate-bench.md#on-bike-pid-discovery-results-2026-12-02-utc">oil temperature, intake air temperature and RPM</a>.</p>
                 </div>
                 <div class="grid-3">
                     <article class="card fade-in"><h3>Works without a phone</h3><p class="muted">Telemetry and navigation fail independently.</p></article>
-                    <article class="card fade-in"><h3>Honest data</h3><p class="muted">Stale or missing values are shown as such, never invented.</p></article>
+                    <article class="card fade-in"><h3>Honest data</h3><p class="muted">Missing readings show as dashes. The ECU has no voltage reading, and adapter voltage accuracy is still under review.</p></article>
                     <article class="card fade-in"><h3>Leaves the bike stock</h3><p class="muted">Read-only diagnostics. Factory instruments stay.</p></article>
                 </div>
             </div>
@@ -251,7 +250,7 @@
                             <div>
                                 <p class="control-label" id="readouts-title">Runtime state</p>
                                 <dl class="readouts" id="demoReadouts" aria-labelledby="readouts-title"></dl>
-                                <p class="demo-note mt-note">These readings replay the simulated ride.</p>
+                                <p class="demo-note mt-note">Move the slider to see how the display handles missing readings.</p>
                             </div>
                         </form>
                     </div>
@@ -264,7 +263,7 @@
             <div class="section-container">
                 <div class="section-header fade-in">
                     <p class="section-label">Hardware</p>
-                    <h2 class="section-title" id="hardware-title">Hardware status</h2>
+                    <h2 class="section-title" id="hardware-title">The hardware</h2>
                 </div>
                 <div class="table-wrap fade-in">
                     <table>
@@ -274,10 +273,10 @@
                             <tr><th scope="row">Module</th><td>Waveshare ESP32-S3 1.43-inch AMOLED</td><td>Running</td></tr>
                             <tr><th scope="row">Display</th><td>466 × 466 AMOLED with LVGL</td><td>Verified</td></tr>
                             <tr><th scope="row">Memory</th><td>16 MiB flash, 8 MiB PSRAM</td><td>Verified</td></tr>
-                            <tr><th scope="row">Radios</th><td>Wi-Fi and Bluetooth LE</td><td>The board held <a href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/docs/verification-vgate-cts-bench.md">BLE links to the Vgate and iPhone</a> together for 30 minutes on the bench. Full Wi-Fi and BLE coexistence testing remains open.</td></tr>
-                            <tr><th scope="row">Clock</th><td>On-board RTC</td><td>The <a href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/docs/verification-rtc.md">clock</a> kept time through a restart and lost it when unplugged without backup power. The board restored time from the iPhone.</td></tr>
+                            <tr><th scope="row">Radios</th><td>Wi-Fi and Bluetooth LE</td><td>Bench-tested with <a href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/docs/verification-vgate-cts-bench.md">the Vgate and iPhone connected together over BLE</a>.</td></tr>
+                            <tr><th scope="row">Clock</th><td>Real-time clock, no backup cell</td><td>Syncs from iPhone. <a href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/docs/verification-rtc.md">Keeps time across restarts</a> but loses it when unplugged.</td></tr>
                             <tr><th scope="row">Touch</th><td>Capacitive panel</td><td>Swipes only<span class="mark" aria-hidden="true">*</span><span class="visually-hidden"> (not yet verified or implemented)</span></td></tr>
-                            <tr><th scope="row">Diagnostics</th><td>Vgate Bluetooth LE diagnostic adapter</td><td>Delivered, bench-tested and used to read the motorcycle ECU</td></tr>
+                            <tr><th scope="row">Diagnostics</th><td>Vgate Bluetooth LE diagnostic adapter</td><td>Bench-tested. Reads this bike's ECU over 11-bit CAN at 500 kbps.</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -336,7 +335,7 @@
                 <div class="section-header fade-in">
                     <p class="section-label">Next</p>
                     <h2 class="section-title" id="next-title">The road ahead</h2>
-                    <p class="section-description">ECU compatibility is confirmed. All 14 firmware variants <a href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/docs/verification-reproducible-builds.md">build reproducibly</a> when build timestamps are excluded from comparison. Next come sustained polling tests and integration into the production dashboard.</p>
+                    <p class="section-description">With ECU compatibility confirmed and a <a href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/docs/verification-reproducible-builds.md">repeatable firmware build</a>, the next step is bringing engine readings to the dashboard.</p>
                 </div>
                 <div class="route-wrap route-hand fade-in">
                     <svg class="road road-h" viewBox="0 0 1000 140" preserveAspectRatio="none" aria-hidden="true" focusable="false">
