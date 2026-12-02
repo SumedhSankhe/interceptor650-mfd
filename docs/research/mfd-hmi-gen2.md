@@ -14,7 +14,7 @@ Three kinds of statement are kept apart:
 - **Proposal**: drawn by the designer and not yet accepted or rejected.
 - **Provisional**: a placeholder value used so a layout could be judged. It is not a validated limit.
 
-The renders were reviewed by the owner on a private design canvas. They are browser drawings in Arimo, assumed to match the Liberation Sans the firmware embeds. They are not in this repository. The geometry and colour tokens below are the reference for any later port.
+The owner reviewed the designs on a private design canvas. The [render gallery](mfd-hmi-gen2/gallery.html) in this repository redraws them from the same tokens as a standalone page, and the images under [Renders](#renders) are captures of it. They are browser drawings in Arial, which is metric-compatible with the Liberation Sans the firmware embeds. They are not photographs of the panel.
 
 ## Owner decisions (2026-12-02)
 
@@ -67,6 +67,38 @@ The renders were reviewed by the owner on a private design canvas. They are brow
 | Hybrid | One | Next turn and distance; oil and battery below |
 | Navigation | One | Next turn and distance; telemetry appears only by exception |
 | Codes | One, only while codes exist | Trouble codes with STORED or PENDING beside each |
+
+## Renders
+
+Each tile is the 466 × 466 panel at actual pixel size; open an image for full resolution. The thin ring marks the panel edge in the gallery only and is not part of the face. Captions say whether a tile's values are RECORDED on the motorcycle, ILLUSTRATIVE, or MOCK navigation.
+
+**Night, the reference palette**
+
+![Night: the five screens](mfd-hmi-gen2/night-screens.png)
+
+![Night: data quality and failure states](mfd-hmi-gen2/night-states.png)
+
+![Night: trouble codes](mfd-hmi-gen2/night-codes.png)
+
+![Night: value colour](mfd-hmi-gen2/night-colour.png)
+
+**Day candidate, black ground**
+
+![Day on black: the five screens](mfd-hmi-gen2/day-black-screens.png)
+
+![Day on black: failure states](mfd-hmi-gen2/day-black-states.png)
+
+![Day on black: value colour](mfd-hmi-gen2/day-black-colour.png)
+
+**Day candidate, paper ground**
+
+![Day on paper: the five screens](mfd-hmi-gen2/day-paper-screens.png)
+
+![Day on paper: failure states](mfd-hmi-gen2/day-paper-states.png)
+
+![Day on paper: value colour](mfd-hmi-gen2/day-paper-colour.png)
+
+To redraw them, open `docs/research/mfd-hmi-gen2/gallery.html` in a browser; it needs no build step and no network. Add `?sheet=night-screens` (or another sheet id from the file) to show one sheet. The images were captured on 2026-12-02 with headless Microsoft Edge on Windows at 2490 px wide and device scale 1.
 
 ## Layout
 

@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MFD display design language, second generation: render gallery</title>
+<!--
+Standalone design reference for docs/research/mfd-hmi-gen2.md. Open this file in a browser.
+It draws the proposed 466 x 466 faces from the tokens in that record. It is a browser drawing,
+not firmware and not a photograph of the panel. No network access is needed: text uses Arial,
+which is metric-compatible with the Liberation Sans the firmware embeds.
+Add ?sheet=<id> to show one sheet (ids are listed in SHEETS below).
+-->
+<style>
+body { margin: 0; padding: 32px; background: #151513; color: #ECE9E1; font-family: Arial, "Liberation Sans", Arimo, sans-serif; }
+h2 { margin: 0 0 16px 0; font-size: 28px; line-height: 40px; font-weight: 700; }
+section { margin-bottom: 40px; }
+.grid { display: grid; grid-template-columns: repeat(5, 466px); gap: 24px; }
+.cap { height: 66px; margin-top: 10px; overflow: hidden; }
+.cap b { display: block; font-size: 20px; line-height: 26px; }
+.cap span { display: block; font-size: 15px; line-height: 20px; color: #A9A59A; }
+.tile { width: 466px; height: 466px; background: #000; font-weight: 700; text-align: center; }
+/* The 1 px ring marks the panel edge in this gallery only. It is not part of the face. */
+.face { width: 466px; height: 466px; position: relative; border-radius: 50%; overflow: hidden; box-shadow: inset 0 0 0 1px #4A4A44; }
+.face div { position: absolute; left: 0; right: 0; }
+</style>
+</head>
+<body>
+<script>
+// Palettes. Night is the reference; the two day palettes are candidates.
+const PAL = {
+  night: { bg: '#000000', fg: '#EFD2AA', dim: '#C09C77', acc: '#E49C62', warn: '#E49C62', chip: '#000000', ok: '#9CCB7A', alert: '#FF7A4D', cold: '#7FB8E6' },
+  day_black: { bg: '#000000', fg: '#FFF8E8', dim: '#E8DCC0', acc: '#FFB056', warn: '#FFB056', chip: '#000000', ok: '#A8E07E', alert: '#FF6B3D', cold: '#8CC8FF' },
+  day_paper: { bg: '#F2E8D5', fg: '#17140F', dim: '#54483A', acc: '#8F4308', warn: '#17140F', chip: '#F2E8D5', ok: '#2F6B1F', alert: '#B3261E', cold: '#1F5C99' }
+};
+
+// [oil C, intake C, battery V, load %, throttle %, MAP kPa, advance deg, STFT %, LTFT %]
+// engine_off and cold are RECORDED on the motorcycle, 2026-12-02 UTC (17:55:21Z key on; 17:57:11Z idle).
+// Every other row is ILLUSTRATIVE.
+const DATA = {
+  normal: [96, 24, 13.2, '31.0', '22.0', 58, '28.0', '−1.6', '+0.8'],
+  engine_off: [17, 18, 10.8, '0.0', '16.1', 100, '0.0', '0.0', '+0.8'],
+  cold: [28, 18, 13.1, '22.4', '15.7', 63, '20.0', '−4.7', '+0.8'],
+  hot: [128, 31, 13.4, '38.0', '26.0', 61, '30.0', '−2.3', '+0.8'],
+  batt_low: [96, 24, 12.1, '31.0', '22.0', 58, '28.0', '−1.6', '+0.8'],
+  batt_high: [96, 24, 15.3, '31.0', '22.0', 58, '28.0', '−1.6', '+0.8']
+};
+
+// PROVISIONAL oil colour edges, for layout only. Not validated limits.
+const OIL_COLD_BELOW_C = 60, OIL_HOT_ABOVE_C = 120;
+// Owner's battery limits (2026-12-02), for true battery voltage with the engine running.
+const BATT_LOW_BELOW_V = 12.5, BATT_HIGH_ABOVE_V = 15;
+
+function face(o) {
+  const mode = o.mode || 'telemetry', page = o.page || 'oil', st = o.state || 'normal';
+  const c = PAL[o.palette] || PAL.night;
+  const d = DATA[st] || DATA.normal;
+  let oilTxt = String(d[0]), iatTxt = d[1] + '°C', vTxt = '~' + d[2].toFixed(1) + 'V';
+  let status = '', listStatus = '', iatNote = '', vNote = '';
+  let hasOil = true, ecuOk = true, nav = 'active', clock = '10:42';
+  const hot = st === 'hot';
+  if (st === 'engine_off') { status = listStatus = 'ENGINE OFF'; }
+  if (st === 'ecu_stale') { oilTxt = iatTxt = '—'; hasOil = ecuOk = false; status = listStatus = 'ECU STALE'; iatNote = 'STALE'; }
+  if (st === 'adapter_lost') { oilTxt = iatTxt = vTxt = '—'; hasOil = ecuOk = false; status = listStatus = 'NO ADAPTER'; iatNote = vNote = 'NO LINK'; }
+  if (st === 'oil_unsupported') { oilTxt = '—'; hasOil = false; status = 'UNSUPPORTED'; }
+  if (st === 'nav_none') nav = 'none';
+  if (st === 'phone_off') nav = 'offline';
+  if (st === 'clock_unknown') clock = '--:--';
+
+  const running = ecuOk && st !== 'engine_off';
+  const vOut = running && (d[2] < BATT_LOW_BELOW_V || d[2] > BATT_HIGH_ABOVE_V);
+  const vCol = !running ? c.fg : vOut ? c.alert : c.ok;
+  const oilCol = !hasOil ? c.fg : d[0] < OIL_COLD_BELOW_C ? c.cold : d[0] > OIL_HOT_ABOVE_C ? c.alert : c.ok;
+
+  const isTel = mode === 'telemetry', isNav = mode === 'navigation', isHyb = mode === 'hybrid', isCodes = mode === 'codes';
+  const isOilPage = isTel && page === 'oil';
+  const isList = (isTel && !isOilPage) || isCodes;
+  const nCodes = o.codes === 'two' ? 2 : o.codes === 'five' ? 5 : 0;
+  const v = (s) => ecuOk ? s : '—';
+  // Trouble codes are ILLUSTRATIVE generic codes. Reading codes has not been tried on this motorcycle.
+  const codeRows = !ecuOk ? [['STORED', '—']]
+    : nCodes === 2 ? [['STORED', 'P0113'], ['PENDING', 'P0135']]
+    : nCodes === 5 ? [['STORED', 'P0113'], ['STORED', 'P0135'], ['AND 3 MORE', '']]
+    : [['STORED', 'NONE']];
+  const rows = isCodes ? codeRows
+    : page === 'fuel' ? [['IGN ADV', v(d[6] + '°')], ['TRIM SHORT', v(d[7] + '%')], ['TRIM LONG', v(d[8] + '%')]]
+    : [['LOAD', v(d[3] + '%')], ['THROTTLE', v(d[4] + '%')], ['MAP', v(d[5] + ' kPa')]];
+  const title = isCodes ? 'TROUBLE CODES' : page === 'fuel' ? 'FUEL · IGNITION' : 'ENGINE';
+
+  const t = (top, size, lh, text, extra) => `<div style="top:${top}px;font-size:${size}px;line-height:${lh}px;${extra || ''}">${text}</div>`;
+  const chip = (top, text) => `<div style="top:${top}px;display:flex;justify-content:center"><span style="padding:1px 18px;border-radius:8px;background:${c.warn};color:${c.chip};font-size:24px;line-height:32px;letter-spacing:1px">${text}</span></div>`;
+  const arrow = (left, top, size, sw) => `<svg viewBox="0 0 100 100" role="img" aria-label="Turn right" style="position:absolute;left:${left}px;top:${top}px;width:${size}px;height:${size}px"><g fill="none" stroke="${c.acc}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"><path d="M30 90 V46 Q30 32 44 32 H82"/><path d="M64 14 L82 32 L64 50"/></g></svg>`;
+  const col = (left, label, value, note, colour) =>
+    `<div style="left:${left}px;right:auto;width:172px;top:306px;font-size:19px;line-height:22px;letter-spacing:2px;color:${c.dim}">${label}</div>` +
+    `<div style="left:${left}px;right:auto;width:172px;top:328px;font-size:44px;line-height:48px;color:${colour}">${value}</div>` +
+    `<div style="left:${left}px;right:auto;width:172px;top:378px;font-size:17px;line-height:20px;letter-spacing:1px;color:${c.dim}">${note}</div>`;
+  const dimSp = (px) => `letter-spacing:${px}px;color:${c.dim}`;
+
+  let h = t(42, 30, 36, clock, 'letter-spacing:1px');
+  if (isOilPage) {
+    h += t(90, 22, 26, 'OIL °C', dimSp(3));
+    h += t(112, 132, 144, oilTxt, `color:${oilCol}`);
+    h += t(258, 23, 30, status, dimSp(2));
+  }
+  if (isList) {
+    h += t(90, 22, 26, title, dimSp(3));
+    h += `<div style="left:76px;right:auto;width:314px;top:124px">` + rows.map((r, i) =>
+      `<div style="top:${i * 62}px;display:flex;justify-content:space-between;line-height:62px"><span style="font-size:21px;letter-spacing:1px;color:${c.dim}">${r[0]}</span><span style="font-size:44px">${r[1]}</span></div>`).join('') + `</div>`;
+    h += hot ? chip(320, 'OIL HOT ' + d[0] + '°C') : t(322, 23, 30, listStatus, dimSp(2));
+  }
+  if (isNav) {
+    if (nav === 'active') {
+      h += arrow(168, 84, 130, 13) + t(220, 76, 84, '400 m') + t(308, 24, 30, 'Turn right', `color:${c.dim}`);
+    } else {
+      h += t(166, 42, 50, nav === 'offline' ? 'Phone offline' : 'No guidance');
+      h += t(226, 23, 30, nav === 'offline' ? 'Navigation unavailable' : 'No active route', `color:${c.dim}`);
+    }
+    h += hot ? chip(352, 'OIL HOT ' + d[0] + '°C') : t(354, 23, 30, listStatus, dimSp(2));
+  }
+  if (isHyb) {
+    if (nav === 'active') {
+      h += arrow(187, 82, 92, 14) + t(174, 62, 70, '400 m') + t(246, 21, 26, 'Turn right', `color:${c.dim}`);
+    } else {
+      h += t(136, 38, 46, nav === 'offline' ? 'Phone offline' : 'No guidance');
+      h += t(190, 21, 28, nav === 'offline' ? 'Navigation unavailable' : 'No active route', `color:${c.dim}`);
+    }
+  }
+  if (isOilPage) h += col(61, 'INTAKE', iatTxt, iatNote, c.fg);
+  if (isHyb) h += col(61, 'OIL', hasOil ? d[0] + '°C' : '—', status, oilCol);
+  if (isOilPage || isHyb) h += col(233, 'BATTERY', vTxt, vNote, vCol);
+
+  const pill = nCodes > 0 && ecuOk && !isCodes;
+  if (pill) h += `<div style="top:402px;display:flex;justify-content:center"><span style="padding:0 12px;border-radius:12px;border:2px solid ${c.dim};font-size:16px;line-height:22px;letter-spacing:2px">${nCodes} CODES</span></div>`;
+  if ((isNav || isHyb) && nav === 'active') h += t(pill ? 432 : 416, 14, 18, 'MOCK NAV', dimSp(2));
+
+  return `<div class="tile"><div class="face" style="background:${c.bg};color:${c.fg}">${h}</div></div>`;
+}
+
+const SCREENS = [
+  { mode: 'telemetry', page: 'oil', state: 'normal', t: 'Telemetry 1 · Oil', p: 'ILLUSTRATIVE values.' },
+  { mode: 'telemetry', page: 'engine', state: 'cold', t: 'Telemetry 2 · Engine', p: 'RECORDED 2026-12-02 17:57:11Z, idle.' },
+  { mode: 'telemetry', page: 'fuel', state: 'cold', t: 'Telemetry 3 · Fuel and ignition', p: 'RECORDED 17:57:11Z, idle.' },
+  { mode: 'hybrid', state: 'normal', t: 'Hybrid', p: 'MOCK navigation, ILLUSTRATIVE telemetry.' },
+  { mode: 'navigation', state: 'normal', t: 'Navigation', p: 'MOCK navigation. Telemetry only by exception.' }
+];
+const STATES = [
+  { mode: 'telemetry', state: 'engine_off', t: 'Ignition on, engine stopped', p: 'RECORDED 17:55:21Z, key on: oil 17 °C, intake 18 °C, ATRV 10.8 V, 0 rpm.' },
+  { mode: 'telemetry', state: 'cold', t: 'Cold engine', p: 'RECORDED 17:57:11Z, idle: oil 28 °C, ATRV 13.1 V. Cold edge is provisional.' },
+  { mode: 'telemetry', state: 'hot', t: 'Hot engine', p: 'ILLUSTRATIVE 128 °C. Hot edge is provisional, not validated.' },
+  { mode: 'telemetry', page: 'engine', state: 'hot', t: 'Hot engine, oil not on screen', p: 'ILLUSTRATIVE. The chip names the reading.' },
+  { mode: 'telemetry', state: 'ecu_stale', t: 'ECU stale', p: 'Adapter still linked, so battery voltage stays, neutral.' },
+  { mode: 'hybrid', state: 'adapter_lost', t: 'Adapter disconnected', p: 'Oil and battery clear to a dash. MOCK navigation continues.' },
+  { mode: 'telemetry', state: 'oil_unsupported', t: 'Missing or unsupported metric', p: 'ILLUSTRATIVE case: 015C is supported on this motorcycle.' },
+  { mode: 'navigation', state: 'nav_none', t: 'Navigation unavailable', p: 'Phone linked, no active guidance.' },
+  { mode: 'hybrid', state: 'phone_off', t: 'Phone disconnected', p: 'Guidance cleared with its reason. Telemetry unaffected.' },
+  { mode: 'telemetry', state: 'clock_unknown', t: 'Unknown rider-clock time', p: 'No trusted time since power-on.' }
+];
+const CODES = [
+  { mode: 'telemetry', state: 'normal', codes: 'two', t: 'Count pill on the Oil page', p: 'ILLUSTRATIVE. Shown on other screens while codes exist.' },
+  { mode: 'hybrid', state: 'normal', codes: 'two', t: 'Count pill in Hybrid', p: 'ILLUSTRATIVE. MOCK NAV moves down one line.' },
+  { mode: 'codes', state: 'normal', codes: 'two', t: 'Codes mode', p: 'ILLUSTRATIVE codes. Present only while codes exist. Read-only.' },
+  { mode: 'codes', state: 'normal', codes: 'five', t: 'More codes than fit', p: 'ILLUSTRATIVE. Two codes and a count of the rest.' },
+  { mode: 'codes', state: 'ecu_stale', codes: 'two', t: 'Codes unknown', p: 'ECU stale: a dash, never NONE.' }
+];
+const COLOUR = [
+  { mode: 'telemetry', state: 'normal', t: 'Both in range', p: 'ILLUSTRATIVE 96 °C and 13.2 V, engine running.' },
+  { mode: 'telemetry', state: 'batt_low', t: 'Battery below 12.5 V', p: 'ILLUSTRATIVE 12.1 V, engine running.' },
+  { mode: 'telemetry', state: 'batt_high', t: 'Battery above 15 V', p: 'ILLUSTRATIVE 15.3 V, engine running.' },
+  { mode: 'hybrid', state: 'hot', t: 'Hot oil in Hybrid', p: 'ILLUSTRATIVE 128 °C. Provisional edge.' },
+  { mode: 'telemetry', state: 'engine_off', t: 'Engine stopped', p: 'RECORDED key on: 17 °C is blue; 10.8 V stays neutral.' }
+];
+const DAY_STATES = STATES.filter((s) => ['engine_off', 'hot', 'ecu_stale', 'adapter_lost', 'phone_off'].includes(s.state) && s.page !== 'engine');
+
+const SHEETS = [
+  { id: 'night-screens', title: 'Night (reference) · the five screens', palette: 'night', cells: SCREENS },
+  { id: 'night-states', title: 'Night · data quality and failure states', palette: 'night', cells: STATES },
+  { id: 'night-codes', title: 'Night · trouble codes', palette: 'night', cells: CODES },
+  { id: 'night-colour', title: 'Night · value colour', palette: 'night', cells: COLOUR },
+  { id: 'day-black-screens', title: 'Day candidate, black ground · the five screens', palette: 'day_black', cells: SCREENS },
+  { id: 'day-black-states', title: 'Day candidate, black ground · failure states', palette: 'day_black', cells: DAY_STATES },
+  { id: 'day-black-colour', title: 'Day candidate, black ground · value colour', palette: 'day_black', cells: COLOUR },
+  { id: 'day-paper-screens', title: 'Day candidate, paper ground · the five screens', palette: 'day_paper', cells: SCREENS },
+  { id: 'day-paper-states', title: 'Day candidate, paper ground · failure states', palette: 'day_paper', cells: DAY_STATES },
+  { id: 'day-paper-colour', title: 'Day candidate, paper ground · value colour', palette: 'day_paper', cells: COLOUR }
+];
+
+const want = new URLSearchParams(location.search).get('sheet');
+document.body.insertAdjacentHTML('beforeend', SHEETS.filter((s) => !want || s.id === want).map((s) =>
+  `<section id="${s.id}"><h2>${s.title}</h2><div class="grid">` + s.cells.map((cell) =>
+    `<div>${face({ ...cell, palette: s.palette })}<div class="cap"><b>${cell.t}</b><span>${cell.p}</span></div></div>`).join('') +
+  `</div></section>`).join(''));
+</script>
+</body>
+</html>
