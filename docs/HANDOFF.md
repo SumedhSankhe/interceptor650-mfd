@@ -16,6 +16,23 @@ Next, owner decisions first:
 - **Voltage correction.** The adapter reads about 1 V below the supply, so a 14.5 V charging voltage showed as 13.4 V. Whether that is a scale or an offset error needs several recorded setpoints with a meter at the OBD socket. Choose one: a correction measured on the bench (several recorded setpoints), adapter calibration (`ATCV`, which writes an adapter setting), or the ECU's own reading (#2).
 - **Untested:** pairing, sleep, and reconnect timing after adapter power returns. Every OBD request waits for #2, the motorcycle socket's pinout and read-only compatibility.
 
+## Vgate and iPhone time handoff (#15, #28, #32)
+
+On 2026-12-02 UTC, `MFD_VGATE_CTS_BENCH` ran the Vgate link and the iPhone time link together on one host. See the [record](verification-vgate-cts-bench.md), with parsed figures in `docs/evidence/2026-12-02-vgate-cts/`.
+- **Build and design:** the build is in the [target README](../firmware/waveshare/README.md). `cts_bench.c` owns the host. Adapter writes run on the host task through a claim-or-cancel hand-off, and the bond store refuses adapter records.
+- **Bench procedure:**
+  - back up `nvs` and the app first;
+  - flash the app only;
+  - pair once from nRF Connect with a one-time `key`;
+  - restore both at the end.
+- **Logging:** use a no-reset capture for runs. The owner treats a USB-triggered reset as unrepresentative; use a real USB power cycle for boot cases.
+
+Next, owner decisions first:
+- **Phone reconnect after power-on.** iOS 26.6.1 needs one tap in Settings > My Devices after every board power-on. Automatic reconnection probably needs a companion app (#7; expectation, not tested).
+- **Phone link with no time service.** After the Control Center Bluetooth button, iOS kept the link but withdrew CTS. The board gave up after 5 discovery attempts and did not advertise. A later image could retry discovery periodically while linked.
+- **Voltage.** The adapter still reads about 1 V low, and is shown raw. A 5.3 V brownout reading reached the tile once at adapter power loss. The voltage decision should include rejecting or flagging readings around a link loss.
+- **Untested:** adapter sleep (the adapter may have slept unconnected before the first boot), phone range loss (F2, not run by owner decision), and concurrent Wi-Fi.
+
 ## Concurrent BLE handoff (#32)
 
 The [concurrent BLE record](verification-ble-concurrent.md) has the pre-registered criteria, the PASS/FAIL/UNTESTED table and the bench procedure. Reproduce with the `MFD_BLE_BENCH=dual` image in the [target README](../firmware/waveshare/README.md) and `tools/ble/dual.py`, one fresh boot per section, then `dual_summary.py` and `dual_export.py`.
