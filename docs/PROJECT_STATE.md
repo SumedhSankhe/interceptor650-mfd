@@ -1,5 +1,9 @@
 # Project state — hardware-validation checkpoint
 
+## Backlog organization
+
+The owner-approved epic structure is tracked in #50–#59, with reciprocal links from all 17 existing issues. See [roadmap](roadmap.md#epic-organization-2026-12-01) for milestone alignment and conventions. The hierarchy is administrative: no issue was closed, no verification verdict changed, and no new feature implementation authorized. Live telemetry remains the critical path (#51, #2, #15). Consult current PR and issue state, including PR #49, before updating technical checkpoints.
+
 Last updated: 2026-12-01 (Pacific time; physical coexistence session 2 ran 2026-12-02 UTC). This is a dated checkpoint, not a substitute for inspecting live repository state.
 
 ## Draw-buffer physical qualification (#34, PR #42)
