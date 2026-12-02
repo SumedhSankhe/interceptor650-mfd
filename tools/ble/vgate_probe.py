@@ -135,19 +135,29 @@ async def pids(a, log):
         if elm is not None:
             elm.lost()
 
-    async with BleakClient(dev, timeout=20, disconnected_callback=on_disconnect) as c:
-        log(event="connected", address=dev.address, mtu=c.mtu_size)
-        print("connected to %s (address hash %s); mtu %s" % (a.name, tag(dev.address), c.mtu_size))
+    stage = "connect"
+    summary = None
+    try:
+        async with BleakClient(dev, timeout=20, disconnected_callback=on_disconnect) as c:
+            log(event="connected", address=dev.address, mtu=c.mtu_size)
+            print("connected to %s (address hash %s); mtu %s" % (a.name, tag(dev.address), c.mtu_size))
 
-        async def write(data):
-            await c.write_gatt_char(TX, data, response=True)
+            async def write(data):
+                await c.write_gatt_char(TX, data, response=True)
 
-        elm = obd_discovery.Elm(write, log, grace=a.deadline)
-        await c.start_notify(RX, lambda _, data: elm.on_notify(data))
-        await obd_discovery.discover(elm, first_deadline=a.first_deadline, deadline=a.deadline,
-                                     mode09=a.mode09_bitmap)
-        if not elm.link_lost:
-            await c.stop_notify(RX)
+            elm = obd_discovery.Elm(write, log, grace=a.deadline)
+            stage = "subscribe"
+            await c.start_notify(RX, lambda _, data: elm.on_notify(data))
+            stage = "discovery"
+            summary = await obd_discovery.discover(elm, first_deadline=a.first_deadline, deadline=a.deadline,
+                                                   mode09=a.mode09_bitmap)
+            stage = "unsubscribe/disconnect"
+            if not elm.link_lost:
+                await c.stop_notify(RX)
+    except Exception as e:  # discovery itself always logs its summary; this covers the BLE steps around it
+        log(event="ble_error", stage=stage, error=repr(e), summary_logged=summary is not None)
+        print("BLE error during %s: %r%s" % (stage, e, "" if summary is not None else " (no summary record)"))
+        sys.exit(1)
 
 
 def main():

@@ -250,7 +250,9 @@ Procedure only. No result is recorded here yet. `vgate_probe.py pids` has passed
 - Then exactly one read of each priority PID that some responder advertises: `010C`, `015C`, `010F`, `0142`, `0105`, `010B`, `0111`, `010D`, `0104`, `010E`, `0106`, `0107`, `012F`, `011F`. A final `ATRV` follows.
 - With `--mode09-bitmap` only, `0900` (the Mode 09 support bitmap). The VIN request `0902` is refused, as are trouble-code reads and clears (Modes 03, 04, 07, 0A), Mode 08, and services 2F, 31, 3B and every other write or actuator service.
 
-**How it waits.** One request at a time. After a missed deadline (2 s, except `0100`), the reply is marked `timeout` and not used. The tool then waits up to one more deadline for the prompt without sending anything. If the prompt never comes, or the BLE link drops, the run stops.
+**How it waits.** One request at a time. After a missed deadline (2 s, except `0100`), the reply is marked `timeout` and invalidated. The tool then waits up to one more deadline for the prompt without sending anything. If the prompt never comes, a BLE write fails, or the link drops, the run stops and still writes its `summary` record.
+
+**What counts as evidence.** A reply is used only if its prompt arrived within the deadline and the reply buffer did not overflow. A late or overflowed reply keeps its raw lines in the log. It never adds supported PIDs, never selects a later request and never yields a value. The run sends no ECU request unless `ATE0`, `ATL0`, `ATS1` and `ATH1` all return `OK` in time, because without headers responders cannot be told apart. `0100` counts as a valid ECU reply only when at least one responder returns a correctly decoded four-byte bitmap.
 
 **What it records.** The private JSON-lines log gets every raw notification chunk, each reply's lines and its status lines (`SEARCHING...`, `BUS INIT`), adapter errors (`NO DATA`, `UNABLE TO CONNECT`, `?`, ...), timeouts, and a final `summary` record:
 

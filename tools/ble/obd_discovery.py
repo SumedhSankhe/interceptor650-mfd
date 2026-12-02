@@ -192,6 +192,10 @@ class LinkLost(Exception):
     pass
 
 
+class TransportError(Exception):
+    """The BLE write itself failed (GATT error, adapter gone) without a reported disconnect."""
+
+
 class Desync(Exception):
     """No prompt even after the grace period; further requests would be unsafe to interpret."""
 
@@ -225,7 +229,14 @@ class Elm:
         self._prompt.clear()
         self.log(event="tx", text=command, deadline_s=deadline)
         t0 = loop.time()
-        await self.write((command + "\r").encode("ascii"))
+        try:
+            await self.write((command + "\r").encode("ascii"))
+        except Exception as e:  # bleak and the OS raise their own types here
+            self._asm = None
+            self.log(event="write_failed", command=command, error=repr(e))
+            if self.link_lost:
+                raise LinkLost()
+            raise TransportError("write of %s failed: %r" % (command, e))
         timed_out = desync = False
         try:
             await asyncio.wait_for(self._prompt.wait(), deadline)
@@ -242,10 +253,16 @@ class Elm:
         reply = parse_reply(command, asm.text(), self.headers)
         reply.update(timed_out=timed_out, prompt=asm.prompt, overflow=asm.overflow,
                      ms_to_prompt=ms if asm.prompt else None)
+        reply["valid"] = valid(reply)
         self.log(event="reply", **reply)
         if desync:
             raise Desync(command)
         return reply
+
+
+def valid(reply):
+    """Only a reply that reached its prompt within the deadline, without overflow, is evidence."""
+    return bool(reply["prompt"] and not reply["timed_out"] and not reply["overflow"])
 
 
 def outcome(reply):
@@ -265,12 +282,16 @@ def outcome(reply):
 
 # --- discovery sequence ---------------------------------------------------------------------------
 
+SETUP_COMMANDS = ("ATE0", "ATL0", "ATS1", "ATH1")  # all required, so responders can be told apart
+
+
 async def discover(elm, first_deadline=8.0, deadline=2.0, mode09=False, show=print):
     """Run the read-only discovery once and return a summary dict (also logged as event=summary)."""
     s = {"adapter": {}, "setup": {}, "protocol": {}, "bitmaps": {}, "responders": {}, "priority": {},
-         "mode09": None, "stopped": None}
+         "mode09": None, "stopped": None, "last_command": None}
 
     async def ask(cmd, wait):
+        s["last_command"] = cmd
         r = await elm.transact(cmd, wait)
         show("%-6s %-9s %s%s" % (cmd, outcome(r), " | ".join(r["lines"]) or "-",
                                   "  (%d ms)" % r["ms_to_prompt"] if r["ms_to_prompt"] is not None else ""))
@@ -278,21 +299,27 @@ async def discover(elm, first_deadline=8.0, deadline=2.0, mode09=False, show=pri
 
     try:
         for cmd in ("ATI", "AT@1"):
-            s["adapter"][cmd] = (await ask(cmd, deadline))["answer"]
-        s["adapter"]["ATRV_adapter_input_start"] = (await ask("ATRV", deadline))["answer"]
-        for cmd in ("ATE0", "ATL0", "ATS1", "ATH1"):
+            s["adapter"][cmd] = _answer(await ask(cmd, deadline))
+        s["adapter"]["ATRV_adapter_input_start"] = _answer(await ask("ATRV", deadline))
+        for cmd in SETUP_COMMANDS:
             r = await ask(cmd, deadline)
-            s["setup"][cmd] = "OK" in r["answer"]
-        elm.headers = s["setup"]["ATH1"]
+            ok = valid(r) and "OK" in r["answer"]
+            s["setup"][cmd] = {"ok": ok, "outcome": outcome(r), "lines": r["lines"]}
+            if not ok:
+                s["stopped"] = ("%s not acknowledged (%s: %s); response formatting and headers are unconfirmed, "
+                                "so responders could not be told apart. No ECU request was sent."
+                                % (cmd, outcome(r), " | ".join(r["lines"]) or "no lines"))
+                return _finish(elm, s, show)
+        elm.headers = True
 
         r = await ask("0100", first_deadline)
-        valid = outcome(r) == "ok"
-        s["bitmaps"]["0100"] = _record_bitmap(s, 0x00, r)
+        s["bitmaps"]["0100"] = rec = _record_bitmap(s, 0x00, r)
+        ecu_valid = rec["accepted"] > 0  # at least one correctly decoded four-byte bitmap
         for cmd in ("ATDP", "ATDPN"):
-            s["protocol"][cmd] = (await ask(cmd, deadline))["answer"]
-        s["protocol"]["after_valid_ecu_reply"] = valid
-        if not valid:
-            s["stopped"] = "no valid ECU reply to 0100 (%s)" % outcome(r)
+            s["protocol"][cmd] = _answer(await ask(cmd, deadline))
+        s["protocol"]["after_valid_ecu_reply"] = ecu_valid
+        if not ecu_valid:
+            s["stopped"] = "no correctly decoded 0100 bitmap (%s)" % rec["outcome"]
             return _finish(elm, s, show)
 
         for base in BITMAP_BASES[1:]:
@@ -300,30 +327,41 @@ async def discover(elm, first_deadline=8.0, deadline=2.0, mode09=False, show=pri
                 break
             cmd = "01%02X" % base
             r = await ask(cmd, deadline)
-            s["bitmaps"][cmd] = _record_bitmap(s, base, r)
-            if outcome(r) != "ok":
+            s["bitmaps"][cmd] = rec = _record_bitmap(s, base, r)
+            if rec["accepted"] == 0:
                 break
 
         for pid in PRIORITY:
             s["priority"]["01%02X" % pid] = await _read_priority(s, pid, ask, deadline)
 
         if mode09:
-            r = await ask(MODE09_BITMAP, deadline)
-            s["mode09"] = {"outcome": outcome(r), "supported_by_responder": {
-                f["header"] or "-": ["09%02X" % p for p in decode_bitmap(0, f["payload"])[0]]
-                for f in r["frames"] if f["status"] == "ok" and len(f["payload"]) == 8}}
+            s["mode09"] = _mode09(await ask(MODE09_BITMAP, deadline))
 
-        r = await ask("ATRV", deadline)
-        s["adapter"]["ATRV_adapter_input_end"] = r["answer"]
+        s["adapter"]["ATRV_adapter_input_end"] = _answer(await ask("ATRV", deadline))
     except LinkLost:
-        s["stopped"] = "BLE link lost"
+        s["stopped"] = "BLE link lost during %s" % s["last_command"]
+    except TransportError as e:
+        s["stopped"] = "BLE transport error: %s" % e
     except Desync as e:
         s["stopped"] = "no prompt after %s; adapter not resynchronised" % e
+    except Exception as e:  # anything unexpected still ends with a summary record
+        s["stopped"] = "unexpected error during %s: %r" % (s["last_command"], e)
     return _finish(elm, s, show)
 
 
+def _answer(reply):
+    """Adapter answer lines, or why they were invalidated (a late answer is never reported as fresh)."""
+    if valid(reply):
+        return reply["answer"]
+    return {"invalidated": outcome(reply), "raw_lines": reply["lines"]}
+
+
 def _record_bitmap(s, base, reply):
-    rec = {"outcome": outcome(reply), "by_responder": {}}
+    rec = {"outcome": outcome(reply), "accepted": 0, "by_responder": {}}
+    if not valid(reply):
+        # Kept for diagnosis only: never adds supported PIDs or steers later requests.
+        rec.update(invalidated=True, raw_lines=reply["lines"])
+        return rec
     for f in reply["frames"]:
         header = f["header"] or "-"
         if f["status"] != "ok":
@@ -335,9 +373,28 @@ def _record_bitmap(s, base, reply):
             rec["by_responder"][header] = {"status": "malformed", "reason": str(e), "raw": f["raw"]}
             continue
         rec["by_responder"][header] = {"status": "ok", "bitmap": f["payload"]}
+        rec["accepted"] += 1
         resp = s["responders"].setdefault(header, {"supported": [], "bitmaps_read": []})
         resp["supported"] = sorted(set(resp["supported"]) | set(pids))
         resp["bitmaps_read"].append("01%02X" % base)
+    if rec["accepted"] == 0 and rec["outcome"] == "ok":
+        rec["outcome"] = "malformed"  # frames answered the PID but none carried a decodable bitmap
+    return rec
+
+
+def _mode09(reply):
+    rec = {"outcome": outcome(reply), "supported_by_responder": {}}
+    if not valid(reply):
+        rec.update(invalidated=True, raw_lines=reply["lines"])
+        return rec
+    for f in reply["frames"]:
+        if f["status"] != "ok":
+            continue
+        try:
+            pids, _ = decode_bitmap(0, f["payload"])
+        except ValueError:
+            continue
+        rec["supported_by_responder"][f["header"] or "-"] = ["09%02X" % p for p in pids]
     return rec
 
 
@@ -352,6 +409,11 @@ async def _read_priority(s, pid, ask, deadline):
         return rec
     r = await ask("01%02X" % pid, deadline)
     rec["status"] = outcome(r)
+    if r["errors"]:
+        rec["errors"] = r["errors"]
+    if not valid(r):
+        rec.update(invalidated=True, raw_lines=r["lines"])  # no value accepted from this reply
+        return rec
     rec["values"] = {}
     for f in r["frames"]:
         header = f["header"] or "-"
@@ -364,8 +426,6 @@ async def _read_priority(s, pid, ask, deadline):
             rec["values"][header] = {"status": "malformed", "reason": str(e), "raw": f["raw"]}
     if rec["status"] == "ok" and not any(v["status"] == "ok" for v in rec["values"].values()):
         rec["status"] = "malformed"
-    if r["errors"]:
-        rec["errors"] = r["errors"]
     return rec
 
 

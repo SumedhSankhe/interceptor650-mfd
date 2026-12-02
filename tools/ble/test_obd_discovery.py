@@ -21,10 +21,16 @@ class FakeAdapter:
         self.elm = None
         self.drop_link_on = None
         self.delays = {}  # command -> seconds before the first chunk
+        self.fail_on = None  # command whose BLE write raises
+        self.fail_lost = False  # also report a disconnect before raising, as bleak does on link loss
 
     async def write(self, data):
         cmd = data.decode("ascii").rstrip("\r")
         self.sent.append(cmd)
+        if cmd == self.fail_on:
+            if self.fail_lost:
+                self.elm.lost()
+            raise OSError("simulated GATT write failure")
         if cmd == self.drop_link_on:
             asyncio.get_running_loop().call_soon(self.elm.lost)
             return
@@ -75,6 +81,8 @@ def run_discover(script, **kw):
     elm = od.Elm(fake.write, lambda **r: records.append(r), grace=kw.pop("grace", 0.05))
     fake.elm, fake.drop_link_on = elm, drop
     fake.delays = kw.pop("delays", {})
+    fake.fail_on = kw.pop("fail_on", None)
+    fake.fail_lost = kw.pop("fail_lost", False)
 
     async def go():
         return await od.discover(elm, first_deadline=0.2, deadline=0.1, show=lines.append, **kw)
@@ -263,7 +271,7 @@ class DiscoverTest(TestCase):
         s, fake, _ = run_discover(script)
         self.assertEqual(fake.sent[-3:], ["0100", "ATDP", "ATDPN"])
         self.assertFalse(s["protocol"]["after_valid_ecu_reply"])
-        self.assertIn("no valid ECU reply", s["stopped"])
+        self.assertIn("no correctly decoded 0100 bitmap", s["stopped"])
         self.assertEqual(s["priority"], {})
 
     def test_timeout_with_late_prompt_invalidates_reply(self):
@@ -285,7 +293,7 @@ class DiscoverTest(TestCase):
 
     def test_link_loss_stops_the_run(self):
         s, fake, records = run_discover(BASE_SCRIPT, drop_link_on="0120")
-        self.assertEqual(s["stopped"], "BLE link lost")
+        self.assertEqual(s["stopped"], "BLE link lost during 0120")
         self.assertEqual(fake.sent[-1], "0120")
         self.assertIn({"event": "link_lost"}, records)
 
@@ -294,3 +302,108 @@ class DiscoverTest(TestCase):
         s, fake, _ = run_discover(script, mode09=True)
         self.assertEqual([c for c in fake.sent if c.startswith("09")], ["0900"])
         self.assertEqual(s["mode09"]["supported_by_responder"]["7E8"], ["0902", "0904", "0906", "0908", "090A"])
+
+
+class InvalidatedReplyTest(TestCase):
+    """Review findings on PR #62: late, overflowed or unidentifiable replies are never evidence."""
+
+    def test_late_priority_reply_yields_no_value(self):
+        s, fake, records = run_discover(BASE_SCRIPT, grace=0.3, delays={"010C": 0.15})
+        rec = s["priority"]["010C"]
+        self.assertEqual(rec["status"], "timeout")
+        self.assertTrue(rec["invalidated"])
+        self.assertNotIn("values", rec)
+        self.assertEqual(rec["raw_lines"], ["7E8 04 41 0C 1A F8"])  # kept for diagnosis
+        late = [r for r in records if r.get("event") == "reply" and r["command"] == "010C"][0]
+        self.assertFalse(late["valid"])
+
+    def test_late_bitmap_cannot_steer_later_requests(self):
+        script = dict(BASE_SCRIPT, **{"0120": "7E8 06 41 20 00 02 00 01\r\r>",  # would advertise 012F and 0140
+                                      "012F": "7E8 03 41 2F 80\r\r>"})
+        s, fake, _ = run_discover(script, grace=0.3, delays={"0120": 0.15})
+        self.assertTrue(s["bitmaps"]["0120"]["invalidated"])
+        self.assertEqual(s["bitmaps"]["0120"]["accepted"], 0)
+        self.assertEqual(s["responders"]["7E8"]["bitmaps_read"], ["0100"])
+        for pid in ("0121", "012F", "0140"):
+            self.assertNotIn(pid, s["responders"]["7E8"]["supported"])
+        self.assertNotIn("0140", fake.sent)
+        self.assertNotIn("012F", fake.sent)
+        self.assertEqual(s["priority"]["012F"]["status"], "range_not_read")
+        self.assertEqual(s["priority"]["015C"]["status"], "range_not_read")
+        self.assertEqual(fake.sent.count("010C"), 1)  # still read: advertised by the valid 0100
+
+    def test_late_0100_is_not_a_valid_discovery(self):
+        s, fake, _ = run_discover(BASE_SCRIPT, grace=0.3, delays={"0100": 0.25})
+        self.assertFalse(s["protocol"]["after_valid_ecu_reply"])
+        self.assertEqual(s["responders"], {})
+        self.assertIn("no correctly decoded 0100 bitmap (timeout)", s["stopped"])
+        self.assertEqual(fake.sent[-2:], ["ATDP", "ATDPN"])
+
+    def test_late_mode09_bitmap_is_not_used(self):
+        script = dict(BASE_SCRIPT, **{"0900": "7E8 06 49 00 55 40 00 00\r\r>"})
+        s, _, _ = run_discover(script, mode09=True, grace=0.3, delays={"0900": 0.15})
+        self.assertEqual(s["mode09"]["supported_by_responder"], {})
+        self.assertTrue(s["mode09"]["invalidated"])
+
+    def test_overflowed_reply_is_not_used(self):
+        flood = "7E8 04 41 0C 1A F8\r" * 300 + "\r>"
+        s, _, _ = run_discover(dict(BASE_SCRIPT, **{"010C": flood}))
+        self.assertEqual(s["priority"]["010C"]["status"], "malformed")
+        self.assertNotIn("values", s["priority"]["010C"])
+
+    def test_late_adapter_answer_is_marked(self):
+        s, _, _ = run_discover(BASE_SCRIPT, grace=0.3, delays={"ATRV": 0.15})
+        self.assertEqual(s["adapter"]["ATRV_adapter_input_start"]["invalidated"], "timeout")
+
+    def test_0100_without_decodable_bitmap_is_not_valid(self):
+        for reply in ("7E8 05 41 00 B7 BE C0\r\r>",  # three bitmap bytes
+                      "7E8 07 41 00 B7 BE C0 11 00\r\r>",  # five
+                      "7E8 06 41 0C B7 BE C0 11\r\r>",  # wrong PID
+                      "7E8 03 7F 01 12\r\r>"):  # negative response
+            s, fake, _ = run_discover(dict(BASE_SCRIPT, **{"0100": reply}))
+            self.assertFalse(s["protocol"]["after_valid_ecu_reply"], reply)
+            self.assertEqual(s["bitmaps"]["0100"]["accepted"], 0, reply)
+            self.assertIn("no correctly decoded 0100 bitmap", s["stopped"], reply)
+            self.assertNotIn("0120", fake.sent, reply)
+
+    def test_one_good_responder_is_enough_for_0100(self):
+        script = dict(BASE_SCRIPT, **{"0100": "7E9 05 41 00 00 18 00\r7E8 06 41 00 B7 BE C0 11\r\r>"})
+        s, _, _ = run_discover(script)
+        self.assertTrue(s["protocol"]["after_valid_ecu_reply"])
+        self.assertEqual(s["bitmaps"]["0100"]["by_responder"]["7E9"]["status"], "malformed")
+        self.assertNotIn("7E9", s["responders"])
+
+
+class SetupFailureTest(TestCase):
+    def test_each_failed_setup_command_stops_before_any_ecu_request(self):
+        for cmd in od.SETUP_COMMANDS:
+            for reply in ("?\r\r>", None):  # rejected, or no prompt at all
+                s, fake, records = run_discover(dict(BASE_SCRIPT, **{cmd: reply}))
+                self.assertFalse(any(c.startswith(("01", "09")) for c in fake.sent), (cmd, reply))
+                self.assertIsNotNone(s["stopped"], (cmd, reply))
+                self.assertEqual(records[-1]["event"], "summary", (cmd, reply))
+                if reply is not None:
+                    self.assertFalse(s["setup"][cmd]["ok"])
+                    self.assertIn("%s not acknowledged" % cmd, s["stopped"])
+
+    def test_late_ath1_ok_is_not_accepted(self):
+        s, fake, _ = run_discover(BASE_SCRIPT, grace=0.3, delays={"ATH1": 0.15})
+        self.assertFalse(s["setup"]["ATH1"]["ok"])
+        self.assertNotIn("0100", fake.sent)
+
+
+class TransportFailureTest(TestCase):
+    def test_write_failure_ends_with_summary(self):
+        s, fake, records = run_discover(BASE_SCRIPT, fail_on="0120")
+        self.assertIn("BLE transport error: write of 0120 failed", s["stopped"])
+        self.assertEqual(fake.sent[-1], "0120")
+        failed = [r for r in records if r.get("event") == "write_failed"]
+        self.assertEqual(failed[0]["command"], "0120")
+        self.assertEqual(records[-1]["event"], "summary")
+        self.assertEqual(records[-1]["last_command"], "0120")
+        self.assertIn("010C", s["responders"]["7E8"]["supported"])  # evidence before the failure kept
+
+    def test_write_failure_with_disconnect_is_link_loss(self):
+        s, _, records = run_discover(BASE_SCRIPT, fail_on="010C", fail_lost=True)
+        self.assertEqual(s["stopped"], "BLE link lost during 010C")
+        self.assertEqual(records[-1]["event"], "summary")
