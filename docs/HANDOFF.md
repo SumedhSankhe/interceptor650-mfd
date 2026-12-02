@@ -34,6 +34,7 @@ Next, owner decisions first:
 - **Voltage correction.** The adapter reads about 1 V below the supply, so a 14.5 V charging voltage showed as 13.4 V. Whether that is a scale or an offset error needs several recorded setpoints with a meter at the OBD socket. Choose one: a correction measured on the bench (several recorded setpoints), or adapter calibration (`ATCV`, which writes an adapter setting). The ECU's own reading is no longer an option: the motorcycle does not support `0142` (2026-12-02 UTC). A separate battery measurement is the remaining alternative.
 - **Untested:** pairing, sleep, and reconnect timing after adapter power returns.
 - **On-bike discovery (2026-12-02 UTC, [results](verification-vgate-bench.md#on-bike-pid-discovery-results-2026-12-02-utc)).** From a Mac at the motorcycle, `vgate_probe.py pids` reached the ECU on ISO 15765-4 CAN 11/500 with one responder, `7E8`. RPM `010C`, oil temperature `015C` and intake air temperature `010F` are supported; `0142` and `0105` are not. Replies took 59–254 ms. The socket pinout works in use but was not metered. Next: owner decides the voltage source; then a sustained read-only polling measurement and comparison with reference instruments (#6) before provider work in #15.
+- **Replay.** `python3 tools/obd/replay.py <private pids log>` replays a capture through the portable parser and runtime (PR #63) and diffs it against the Python summary; see "OBD replay" in the [firmware README](../firmware/README.md). Keep logs outside Git.
 
 ## Vgate and iPhone time handoff (#15, #28, #32)
 

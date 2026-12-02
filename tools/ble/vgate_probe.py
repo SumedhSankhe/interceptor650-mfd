@@ -58,10 +58,15 @@ class Log:
         self.f.flush()
 
 
-async def find(name):
-    dev = await BleakScanner.find_device_by_name(name, timeout=15)
+FIND_TIMEOUT_S = 15
+
+
+async def find(name, log):
+    """Return the named advertiser, or log `not_found` and exit, so an empty search is evidence too."""
+    dev = await BleakScanner.find_device_by_name(name, timeout=FIND_TIMEOUT_S)
     if dev is None:
-        sys.exit("%s not found (is the adapter powered?)" % name)
+        log(event="not_found", name=name, timeout_s=FIND_TIMEOUT_S)
+        sys.exit("%s not found within %d s (is the adapter powered?)" % (name, FIND_TIMEOUT_S))
     return dev
 
 
@@ -80,7 +85,7 @@ async def scan(a, log):
 
 
 async def gatt(a, log):
-    dev = await find(a.name)
+    dev = await find(a.name, log)
     async with BleakClient(dev, timeout=20) as c:
         log(event="connected", address=dev.address, mtu=c.mtu_size)
         print("connected; mtu", c.mtu_size)
@@ -98,7 +103,7 @@ async def gatt(a, log):
 
 
 async def identity(a, log):
-    dev = await find(a.name)
+    dev = await find(a.name, log)
     buf, prompt = bytearray(), asyncio.Event()
 
     def on_rx(_, data):
@@ -128,7 +133,7 @@ async def identity(a, log):
 
 
 async def pids(a, log):
-    dev = await find(a.name)
+    dev = await find(a.name, log)
     elm = None
 
     def on_disconnect(_):
