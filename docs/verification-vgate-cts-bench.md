@@ -1,0 +1,82 @@
+# Vgate adapter and iPhone time on one board: two BLE links (bench)
+
+Scope: #15 (adapter provider), #28 (phone time) and the real-peer repetition of #32. Bench only: the board on USB, the Vgate iCar Pro BLE 4.0 on the bench supply through the mapped cable ([Vgate bench record](verification-vgate-bench.md)), and the owner's iPhone (iOS 26.6.1). No motorcycle and no ECU.
+
+This record holds the plan approved before any run. Results, the frozen image and the evidence are added below it as the session proceeds.
+
+## Approved plan (pre-registered)
+
+Approved by the owner on 2026-12-02 UTC (2026-12-01 Pacific), before any image was built or run. A missed threshold is FAIL. The session stops and reports after a FAIL.
+
+### Image
+
+A bench-only image, `MFD_VGATE_CTS_BENCH`, built from the merged Vgate client (`vgate_bench.c`) and the merged phone-time client (`cts_bench.c`, `cts_clock.cpp`) on one NimBLE host:
+
+- **Adapter link (central, GATT client).** As in `MFD_VGATE_BENCH`: found by service `0x18F0`; only `ATI` and `AT@1` once per connection, then `ATRV` once per second. No reset, protocol setting, calibration (`ATCV`) or OBD request exists in the image. The stuck-connect watchdog, the liveness drop after 3 consecutive `ATRV` timeouts and the late-connect guards are kept.
+- **Phone link (peripheral, GATT client of the phone).** As in `MFD_CTS_BENCH`: Current Time Service solicitation; LE Secure Connections with MITM; reads of Current Time and Local Time Information only, plus the Client Characteristic Configuration writes the existing image makes. The trust rule (encrypted, authenticated, bonded link) and the owner-approved automatic RTC setting are unchanged.
+- **One host, two links.** Two connections. Each link's events go only to its own client. Phone-time reads are made only on the phone's link; a pairing or security request on the adapter link is refused. The bond store never evicts a connected peer (ADR-015). Traffic is paced: `ATRV` at 1 Hz, phone reads only when the existing auto-sync asks.
+- **Dashboard.** The Vgate bench's live path: each `ATRV` value enters the real application as Voltage, source Adapter, and goes stale 3 s after the last value. The rider clock shows the RTC as set from trusted phone time; before that it shows the existing untrusted or `--:--` state. Oil, intake and RPM stay missing; no mock data is shown. Production layout, one 58-row draw buffer, no virtual overlays.
+- **Build.** `espressif/idf:v5.5.6`, Waveshare checkout `39154b69`. The image is reviewed independently, then frozen; every boot is identified by its ELF SHA-256. Any source change voids the freeze.
+
+### Owner decisions (2026-12-02 UTC)
+
+1. **Voltage:** the tile shows the adapter's `ATRV` value unchanged, labelled with its source (Adapter). It reads about 1 V below the supply ([Vgate bench record](verification-vgate-bench.md#voltage-sweep-case-5)). Any correction waits for a bench calibration with several recorded setpoints and a meter at the OBD socket, or for the ECU's own reading (#2). `ATCV` stays excluded.
+2. **Bonds:** persistent (`MFD_CTS_PERSIST`, authorized 2026-11-30). The image writes bonds and one identity address to NVS. After a board power cycle iOS is expected to need one tap in Settings > My Devices; RAM bonds would need pairing again from a scanner app.
+3. **Time zone and format:** US Pacific rules, 24-hour, as in the existing bench. The phone's offset is logged and compared (`rule_match`), not adopted.
+4. **Freeze and evidence:** independent review before flashing; ELF SHA-256 checked in every boot; raw logs kept privately, one directory per run.
+
+### Procedure rules
+
+- Before any write: back up `nvs` (0x9000, 0x6000) and the app region privately. At the end: restore both, read them back byte-identical, and boot the ordinary dashboard. NVS is restored whether or not the image wrote to it.
+- Record only the iOS version. No device names, addresses, passkeys or serial numbers in the repository.
+- Pairing uses one connection from a generic scanner app (nRF Connect), as in the phone-time record; any earlier board entry in iOS Settings is forgotten first.
+- One step at a time with the owner. Owner or operator notes that are not in the raw logs are marked as notes.
+
+### Cases
+
+One fresh boot per case unless the case is itself a restart. The adapter is on the bench supply; the board on USB.
+
+| # | Case | Steps |
+|---|---|---|
+| P0 | First pairing with the adapter connected | Adapter connected and polling; pair the phone once from the scanner app with the board's passkey |
+| B1 | Both links up | After P0 (or a reconnect): both links held at least 5 min |
+| S1 | Phone first (twice) | Adapter off; board boots, phone reconnects; then the adapter is powered |
+| S2 | Adapter first (twice) | Adapter on; board boots, adapter connects; then the phone reconnects |
+| A1 | Adapter power cycle (twice) | Both links up; supply off for 30 s, then on. The operator marks the off and on times |
+| F1 | Phone Bluetooth off | Both links up; iPhone Bluetooth off for 60 s, then on (one tap in Settings if needed) |
+| F2 | Phone out of range | Both links up; phone carried away until the link drops, held 60 s, then returned |
+| R1 | Board power cycle | Both links up; USB unplugged about 10 s. Record how the phone link returns (automatic, one tap, or re-pairing) |
+| E1 | Endurance | Both links up for 30 min, no intervention |
+
+### Pass criteria
+
+**Voltage (all cases):**
+
+- The voltage tile equals the latest `ATRV` value at its one decimal place in every comparable dashboard frame.
+- While the adapter link is ready, consecutive `ATRV` readings are 0.9–1.1 s apart.
+- After adapter power loss, the tile goes stale within 4 s of the loss and never shows the old value during the outage.
+- After the adapter is powered (S1, A1) or the board boots with the adapter on (S2, R1), `ATI` arrives within 30 s with no human action.
+
+**Clock:**
+
+- The RTC is set from phone time only from a result on an encrypted, authenticated, bonded link, under the existing automatic-setting rules. Before trust, the clock shows the existing untrusted or `--:--` state.
+- Once set, the board's time (RTC plus monotonic timer) is within 1 s of the phone's Current Time read at the same moment, for every later trusted read in the run.
+- The owner confirms that the displayed hours and minutes match the phone's display *(note)*.
+- During adapter faults (A1) the phone link stays up; during phone faults (F1, F2) the clock keeps running from its last trusted set and keeps its quality.
+
+**Links (all cases):**
+
+- Zero `BLE_HS_ENOMEM` on either link.
+- Zero mismatched or unparseable adapter replies; zero `ATRV` timeouts except at a planned adapter outage.
+- No unplanned drop of the other link during any fault on one link.
+- Zero resets or aborts other than planned ones.
+
+**Memory (all cases):**
+
+- Free internal heap at least 24,576 B and largest DMA-capable block at least 16,384 B at every sample.
+- Zero allocation failures.
+- Drift is reported, not judged (the method question from the coexistence record is still open).
+
+**Endurance (E1):** all of the above for 30 min, and at least 99 % of the expected `ATRV` readings (one per second while ready).
+
+Recorded, not judged: pairing steps and times, reconnect times of the phone, `rule_match`, connection parameters, heap low-water marks and the largest internal block.
