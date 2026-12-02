@@ -91,8 +91,8 @@ The commands, expected states and the unresolved physical checks are in the
 
 ## Physical endurance build
 
-Use the same pinned environment and fixed vendor mount as the interactive build.
-Inside the container, from `firmware/waveshare`, build with:
+Build with `firmware/build.sh endurance`. By hand, inside the build container from
+`firmware/waveshare`:
 
 ~~~sh
 idf.py -DMFD_ENDURANCE=ON reconfigure build

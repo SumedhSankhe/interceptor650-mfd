@@ -131,12 +131,17 @@ def output_entry(path: Path, root: Path) -> dict | None:
 
 
 def read_vendor(path: Path) -> dict:
+    """The vendor record the Dockerfile writes; a missing or incomplete one is an error."""
+    if not path.is_file():
+        raise FileNotFoundError(f"{path} is missing: not a firmware/docker image")
     vendor = {}
-    if path.is_file():
-        for line in path.read_text(encoding="utf-8").splitlines():
-            key, _, value = line.partition("=")
-            if key:
-                vendor[key] = value
+    for line in path.read_text(encoding="utf-8").splitlines():
+        key, _, value = line.partition("=")
+        if key:
+            vendor[key] = value
+    missing = {"repository", "commit", "subtree", "subtree_git_tree"} - vendor.keys()
+    if missing:
+        raise ValueError(f"{path} lacks {sorted(missing)}")
     return vendor
 
 
@@ -160,9 +165,10 @@ def build_manifest(args: argparse.Namespace, env: dict) -> dict:
         "source": {
             "commit": env.get("MFD_SOURCE_COMMIT"),
             "dirty": env.get("MFD_SOURCE_DIRTY") == "true",
+            "pull_request_head": env.get("MFD_SOURCE_HEAD") or None,
         },
         "container": {
-            "base_image": env.get("MFD_BASE_IMAGE"),
+            "base_image": env.get("MFD_BASE_IMAGE") or None,
             "image": env.get("MFD_IMAGE_REF"),
             "image_id": env.get("MFD_IMAGE_ID"),
             "image_source": env.get("MFD_IMAGE_SOURCE"),

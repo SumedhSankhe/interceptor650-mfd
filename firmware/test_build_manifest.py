@@ -68,6 +68,23 @@ class ParseAppImageTest(unittest.TestCase):
             bm.parse_app_image(bytes(image))
 
 
+class VendorRecordTest(unittest.TestCase):
+    def test_reads_complete_record(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "VENDOR"
+            path.write_text("repository=r\ncommit=c\nsubtree=s\nsubtree_git_tree=t\n", encoding="utf-8")
+            self.assertEqual(bm.read_vendor(path)["commit"], "c")
+
+    def test_missing_or_incomplete_record_is_an_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "VENDOR"
+            with self.assertRaises(FileNotFoundError):
+                bm.read_vendor(path)
+            path.write_text("repository=r\ncommit=c\n", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                bm.read_vendor(path)
+
+
 class TextHelpersTest(unittest.TestCase):
     def test_sdkconfig_values_and_not_set(self):
         with tempfile.TemporaryDirectory() as tmp:

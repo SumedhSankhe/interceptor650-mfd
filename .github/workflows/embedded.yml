@@ -26,11 +26,15 @@ jobs:
       # The same entry point as local builds: firmware/build.sh builds the project image from
       # firmware/docker (FROM the pinned espressif/idf digest, with the Waveshare tree fetched and
       # verified by commit) and then every variant in its table, each with a manifest.
+      # On pull_request, HEAD is GitHub's merge commit; the manifests also record the PR head.
       - name: Build every firmware variant
+        env:
+          MFD_SOURCE_HEAD: ${{ github.event.pull_request.head.sha }}
         run: MFD_BUILD_CPUS="$(nproc)" firmware/build.sh all
       - name: Check the component lock and the variant manifests
         run: |
           git diff --exit-code -- firmware/waveshare/dependencies.lock
+          git status --porcelain
           test -z "$(git status --porcelain)"
           python3 firmware/build_manifest.py summary firmware/waveshare/builds/*/mfd-build-manifest.json \
             | tee -a "$GITHUB_STEP_SUMMARY"

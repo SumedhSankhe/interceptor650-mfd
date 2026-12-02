@@ -13,6 +13,7 @@
 #   MFD_IMAGE        use this local image instead of building firmware/docker (no manifest digest check)
 #   MFD_BUILD_CPUS   container CPU limit (default 4), as in firmware/virtual/idf.sh
 #   MFD_CCACHE_DIR   optional host directory for a persistent compiler cache
+#   MFD_SOURCE_HEAD  optional pull-request head commit, recorded when HEAD is a CI merge commit
 #
 # Flashing, serial ports and USB devices are never touched: no device is passed into the container.
 set -euo pipefail
@@ -83,10 +84,11 @@ fi
 # ---------------------------------------------------------------------------------------------------
 # On the host.
 # ---------------------------------------------------------------------------------------------------
-usage() { sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; }
 
 case "${1:-}" in
-  ""|-h|--help) usage; exit 2 ;;
+  "") usage; exit 2 ;;
+  -h|--help) usage; exit 0 ;;
   --list)
     printf '%s\n' "$VARIANTS" | awk -F'|' 'NF {printf "%-15s %-10s %s\n", $1, $2, $5}'
     exit 0 ;;
@@ -108,7 +110,7 @@ commit=$(git -C "$repo_unix" rev-parse HEAD)
 if [[ -n "$(git -C "$repo_unix" status --porcelain)" ]]; then dirty=true; else dirty=false; fi
 
 # The image tag follows the build context's content, so editing firmware/docker builds a new image.
-context_sha=$(cd "$repo_unix/firmware/docker" && cat Dockerfile .dockerignore bench-build-requirements.txt \
+context_sha=$(cd "$repo_unix/firmware/docker" && sha256sum Dockerfile .dockerignore bench-build-requirements.txt \
   bench-requirements.txt | sha256sum | cut -d' ' -f1)
 if [[ -n "${MFD_IMAGE:-}" ]]; then
   image=$MFD_IMAGE
@@ -123,7 +125,9 @@ else
 fi
 image_id=$(docker image inspect --format '{{.Id}}' "$image")
 image_base=$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.base.name"}}' "$image" 2>/dev/null || true)
-if [[ "$image_source" == firmware/docker && "$image_base" != "docker.io/$BASE_IMAGE" ]]; then
+if [[ "$image_source" == override ]]; then
+  echo "build.sh: MFD_IMAGE override; the manifest records its declared base (${image_base:-none})" >&2
+elif [[ "$image_base" != "docker.io/$BASE_IMAGE" ]]; then
   echo "build.sh: $image does not declare base $BASE_IMAGE" >&2
   exit 1
 fi
@@ -137,11 +141,12 @@ fi
 failed=()
 for name in "${selected[@]}"; do
   echo "build.sh: building $name" >&2
-  if ! MSYS_NO_PATHCONV=1 docker run --rm --cpus="${MFD_BUILD_CPUS:-4}" --memory=6g \
+  # --init: Ctrl-C and SIGTERM reach the build (bash as PID 1 would ignore them).
+  if ! MSYS_NO_PATHCONV=1 docker run --rm --init --cpus="${MFD_BUILD_CPUS:-4}" --memory=6g \
       -v "$repo_mount:/repo" ${cache_args[@]+"${cache_args[@]}"} -w /repo \
-      -e MFD_SOURCE_COMMIT="$commit" -e MFD_SOURCE_DIRTY="$dirty" \
+      -e MFD_SOURCE_COMMIT="$commit" -e MFD_SOURCE_DIRTY="$dirty" -e MFD_SOURCE_HEAD="${MFD_SOURCE_HEAD:-}" \
       -e MFD_IMAGE_REF="$image" -e MFD_IMAGE_ID="$image_id" -e MFD_IMAGE_SOURCE="$image_source" \
-      -e MFD_IMAGE_CONTEXT_SHA256="$context_sha" -e MFD_BASE_IMAGE="$BASE_IMAGE" \
+      -e MFD_IMAGE_CONTEXT_SHA256="$context_sha" -e MFD_BASE_IMAGE="${image_base#docker.io/}" \
       -e MFD_CCACHE="${MFD_CCACHE_DIR:+persistent}" \
       "$image" bash /repo/firmware/build.sh --in-container "$name"; then
     echo "build.sh: $name FAILED" >&2

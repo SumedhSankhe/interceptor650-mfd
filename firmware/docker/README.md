@@ -12,10 +12,10 @@ From the repository root, in Git Bash on Windows or a shell on Linux, with Docke
 firmware/build.sh --list            # the variant table
 firmware/build.sh dashboard         # one variant
 firmware/build.sh vgate vgate-cts   # several, in order
-firmware/build.sh all               # every variant (about 15–30 min)
+firmware/build.sh all               # every variant (24 min at 12 CPUs on the bench PC)
 ~~~
 
-Each variant builds from a clean `firmware/waveshare/builds/<variant>/` (ignored by git), with its own
+Every named variant is attempted; the command fails at the end if any did. Each variant builds from a clean `firmware/waveshare/builds/<variant>/` (ignored by git), with its own
 `sdkconfig` there, and writes `builds/<variant>/mfd-build-manifest.json`. Flash as before, from that
 directory (`write-flash "@flash_args"`, or the app alone at 0x10000 for bench images). `build.sh` never
 touches a serial port: no device is passed into the container.
@@ -25,7 +25,9 @@ follows the content of `Dockerfile`, `.dockerignore` and the two requirement fil
 new image. That needs network access to Docker Hub (the base image, if not present), GitHub and PyPI.
 Builds also download the two registry components in `dependencies.lock` (hash-checked by the ESP-IDF
 component manager). Environment: `MFD_BUILD_CPUS` (container CPUs, default 4), `MFD_CCACHE_DIR` (optional
-persistent compiler cache) and `MFD_IMAGE` (use another local image; the manifest records it as an override).
+persistent compiler cache), `MFD_IMAGE` (use another local image; the manifest records it as an override, with
+that image's declared base) and `MFD_SOURCE_HEAD` (a pull-request head commit; CI sets it because its `HEAD`
+is GitHub's merge commit).
 
 Builds share `firmware/waveshare/managed_components`, so do not run two `build.sh` processes on one
 checkout at the same time.
@@ -36,7 +38,7 @@ checkout at the same time.
 
 - **Toolchain.** `FROM espressif/idf@sha256:bf72fe7a15c22849a9a94147301165a545fb8905d97c176cf748e3e4614cac84`
   (ESP-IDF v5.5.6, GCC esp-14.2.0_20260121, CMake 3.30.2): the image earlier records cite as
-  `espressif/idf:v5.5.6`. The digest, not the tag, is the pin. Cite the full digest in new records; `bf72fe7a15c2` is its short image ID.
+  `espressif/idf:v5.5.6` or `bf72fe7a15c2`. The digest, not the tag, is the pin. Cite the full digest in new records.
 - **Waveshare board source.** Fetched at image build time from
   `waveshareteam/ESP32-S3-Touch-AMOLED-1.43` at commit `39154b69667ae35597c326768c9811de727f7e3f`. The build
   checks the commit and the Git tree hash of `examples/esp-idf/07_LVGL_Test/components`
@@ -58,7 +60,9 @@ checkout at the same time.
 
 The project image itself is not byte-reproducible (pip and file timestamps), so manifests identify it by
 local image ID and by the SHA-256 of its build context; its content is fixed by the base digest, the vendor
-commit and the requirement hashes.
+commit and the requirement hashes. The image ID's form depends on Docker's image store (with the containerd
+store, as on the Windows bench, it is a manifest digest; with the classic store, as on GitHub's runners, a
+config digest), so compare image IDs only between manifests from the same host.
 
 ## Variants
 
@@ -84,9 +88,10 @@ and the [emulator README](../virtual/README.md), and satisfy the guards in
 | `app_desc` | the app descriptor: version, project, compile time and date, ESP-IDF version, embedded ELF SHA-256, and `sha256_excluding_build_time` |
 
 `sha256_excluding_build_time` is the SHA-256 of the app image with the compile time and date, the embedded ELF
-SHA-256, the checksum byte and the appended image digest set to zero. Two builds of the same source and
-configuration have the same value however far apart they ran; any other change alters it. The full app and
-ELF SHA-256 still identify a specific binary, as frozen bench images are identified today.
+SHA-256, the checksum byte and the appended image digest set to zero. Builds of the same source, configuration
+and app version have the same value however far apart they ran; any other change alters it (see the version
+caveat below). The full app and ELF SHA-256 still identify a specific binary, as frozen bench images are
+identified today.
 
 `python3 firmware/build_manifest.py summary <manifest>...` prints a Markdown table of manifests (CI writes it
 to the job summary and uploads the manifests as the `firmware-build-manifests` artifact for 14 days; no
@@ -94,12 +99,20 @@ binaries are uploaded).
 
 ## Reproducibility status
 
-Rebuilds are **not** byte-identical: ESP-IDF's default `CONFIG_APP_COMPILE_TIME_DATE=y` embeds the compile
-time and date in the app descriptor, which also changes the ELF hash. The app version string is the result of
-`git describe` inside the container: it reads `1` wherever Git cannot read the checkout there (a Git
-worktree, whose `.git` file points at a host path, or a tree without `.git`), so it depends on how the
-checkout was made. Enabling `CONFIG_APP_REPRODUCIBLE_BUILD` and fixing `PROJECT_VER` would change every image,
-so they need the owner's approval; the record has the measured effect.
+Rebuilds are **not** byte-identical:
+
+- ESP-IDF's default `CONFIG_APP_COMPILE_TIME_DATE=y` embeds the compile time and date in the app descriptor,
+  which also changes the ELF hash. `CONFIG_BOOTLOADER_COMPILE_TIME_DATE=y` does the same to `bootloader.bin`,
+  which the manifest hashes but does not mask.
+- The app version string is the result of `git describe` inside the container. It reads `1` wherever Git cannot
+  read the checkout there (a Git worktree, whose `.git` file points at a host path, a tree without `.git`, or
+  a checkout Git refuses as owned by another user), and otherwise a describe string with `-dirty` when
+  modified. So the version, and with it `sha256_excluding_build_time`, depends on how the checkout was made;
+  compare builds made the same way.
+
+With `CONFIG_APP_REPRODUCIBLE_BUILD=y` two clean builds were byte-identical, but the option changes every image,
+so enabling it, and fixing `PROJECT_VER`, need the owner's approval. The
+[record](../../docs/verification-reproducible-builds.md) has the measurements.
 
 ## Tests
 

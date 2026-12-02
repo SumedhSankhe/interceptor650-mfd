@@ -6,7 +6,8 @@ FROM espressif/idf@sha256:bf72fe7a15c22849a9a94147301165a545fb8905d97c176cf748e3
 
 # Waveshare ESP32-S3-Touch-AMOLED-1.43 board source (Apache-2.0 at this commit; LVGL inside is MIT).
 # It is fetched at image build time and never copied into this repository. Only the component
-# subtree the project uses is kept, at the fixed /vendor path that dependencies.lock records.
+# subtree the project uses is kept, at the fixed /vendor path that dependencies.lock records. The
+# content anchors are Git object hashes: the commit and the Git tree hash of that subtree.
 ARG WAVESHARE_REPO=https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.43.git
 ARG WAVESHARE_COMMIT=39154b69667ae35597c326768c9811de727f7e3f
 ARG WAVESHARE_SUBTREE=examples/esp-idf/07_LVGL_Test/components
@@ -23,7 +24,6 @@ RUN set -eu; \
     git -C "$work" -c advice.detachedHead=false checkout -q FETCH_HEAD; \
     test "$(git -C "$work" rev-parse HEAD)" = "$WAVESHARE_COMMIT"; \
     test "$(git -C "$work" rev-parse "HEAD:$WAVESHARE_SUBTREE")" = "$WAVESHARE_SUBTREE_GIT_TREE"; \
-    git -C "$work" diff --quiet HEAD -- "$WAVESHARE_SUBTREE"; \
     mkdir -p "/vendor/$(dirname "$WAVESHARE_SUBTREE")"; \
     cp -a "$work/$WAVESHARE_SUBTREE" "/vendor/$WAVESHARE_SUBTREE"; \
     cp "$work/LICENSE" /vendor/LICENSE; \
