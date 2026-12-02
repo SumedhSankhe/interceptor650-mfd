@@ -110,3 +110,68 @@ storage-adapter concerns. **Gate:** RT-001/002, V02/V05/V09, Issues #4,
 - Concurrent Wi-Fi, the real adapter, an iPhone, RF loss and persistent bonds with two peers remain unqualified.
 
 **Gate:** NFR-006, V04 and V06; issues #3, #7, #15 and #32. See the [concurrent BLE record](../verification-ble-concurrent.md).
+
+## ADR-016 — Display adapter voltage with a labelled +1.0 V correction
+
+**Status:** owner decision 2026-12-02 (#15, #6, Epic #51). On-bike confirmation is pending (see Gate).
+
+**Context:**
+- The motorcycle does not support `0142`, so the ECU cannot supply a voltage ([on-bike results](../verification-vgate-bench.md#on-bike-pid-discovery-results-2026-12-02-utc)).
+- The Vgate's `ATRV` read 0.9 V low at 11.9 V and 1.1 V low at 14.5 V on the bench ([voltage sweep](../verification-vgate-bench.md#voltage-sweep-case-5)). The 11.9 V figure was the supply display; at 14.5 V the owner's meter agreed with it at the cable's bike-side terminals.
+- A constant 1.0 V offset and a 7.6 % scale error both fit those two points. For true voltages of about 12.5–14.5 V the two models differ by 0.1 V or less, which is the resolution of both instruments. Another bench sweep cannot separate them where it matters.
+
+**Alternatives:**
+- Show raw `ATRV`, labelled. Correct by construction, but a 14.5 V charging voltage reads as 13.4 V and looks like undercharging.
+- Scale by 1/0.924. Indistinguishable in the charging range; it diverges from the offset model below about 12 V, where neither is measured.
+- Adapter calibration with `ATCV`. Rejected: it writes an adapter setting and is not easily audited or reversed.
+- Separate battery sensing. New hardware, deferred.
+
+**Decision:**
+- The voltage tile shows `ATRV + 1.0 V`, labelled as corrected adapter voltage. It is never shown as battery-terminal or ECU voltage.
+- The correction is one named constant in portable code, applied to the raw reading at one place in the telemetry path.
+- The raw `ATRV` value and its acquisition time stay available to logs and recordings, with their own provenance, so the correction can be changed or removed later.
+- No adapter setting is written.
+
+**Consequences:**
+- Expected agreement with the battery is roughly ±0.2 V over about 12–14.5 V. That estimate comes from two bench points measured at the cable, not at the OBD socket or on the bike.
+- Below about 12 V the offset and scale models diverge (0.18 V at an adapter reading of 10.0 V), so low-voltage indications carry that extra uncertainty.
+- The correction belongs to this adapter unit. A replacement adapter needs measuring again.
+- It does not handle transient readings around a link or power loss, such as the 5.3 V brownout reading in the [Vgate and iPhone time record](../verification-vgate-cts-bench.md). Rejecting or flagging those is separate provider work (#15).
+- TEL-003 is met for labelling only. "Validated against reference" waits for the Gate.
+
+**Gate:** one on-bike comparison at idle: a meter across the battery terminals read at the same moment as an `ATRV` logged by `tools/ble/vgate_probe.py pids`. Acceptance (owner, 2026-12-02): within ±0.2 V of `ATRV + 1.0 V`. If it fails, revisit this decision rather than tuning the constant silently.
+
+## ADR-017 — Acquire every advertised Mode 01 PID and read trouble codes, read-only
+
+**Status:** owner decision 2026-12-02 (#15, Epic #51). Extends ADR-003; it does not relax it.
+
+**Context:**
+- The motorcycle advertises 17 Mode 01 PIDs ([on-bike results](../verification-vgate-bench.md#on-bike-pid-discovery-results-2026-12-02-utc)): `0101 0103 0104 0106 0107 0108 0109 010B 010C 010D 010E 010F 0111 0112 011C 0121 015C`.
+- Until now the provider polled only `010C`, `015C`, `010F` and the adapter's `ATRV`, the inputs to the four-slot telemetry model.
+- The owner wants everything the Vgate can read from this motorcycle, with trouble codes included.
+
+**Decision:**
+- **Mode 01.** Acquire every Mode 01 PID that a bitmap read on the current link advertises and the firmware can decode with standard SAE J1979 formulas, plus `ATRV`.
+  - Support stays bitmap-driven per link; this motorcycle's list is not hard-coded.
+  - Bitfield and enumerated PIDs keep their raw bytes alongside the decoded fields.
+- **Trouble codes.** Read stored (`03`), pending (`07`) and permanent (`0A`) codes, once per link and then on a slow interval.
+  - "No codes" stays distinct from "not read" or "no data".
+- **Still excluded:**
+  - clearing codes (`04`) and every write, reset or actuator service;
+  - the VIN (`0902`), which is private;
+  - Mode 02 freeze frames, which await an owner decision.
+- **Cadence.** RPM, oil temperature, intake temperature and `ATRV` keep 1 Hz. The others are tiered and configurable: about 1 Hz rotating for throttle, manifold pressure, load, timing and speed; 10 s for fuel trims; once per link and every 60 s for status PIDs.
+- **Data model.** The four-slot telemetry model and ADR-016 are unchanged. The other values go to a separate parameter store and a trouble-code store.
+- **Scope for now.**
+  - Ride recordings keep their current format; the extra values are live and logged only.
+  - The display does not change. Showing the values and the codes needs a dedicated UI, designed with integration together with the reworked labels.
+- **Trouble codes in the UI (owner, 2026-12-02).** The UI shows the code itself, for example `P0301`, and nothing more. No description table is shipped. Generic code meanings come from copyrighted standards, Royal Enfield's own codes are undocumented here, and third-party lists such as InDiag's forbid bulk reuse. Riders look codes up separately.
+
+**Consequences:**
+- Every new request joins the exact allowlist in both `obd.hpp` and `obd_discovery.py`, with a parity test.
+- Trouble-code replies can span several CAN frames, so the parser must reassemble ISO-TP multi-frame replies.
+- More requests share one serialized link, so the priority cadence must be shown to hold under measured reply latencies (59–254 ms).
+- Values beyond the original three metrics have no reference comparison yet; they are reported as the ECU states them.
+
+**Gate:** host tests for decoding, multi-frame reassembly and cadence; then the on-bike bench session with the `obd` image (#6), which also checks the trouble-code reads against the ECU.
+

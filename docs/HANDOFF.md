@@ -2,7 +2,7 @@
 
 ## Epic-aware execution
 
-Use the [epic and milestone mapping](roadmap.md#epic-organization-2026-12-01) when planning work. Every new actionable issue should identify one primary epic (#50–#59), milestone, dependencies, acceptance criteria and execution constraints. Cross-cutting PRs may reference multiple epics. Preserve the owner's approvals, existing issue scope and verification criteria; do not create speculative child issues for every unchecked epic deliverable. Prioritize #51/#2/#15 for live telemetry; PR #49 is merged; #48 retains its independent reproducible-build scope. Native GitHub hierarchy and milestone operations remain separate administrative work.
+Use the [epic and milestone mapping](roadmap.md#epic-organization-2026-12-01) when planning work. Every new actionable issue should identify one primary epic (#50–#59), milestone, dependencies, acceptance criteria and execution constraints. Cross-cutting PRs may reference multiple epics. Preserve the owner's approvals, existing issue scope and verification criteria; do not create speculative child issues for every unchecked epic deliverable. Prioritize #51/#15 for live telemetry (#2 closed 2026-12-02); #48 closed with PR #61. Native GitHub hierarchy and milestone operations remain separate administrative work.
 
 GitHub is the shared, durable engineering record. ChatGPT Project chats and Codex threads are useful working context but are not the authority for implementation status. Do not depend on model memory or assume access to the other agent's conversation.
 
@@ -17,6 +17,7 @@ Build images with `firmware/build.sh <variant>` (`--list`, `all`) from the repos
 - **Where outputs go.** Outputs and `mfd-build-manifest.json` land in `firmware/waveshare/builds/<variant>/`.
 - **Citing a build in a record.** Cite the manifest's commit, dirty flag, app and ELF SHA-256, and `app_desc.sha256_excluding_build_time`. Cite the full base digest, not `v5.5.6`. Historical records stay as written.
 - **Concurrency.** Never run two builds on one checkout at once, because they share `managed_components`.
+- **CI on `main`.** Host and embedded workflows accept `workflow_dispatch`. No run happened on `main` for `9bca70b` (#63) or `c9d69ec` (#65); dispatch both workflows on `main` and record the result before relying on that tip.
 - **Study and emulator radio images.** These still use `firmware/virtual/idf.sh`, now pinned by digest, and still need `WAVESHARE_VENDOR_HOST`.
 
 Owner decisions:
@@ -31,10 +32,26 @@ The delivered Vgate iCar Pro BLE 4.0 and its OBD-II to 6-position cable were ide
 On 2026-12-02 UTC the board connected to it with `MFD_VGATE_BENCH`. It reconnects on its own in either power order and shows the adapter's `ATRV` voltage on the dashboard tile, which goes stale 3 s after the last value. Results are in the same record.
 
 Next, owner decisions first:
-- **Voltage correction.** The adapter reads about 1 V below the supply, so a 14.5 V charging voltage showed as 13.4 V. Whether that is a scale or an offset error needs several recorded setpoints with a meter at the OBD socket. Choose one: a correction measured on the bench (several recorded setpoints), or adapter calibration (`ATCV`, which writes an adapter setting). The ECU's own reading is no longer an option: the motorcycle does not support `0142` (2026-12-02 UTC). A separate battery measurement is the remaining alternative.
+- **Voltage correction (decided 2026-12-02, [ADR-016](adr/README.md)).** Show `ATRV + 1.0 V`, labelled as corrected adapter voltage; keep the raw value for logs and recordings; no `ATCV`. Remaining: one on-bike meter reading at the battery during an idle `pids` run. The earlier note follows. The adapter reads about 1 V below the supply, so a 14.5 V charging voltage showed as 13.4 V. Whether that is a scale or an offset error needs several recorded setpoints with a meter at the OBD socket. Choose one: a correction measured on the bench (several recorded setpoints), or adapter calibration (`ATCV`, which writes an adapter setting). The ECU's own reading is no longer an option: the motorcycle does not support `0142` (2026-12-02 UTC). A separate battery measurement is the remaining alternative.
 - **Untested:** pairing, sleep, and reconnect timing after adapter power returns.
-- **On-bike discovery (2026-12-02 UTC, [results](verification-vgate-bench.md#on-bike-pid-discovery-results-2026-12-02-utc)).** From a Mac at the motorcycle, `vgate_probe.py pids` reached the ECU on ISO 15765-4 CAN 11/500 with one responder, `7E8`. RPM `010C`, oil temperature `015C` and intake air temperature `010F` are supported; `0142` and `0105` are not. Replies took 59–254 ms. The socket pinout works in use but was not metered. Next: owner decides the voltage source; then a sustained read-only polling measurement and comparison with reference instruments (#6) before provider work in #15.
+- **On-bike discovery (2026-12-02 UTC, [results](verification-vgate-bench.md#on-bike-pid-discovery-results-2026-12-02-utc)).** From a Mac at the motorcycle, `vgate_probe.py pids` reached the ECU on ISO 15765-4 CAN 11/500 with one responder, `7E8`. RPM `010C`, oil temperature `015C` and intake air temperature `010F` are supported; `0142` and `0105` are not. Replies took 59–254 ms. The socket pinout works in use but was not metered; the owner accepted #2 without socket metering, so do not reinstate it as a prerequisite.
+- **Next (see [PROJECT_STATE](PROJECT_STATE.md#next-work-m2-live-telemetry-2026-12-02)).** Two independent tracks:
+  - the portable acquisition state machine for #15 (host and emulator, once the owner authorizes it);
+  - the voltage-source measurements and decision.
+
+  The on-bike integration image and sustained polling with reference comparisons (#6) follow both.
 - **Replay.** `python3 tools/obd/replay.py <private pids log>` replays a capture through the portable parser and runtime (PR #63) and diffs it against the Python summary; see "OBD replay" in the [firmware README](../firmware/README.md). Keep logs outside Git.
+- **Parser gaps (review of `9bca70b`, 2026-12-02; read from the code, not run on a compiler).** The C++ and Python parsers agree with each other, and the allowlist cannot send a write or a clear. These matter once a provider polls continuously; close them in or before the first #15 provider PR:
+  - One failed reply (`NO DATA`, timeout, conflict) immediately replaces a valid value with `Error` (`obd.hpp` `event()`).
+  - `Telemetry::get()` only ages readings that carry a value, so `Error` and `Unsupported` readings never become stale. Define how long a valid value survives a failed reply and when error states expire.
+  - ECU `0142` and adapter `ATRV` share one voltage slot, and a valid ECU reading would overwrite the adapter's. The replay skips only an *unsupported* `0142`, and only in `simulator/obd_replay.cpp`. `disconnect_ecu()` drops an ECU-sourced voltage while the adapter may still be linked.
+  - The support, conflict-selection and status logic lives in `simulator/obd_replay.cpp`. Move it into a tested firmware header.
+  - A PID whose bitmap range was never read is treated as supported (`support(pid) != false`), so a reply publishes `Error`, not Missing.
+  - Bitmaps only gain bits. Reset them, and the header mode, on every reconnect.
+  - Negative replies are not checked against the requested service: `7F 09 xx` counts against `010C`.
+  - C++ trims fewer control characters than Python's `strip()`.
+  - Missing tests: conflicting responders, multi-line replies, C++/Python allowlist equality, ageing of error states. The `tools/ble` tests run only in `embedded.yml`.
+  - To record on the Vgate: whether the adapter stores the protocol its automatic search finds as a new default. This is an adapter setting, not an ECU write.
 
 ## Vgate and iPhone time handoff (#15, #28, #32)
 
@@ -50,7 +67,7 @@ On 2026-12-02 UTC, `MFD_VGATE_CTS_BENCH` ran the Vgate link and the iPhone time 
 Next, owner decisions first:
 - **Phone reconnect after power-on.** iOS 26.6.1 needs one tap in Settings > My Devices after every board power-on. Automatic reconnection probably needs a companion app (#7; expectation, not tested).
 - **Phone link with no time service.** After the Control Center Bluetooth button, iOS kept the link but withdrew CTS. The board gave up after 5 discovery attempts and did not advertise. A later image could retry discovery periodically while linked.
-- **Voltage.** The adapter still reads about 1 V low, and is shown raw. A 5.3 V brownout reading reached the tile once at adapter power loss. The voltage decision should include rejecting or flagging readings around a link loss.
+- **Voltage.** The adapter reads about 1 V low. Images built before PR #68 show it raw; from PR #68 the telemetry path applies the labelled +1.0 V correction of [ADR-016](adr/README.md) to the display, and recordings keep raw `ATRV`. A 5.3 V brownout reading reached the tile once at adapter power loss. The voltage decision should include rejecting or flagging readings around a link loss.
 - **Untested:** adapter sleep (the adapter may have slept unconnected before the first boot), phone range loss (F2, not run by owner decision), and concurrent Wi-Fi.
 
 ## Concurrent BLE handoff (#32)
@@ -143,10 +160,10 @@ covers the deterministic endurance build and return to the interactive image.
 Keep Cool minimalist, Warm minimalist and Instrument-inspired available. The
 owner deferred size reduction and production face selection until bike integration.
 
-Before a stationary live test, verify the delivered diagnostic cable pinout and
-read-only adapter communication (#2) before implementing the BLE central
-provider (#15). USB power suffices for stationary testing (#6). Vehicle power
-repair (#14), mounting, sealing and road-readiness qualification remain separate.
+The diagnostic prerequisites (#2) are complete; the BLE central provider (#15)
+is next. USB power suffices for stationary testing (#6). The vehicle socket feed
+(#14, open; positive continuity test still to do), mounting, sealing and
+road-readiness qualification remain separate.
 The board layout matches the standard 1.43-inch model. The printed revision and
 unexercised peripherals remain open under #3.
 

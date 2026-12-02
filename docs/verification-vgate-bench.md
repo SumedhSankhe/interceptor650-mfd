@@ -203,6 +203,8 @@ The owner changed the procedure before running it. The supply was swept by hand,
 - adapter calibration (`ATCV`, which writes an adapter setting);
 - the ECU's own voltage reading, which depends on #2.
 
+**Owner decision, 2026-12-02 (after this run):** the ECU option fell away because the motorcycle does not support `0142`. The tile will show `ATRV + 1.0 V`, labelled as corrected adapter voltage. Raw `ATRV` stays available for logs and recordings, and no adapter setting is written. See [ADR-016](adr/README.md). The results above are unchanged.
+
 ### Verdict
 
 | Criterion | Result |

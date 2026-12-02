@@ -27,7 +27,7 @@ The existing issues are grouped into epic trackers; issue IDs, acceptance criter
 - M5 — Road-qualified MFD: applicable environmental, usability, reliability and ride validation gates.
 - M6 — Extended capabilities: embedded recording, analytics and separately prioritized enhancements.
 
-These planning milestones supplement, rather than replace, the phase gates below. The current critical path is #2 then #15 and stationary validation under #58. PR #49 is real-peer dual-BLE bench evidence, not live ECU or navigation verification; it is merged into main; the production provider and ECU/navigation verification remain pending. Optional Wi-Fi, projection and post-PoC research must not gate live telemetry unnecessarily.
+These planning milestones supplement, rather than replace, the phase gates below. The current critical path is #15, then stationary validation under #6 and #58; #2 closed on 2026-12-02 with owner acceptance of the delivered Vgate and cable. PR #49 is real-peer dual-BLE bench evidence, not live ECU or navigation verification; it is merged into main; the production provider and ECU/navigation verification remain pending. Optional Wi-Fi, projection and post-PoC research must not gate live telemetry unnecessarily.
 
 ### Backlog conventions
 
@@ -59,12 +59,12 @@ Phase gates are sequential for deployment; research and host simulation can over
 - [x] Observe standalone Tripper boot, clock and RE-app turn-by-turn navigation (2026-11-28; see diagnostics).
 - [x] Close #1 on owner-approved functional evidence; protected electrical characterization deferred unless required for later OEM reuse (V01 not fully passed).
 - [x] Unloaded vehicle-side measurements: yellow socket has no positive feed; ground reference present (2026-11-28).
-- [ ] Mechanic traces feed, verifies repair and load behavior (#14).
+- [ ] Mechanic traces feed, verifies repair and load behavior (#14, open; the positive continuity test is still to be done).
 - [ ] Confirm Waveshare board revision; run vendor USB example.
 - [x] Build the host mock telemetry dashboard, stale-data state and integrated application runtime.
 - [x] ECU label cross-referenced and diagnostic connector physically identified with very high confidence.
-- [x] Candidate cable and BLE interface ordered (owner reported; delivery not verified).
-- [ ] Verify pinout, protocol and read-only PID support before connection/use as applicable (#2).
+- [x] Candidate cable and BLE interface ordered, delivered and identified (2026-12-02, #2).
+- [x] Verify protocol and read-only PID support (#2, #64: CAN 11/500, `010C`, `015C`, `010F` supported, `0142` unsupported). Socket metering waived by the owner, not performed.
 - [ ] Integrate BLE provider after board and diagnostic qualification (#15).
 - [ ] Test-fit display; design protected power and mounting.
 - [ ] Investigate native Google Maps on iOS via ANCS first (owner preference); verify provider permissions, locked-phone operation and BLE/Wi-Fi coexistence.
