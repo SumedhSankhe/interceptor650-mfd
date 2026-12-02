@@ -302,6 +302,18 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
             link_lost("disconnect");
         }
         return 0;
+    // The adapter link never pairs: it needs no security, and in the combined image the host's
+    // Secure Connections settings exist for the phone link only. Refuse any pairing here.
+    case BLE_GAP_EVENT_PASSKEY_ACTION:
+        LOG("link event=security_refused action=%d", event->passkey.params.action);
+        drop(event->passkey.conn_handle, "security_refused");
+        return 0;
+    case BLE_GAP_EVENT_ENC_CHANGE:
+        LOG("link event=enc_change status=%d action=terminate", event->enc_change.status);
+        drop(event->enc_change.conn_handle, "security_refused");
+        return 0;
+    case BLE_GAP_EVENT_REPEAT_PAIRING:
+        return BLE_GAP_REPEAT_PAIRING_IGNORE;
     case BLE_GAP_EVENT_NOTIFY_RX: {
         uint8_t buf[REPLY_MAX];
         uint16_t len = 0;
@@ -511,18 +523,38 @@ static void supervisor(void *arg) {
     }
 }
 
-static void on_sync(void) {
-    ble_hs_util_ensure_addr(0);
-    ble_hs_id_infer_auto(0, &own_addr_type);
+void vgate_client_sync(uint8_t addr_type) {
+    own_addr_type = addr_type;
     synced = true;
     LOG("ble event=sync own_addr_type=%u", own_addr_type);
 }
 
-static void on_reset(int reason) {
+void vgate_client_reset(int reason) {
     synced = false;
     st = S_IDLE;
     conn = BLE_HS_CONN_HANDLE_NONE;
     LOG("ble event=host_reset reason=%d", reason);
+}
+
+static void config_line(void) {
+    LOG("config service=0x%04X rx=0x%04X tx=0x%04X poll_ms=%d reply_timeout_ms=%d liveness=%d commands=ATI,AT@1,ATRV",
+        VGATE_SERVICE, VGATE_RX, VGATE_TX, (int)(VGATE_POLL_US / 1000), (int)(VGATE_REPLY_TIMEOUT_US / 1000),
+        VGATE_LIVENESS_TIMEOUTS);
+}
+
+#ifdef MFD_VGATE_CTS_BENCH
+// Combined image: cts_bench.c owns the NimBLE host and calls vgate_client_sync/reset from its own
+// sync and reset callbacks; this module only runs the adapter link.
+void vgate_client_start(void) {
+    config_line();
+    xTaskCreate(supervisor, "vgate", 6144, NULL, 3, NULL); // float formatting and long LOG lines
+}
+#else
+static void on_sync(void) {
+    uint8_t addr_type;
+    ble_hs_util_ensure_addr(0);
+    ble_hs_id_infer_auto(0, &addr_type);
+    vgate_client_sync(addr_type);
 }
 
 static void host_task(void *arg) {
@@ -531,16 +563,14 @@ static void host_task(void *arg) {
 }
 
 void vgate_bench_start(void) {
-    LOG("config service=0x%04X rx=0x%04X tx=0x%04X poll_ms=%d reply_timeout_ms=%d liveness=%d commands=ATI,AT@1,ATRV",
-        VGATE_SERVICE, VGATE_RX, VGATE_TX, (int)(VGATE_POLL_US / 1000), (int)(VGATE_REPLY_TIMEOUT_US / 1000),
-        VGATE_LIVENESS_TIMEOUTS);
+    config_line();
     mem_line("before_nimble_init");
     esp_err_t err = nimble_port_init();
     LOG("init name=nimble_port_init err=%s", esp_err_to_name(err));
     if (err != ESP_OK)
         return;
     ble_hs_cfg.sync_cb = on_sync;
-    ble_hs_cfg.reset_cb = on_reset;
+    ble_hs_cfg.reset_cb = vgate_client_reset;
     ble_svc_gap_init();
     ble_svc_gatt_init();
     ble_svc_gap_device_name_set("MFD-VGATE");
@@ -548,3 +578,4 @@ void vgate_bench_start(void) {
     mem_line("after_nimble_init");
     xTaskCreate(supervisor, "vgate", 6144, NULL, 3, NULL); // float formatting and long LOG lines
 }
+#endif

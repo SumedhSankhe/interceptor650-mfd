@@ -32,6 +32,9 @@
 #include "services/gap/ble_svc_gap.h"
 #include "services/gatt/ble_svc_gatt.h"
 #include "cts_bench.h"
+#ifdef MFD_VGATE_CTS_BENCH
+#include "vgate_bench.h"
+#endif
 #ifdef MFD_CTS_PERSIST
 #include "nvs.h"
 #include "nvs_flash.h"
@@ -641,6 +644,9 @@ static void on_sync(void) {
 #endif
         own_addr_type = BLE_OWN_ADDR_RANDOM;
         synced = true;
+#ifdef MFD_VGATE_CTS_BENCH
+        vgate_client_sync(own_addr_type); // the adapter link uses the same static random identity
+#endif
 #ifdef MFD_CTS_PERSIST
         printf("CTS identity=%s persist=1 bonds=%u solicit=%s\n", origin, bonded_count(),
                solicit_ancs ? "1805+ancs" : "1805");
@@ -654,7 +660,36 @@ static void on_sync(void) {
     }
 }
 
-static void on_reset(int reason) { printf("CTS host-reset reason=%d\n", reason); }
+static void on_reset(int reason) {
+    printf("CTS host-reset reason=%d\n", reason);
+#ifdef MFD_VGATE_CTS_BENCH
+    vgate_client_reset(reason);
+#endif
+}
+
+#ifdef MFD_VGATE_CTS_BENCH
+// Combined image (two links): NimBLE's round-robin policy (ble_store_util_status_rr) unpairs the
+// oldest peer when the bond store overflows, and unpairing a connected peer terminates its link
+// (#32, ADR-015). Evict only bonds whose peer is not connected; with none, refuse the new bond.
+static int store_status(struct ble_store_status_event *event, void *arg) {
+    if (event->event_code != BLE_STORE_EVENT_OVERFLOW)
+        return ble_store_util_status_rr(event, arg);
+    ble_addr_t peers[MYNEWT_VAL(BLE_STORE_MAX_BONDS)];
+    int count = 0;
+    if (ble_store_util_bonded_peers(peers, &count, MYNEWT_VAL(BLE_STORE_MAX_BONDS)))
+        return BLE_HS_EUNKNOWN;
+    for (int i = 0; i < count; ++i) {
+        struct ble_gap_conn_desc desc;
+        if (ble_gap_conn_find_by_addr(&peers[i], &desc) == 0)
+            continue; // a connected peer's bond is never evicted
+        const int rc = ble_store_util_delete_peer(&peers[i]);
+        printf("CTS bond-evicted=1 rc=%d type=%d bonds=%d\n", rc, event->overflow.obj_type, count);
+        return rc;
+    }
+    printf("CTS bond-store-full=1 type=%d bonds=%d\n", event->overflow.obj_type, count);
+    return BLE_HS_ESTORE_CAP;
+}
+#endif
 
 static void host_task(void *param) {
     nimble_port_run();
@@ -855,7 +890,11 @@ void cts_bench_start(void) {
     }
     ble_hs_cfg.sync_cb = on_sync;
     ble_hs_cfg.reset_cb = on_reset;
+#ifdef MFD_VGATE_CTS_BENCH
+    ble_hs_cfg.store_status_cb = store_status;
+#else
     ble_hs_cfg.store_status_cb = ble_store_util_status_rr;
+#endif
     ble_hs_cfg.sm_io_cap = BLE_SM_IO_CAP_DISP_ONLY;
     ble_hs_cfg.sm_bonding = 1;
     ble_hs_cfg.sm_mitm = 1;
@@ -879,6 +918,9 @@ void cts_bench_start(void) {
     nimble_port_freertos_init(host_task);
     ble_ready = true;
     cts_auto_start();
+#ifdef MFD_VGATE_CTS_BENCH
+    vgate_client_start();
+#endif
 
     multi_heap_info_t in;
     heap_caps_get_info(&in, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);

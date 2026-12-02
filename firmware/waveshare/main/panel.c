@@ -552,7 +552,7 @@ void app_main(void)
 #ifdef MFD_COEX_BENCH
     coex_bench_start();
 #endif
-#ifdef MFD_VGATE_BENCH
+#if defined(MFD_VGATE_BENCH) && !defined(MFD_VGATE_CTS_BENCH) // the combined image starts it from cts_bench.c
     vgate_bench_start();
 #endif
 }
