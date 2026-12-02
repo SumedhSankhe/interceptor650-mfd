@@ -116,6 +116,13 @@ Clarifications added after the image review, before any board run:
 - **"Equals" means at the tile's one decimal place.** The adapter has answered with one decimal in every read so far (`11.0V`). A two-decimal reply would be rounded by the tile, and would be reported as such.
 - **"Central only" describes behaviour.** The bench configuration compiles the peripheral role in, as the earlier central bench did, but the image never advertises.
 
+**Frozen image** (2026-12-02 UTC, before the first board run). Any source change voids the freeze.
+- Source: commit `71ba928`, reviewed independently twice. The first review's findings and the second review's two optional guards were applied before the freeze.
+- Build: `espressif/idf:v5.5.6`, Waveshare checkout `39154b69`, `sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.ble-central.defaults`, options `-DMFD_ENDURANCE=ON -DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_VGATE_BENCH=ON` (resolved: one 58-row draw buffer; NimBLE central, GATT client, one connection, no NVS bonds).
+- App: 1,182,576 B, SHA-256 `9da9e05df9454165cb11cc9ce56cf0fef7fcc665bc2ceb7013443e53cc9aa0e9`.
+- **ELF SHA-256 `bef3d62d65ed2d30b38d4e9eb296e4143ef3776601b3f6541d279f95373f0375`.**
+- The image neither initialises nor writes NVS.
+
 ## Reproduction
 
 ~~~sh
