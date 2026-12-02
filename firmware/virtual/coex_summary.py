@@ -86,7 +86,7 @@ def summarise(d):
         last = st[-1]
         for k in ("t_s", "wifi", "w_ok", "w_bad", "w_timeout", "w_closed", "w_assoc", "w_drops", "obd", "obd_rx",
                   "obd_missing", "obd_dup", "obd_reorder", "obd_corrupt", "m_sent", "m_ok", "m_bad", "m_timeout",
-                  "m_stale", "m_aborted", "m_enomem", "obd_conn", "obd_drops", "obd_conn_fail", "phone", "ph_rx", "ph_missing", "ph_corrupt",
+                  "m_stale", "m_aborted", "m_enomem", "obd_conn", "obd_drops", "obd_conn_fail", "obd_stuck", "phone", "ph_rx", "ph_missing", "ph_corrupt",
                   "ph_tx_ok", "ph_tx_enomem", "ph_tx_nombuf", "ph_conn", "ph_drops", "exh_enomem", "exh_nombuf"):
             r["last_" + k] = last.get(k)
     r["transitions"] = sum(1 for c in coex if c.startswith("link "))
