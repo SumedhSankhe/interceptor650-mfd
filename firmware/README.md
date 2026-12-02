@@ -40,6 +40,20 @@ Navigation provider remains undecided; see [research](../docs/research/navigatio
 
 See [simulator](../simulator/README.md) for strict C++17 compilation, portable telemetry tests, the desktop fixture and actual rendered snapshots. The simulator exercises the v1 navigation decoder with synthetic frames. The portable recorder uses RPM, an explicit ECU connectivity signal and a monotonic clock. Host file and memory storage adapters exercise recording and settings independently of navigation. See the [recording contract](../docs/protocol/ride-recording.md). The portable application reducer in `include/mfd/application.hpp` owns both live domains, publishes copies and schedules recording work. See the [runtime contract](../docs/runtime.md) and [Phase 1D evidence](../docs/verification-phase-1d.md). Physical BLE and hardware verification remain open.
 
+## OBD acquisition
+
+`include/mfd/obd_acquisition.hpp` is the portable, read-only acquisition state machine for the Vgate adapter: init, capability discovery, serialized polling, deadlines, liveness and reconnect. It has no BLE, RTOS or storage dependency; the header comment defines the integration boundary for a transport adapter. `include/mfd/obd_decision.hpp` holds the support, conflict-selection and reply-grading logic shared with the replay tool. The `wire_requests` table in `obd.hpp` is the only source of outgoing bytes and must match the Python allowlist in `tools/ble/obd_discovery.py` (checked by `tools/ble/test_obd_allowlist.py`).
+
+From the repository root, on a machine with g++:
+
+```sh
+mkdir -p simulator/build
+for t in obd_test obd_decision_test obd_acquisition_test; do
+  g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/include firmware/test/$t.cpp -o simulator/build/$t && simulator/build/$t
+done
+python3 -m unittest discover -s tools/ble -p "test_*.py"
+```
+
 ## OBD replay
 
 From the repository root, build the portable decoder and run the synthetic discovery capture.
@@ -58,8 +72,9 @@ A difference exits with status 1. A missing summary exits with status 2. Keep re
 
 The prompt notification timestamps each reading. The recorded transaction timeout invalidates late replies.
 An unread bitmap range leaves support unknown. If advertising responders give conflicting valid values,
-the replay reports each value and publishes an error for that metric. ATRV updates the shared voltage slot
-with adapter provenance. See the [ECU research](../docs/research/phase-2-ecu.md) for the SAE J1979 definitions.
+the replay reports each value and publishes an error for that metric. ATRV is kept in its own adapter slot, separate
+from ECU voltage (0142), and is displayed as raw ATRV plus 1.0 V with source `AdapterCorrected` (ADR-016); the raw
+value stays in `ApplicationSnapshot::adapter_voltage_raw`. A failed poll never erases a fresh valid value. See the [ECU research](../docs/research/phase-2-ecu.md) for the SAE J1979 definitions.
 
 The host regression suite also reconstructs the key-on and two idle runs from the [published
 motorcycle measurements in PR #64](https://github.com/SumedhSankhe/interceptor650-mfd/pull/64).
