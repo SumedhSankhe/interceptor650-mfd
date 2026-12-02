@@ -228,6 +228,22 @@ Physical qualification diagnostics ([draw-buffer record](../../docs/verification
 `firmware/waveshare`, `python ../../tools/draw_buffers/matrix.py build A58x2-T` builds one into
 `build-dbq/A58x2-T`. Builds share `managed_components`, so let the first one finish before starting parallel builds.
 
+## Vgate adapter bench build
+
+The board as BLE central and GATT client of the delivered Vgate iCar Pro BLE 4.0 adapter, which advertises
+service `0x18F0` ([Vgate bench record](../../docs/verification-vgate-bench.md)).
+- **Read-only.** Only `ATI` and `AT@1` once per connection, then `ATRV` once per second, are ever sent.
+- **Connection.** It scans until the adapter appears and again after any loss. It cancels a connect attempt still pending
+  after 8 s, and drops a silent link after three `ATRV` timeouts.
+- **Display.** Each `ATRV` value reaches the dashboard's voltage tile through the application as an adapter reading, and
+  goes stale 3 s after the last one. The header reads `VGATE BENCH`.
+- **NVS.** The image neither initialises nor writes NVS.
+
+~~~sh
+idf.py -B build-vgate -DSDKCONFIG=build-vgate/sdkconfig -DMFD_ENDURANCE=ON -DMFD_REDUCED_DRAW_BUFFERS=ON \
+  -DMFD_VGATE_BENCH=ON "-DSDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.ble-central.defaults" build
+~~~
+
 ## Combined-radio diagnostic build
 
 Diagnostic image for the [combined-radio record](../../docs/verification-virtual-coex.md). One NimBLE

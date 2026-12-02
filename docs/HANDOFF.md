@@ -10,7 +10,11 @@ Both BLE roles passed independently against a Windows peer; see the [BLE qualifi
 
 The delivered Vgate iCar Pro BLE 4.0 and its OBD-II to 6-position cable were identified off-bike on 2026-12-02 UTC; see the [Vgate bench record](verification-vgate-bench.md). The cable is mapped by continuity. On a bench supply the adapter advertises `IOS-Vlink` and carries ELM327 traffic over `0x18F0`: write to `0x2AF1`, notify on `0x2AF0`, `>` prompt. It answered `ATI`, `AT@1` and `ATRV` in under 50 ms. Reproduce with `tools/ble/vgate_probe.py` (read-only; logs stay private).
 
-Next: the board as BLE client of the real adapter, sending identity commands only, then pairing, sleep and power-loss behaviour. Every OBD request waits for #2: the motorcycle socket's pinout and read-only compatibility.
+On 2026-12-02 UTC the board connected to it with `MFD_VGATE_BENCH`. It reconnects on its own in either power order and shows the adapter's `ATRV` voltage on the dashboard tile, which goes stale 3 s after the last value. Results are in the same record.
+
+Next, owner decisions first:
+- **Voltage correction.** The adapter reads about 1 V below the supply, so a 14.5 V charging voltage showed as 13.4 V. Whether that is a scale or an offset error needs several recorded setpoints with a meter at the OBD socket. Choose one: a correction measured on the bench (several recorded setpoints), adapter calibration (`ATCV`, which writes an adapter setting), or the ECU's own reading (#2).
+- **Untested:** pairing, sleep, and reconnect timing after adapter power returns. Every OBD request waits for #2, the motorcycle socket's pinout and read-only compatibility.
 
 ## Concurrent BLE handoff (#32)
 
