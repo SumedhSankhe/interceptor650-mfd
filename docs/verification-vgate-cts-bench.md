@@ -80,3 +80,59 @@ One fresh boot per case unless the case is itself a restart. The adapter is on t
 **Endurance (E1):** all of the above for 30 min, and at least 99 % of the expected `ATRV` readings (one per second while ready).
 
 Recorded, not judged: pairing steps and times, reconnect times of the phone, `rule_match`, connection parameters, heap low-water marks and the largest internal block.
+
+## Frozen image (2026-12-02 UTC, before the first board run)
+
+Any source change voids the freeze.
+
+- **Source:** commit `26c5522`.
+- **Build:** `espressif/idf:v5.5.6` (`sha256:bf72fe7a…`), Waveshare checkout `39154b69`.
+  - Defaults: `sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.ble-cts.defaults;sdkconfig.ble-cts-persist.defaults;sdkconfig.vgate-cts.defaults`.
+  - Options: `-DMFD_ENDURANCE=ON -DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_VGATE_CTS_BENCH=ON -DMFD_CTS_PERSIST=ON`.
+- **Resolved:** one 58-row draw buffer (`MFD_SINGLE_DRAW_BUFFER=1`); NimBLE central and peripheral, GATT client; 2 connections, 4 bonds, 4 controller activities; Secure Connections only; legacy advertising; persistent bonds in NVS.
+- **App:** 1,227,920 B, SHA-256 `7dc0c4542998607802b368fd5465eaaf08b571bca26724ffbc9b51b260f5b7c2`.
+- **ELF SHA-256 `1352e044480bab0bb541b04683a51c0ab4a5c7f5072babdfae0df052f0beca08`.**
+  - The boot log shows its first 9 characters.
+  - Every `VGATE status` line carries it in full (`elf=`).
+- **Shared-source regressions:** the standalone `MFD_VGATE_BENCH` and `MFD_CTS_BENCH` (persistent) images build with no warnings from project code. Their behaviour differs from their frozen records only in logging and in the adapter-write hand-off. They are not run in this session.
+
+**Independent review.** Three passes, each checked against the NimBLE 5.5.6 source. None found a blocker.
+
+| Pass | Commit reviewed | Findings | Fixed in |
+|---|---|---|---|
+| 1 | `93529ee` | 4 should-fix | `8983728` |
+| 2 | `8983728` | 3 should-fix | `26c5522` |
+| 3 | `26c5522` | Clean; 3 notes | — |
+
+Changes made in response:
+
+- **Adapter writes and drops run on the host task.** Adapter writes and supervisor-requested drops run on the NimBLE host task. They first check that the link is still the ready adapter link, with the board as central.
+  - The write hand-off is claim-or-cancel under a spinlock. A timed-out or half-staged command is never sent.
+- **The adapter never bonds.** The bond store refuses security, subscription, CSFC and peer-address records for the adapter's addresses, including an identity the adapter distributes.
+  - An encrypted adapter link has its keys deleted and is dropped.
+  - A failed pairing attempt keeps the link.
+- **Measurable logs:**
+  - DMA-capable heap figures;
+  - a line for every failed allocation;
+  - the full ELF SHA-256 in every status line;
+  - the `ATRV` arrival time;
+  - the stored bond count;
+  - phone-time lines printed whole under the stdout lock;
+  - NimBLE warnings kept.
+- **Bond-store eviction:** a subscription or CSFC overflow never evicts the record's own peer, as in NimBLE's own policy.
+- **Build guard:** CMake requires at least 4 controller activities.
+
+**Known limits** (review notes accepted without change):
+
+- **Adapter with a private address.** If the adapter paired using a resolvable private address that the controller does not resolve, or distributed an identity address different from its static address, its records would not match the refusal. Nothing has shown that this adapter requests pairing or uses such an address.
+  - A store that refuses everything except the phone's records would close this gap, but would put the phone's bonding at risk. It is not used.
+- **Allocation-failure line during a flash operation.** It prints the allocator's function name from flash. A failed allocation while the cache is disabled, which is already invalid, could fault there.
+- **Reply time of a late write.** `ms` for a write the host task completes after the 500 ms hand-off timeout can be under-reported. The reply timeout and `max_ms` are unaffected.
+
+**Inherited behaviour to keep in mind when reading logs.** With `CONFIG_BT_NIMBLE_ENABLE_CONN_REATTEMPT=y`, a link lost while connecting (0x3E) is re-attempted without a disconnect event.
+- The phone link can then show `link=1` with no `CTS link=0` line.
+- The adapter link recovers through the discovery failure path.
+
+**Procedure addition for the clock criterion.** After the first set, the phone is read only on its notifications or the auto-sync's confirming read. The operator therefore sends the console command `read` at each checkpoint, so the 1 s comparison (`CTS auto … jump_ms`) has samples.
+- `jump_ms` compares against the RTC's whole second plus 500 ms, so it carries ±500 ms of quantisation. The criterion is judged as |`jump_ms`| ≤ 1,000 ms, which allows for that.
+- The owner's visual check covers the displayed hours and minutes.
