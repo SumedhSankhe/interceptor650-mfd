@@ -10,6 +10,9 @@
 #include <memory>
 #include "vgate_bench.h"
 #endif
+#ifdef MFD_OBD_BENCH
+#include "obd_bench.hpp"
+#endif
 
 extern "C" uint32_t dashboard_boot_ms(void);
 
@@ -54,6 +57,9 @@ ApplicationSnapshot make_snapshot() {
     app->publish();
     return app->latest();
 }
+#elif defined(MFD_OBD_BENCH)
+// Live data from the acquisition state machine (obd_bench.cpp); no mock. The application owns staleness.
+ApplicationSnapshot make_snapshot() { return obd_bench_snapshot(clock_now()); }
 #else
 ApplicationSnapshot make_snapshot() {
     simulator::RuntimeFixture fixture(settings);
@@ -82,6 +88,8 @@ void render() {
 #else
     render_dashboard(make_snapshot(),0,"VGATE BENCH");
 #endif
+#elif defined(MFD_OBD_BENCH)
+    render_dashboard(make_snapshot(),0,"OBD BENCH");
 #else
     render_dashboard(make_snapshot(),design);
 #endif
@@ -139,6 +147,9 @@ extern "C" void dashboard_start(void) {
     app = std::make_unique<Application>(now_ms(), settings);
     app->apply_clock_settings(clock_settings, now_ms());
 #endif
+#ifdef MFD_OBD_BENCH
+    obd_bench_init(settings, clock_settings);
+#endif
     lv_obj_set_style_bg_color(lv_scr_act(),lv_color_hex(0x090d12),0);
     lv_obj_clear_flag(lv_scr_act(),LV_OBJ_FLAG_SCROLLABLE);
 #ifndef MFD_ENDURANCE
@@ -154,7 +165,7 @@ extern "C" void dashboard_start(void) {
 #endif
     render();
     lv_timer_create([](lv_timer_t *) {
-#ifdef MFD_VGATE_BENCH
+#if defined(MFD_VGATE_BENCH) || defined(MFD_OBD_BENCH)
         ++step; // fixed design and mode; 500 ms so a stale value shows within 3.5 s of the last reading
 #elif defined(MFD_ENDURANCE)
         ++step;
@@ -167,7 +178,7 @@ extern "C" void dashboard_start(void) {
         step=(step+1)%18;
 #endif
         render();
-#ifdef MFD_VGATE_BENCH
+#if defined(MFD_VGATE_BENCH) || defined(MFD_OBD_BENCH)
     },500,nullptr);
 #else
     },1000,nullptr);

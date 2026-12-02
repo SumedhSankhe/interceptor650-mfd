@@ -19,6 +19,9 @@ extern void coex_bench_start(void);
 #ifdef MFD_VGATE_BENCH
 #include "vgate_bench.h"
 #endif
+#ifdef MFD_OBD_BENCH
+extern void obd_bench_start(void);
+#endif
 
 #include <stdio.h>
 #include <string.h>
@@ -554,5 +557,8 @@ void app_main(void)
 #endif
 #if defined(MFD_VGATE_BENCH) && !defined(MFD_VGATE_CTS_BENCH) // the combined image starts it from cts_bench.c
     vgate_bench_start();
+#endif
+#ifdef MFD_OBD_BENCH
+    obd_bench_start();
 #endif
 }
