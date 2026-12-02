@@ -20,7 +20,8 @@ Build images with `firmware/build.sh <variant>` (`--list`, `all`) from the repos
 - **Study and emulator radio images.** These still use `firmware/virtual/idf.sh`, now pinned by digest, and still need `WAVESHARE_VENDOR_HOST`.
 
 Owner decisions:
-- whether to enable `CONFIG_APP_REPRODUCIBLE_BUILD` and fix `PROJECT_VER`, in a separate commit, because both change every image;
+- decided 2026-12-02: keep the compile timestamps; `CONFIG_APP_REPRODUCIBLE_BUILD` stays off, so compare rebuilds by `app_desc.sha256_excluding_build_time`;
+- still open: whether to fix `PROJECT_VER`, which would change every image;
 - whether to publish the build image or vendor the Waveshare tree (Apache-2.0); today it is fetched at build time and nothing is published.
 
 ## Vgate adapter handoff (#2, #15)

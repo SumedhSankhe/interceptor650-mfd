@@ -98,9 +98,12 @@ added to the dashboard build. Two clean builds were made in differently named di
 | Bootloader | `865de20d1af0eac7f0f9ad76c68f17de303fb109b3fbc2edbf627a4ea0660cfd` | identical |
 
 The app was 1,119,808 B, against 1,119,904 B without the option, so it changes the image. The compile time and
-date fields are empty. Enabling it needs the owner's approval and a separate commit, as #48 requires. It was not
-enabled. The two builds ran on one host with one checkout layout. Cross-host byte identity with the option is
-untested.
+date fields are empty. The two builds ran on one host with one checkout layout. Cross-host byte identity with the
+option is untested.
+
+**Owner decision, 2026-12-02: keep the timestamps.** The compile time and date stay embedded, and
+`CONFIG_APP_REPRODUCIBLE_BUILD` stays off. Rebuilds are compared by `app_desc.sha256_excluding_build_time`.
+Fixing `PROJECT_VER` was not decided.
 
 ## Findings
 
@@ -112,7 +115,7 @@ untested.
   the local worktree, whose `.git` file points at a host path, nor on CI, where the checkout belongs to another
   user, so every board image here reads `1`. A normal clone on a host whose files the container's root may read
   would embed a describe string instead, which changes the masked hash. This predates #48. Fixing `PROJECT_VER`
-  changes images, so it is an owner decision.
+  changes images, so it is an owner decision, still open.
 - **The image context hash differed between hosts** (`ctx-6d76…` local, `ctx-8ca6…` CI) for the same committed
   files. Git Bash's `sha256sum` prints `*name`, which entered the hash. Fixed after these runs: the tag now hashes
   file names and content hashes only. The same computation gives

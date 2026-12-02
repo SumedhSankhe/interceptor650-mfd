@@ -110,8 +110,9 @@ Rebuilds are **not** byte-identical:
   modified. So the version, and with it `sha256_excluding_build_time`, depends on how the checkout was made;
   compare builds made the same way.
 
-With `CONFIG_APP_REPRODUCIBLE_BUILD=y` two clean builds were byte-identical, but the option changes every image,
-so enabling it, and fixing `PROJECT_VER`, need the owner's approval. The
+The owner decided on 2026-12-02 to keep the timestamps: `CONFIG_APP_REPRODUCIBLE_BUILD` stays off, although
+two clean builds with it were byte-identical. Compare rebuilds by `sha256_excluding_build_time`. Fixing
+`PROJECT_VER` would change every image and is still open. The
 [record](../../docs/verification-reproducible-builds.md) has the measurements.
 
 ## Tests

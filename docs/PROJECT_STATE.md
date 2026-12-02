@@ -14,7 +14,7 @@ PR #61 (open, not merged) gives every firmware image one entry point, `firmware/
 - **Unchanged against main.** For the dashboard and vgate-cts images, the new path matches main's documented `idf.py` flow except for compile-time fields.
 - **Rebuilds are not byte-identical.** ESP-IDF embeds the compile time. Every image's build-time-masked app hash reproduced across rebuilds, commits, Windows and Linux.
 - **The app version depends on the checkout.** It reads `1` wherever Git cannot read the checkout inside the container.
-- **Two owner decisions.** `CONFIG_APP_REPRODUCIBLE_BUILD=y` gave byte-identical rebuilds in a scratch test, but it changes images. Enabling it, and fixing `PROJECT_VER`, are owner decisions.
+- **Owner decision, 2026-12-02: keep the timestamps.** `CONFIG_APP_REPRODUCIBLE_BUILD=y` gave byte-identical rebuilds in a scratch test but changes images; it stays off, and rebuilds are compared by the masked hash. Fixing `PROJECT_VER` is still open.
 
 New records cite the full digest. See the [reproducible-build record](verification-reproducible-builds.md).
 
