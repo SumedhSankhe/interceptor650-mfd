@@ -65,7 +65,7 @@ Phase gates are sequential for deployment; research and host simulation can over
 - [x] ECU label cross-referenced and diagnostic connector physically identified with very high confidence.
 - [x] Candidate cable and BLE interface ordered, delivered and identified (2026-12-02, #2).
 - [x] Verify protocol and read-only PID support (#2, #64: CAN 11/500, `010C`, `015C`, `010F` supported, `0142` unsupported). Socket metering waived by the owner, not performed.
-- [ ] Integrate BLE provider after board and diagnostic qualification (#15).
+- [x] Integrate BLE provider after board and diagnostic qualification (#15; PRs #68, #69, #71, #78, 2026-12-02). Its logged stationary qualification on the motorcycle is still open (#15, #6).
 - [ ] Test-fit display; design protected power and mounting.
 - [ ] Investigate native Google Maps on iOS via ANCS first (owner preference); verify provider permissions, locked-phone operation and BLE/Wi-Fi coexistence.
 - [ ] Implement navigation after research and design review.

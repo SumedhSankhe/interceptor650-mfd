@@ -19,7 +19,7 @@ Build images with `firmware/build.sh <variant>` (`--list`, `all`) from the repos
 - **Base image (owner, 2026-12-02).** `live` is the image the board runs: Vgate OBD acquisition, phone time with persistent bonds, and the gen2 face. After any bench session, restore the board to `live` (app at 0x10000) and keep its `nvs`, which holds the phone bond; restoring an older `nvs` loses the pairing. The phone pairs once through nRF Connect with a one-time `key` set over USB, then needs one tap in Settings > My Devices after each board power-on. Capture the USB serial log on whatever powers the board, with `tools/cts/bench.py` (no reset); macOS and Windows steps are in "Live image and capturing its log" in the [target README](../firmware/waveshare/README.md).
 - **Concurrency.** Never run two builds on one checkout at once, because they share `managed_components`.
 - **Which variants to build.** `all` (and CI) builds only images that run on the bike, which today is `live` (owner, 2026-12-02). `dashboard`, `endurance`, `endurance-58`, `obd` and `qemu-endurance` are local only: build them by name, and nothing checks that they compile. The ten finished benches are retired (owner, 2026-12-02): name one explicitly to rebuild a record's image, and expect that it may need fixing first. For a change, build the variants it touches, not `all`.
-- **CI on `main`.** Host and embedded workflows accept `workflow_dispatch`. No run happened on `main` for `9bca70b` (#63) or `c9d69ec` (#65); dispatch both workflows on `main` and record the result before relying on that tip.
+- **CI on `main`.** Host and embedded workflows accept `workflow_dispatch`. No run happened on `main` for `9bca70b` (#63) or `c9d69ec` (#65), but push runs resumed afterwards and both workflows passed at `a7bd478` (#79).
 - **Study and emulator radio images.** These still use `firmware/virtual/idf.sh`, now pinned by digest, and still need `WAVESHARE_VENDOR_HOST`.
 
 Owner decisions:
@@ -37,13 +37,10 @@ Next, owner decisions first:
 - **Voltage correction (decided 2026-12-02, [ADR-016](adr/README.md)).** Show `ATRV + 1.0 V`, labelled as corrected adapter voltage; keep the raw value for logs and recordings; no `ATCV`. Remaining: one on-bike meter reading at the battery during an idle `pids` run. The earlier note follows. The adapter reads about 1 V below the supply, so a 14.5 V charging voltage showed as 13.4 V. Whether that is a scale or an offset error needs several recorded setpoints with a meter at the OBD socket. Choose one: a correction measured on the bench (several recorded setpoints), or adapter calibration (`ATCV`, which writes an adapter setting). The ECU's own reading is no longer an option: the motorcycle does not support `0142` (2026-12-02 UTC). A separate battery measurement is the remaining alternative.
 - **Untested:** pairing, sleep, and reconnect timing after adapter power returns.
 - **On-bike discovery (2026-12-02 UTC, [results](verification-vgate-bench.md#on-bike-pid-discovery-results-2026-12-02-utc)).** From a Mac at the motorcycle, `vgate_probe.py pids` reached the ECU on ISO 15765-4 CAN 11/500 with one responder, `7E8`. RPM `010C`, oil temperature `015C` and intake air temperature `010F` are supported; `0142` and `0105` are not. Replies took 59–254 ms. The socket pinout works in use but was not metered; the owner accepted #2 without socket metering, so do not reinstate it as a prerequisite.
-- **Next (see [PROJECT_STATE](PROJECT_STATE.md#next-work-m2-live-telemetry-2026-12-02)).** Two independent tracks:
-  - the portable acquisition state machine for #15 (host and emulator, once the owner authorizes it);
-  - the voltage-source measurements and decision.
-
-  The on-bike integration image and sustained polling with reference comparisons (#6) follow both.
+- **Provider (merged 2026-12-02).** The acquisition state machine (`obd_acquisition.hpp`, PR #68), the `obd` bench image (PR #69), all advertised Mode 01 PIDs and read-only trouble codes (PR #71, ADR-017) and the `live` base image (PR #78) are on main.
+- **Next (see [PROJECT_STATE](PROJECT_STATE.md#next-work-m2-live-telemetry-2026-12-02)).** A logged stationary run of `live` on the motorcycle, with the ±0.2 V battery check and the reference comparisons of #6. The only on-bike run so far is an owner observation with no log.
 - **Replay.** `python3 tools/obd/replay.py <private pids log>` replays a capture through the portable parser and runtime (PR #63) and diffs it against the Python summary; see "OBD replay" in the [firmware README](../firmware/README.md). Keep logs outside Git.
-- **Parser gaps (review of `9bca70b`, 2026-12-02; read from the code, not run on a compiler).** The C++ and Python parsers agree with each other, and the allowlist cannot send a write or a clear. These matter once a provider polls continuously; close them in or before the first #15 provider PR:
+- **Parser gaps (review of `9bca70b`, 2026-12-02): closed by PR #68**, except the last item, which is still to record on the Vgate. The list is kept as the record of what the review found:
   - One failed reply (`NO DATA`, timeout, conflict) immediately replaces a valid value with `Error` (`obd.hpp` `event()`).
   - `Telemetry::get()` only ages readings that carry a value, so `Error` and `Unsupported` readings never become stale. Define how long a valid value survives a failed reply and when error states expire.
   - ECU `0142` and adapter `ATRV` share one voltage slot, and a valid ECU reading would overwrite the adapter's. The replay skips only an *unsupported* `0142`, and only in `simulator/obd_replay.cpp`. `disconnect_ecu()` drops an ECU-sourced voltage while the adapter may still be linked.
@@ -126,12 +123,12 @@ The Waveshare completed 655 verified periodic exchanges over 655.004 s with 656 
 
 ## Display design language handoff (#3)
 
-The [design language record](research/mfd-hmi-gen2.md) (2026-12-02) holds the owner's chosen direction, the layout and colour tokens, and which items are owner decisions, proposals or provisional. It is not an implementation: the firmware still carries the three bench faces with horizontal swipes for mode and vertical swipes for face.
+The [design language record](research/mfd-hmi-gen2.md) (2026-12-02) holds the owner's chosen direction, the layout and colour tokens, and which items are owner decisions, proposals or provisional. Since PRs #73 and #78 it is implemented: the gen2 face is the only face in flashed images, vertical swipes change mode, and horizontal swipes and taps do nothing. The three bench faces are source only (`-DMFD_LEGACY_FACES=ON`).
 
-Before any port:
-- **Owner decisions still open.** Day palette, how night and day are switched, the vertical mode order, the metrics on telemetry pages 2 and 3, and whether in-range oil is green or neutral. Label wording is placeholder; the owner will redo all labels.
+Still open after the first port:
+- **Owner decisions.** Decided 2026-12-02: night and paper-ground day both ship, switched by the clock at 07:00 and 17:00. The first port uses the remaining proposals as drawn (mode order, the metrics on telemetry pages 2 and 3, green in-range oil); they stay proposals until seen on the panel. Label wording is placeholder, kept in `gen2_text.hpp`; the owner will redo all labels.
 - **Limits.** Do not ship the oil colour edges (60 and 120 °C in the drawings) as limits. The battery limits need the voltage correction (#15) first.
-- **Trouble codes.** Confirm read-only retrieval on the motorcycle before building the Codes mode. Never add a clear action.
+- **Trouble codes.** The Codes mode is built (PRs #71, #78) on synthetic vectors. Read-only retrieval is not yet confirmed with a log on the motorcycle; the first real reply settles the count-byte layout. Never add a clear action.
 - **Measure.** Refresh time, heap and font glyph coverage for the new layout on the board, and readability on the mounted panel.
 
 ## Roles
@@ -169,11 +166,12 @@ The physical LVGL adapter and three-face comparison are in PR #21. Start with
 the [physical verification report](verification-physical-mfd.md) for measurements,
 photos reviewed, and the on-board fault checks. The [target README](../firmware/waveshare/README.md)
 covers the deterministic endurance build and return to the interactive image.
-Keep Cool minimalist, Warm minimalist and Instrument-inspired available. The
-owner deferred size reduction and production face selection until bike integration.
+Since PR #78 flashed images carry only the gen2 face; Cool minimalist, Warm
+minimalist and Instrument-inspired remain as source behind `-DMFD_LEGACY_FACES=ON`.
 
-The diagnostic prerequisites (#2) are complete; the BLE central provider (#15)
-is next. USB power suffices for stationary testing (#6). The vehicle socket feed
+The diagnostic prerequisites (#2) are complete and the BLE central provider (#15)
+is on main in the `live` image; its logged stationary run is next. USB power
+suffices for stationary testing (#6). The vehicle socket feed
 (#14, open; positive continuity test still to do), mounting, sealing and
 road-readiness qualification remain separate.
 The board layout matches the standard 1.43-inch model. The printed revision and
