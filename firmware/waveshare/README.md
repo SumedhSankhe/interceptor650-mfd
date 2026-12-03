@@ -25,7 +25,7 @@ The `idf.py` commands in the sections below are each variant's options, as encod
 
 ## Live image and capturing its log
 
-`firmware/build.sh live` is the base image (owner, 2026-12-02). It runs the Vgate OBD acquisition, phone time over the Current Time Service with persistent bonds, and the gen2 face with touch. Flash the app only, at 0x10000, and keep the board's `nvs`, which holds the phone bond.
+`firmware/build.sh live` is the base image (owner, 2026-12-02). It runs the Vgate OBD acquisition, phone time over the Current Time Service with persistent bonds, and the gen2 face with touch. It plays the startup animation once at power-on, about 3.4 s, before the dashboard and the radio start ([record](../../docs/verification-startup-animation.md)); `-DMFD_STARTUP_ANIMATION=ON` is the build option and only `live` sets it. Flash the app only, at 0x10000, and keep the board's `nvs`, which holds the phone bond.
 
 The board stores no logs. Its only diagnostic record is the text it prints on the USB serial port:
 - `OBD status` every 5 s (link state, timeouts, reconnects, heap, `stack_hwm`);

@@ -48,6 +48,9 @@ extern void obd_bench_start(void);
 #include "resource_monitor.h"
 #endif
 extern void dashboard_start(void);
+#ifdef MFD_STARTUP_ANIMATION
+#include "startup_animation.h"
+#endif
 #include "esp_lcd_sh8601.h"
 #include "touch_bsp.h"
 #include "read_lcd_id_bsp.h"
@@ -542,6 +545,10 @@ void app_main(void)
         ESP_ERROR_CHECK(esp_lcd_panel_disp_on_off(panel_handle, true));
 #endif
         dashboard_start();
+#ifdef MFD_STARTUP_ANIMATION
+        // Covers the face, plays once and reveals the dashboard (#75). The radio starts afterwards, below.
+        startup_animation_play();
+#endif
         dashboard_ready = true;
 
 
