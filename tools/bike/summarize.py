@@ -20,6 +20,38 @@ KV = re.compile(r"(\w+)=(\S+)")
 NUMBER = re.compile(r"(-?\d+(?:\.\d+)?)")
 ALERTS = ("Guru Meditation", "abort()", "assert failed", "Backtrace", "E (")
 WINDOW_S = 20  # a voltage reading counts for a note within this many seconds
+# NimBLE disconnect reasons seen on the phone link (BLE_HS_HCI_ERR = 0x200 + HCI reason).
+REASONS = {520: "radio lost (supervision timeout)", 531: "phone ended the link", 534: "board ended the link",
+           574: "connection failed to establish"}
+LINK_ERRORS = ("what=error", "discovery service=absent", "start_rc=", "ble_att_clt", "no-phone-service")
+
+
+def phone_links(lines):
+    """One entry per phone-link connection: timing of the ID reply, directions, errors, and how it ended."""
+    links, cur = [], None
+    for t, text in lines:
+        if "CTS link=1" in text:
+            prev_end = links[-1]["end"] if links else None
+            cur = {"start": t, "gap": (t - prev_end).total_seconds() if prev_end else None, "id": None,
+                   "nav": None, "errors": [], "stale": 0, "end": None, "reason": None, "frames": 0}
+            links.append(cur)
+        elif "CTS link=0" in text:
+            if cur is not None:
+                cur["end"] = t
+                cur["reason"] = int(fields(text).get("reason", "0") or 0)
+            cur = None
+        elif cur is not None:
+            if "POD tx" in text and "hex=30" in text and cur["id"] is None:
+                cur["id"] = (t - cur["start"]).total_seconds()
+            elif "POD nav" in text:
+                cur["frames"] += 1
+                if cur["nav"] is None:
+                    cur["nav"] = (t - cur["start"]).total_seconds()
+            elif "stale-callback" in text:
+                cur["stale"] += 1
+            elif any(e in text for e in LINK_ERRORS):
+                cur["errors"].append(text.split(" ", 1)[-1][:60] if text.startswith("E ") else text[:60])
+    return links
 
 
 def parse(path):
@@ -50,6 +82,8 @@ def as_float(value):
 
 def summarize(lines):
     report = []
+    lines = list(lines)
+    links = phone_links(lines)
     first = last = None
     boots = alerts = 0
     alert_samples = []
@@ -174,6 +208,29 @@ def summarize(lines):
         if not near_ev and not near_rd:
             line += f" | no voltage logged within {WINDOW_S} s"
         report.append(line)
+
+    report.append("\nPhone link (Royal Enfield app), one line per connection")
+    if not links:
+        report.append("  (no phone link)")
+    for i, k in enumerate(links, 1):
+        gap = f"after {k['gap']:.0f} s" if k["gap"] is not None else "first"
+        idr = f"ID reply +{k['id']:.1f} s" if k["id"] is not None else "NO ID REPLY"
+        dirs = f"directions +{k['nav']:.1f} s ({k['frames']} frames)" if k["nav"] is not None else "no directions"
+        if k["end"] is not None:
+            dur = (k["end"] - k["start"]).total_seconds()
+            end = f"up {dur:.0f} s, ended: {REASONS.get(k['reason'], 'reason ' + str(k['reason']))}"
+        else:
+            end = "still up at the end of the log"
+        extra = ""
+        if k["stale"]:
+            extra += f"; stale callbacks ignored {k['stale']}"
+        if k["errors"]:
+            extra += f"; ERRORS {len(k['errors'])}: {k['errors'][0]}"
+        report.append(f"  {i:2}. {k['start']:%H:%M:%S} ({gap}) {idr}; {dirs}; {end}{extra}")
+    if links:
+        radio = sum(1 for k in links if k["reason"] == 520)
+        no_id = sum(1 for k in links if k["id"] is None)
+        report.append(f"  connections {len(links)}; radio-lost drops {radio}; connections without an ID reply {no_id}")
 
     report.append("\nRoyal Enfield app (Tripper pod)")
     report.append(f"  states: {dict(pod_states)}")

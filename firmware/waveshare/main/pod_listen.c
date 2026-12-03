@@ -153,6 +153,11 @@ static void log_task(void *param) {
 // ---- State (host task, except where noted).
 
 static uint16_t conn = BLE_HS_CONN_HANDLE_NONE;
+// Link generation, as in cts_bench.c: a discovery callback of a dropped link must not touch the next link's state.
+static uint16_t pod_gen;
+#define POD_GEN_ARG ((void *)(uintptr_t)pod_gen)
+static bool pod_stale(void *arg) { return (uint16_t)(uintptr_t)arg != pod_gen; }
+
 static uint16_t svc_start, svc_end, chr_val;
 static uint8_t chr_props;
 static bool found, discovering, want_discover;
@@ -252,6 +257,10 @@ static void discovery_done(void) {
 }
 
 static int on_chr(uint16_t c, const struct ble_gatt_error *error, const struct ble_gatt_chr *chr, void *arg) {
+    if (pod_stale(arg)) {
+        post_state("stale-callback", "on_chr");
+        return 1; // an earlier link
+    }
     if (error->status == 0 && chr) {
         chr_val = chr->val_handle; // the VALUE handle; no descriptor is needed
         chr_props = chr->properties;
@@ -267,6 +276,10 @@ static int on_chr(uint16_t c, const struct ble_gatt_error *error, const struct b
 }
 
 static int on_svc(uint16_t c, const struct ble_gatt_error *error, const struct ble_gatt_svc *svc, void *arg) {
+    if (pod_stale(arg)) {
+        post_state("stale-callback", "on_svc");
+        return 1; // an earlier link
+    }
     if (error->status == 0 && svc) {
         svc_start = svc->start_handle;
         svc_end = svc->end_handle;
@@ -275,7 +288,7 @@ static int on_svc(uint16_t c, const struct ble_gatt_error *error, const struct b
             discovery_failed("no-phone-service");
         } else {
             post_state("phone-service", "found");
-            if (ble_gattc_disc_chrs_by_uuid(conn, svc_start, svc_end, &chr_uuid.u, on_chr, NULL) != 0)
+            if (ble_gattc_disc_chrs_by_uuid(conn, svc_start, svc_end, &chr_uuid.u, on_chr, POD_GEN_ARG) != 0)
                 discovery_failed("error");
         }
     } else {
@@ -302,7 +315,7 @@ static void try_discover(void) {
     ++attempts;
     last_attempt_us = esp_timer_get_time();
     svc_start = svc_end = chr_val = 0;
-    if (ble_gattc_disc_svc_by_uuid(conn, &svc_uuid.u, on_svc, NULL) != 0)
+    if (ble_gattc_disc_svc_by_uuid(conn, &svc_uuid.u, on_svc, POD_GEN_ARG) != 0)
         discovery_failed("error");
 }
 
@@ -314,6 +327,7 @@ void pod_on_phone_idle(void) {
 }
 
 static void reset_link(void) {
+    ++pod_gen;
     svc_start = svc_end = chr_val = 0;
     chr_props = 0;
     found = discovering = want_discover = pending_valid = false;
