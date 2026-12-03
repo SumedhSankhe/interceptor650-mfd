@@ -161,6 +161,12 @@ Summary lines and derived timing for each boot: [evidence/2026-12-02-startup-ani
 
 On the board, the frozen 60 fps sequence plays pixel-exactly and hands off cleanly, but the refresh path cannot hold 60 fps for the larger frames, so the timing of the reveal is distorted. In the emulator, a depth-2 lookahead with the decoder on core 1 sustains the frozen 60 fps sequence pixel-exactly with about one fifth of the preload player's peak heap and one tenth of its setup time. Preload remains the reference baseline and was not run on the board. The owner chose the lookahead player with the schedule allowed to slip (every frame shown, about 2.95 s plus the hold) after watching it on the board, and it is in `live`. A cheaper refresh that would hold 60 fps is not investigated.
 
+## Artifacts (owner decision, 2026-12-03)
+
+- **Final artifact:** `firmware/virtual/startup75/approved.bin`, version C as approved by the owner: 466 × 466, 150 frames, 1,325,524 B, SHA-256 `55dcc40b4131b22765cfc06776d22fb6e013aaf0c7ac02bb7731e6fabd41a0e3`. `pack.py` rebuilds the board asset from it and checks every frame's canvas CRC. Playback and builds are reproducible from the repository.
+- **Original artwork:** [evidence/2026-12-02-startup-animation/original-artwork-chatgpt.gif](evidence/2026-12-02-startup-animation/original-artwork-chatgpt.gif). This is the owner's ChatGPT-generated GIF of 2026-12-02 (414 × 623 px, 129,894 B, SHA-256 `19eec470af695577063306295e194aa9b5f7060b037b2c1e6861721eeb820b38`), the source of the early GIF experiment.
+- **Not preserved:** the renderer that produced version C, its intermediate source images and the preview videos. A search of this PC's Codex folders, the Codex worktrees, every git branch, stash and unreachable commit, and the user folders (2026-12-03) found none. They were most likely produced in a Codex cloud task. Changing the animation would mean recreating a renderer; the frozen frames are the reference. The owner accepted this and closed the item as is.
+
 ## Reproduce
 
 Raw summary lines for all 51 boots, with derived pacing, are in [evidence/2026-12-02-startup-animation/runs75-summary.txt](evidence/2026-12-02-startup-animation/runs75-summary.txt). The harness is in [firmware/virtual/startup75](../firmware/virtual/startup75).
