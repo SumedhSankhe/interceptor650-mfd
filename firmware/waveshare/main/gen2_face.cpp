@@ -350,7 +350,15 @@ void draw_pill(const Frame &f, unsigned count) {
 } // namespace
 
 void gen2_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const Gen2FaceOptions &options) {
-    const auto d = hmi::derive(s, config);
+    auto d = hmi::derive(s, config);
+#ifdef MFD_POD_LISTEN
+    // Without trusted time the clock shows the Royal Enfield app's local time (below), and the day/night theme
+    // follows that same time, so the 07:00/17:00 switch keeps working in `live` (ADR-018).
+    unsigned app_hour, app_minute;
+    if (display_clock(s.timestamp, s.clock).availability != ClockAvailability::Shown &&
+        pod_local_time(&app_hour, &app_minute))
+        d.theme = hmi::theme_for_minute(app_hour * 60u + app_minute, config.schedule);
+#endif
     auto &nav = nav_at(now_ms);
     nav.set_conditions(hmi::navigator_conditions(d), now_ms);
     const auto screen = nav.screen();

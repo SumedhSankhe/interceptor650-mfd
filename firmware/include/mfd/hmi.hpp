@@ -82,14 +82,20 @@ struct ThemeSchedule {
 // The theme for the rider's local time. The schedule uses only time that the clock presentation would show
 // (ADR-014): unknown, unverified or unzoned time displays `--:--`, and then the theme is Night. There is no
 // manual override. Seconds do not matter: 16:59:59 is day and 17:00:00 is night.
-inline Theme theme_for(const Timestamp &time, const ClockSettings &settings, ThemeSchedule schedule = {}) {
-    const auto display = display_clock(time, settings);
-    if (display.availability != ClockAvailability::Shown || !display.local) return Theme::Night;
+// The theme for a rider-local minute of the day (0-1439). Used directly when the shown time is local only,
+// such as the Royal Enfield app's time in the pod image (ADR-018); a minute outside the day gives Night.
+inline Theme theme_for_minute(unsigned minute, ThemeSchedule schedule = {}) {
+    if (minute >= 24 * 60) return Theme::Night;
     if (!schedule.valid()) schedule = {};
-    const unsigned minute = display.local->hour * 60 + display.local->minute;
     const unsigned start = schedule.day_start_minute, end = schedule.night_start_minute;
     const bool day = start < end ? minute >= start && minute < end : minute >= start || minute < end;
     return day ? Theme::Day : Theme::Night;
+}
+
+inline Theme theme_for(const Timestamp &time, const ClockSettings &settings, ThemeSchedule schedule = {}) {
+    const auto display = display_clock(time, settings);
+    if (display.availability != ClockAvailability::Shown || !display.local) return Theme::Night;
+    return theme_for_minute(display.local->hour * 60u + display.local->minute, schedule);
 }
 
 // ---- Configuration and derived state -----------------------------------------------------------------------
