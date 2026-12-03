@@ -1,0 +1,82 @@
+# Physical board runs of firmware/virtual/startup75 on the live image, 2026-12-03 UTC (2026-12-02 Pacific).
+# Waveshare ESP32-S3-Touch-AMOLED-1.43 on USB power, no adapter or motorcycle. App board-lookahead-xor.bin,
+# 2,079,328 B, SHA-256 0c3793589601c794fa55f9720ad59f6f5547f9766e37418b75851923130cbce4, built from 97074d5 plus the
+# uncommitted board scripts. One block per boot: <image>-<depth>-<core>-<verify>-<load>-<attempt>. Times in
+# microseconds, sizes in bytes. TIMING is derived from the per-frame ROW lines: interval = time between completed
+# frames; lag = completion time minus the end of the frame's 1/60 s slot; work = completion minus the later of
+# the previous completion and the slot start. Full serial logs are kept privately (they carry radio identities).
+
+## board-lookahead-xor-2-0-0-0-1.log
+RESULT depth=2 core=0 verify=0 load=0 misses=136 empty=4 late=126 wrong=0 setup=65038 duration=2855192 handoff=44263 boot=3629985 peak=601480 net=4 psnet=0 produced=150 released=150 raw=2361466 cleanup=169
+CTS advertising=1 rc=0 interval_us=20000 solicit=1805+ancs us=3757464
+CTS init us=54885 free=117255 largest=45056
+TIMING decode_median=5254 decode_max=14531 interval_median=22379 interval_p95=29089 interval_max=32069 lag_median=442938 lag_max=789032 lag_peak_frame=110 work_median=22101 work_p95=29089 work_max=32069 work_over_16667=97 work_over_33333=0
+
+## board-lookahead-xor-2-0-0-1-1.log
+CTS advertising=1 rc=0 interval_us=20000 solicit=1805+ancs us=783868
+CTS init us=48683 free=101047 largest=31744
+RESULT depth=2 core=0 verify=0 load=1 misses=139 empty=5 late=128 wrong=0 setup=65080 duration=2907930 handoff=44830 boot=3683450 peak=665424 net=88012 psnet=28896 produced=150 released=150 raw=2361466 cleanup=173
+WINDOW begin=730690 end=3638620
+TIMING decode_median=4935 decode_max=16513 interval_median=22684 interval_p95=29986 interval_max=32433 lag_median=484464 lag_max=839840 lag_peak_frame=110 work_median=22822 work_p95=30395 work_max=57487 work_over_16667=98 work_over_33333=1
+
+## board-lookahead-xor-2-1-0-0-1.log
+RESULT depth=2 core=1 verify=0 load=0 misses=136 empty=0 late=121 wrong=0 setup=65075 duration=2504135 handoff=44414 boot=3279057 peak=601480 net=4 psnet=0 produced=150 released=150 raw=2361466 cleanup=172
+CTS advertising=1 rc=0 interval_us=20000 solicit=1805+ancs us=3399999
+CTS init us=48211 free=117255 largest=45056
+TIMING decode_median=2699 decode_max=7620 interval_median=19647 interval_p95=25434 interval_max=27577 lag_median=192560 lag_max=463279 lag_peak_frame=107 work_median=19342 work_p95=25434 work_max=27577 work_over_16667=93 work_over_33333=0
+
+## board-lookahead-xor-2-1-0-0-2.log
+RESULT depth=2 core=1 verify=0 load=0 misses=136 empty=0 late=121 wrong=0 setup=65043 duration=2502837 handoff=44260 boot=3277531 peak=601480 net=4 psnet=0 produced=150 released=150 raw=2361466 cleanup=169
+CTS advertising=1 rc=0 interval_us=20000 solicit=1805+ancs us=3399043
+CTS init us=49346 free=117255 largest=45056
+TIMING decode_median=2704 decode_max=7630 interval_median=19721 interval_p95=25589 interval_max=27544 lag_median=191699 lag_max=461926 lag_peak_frame=107 work_median=19266 work_p95=25589 work_max=27544 work_over_16667=93 work_over_33333=0
+
+## board-lookahead-xor-2-1-0-1-1.log
+CTS advertising=1 rc=0 interval_us=20000 solicit=1805+ancs us=807521
+CTS init us=72705 free=101039 largest=31744
+RESULT depth=2 core=1 verify=0 load=1 misses=140 empty=0 late=125 wrong=0 setup=65024 duration=2552279 handoff=45374 boot=3328042 peak=665432 net=88020 psnet=28896 produced=150 released=150 raw=2361466 cleanup=282
+WINDOW begin=730389 end=3282668
+TIMING decode_median=2724 decode_max=7607 interval_median=20474 interval_p95=26019 interval_max=28132 lag_median=223510 lag_max=505375 lag_peak_frame=107 work_median=19808 work_p95=26031 work_max=81451 work_over_16667=94 work_over_33333=1
+
+## board-lookahead-xor-2-1-0-1-2.log
+CTS advertising=1 rc=0 interval_us=20000 solicit=1805+ancs us=782948
+CTS init us=47771 free=101047 largest=31744
+RESULT depth=2 core=1 verify=0 load=1 misses=139 empty=0 late=124 wrong=0 setup=65076 duration=2555743 handoff=45187 boot=3331459 peak=665424 net=88012 psnet=28896 produced=150 released=150 raw=2361466 cleanup=173
+WINDOW begin=730529 end=3286272
+TIMING decode_median=2618 decode_max=7607 interval_median=20068 interval_p95=25988 interval_max=28284 lag_median=227550 lag_max=509249 lag_peak_frame=107 work_median=19806 work_p95=26019 work_max=56729 work_over_16667=94 work_over_33333=1
+
+## board-lookahead-xor-2-1-0-1-3.log
+CTS advertising=1 rc=0 interval_us=20000 solicit=1805+ancs us=786751
+CTS init us=51600 free=101047 largest=31744
+RESULT depth=2 core=1 verify=0 load=1 misses=139 empty=0 late=124 wrong=0 setup=65076 duration=2558764 handoff=45543 boot=3334929 peak=665424 net=88012 psnet=28896 produced=150 released=150 raw=2361466 cleanup=212
+WINDOW begin=730622 end=3289386
+TIMING decode_median=2624 decode_max=7623 interval_median=20106 interval_p95=26011 interval_max=29105 lag_median=225550 lag_max=511064 lag_peak_frame=107 work_median=19884 work_p95=26012 work_max=60429 work_over_16667=94 work_over_33333=1
+
+## board-lookahead-xor-2-1-1-0-1.log
+RESULT depth=2 core=1 verify=1 load=0 misses=150 empty=0 late=139 wrong=0 setup=65075 duration=5348011 handoff=44399 boot=6123039 peak=601480 net=4 psnet=0 produced=150 released=150 raw=2361466 cleanup=173
+CTS advertising=1 rc=0 interval_us=20000 solicit=1805+ancs us=6252160
+CTS init us=56372 free=117255 largest=45056
+TIMING decode_median=2689 decode_max=8036 interval_median=39432 interval_p95=45505 interval_max=47577 lag_median=1610502 lag_max=2848010 lag_peak_frame=149 work_median=39367 work_p95=45505 work_max=47577 work_over_16667=150 work_over_33333=106
+NOTE task watchdog warning printed (main task did not yield during unpaced verification); no reset
+
+## board-lookahead-xor-2-1-3-0-1.log
+CLEAN initial=6582219 after=6582215 ext_before=6405852 ext_after=6405852 wrong=0 returned=150
+CLEAN initial=6582215 after=6582215 ext_before=6405852 ext_after=6405852 wrong=0 returned=150
+CLEAN initial=6582215 after=6582215 ext_before=6405852 ext_after=6405852 wrong=0 returned=150
+RESULT depth=2 core=1 verify=3 load=0 misses=150 empty=0 late=139 wrong=0 setup=60511 duration=5347609 handoff=44739 boot=16940456 peak=601476 net=0 psnet=0 produced=150 released=150 raw=2361466 cleanup=175
+CTS advertising=1 rc=0 interval_us=20000 solicit=1805+ancs us=17068271
+CTS init us=55135 free=117255 largest=45056
+TIMING decode_median=2679 decode_max=8027 interval_median=39437 interval_p95=45429 interval_max=47640 lag_median=1610686 lag_max=2847608 lag_peak_frame=149 work_median=39382 work_p95=45429 work_max=47640 work_over_16667=150 work_over_33333=106
+NOTE task watchdog warning printed (main task did not yield during unpaced verification); no reset
+
+## board-lookahead-xor-32-1-0-0-1.log
+RESULT depth=32 core=1 verify=0 load=0 misses=135 empty=0 late=0 wrong=0 setup=111066 duration=2500002 handoff=44402 boot=3320994 peak=1579520 net=4 psnet=0 produced=150 released=150 raw=2361466 cleanup=166
+CTS advertising=1 rc=0 interval_us=20000 solicit=1805+ancs us=3469426
+CTS init us=75705 free=117247 largest=45056
+TIMING decode_median=2546 decode_max=7634 interval_median=19673 interval_p95=25196 interval_max=27213 lag_median=189776 lag_max=454267 lag_peak_frame=107 work_median=19314 work_p95=25196 work_max=27213 work_over_16667=93 work_over_33333=0
+
+## board-lookahead-xor-8-1-0-0-1.log
+RESULT depth=8 core=1 verify=0 load=0 misses=136 empty=0 late=90 wrong=0 setup=65101 duration=2503920 handoff=44413 boot=3278886 peak=792528 net=4 psnet=0 produced=150 released=150 raw=2361466 cleanup=169
+CTS advertising=1 rc=0 interval_us=20000 solicit=1805+ancs us=3400235
+CTS init us=48621 free=117255 largest=45056
+TIMING decode_median=2750 decode_max=7620 interval_median=19718 interval_p95=25487 interval_max=27544 lag_median=194432 lag_max=462619 lag_peak_frame=107 work_median=19308 work_p95=25487 work_max=27544 work_over_16667=93 work_over_33333=0

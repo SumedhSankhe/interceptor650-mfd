@@ -1,0 +1,371 @@
+# CPU and memory on the physical board, live image plus the startup-animation experiment built with `perf`
+# (firmware/virtual/startup75/board_perf.inc), 2026-12-03 UTC. App board-lookahead-xor-perf.bin, 2,082,144 B,
+# SHA-256 74215d6917a42148cb0ca9c5942c2c8a6725b1e34bd61b42d3245129ed694c08. USB power; no adapter and no phone link.
+# Settings <depth>-<core>-<verify>-<load>; depth 0 is the control (no animation); load 1 starts the radio with playback.
+# PERF pre = boot to player entry, post = the player (or nothing, in the control), dash = first dashboard refresh,
+# sNN = one-second samples afterwards. busy0/busy1 = percent of each core not spent in its idle task. Bytes for heap.
+# A window of about 1 ms (control `post`) is too short for the idle counters and its percentages are meaningless.
+# PERFT lines are kept for the three marks only. Some lines were lost by the USB serial capture and are absent.
+
+## board-perf-0-1-0-0-1.log
+PERFT pre task=main us=10793 pct=1.6 stack_min=8556
+PERFT pre task=esp_timer us=379 pct=0.1 stack_min=3364
+PERFT pre task=ipc1 us=2651 pct=0.4 stack_min=540
+PERFT pre task=LVGL us=37752 pct=5.7 stack_min=14176
+PERFT pre task=ipc0 us=2565 pct=0.4 stack_min=532
+PERF pre at_us=666302 window_us=666302 busy0=8.1 busy1=0.7 int_free=170655 int_min=138624 int_largest=98304 dma_free=162867 dma_min=130836 dma_largest=98304 ps_free=6405412 ps_min=6405412
+PERFT post task=main us=2266 pct=230.5 stack_min=8556
+PERFT post task=esp_timer us=19 pct=1.9 stack_min=3364
+PERF post at_us=667285 window_us=983 busy0=100.0 busy1=-74.5 int_free=170655 int_min=138624 int_largest=98304 dma_free=162867 dma_min=130836 dma_largest=98304 ps_free=6405412 ps_min=6405412
+PERFT dash task=main us=49261 pct=99.1 stack_min=8556
+PERFT dash task=esp_timer us=456 pct=0.9 stack_min=3364
+PERF dash at_us=716995 window_us=49710 busy0=100.0 busy1=0.9 int_free=170655 int_min=128380 int_largest=98304 dma_free=162867 dma_min=120592 dma_largest=98304 ps_free=6405412 ps_min=6405412
+PERF s01 at_us=1723211 window_us=1006216 busy0=10.0 busy1=10.3 int_free=120079 int_min=74680 int_largest=34816 dma_free=112291 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s02 at_us=2723359 window_us=1000148 busy0=9.6 busy1=4.8 int_free=119747 int_min=74680 int_largest=34816 dma_free=111959 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s03 at_us=3723186 window_us=999827 busy0=11.7 busy1=2.5 int_free=119747 int_min=74680 int_largest=34816 dma_free=111959 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s04 at_us=4723670 window_us=1000484 busy0=13.8 busy1=0.1 int_free=119747 int_min=74680 int_largest=34816 dma_free=111959 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s05 at_us=5723358 window_us=999688 busy0=12.9 busy1=1.4 int_free=119747 int_min=74680 int_largest=34816 dma_free=111959 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s06 at_us=6723146 window_us=999788 busy0=13.8 busy1=3.0 int_free=119747 int_min=74680 int_largest=34816 dma_free=111959 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s07 at_us=7723228 window_us=1000082 busy0=11.0 busy1=3.1 int_free=119747 int_min=74680 int_largest=34816 dma_free=111959 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s08 at_us=8723146 window_us=999918 busy0=12.4 busy1=1.6 int_free=119747 int_min=74680 int_largest=34816 dma_free=111959 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s09 at_us=9723146 window_us=1000000 busy0=9.6 busy1=4.6 int_free=119747 int_min=74680 int_largest=34816 dma_free=111959 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s10 at_us=10723560 window_us=1000414 busy0=13.9 busy1=0.0 int_free=119747 int_min=74680 int_largest=34816 dma_free=111959 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s11 at_us=11723146 window_us=999586 busy0=10.0 busy1=7.1 int_free=119747 int_min=74680 int_largest=34816 dma_free=111959 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s12 at_us=12723146 window_us=1000000 busy0=6.4 busy1=7.6 int_free=119747 int_min=74680 int_largest=34816 dma_free=111959 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s13 at_us=13723145 window_us=999999 busy0=13.9 busy1=0.0 int_free=119747 int_min=74680 int_largest=34816 dma_free=111959 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s14 at_us=14723191 window_us=1000046 busy0=12.1 busy1=1.9 int_free=109503 int_min=74680 int_largest=34816 dma_free=111959 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s15 at_us=15723146 window_us=999955 busy0=14.0 busy1=0.2 int_free=119747 int_min=74680 int_largest=34816 dma_free=111959 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s16 at_us=16723320 window_us=1000174 busy0=11.8 busy1=4.9 int_free=119747 int_min=74680 int_largest=34816 dma_free=111959 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s17 at_us=17723146 window_us=999826 busy0=14.0 busy1=0.0 int_free=119747 int_min=74680 int_largest=34816 dma_free=111959 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s18 at_us=18723561 window_us=1000415 busy0=13.4 busy1=0.7 int_free=119747 int_min=74680 int_largest=34816 dma_free=111959 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s19 at_us=19723317 window_us=999756 busy0=10.9 busy1=3.2 int_free=119747 int_min=74680 int_largest=34816 dma_free=111959 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s20 at_us=20723321 window_us=1000004 busy0=13.7 busy1=0.3 int_free=119747 int_min=74680 int_largest=34816 dma_free=111959 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s21 at_us=21723320 window_us=999999 busy0=16.2 busy1=0.0 int_free=119747 int_min=74680 int_largest=34816 dma_free=111959 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s22 at_us=22723319 window_us=999999 busy0=13.1 busy1=-0.0 int_free=119747 int_min=74680 int_largest=34816 dma_free=111959 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s23 at_us=23723155 window_us=999836 busy0=8.3 busy1=6.1 int_free=119747 int_min=74680 int_largest=34816 dma_free=111959 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s24 at_us=24723320 window_us=1000165 busy0=14.2 busy1=0.2 int_free=119715 int_min=74680 int_largest=34816 dma_free=111927 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s25 at_us=25723392 window_us=1000072 busy0=13.6 busy1=0.7 int_free=119715 int_min=74680 int_largest=34816 dma_free=111927 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s26 at_us=26723320 window_us=999928 busy0=15.1 busy1=2.0 int_free=119715 int_min=74680 int_largest=34816 dma_free=111927 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s27 at_us=27723146 window_us=999826 busy0=12.5 busy1=1.6 int_free=119715 int_min=74680 int_largest=34816 dma_free=111927 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s28 at_us=28723146 window_us=1000000 busy0=10.4 busy1=3.7 int_free=119715 int_min=74680 int_largest=34816 dma_free=111927 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s29 at_us=29723371 window_us=1000225 busy0=10.9 busy1=2.9 int_free=119715 int_min=74680 int_largest=34816 dma_free=111927 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s30 at_us=30723369 window_us=999998 busy0=8.8 busy1=5.3 int_free=119715 int_min=74680 int_largest=34816 dma_free=111927 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+
+## board-perf-0-1-0-0-2.log
+PERFT pre task=main us=11090 pct=1.7 stack_min=8556
+PERFT pre task=esp_timer us=380 pct=0.1 stack_min=3364
+PERFT pre task=ipc1 us=2751 pct=0.4 stack_min=540
+PERFT pre task=LVGL us=37743 pct=5.7 stack_min=14416
+PERFT pre task=ipc0 us=2665 pct=0.4 stack_min=532
+PERF pre at_us=666367 window_us=666367 busy0=8.1 busy1=0.7 int_free=170655 int_min=138624 int_largest=98304 dma_free=162867 dma_min=130836 dma_largest=98304 ps_free=6405412 ps_min=6405412
+PERFT post task=main us=2157 pct=217.9 stack_min=8556
+PERFT post task=esp_timer us=20 pct=2.0 stack_min=3364
+PERF post at_us=667357 window_us=990 busy0=100.0 busy1=-69.7 int_free=170655 int_min=138624 int_largest=98304 dma_free=162867 dma_min=130836 dma_largest=98304 ps_free=6405412 ps_min=6405412
+PERFT dash task=main us=49374 pct=99.3 stack_min=8556
+PERFT dash task=esp_timer us=451 pct=0.9 stack_min=3364
+PERF dash at_us=717074 window_us=49717 busy0=100.0 busy1=0.8 int_free=170655 int_min=128380 int_largest=98304 dma_free=162867 dma_min=120592 dma_largest=98304 ps_free=6405412 ps_min=6405412
+PERF s02 at_us=2723351 window_us=999977 busy0=8.5 busy1=5.5 int_free=119747 int_min=74680 int_largest=34816 dma_free=111959 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s03 at_us=3723494 window_us=1000143 busy0=6.6 busy1=7.7 int_free=119747 int_min=74680 int_largest=34816 dma_free=111959 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s04 at_us=4723758 window_us=1000264 busy0=14.1 busy1=-0.1 int_free=109503 int_min=74680 int_largest=34816 dma_free=101715 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s06 at_us=6723453 window_us=999694 busy0=16.5 busy1=0.3 int_free=119747 int_min=74680 int_largest=34816 dma_free=111959 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s07 at_us=7723452 window_us=999999 busy0=13.9 busy1=0.0 int_free=119747 int_min=74680 int_largest=34816 dma_free=111959 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s08 at_us=8723760 window_us=1000308 busy0=13.4 busy1=0.4 int_free=119747 int_min=74680 int_largest=34816 dma_free=111959 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s10 at_us=10723386 window_us=999875 busy0=13.7 busy1=-0.0 int_free=119747 int_min=74680 int_largest=34816 dma_free=111959 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s11 at_us=11723757 window_us=1000371 busy0=17.0 busy1=0.7 int_free=109503 int_min=74680 int_largest=34816 dma_free=101715 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s12 at_us=12723756 window_us=999999 busy0=10.3 busy1=4.0 int_free=119747 int_min=74680 int_largest=34816 dma_free=111959 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s13 at_us=13723455 window_us=999699 busy0=10.3 busy1=4.1 int_free=119747 int_min=74680 int_largest=34816 dma_free=111959 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s15 at_us=15723541 window_us=1000084 busy0=13.3 busy1=0.4 int_free=119747 int_min=74680 int_largest=34816 dma_free=111959 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s16 at_us=16723453 window_us=999912 busy0=15.1 busy1=1.8 int_free=119747 int_min=74680 int_largest=34816 dma_free=111959 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s17 at_us=17723760 window_us=1000307 busy0=13.9 busy1=-0.1 int_free=109503 int_min=74680 int_largest=34816 dma_free=101715 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s18 at_us=18723756 window_us=999996 busy0=13.7 busy1=0.6 int_free=109503 int_min=74680 int_largest=34816 dma_free=101715 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s20 at_us=20723753 window_us=1000000 busy0=13.4 busy1=0.2 int_free=119747 int_min=74680 int_largest=34816 dma_free=111959 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s21 at_us=21723454 window_us=999701 busy0=14.1 busy1=2.2 int_free=119747 int_min=74680 int_largest=34816 dma_free=111959 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s22 at_us=22723453 window_us=999999 busy0=13.1 busy1=-0.0 int_free=119747 int_min=74680 int_largest=34816 dma_free=111959 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s23 at_us=23723452 window_us=999999 busy0=11.6 busy1=2.9 int_free=119747 int_min=74680 int_largest=34816 dma_free=111959 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s24 at_us=24723757 window_us=1000305 busy0=14.4 busy1=-0.0 int_free=109471 int_min=74680 int_largest=34816 dma_free=111927 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s25 at_us=25723454 window_us=999697 busy0=11.2 busy1=3.2 int_free=119715 int_min=74680 int_largest=34816 dma_free=111927 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s26 at_us=26723452 window_us=999998 busy0=11.1 busy1=6.0 int_free=119715 int_min=74680 int_largest=34816 dma_free=111927 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s27 at_us=27723514 window_us=1000062 busy0=14.1 busy1=0.0 int_free=119715 int_min=74680 int_largest=34816 dma_free=111927 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s28 at_us=28723453 window_us=999939 busy0=13.7 busy1=0.1 int_free=119715 int_min=74680 int_largest=34816 dma_free=111927 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s29 at_us=29723768 window_us=1000315 busy0=14.2 busy1=-0.0 int_free=119715 int_min=74680 int_largest=34816 dma_free=111927 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+PERF s30 at_us=30723772 window_us=1000004 busy0=13.4 busy1=0.6 int_free=119715 int_min=74680 int_largest=34816 dma_free=111927 dma_min=66892 dma_largest=34816 ps_free=6376516 ps_min=6376516
+
+## board-perf-2-1-0-0-1.log
+RESULT depth=2 core=1 verify=0 load=0 misses=136 empty=0 late=121 wrong=0 setup=65000 duration=2501908 handoff=46309 boot=3279749 peak=601512 net=4 psnet=0 produced=150 released=150 raw=2361466 cleanup=162
+PERFT pre task=main us=10999 pct=1.7 stack_min=8556
+PERFT pre task=ipc1 us=2751 pct=0.4 stack_min=540
+PERFT pre task=esp_timer us=506 pct=0.1 stack_min=3364
+PERFT pre task=LVGL us=37634 pct=5.6 stack_min=14416
+PERFT pre task=ipc0 us=2665 pct=0.4 stack_min=532
+PERF pre at_us=666366 window_us=666366 busy0=8.1 busy1=0.7 int_free=170655 int_min=138624 int_largest=98304 dma_free=162867 dma_min=130836 dma_largest=98304 ps_free=6405412 ps_min=6405412
+PERFT post task=main us=2482953 pct=96.7 stack_min=8556
+PERFT post task=esp_timer us=32467 pct=1.3 stack_min=3364
+PERF post at_us=3234499 window_us=2568133 busy0=98.0 busy1=16.4 int_free=170651 int_min=112140 int_largest=98304 dma_free=162863 dma_min=104352 dma_largest=98304 ps_free=6405412 ps_min=5830384
+PERFT dash task=main us=45449 pct=100.7 stack_min=8556
+PERFT dash task=esp_timer us=541 pct=1.2 stack_min=3364
+PERF dash at_us=3279627 window_us=45128 busy0=100.0 busy1=-0.2 int_free=170651 int_min=112140 int_largest=98304 dma_free=162863 dma_min=104352 dma_largest=98304 ps_free=6405412 ps_min=5830384
+PERF s01 at_us=4299660 window_us=1020033 busy0=20.8 busy1=0.6 int_free=121211 int_min=74660 int_largest=34816 dma_free=113667 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s02 at_us=5299660 window_us=1000000 busy0=12.3 busy1=2.5 int_free=120771 int_min=74660 int_largest=34816 dma_free=113207 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s03 at_us=6299660 window_us=1000000 busy0=14.1 busy1=0.6 int_free=121179 int_min=74660 int_largest=34816 dma_free=113623 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s04 at_us=7299724 window_us=1000064 busy0=6.0 busy1=8.3 int_free=121839 int_min=74660 int_largest=34816 dma_free=114047 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s05 at_us=8299660 window_us=999936 busy0=5.0 busy1=9.6 int_free=121195 int_min=74660 int_largest=34816 dma_free=113659 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s06 at_us=9299660 window_us=1000000 busy0=16.7 busy1=0.6 int_free=121195 int_min=74660 int_largest=34816 dma_free=113659 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s07 at_us=10299660 window_us=1000000 busy0=7.6 busy1=6.9 int_free=121179 int_min=74660 int_largest=34816 dma_free=113623 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s08 at_us=11299718 window_us=1000058 busy0=12.7 busy1=1.7 int_free=121847 int_min=74660 int_largest=34816 dma_free=114051 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s09 at_us=12299720 window_us=1000002 busy0=13.9 busy1=0.7 int_free=121879 int_min=74660 int_largest=34816 dma_free=114059 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s10 at_us=13299660 window_us=999940 busy0=13.8 busy1=1.0 int_free=120787 int_min=74660 int_largest=34816 dma_free=113263 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s11 at_us=14299717 window_us=1000057 busy0=15.9 busy1=1.7 int_free=121839 int_min=74660 int_largest=34816 dma_free=114047 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s12 at_us=15299660 window_us=999943 busy0=9.9 busy1=5.2 int_free=121251 int_min=74660 int_largest=34816 dma_free=113695 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s13 at_us=16299715 window_us=1000055 busy0=3.6 busy1=10.8 int_free=121947 int_min=74660 int_largest=34816 dma_free=114143 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s14 at_us=17299714 window_us=999999 busy0=12.2 busy1=2.5 int_free=121839 int_min=74660 int_largest=34816 dma_free=114047 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s15 at_us=18299660 window_us=999946 busy0=12.5 busy1=2.2 int_free=121235 int_min=74660 int_largest=34816 dma_free=113675 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s16 at_us=19299711 window_us=1000051 busy0=17.0 busy1=0.6 int_free=122043 int_min=74660 int_largest=34816 dma_free=114175 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s17 at_us=20299712 window_us=1000001 busy0=10.8 busy1=3.9 int_free=121947 int_min=74660 int_largest=34816 dma_free=114143 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s18 at_us=21299735 window_us=1000023 busy0=13.7 busy1=0.7 int_free=121631 int_min=74660 int_largest=34816 dma_free=113839 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s19 at_us=22299712 window_us=999977 busy0=5.5 busy1=9.0 int_free=121839 int_min=74660 int_largest=34816 dma_free=114047 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s20 at_us=23299712 window_us=1000000 busy0=9.6 busy1=5.2 int_free=121839 int_min=74660 int_largest=34816 dma_free=114047 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s21 at_us=24299707 window_us=999995 busy0=16.1 busy1=0.8 int_free=121839 int_min=74660 int_largest=34816 dma_free=114047 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s22 at_us=25299660 window_us=999953 busy0=12.1 busy1=1.7 int_free=121315 int_min=74660 int_largest=34816 dma_free=113807 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s23 at_us=26299660 window_us=1000000 busy0=14.0 busy1=0.6 int_free=121267 int_min=74660 int_largest=34816 dma_free=113727 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s24 at_us=27299660 window_us=1000000 busy0=14.3 busy1=0.6 int_free=121299 int_min=74660 int_largest=34816 dma_free=113807 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s25 at_us=28299660 window_us=1000000 busy0=13.6 busy1=1.1 int_free=120967 int_min=74660 int_largest=34816 dma_free=113279 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s26 at_us=29299708 window_us=1000048 busy0=16.9 busy1=0.5 int_free=121847 int_min=74660 int_largest=34816 dma_free=114051 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s27 at_us=30299708 window_us=1000000 busy0=11.5 busy1=3.1 int_free=121847 int_min=74660 int_largest=34816 dma_free=114051 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s28 at_us=31299708 window_us=1000000 busy0=13.0 busy1=1.5 int_free=121839 int_min=74660 int_largest=34816 dma_free=114047 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s29 at_us=32299660 window_us=999952 busy0=13.4 busy1=1.3 int_free=121195 int_min=74660 int_largest=34816 dma_free=113659 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s30 at_us=33299708 window_us=1000048 busy0=13.8 busy1=0.5 int_free=121839 int_min=74660 int_largest=34816 dma_free=114047 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+
+## board-perf-2-1-0-0-2.log
+RESULT depth=2 core=1 verify=0 load=0 misses=136 empty=0 late=121 wrong=0 setup=65052 duration=2501989 handoff=46253 boot=3279679 peak=601512 net=4 psnet=0 produced=150 released=150 raw=2361466 cleanup=161
+PERFT pre task=main us=10913 pct=1.6 stack_min=8556
+PERFT pre task=ipc1 us=2651 pct=0.4 stack_min=540
+PERFT pre task=esp_timer us=380 pct=0.1 stack_min=3364
+PERFT pre task=LVGL us=37754 pct=5.7 stack_min=14176
+PERFT pre task=ipc0 us=2565 pct=0.4 stack_min=532
+PERF pre at_us=666219 window_us=666219 busy0=8.1 busy1=0.6 int_free=170655 int_min=138624 int_largest=98304 dma_free=162867 dma_min=130836 dma_largest=98304 ps_free=6405412 ps_min=6405412
+PERFT post task=main us=2490284 pct=97.0 stack_min=8556
+PERFT post task=esp_timer us=24977 pct=1.0 stack_min=3364
+PERFT dash task=main us=45570 pct=101.1 stack_min=8556
+PERFT dash task=esp_timer us=421 pct=0.9 stack_min=3364
+PERF dash at_us=3279558 window_us=45083 busy0=100.0 busy1=0.2 int_free=170651 int_min=112140 int_largest=98304 dma_free=162863 dma_min=104352 dma_largest=98304 ps_free=6405412 ps_min=5830384
+PERF s01 at_us=4299560 window_us=1020002 busy0=21.0 busy1=0.6 int_free=120935 int_min=74660 int_largest=34816 dma_free=113391 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s02 at_us=5299612 window_us=1000052 busy0=13.4 busy1=1.4 int_free=121839 int_min=74660 int_largest=34816 dma_free=114043 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s03 at_us=6299612 window_us=1000000 busy0=12.1 busy1=2.5 int_free=121831 int_min=74660 int_largest=34816 dma_free=114039 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s04 at_us=7299612 window_us=1000000 busy0=10.6 busy1=4.0 int_free=121831 int_min=74660 int_largest=34816 dma_free=114039 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s05 at_us=8299612 window_us=1000000 busy0=13.9 busy1=0.7 int_free=121831 int_min=74660 int_largest=34816 dma_free=114039 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s06 at_us=9299608 window_us=999996 busy0=16.5 busy1=0.9 int_free=121839 int_min=74660 int_largest=34816 dma_free=114043 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s07 at_us=10299559 window_us=999951 busy0=13.7 busy1=0.8 int_free=121411 int_min=74660 int_largest=34816 dma_free=113879 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s08 at_us=11299607 window_us=1000048 busy0=12.2 busy1=2.0 int_free=121831 int_min=74660 int_largest=34816 dma_free=114039 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s09 at_us=12299559 window_us=999952 busy0=11.1 busy1=3.4 int_free=121447 int_min=74660 int_largest=34816 dma_free=113903 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s10 at_us=13299607 window_us=1000048 busy0=13.5 busy1=0.6 int_free=121831 int_min=74660 int_largest=34816 dma_free=114039 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s11 at_us=14299608 window_us=1000001 busy0=14.1 busy1=3.8 int_free=122039 int_min=74660 int_largest=34816 dma_free=114155 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s12 at_us=15299607 window_us=999999 busy0=9.2 busy1=5.4 int_free=121831 int_min=74660 int_largest=34816 dma_free=114043 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s13 at_us=16299559 window_us=999952 busy0=11.6 busy1=3.0 int_free=120967 int_min=74660 int_largest=34816 dma_free=113407 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s14 at_us=17299607 window_us=1000048 busy0=13.7 busy1=0.5 int_free=121831 int_min=74660 int_largest=34816 dma_free=114043 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s15 at_us=18299559 window_us=999952 busy0=5.0 busy1=9.6 int_free=121179 int_min=74660 int_largest=34816 dma_free=113623 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s16 at_us=19299606 window_us=1000047 busy0=14.4 busy1=2.8 int_free=121831 int_min=74660 int_largest=34816 dma_free=114039 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s17 at_us=20299559 window_us=999953 busy0=8.8 busy1=5.8 int_free=120683 int_min=74660 int_largest=34816 dma_free=113179 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s18 at_us=21299656 window_us=1000097 busy0=11.5 busy1=2.9 int_free=121631 int_min=74660 int_largest=34816 dma_free=113835 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s19 at_us=22299605 window_us=999949 busy0=6.8 busy1=7.7 int_free=121611 int_min=74660 int_largest=34816 dma_free=114015 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s20 at_us=23299559 window_us=999954 busy0=13.9 busy1=0.8 int_free=121447 int_min=74660 int_largest=34816 dma_free=113903 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s21 at_us=24299605 window_us=1000046 busy0=11.6 busy1=4.8 int_free=121831 int_min=74660 int_largest=34816 dma_free=114039 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s22 at_us=25299560 window_us=999955 busy0=12.8 busy1=0.8 int_free=121483 int_min=74660 int_largest=34816 dma_free=113935 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s23 at_us=26299605 window_us=1000045 busy0=13.9 busy1=0.5 int_free=121831 int_min=74660 int_largest=34816 dma_free=114039 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s24 at_us=27299606 window_us=1000001 busy0=11.9 busy1=2.8 int_free=121839 int_min=74660 int_largest=34816 dma_free=114043 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s25 at_us=28299605 window_us=999999 busy0=13.6 busy1=0.7 int_free=122039 int_min=74660 int_largest=34816 dma_free=114155 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s26 at_us=29299559 window_us=999954 busy0=16.2 busy1=1.5 int_free=121411 int_min=74660 int_largest=34816 dma_free=113879 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s27 at_us=30299559 window_us=1000000 busy0=8.8 busy1=5.7 int_free=121411 int_min=74660 int_largest=34816 dma_free=113659 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s28 at_us=31299606 window_us=1000047 busy0=5.4 busy1=8.9 int_free=121839 int_min=74660 int_largest=34816 dma_free=114043 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s29 at_us=32299560 window_us=999954 busy0=13.7 busy1=0.8 int_free=121051 int_min=74660 int_largest=34816 dma_free=113279 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s30 at_us=33299559 window_us=999999 busy0=10.0 busy1=4.4 int_free=120995 int_min=74660 int_largest=34816 dma_free=113463 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+
+## board-perf-2-1-0-0-3.log
+RESULT depth=2 core=1 verify=0 load=0 misses=136 empty=0 late=121 wrong=0 setup=65037 duration=2501854 handoff=46290 boot=3279563 peak=601512 net=4 psnet=0 produced=150 released=150 raw=2361466 cleanup=162
+PERFT pre task=main us=10923 pct=1.6 stack_min=8556
+PERFT pre task=ipc1 us=2651 pct=0.4 stack_min=540
+PERFT pre task=esp_timer us=381 pct=0.1 stack_min=3364
+PERFT pre task=LVGL us=37753 pct=5.7 stack_min=14176
+PERFT pre task=ipc0 us=2564 pct=0.4 stack_min=532
+PERF pre at_us=666216 window_us=666216 busy0=8.1 busy1=0.6 int_free=170655 int_min=138624 int_largest=98304 dma_free=162867 dma_min=130836 dma_largest=98304 ps_free=6405412 ps_min=6405412
+PERFT post task=main us=2489945 pct=97.0 stack_min=8556
+PERFT post task=esp_timer us=25115 pct=1.0 stack_min=3364
+PERF post at_us=3234326 window_us=2568110 busy0=97.9 busy1=16.4 int_free=170651 int_min=112140 int_largest=98304 dma_free=162863 dma_min=104352 dma_largest=98304 ps_free=6405412 ps_min=5830384
+PERFT dash task=main us=45579 pct=101.0 stack_min=8556
+PERFT dash task=esp_timer us=411 pct=0.9 stack_min=3364
+PERF dash at_us=3279442 window_us=45116 busy0=100.0 busy1=-0.4 int_free=170651 int_min=112140 int_largest=98304 dma_free=162863 dma_min=104352 dma_largest=98304 ps_free=6405412 ps_min=5830384
+PERF s01 at_us=4300643 window_us=1021201 busy0=21.3 busy1=0.0 int_free=122211 int_min=74660 int_largest=34816 dma_free=114395 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s02 at_us=5300650 window_us=1000007 busy0=14.0 busy1=0.9 int_free=121523 int_min=74660 int_largest=34816 dma_free=113703 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s03 at_us=6300614 window_us=999964 busy0=13.7 busy1=0.7 int_free=121863 int_min=74660 int_largest=34816 dma_free=114067 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s04 at_us=7300649 window_us=1000035 busy0=12.9 busy1=1.6 int_free=121619 int_min=74660 int_largest=34816 dma_free=113831 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s05 at_us=8300613 window_us=999964 busy0=12.0 busy1=2.6 int_free=121863 int_min=74660 int_largest=34816 dma_free=114067 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s06 at_us=9300640 window_us=1000027 busy0=14.6 busy1=2.9 int_free=121523 int_min=74660 int_largest=34816 dma_free=113703 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s07 at_us=10300606 window_us=999966 busy0=11.0 busy1=3.5 int_free=121863 int_min=74660 int_largest=34816 dma_free=114067 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s08 at_us=11300637 window_us=1000031 busy0=10.1 busy1=4.6 int_free=121523 int_min=74660 int_largest=34816 dma_free=113703 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s09 at_us=12300607 window_us=999970 busy0=13.6 busy1=0.7 int_free=121959 int_min=74660 int_largest=34816 dma_free=114171 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s10 at_us=13300617 window_us=1000010 busy0=12.3 busy1=2.3 int_free=121943 int_min=74660 int_largest=34816 dma_free=114155 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s11 at_us=14300640 window_us=1000023 busy0=8.2 busy1=9.2 int_free=121439 int_min=74660 int_largest=34816 dma_free=113643 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s12 at_us=15300605 window_us=999965 busy0=10.1 busy1=4.6 int_free=121863 int_min=74660 int_largest=34816 dma_free=114067 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s13 at_us=16300639 window_us=1000034 busy0=12.5 busy1=2.0 int_free=121439 int_min=74660 int_largest=34816 dma_free=113643 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s15 at_us=18300640 window_us=1000003 busy0=13.8 busy1=0.2 int_free=121439 int_min=74660 int_largest=34816 dma_free=113643 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s16 at_us=19300603 window_us=999963 busy0=15.2 busy1=2.1 int_free=121863 int_min=74660 int_largest=34816 dma_free=114075 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s17 at_us=20300637 window_us=1000034 busy0=13.8 busy1=0.7 int_free=121471 int_min=74660 int_largest=34816 dma_free=113667 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s18 at_us=21300603 window_us=999966 busy0=13.6 busy1=0.7 int_free=121863 int_min=74660 int_largest=34816 dma_free=114075 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s19 at_us=22300603 window_us=1000000 busy0=13.7 busy1=0.5 int_free=121863 int_min=74660 int_largest=34816 dma_free=114075 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s20 at_us=23300605 window_us=1000002 busy0=13.8 busy1=0.7 int_free=122055 int_min=74660 int_largest=34816 dma_free=114267 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s21 at_us=24300639 window_us=1000034 busy0=16.1 busy1=0.8 int_free=121491 int_min=74660 int_largest=34816 dma_free=113651 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s22 at_us=25300603 window_us=999964 busy0=12.7 busy1=0.7 int_free=121863 int_min=74660 int_largest=34816 dma_free=114075 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s23 at_us=26300603 window_us=1000000 busy0=12.1 busy1=2.4 int_free=121863 int_min=74660 int_largest=34816 dma_free=114067 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s24 at_us=27300640 window_us=1000037 busy0=12.5 busy1=2.2 int_free=121439 int_min=74660 int_largest=34816 dma_free=113643 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s25 at_us=28300640 window_us=1000000 busy0=13.2 busy1=1.5 int_free=121439 int_min=74660 int_largest=34816 dma_free=113643 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s26 at_us=29300641 window_us=1000001 busy0=15.8 busy1=1.8 int_free=121491 int_min=74660 int_largest=34816 dma_free=113651 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s27 at_us=30300639 window_us=999998 busy0=13.9 busy1=0.5 int_free=121523 int_min=74660 int_largest=34816 dma_free=113703 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s28 at_us=31300639 window_us=1000000 busy0=8.4 busy1=6.2 int_free=121471 int_min=74660 int_largest=34816 dma_free=113651 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s29 at_us=32300638 window_us=999999 busy0=9.4 busy1=5.2 int_free=121439 int_min=74660 int_largest=34816 dma_free=113643 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+PERF s30 at_us=33300603 window_us=999965 busy0=13.7 busy1=0.8 int_free=121911 int_min=74660 int_largest=34816 dma_free=114123 dma_min=66872 dma_largest=34816 ps_free=6376516 ps_min=5830384
+
+## board-perf-2-1-0-1-1.log
+PERFT pre task=main us=11029 pct=1.7 stack_min=8556
+PERFT pre task=ipc0 us=2464 pct=0.4 stack_min=468
+PERFT pre task=ipc1 us=2550 pct=0.4 stack_min=540
+PERFT pre task=esp_timer us=380 pct=0.1 stack_min=3348
+PERFT pre task=LVGL us=37761 pct=5.7 stack_min=14176
+PERF pre at_us=666103 window_us=666103 busy0=8.1 busy1=0.6 int_free=170655 int_min=138624 int_largest=98304 dma_free=162867 dma_min=130836 dma_largest=98304 ps_free=6405412 ps_min=6405412
+PERFT post task=main us=2517553 pct=96.0 stack_min=8556
+PERFT post task=cts_auto us=48 pct=0.0 stack_min=3012
+PERFT post task=obd us=6801 pct=0.3 stack_min=4524
+PERFT post task=nimble_host us=8722 pct=0.3 stack_min=2440
+PERFT post task=btController us=32212 pct=1.2 stack_min=2748
+PERFT post task=esp_timer us=26377 pct=1.0 stack_min=3348
+PERFT post task=cts_bench us=196 pct=0.0 stack_min=2000
+PERFT post task=ipc0 us=82 pct=0.0 stack_min=468
+PERF post at_us=3288806 window_us=2622703 busy0=98.8 busy1=16.1 int_free=111383 int_min=52872 int_largest=31744 dma_free=103595 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERFT dash task=main us=45252 pct=97.1 stack_min=8556
+PERFT dash task=obd us=90 pct=0.2 stack_min=4524
+PERFT dash task=btController us=354 pct=0.8 stack_min=2748
+PERFT dash task=esp_timer us=426 pct=0.9 stack_min=3348
+PERF dash at_us=3335386 window_us=46580 busy0=100.0 busy1=1.2 int_free=111383 int_min=52872 int_largest=31744 dma_free=103595 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s01 at_us=4389542 window_us=1054156 busy0=18.0 busy1=-0.1 int_free=122183 int_min=52872 int_largest=31744 dma_free=114395 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s02 at_us=5389459 window_us=999917 busy0=13.3 busy1=1.1 int_free=121067 int_min=52872 int_largest=31744 dma_free=113495 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s03 at_us=6389520 window_us=1000061 busy0=12.2 busy1=4.5 int_free=121903 int_min=52872 int_largest=31744 dma_free=114067 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s04 at_us=7389459 window_us=999939 busy0=6.6 busy1=7.9 int_free=121411 int_min=52872 int_largest=31744 dma_free=113839 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s05 at_us=8389459 window_us=1000000 busy0=6.6 busy1=8.0 int_free=121411 int_min=52872 int_largest=31744 dma_free=113839 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s06 at_us=9389517 window_us=1000058 busy0=11.0 busy1=3.2 int_free=122047 int_min=52872 int_largest=31744 dma_free=114259 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s07 at_us=10389459 window_us=999942 busy0=9.1 busy1=5.2 int_free=121411 int_min=52872 int_largest=31744 dma_free=113639 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s08 at_us=11389459 window_us=1000000 busy0=13.3 busy1=4.3 int_free=121011 int_min=52872 int_largest=31744 dma_free=113479 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s09 at_us=12389459 window_us=1000000 busy0=14.2 busy1=0.6 int_free=121411 int_min=52872 int_largest=31744 dma_free=113839 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s10 at_us=13389516 window_us=1000057 busy0=14.3 busy1=0.5 int_free=121855 int_min=52872 int_largest=31744 dma_free=114059 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s11 at_us=14389459 window_us=999943 busy0=13.8 busy1=0.8 int_free=121411 int_min=52872 int_largest=31744 dma_free=113839 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s12 at_us=15389459 window_us=1000000 busy0=9.5 busy1=4.9 int_free=121411 int_min=52872 int_largest=31744 dma_free=113839 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s13 at_us=16389516 window_us=1000057 busy0=11.5 busy1=5.4 int_free=121831 int_min=52872 int_largest=31744 dma_free=114043 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s14 at_us=17389459 window_us=999943 busy0=9.7 busy1=4.8 int_free=120903 int_min=52872 int_largest=31744 dma_free=113407 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s15 at_us=18389459 window_us=1000000 busy0=13.8 busy1=0.6 int_free=121067 int_min=52872 int_largest=31744 dma_free=113495 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s16 at_us=19389459 window_us=1000000 busy0=8.0 busy1=6.2 int_free=121411 int_min=52872 int_largest=31744 dma_free=113839 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s17 at_us=20389459 window_us=1000000 busy0=9.9 busy1=4.5 int_free=121083 int_min=52872 int_largest=31744 dma_free=113527 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s18 at_us=21389459 window_us=1000000 busy0=13.9 busy1=3.0 int_free=121427 int_min=52872 int_largest=31744 dma_free=113895 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s19 at_us=22389459 window_us=1000000 busy0=8.0 busy1=5.4 int_free=121427 int_min=52872 int_largest=31744 dma_free=113895 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s20 at_us=23389459 window_us=1000000 busy0=13.2 busy1=0.9 int_free=120151 int_min=52872 int_largest=31744 dma_free=112571 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s21 at_us=24389515 window_us=1000056 busy0=6.5 busy1=7.8 int_free=121871 int_min=52872 int_largest=31744 dma_free=114083 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s22 at_us=25389514 window_us=999999 busy0=11.9 busy1=2.5 int_free=121831 int_min=52872 int_largest=31744 dma_free=114043 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s23 at_us=26389459 window_us=999945 busy0=14.6 busy1=2.9 int_free=121411 int_min=52872 int_largest=31744 dma_free=113839 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s24 at_us=27389514 window_us=1000055 busy0=9.1 busy1=5.0 int_free=121831 int_min=52872 int_largest=31744 dma_free=114043 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s25 at_us=28389459 window_us=999945 busy0=10.4 busy1=4.3 int_free=121067 int_min=52872 int_largest=31744 dma_free=113495 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s26 at_us=29389459 window_us=1000000 busy0=8.2 busy1=6.0 int_free=121011 int_min=52872 int_largest=31744 dma_free=113479 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s27 at_us=30389459 window_us=1000000 busy0=9.5 busy1=4.9 int_free=121411 int_min=52872 int_largest=31744 dma_free=113839 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s28 at_us=31389500 window_us=1000041 busy0=16.2 busy1=0.5 int_free=121835 int_min=52872 int_largest=31744 dma_free=114031 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s29 at_us=32389500 window_us=1000000 busy0=13.2 busy1=0.7 int_free=121835 int_min=52872 int_largest=31744 dma_free=114047 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s30 at_us=33389459 window_us=999959 busy0=13.4 busy1=1.1 int_free=121467 int_min=52872 int_largest=31744 dma_free=113907 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+
+## board-perf-2-1-0-1-2.log
+RESULT depth=2 core=1 verify=0 load=1 misses=139 empty=0 late=124 wrong=0 setup=65043 duration=2556840 handoff=47932 boot=3336294 peak=665612 net=88168 psnet=28896 produced=150 released=150 raw=2361466 cleanup=171
+PERF pre at_us=666313 window_us=666313 busy0=8.1 busy1=0.7 int_free=170655 int_min=138624 int_largest=98304 dma_free=162867 dma_min=130836 dma_largest=98304 ps_free=6405412 ps_min=6405412
+PERFT post task=main us=2518348 pct=96.0 stack_min=8556
+PERFT post task=obd us=6919 pct=0.3 stack_min=4524
+PERFT post task=cts_auto us=43 pct=0.0 stack_min=3012
+PERFT post task=nimble_host us=9008 pct=0.3 stack_min=2392
+PERFT post task=btController us=32636 pct=1.2 stack_min=2700
+PERFT post task=esp_timer us=26461 pct=1.0 stack_min=3348
+PERFT post task=cts_bench us=196 pct=0.0 stack_min=2000
+PERFT post task=ipc0 us=85 pct=0.0 stack_min=468
+PERF post at_us=3289822 window_us=2623509 busy0=98.8 busy1=16.1 int_free=111383 int_min=52872 int_largest=31744 dma_free=103595 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERFT dash task=main us=45178 pct=97.7 stack_min=8556
+PERFT dash task=obd us=90 pct=0.2 stack_min=4524
+PERFT dash task=btController us=300 pct=0.6 stack_min=2700
+PERFT dash task=esp_timer us=424 pct=0.9 stack_min=3348
+PERF dash at_us=3336087 window_us=46265 busy0=100.0 busy1=-0.1 int_free=111383 int_min=52872 int_largest=31744 dma_free=103595 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s01 at_us=4398732 window_us=1062645 busy0=13.6 busy1=5.0 int_free=122183 int_min=52872 int_largest=31744 dma_free=114395 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s03 at_us=6398708 window_us=999961 busy0=16.2 busy1=0.3 int_free=121863 int_min=52872 int_largest=31744 dma_free=114075 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s04 at_us=7398708 window_us=1000000 busy0=11.1 busy1=3.4 int_free=121863 int_min=52872 int_largest=31744 dma_free=114055 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s05 at_us=8398708 window_us=1000000 busy0=14.1 busy1=0.7 int_free=121863 int_min=52872 int_largest=31744 dma_free=114055 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s06 at_us=9398707 window_us=999999 busy0=10.0 busy1=4.3 int_free=121863 int_min=52872 int_largest=31744 dma_free=114055 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s07 at_us=10398734 window_us=1000027 busy0=13.8 busy1=0.7 int_free=121635 int_min=52872 int_largest=31744 dma_free=113847 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s08 at_us=11398707 window_us=999973 busy0=15.5 busy1=2.3 int_free=121863 int_min=52872 int_largest=31744 dma_free=114055 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s09 at_us=12398740 window_us=1000033 busy0=13.1 busy1=1.6 int_free=121431 int_min=52872 int_largest=31744 dma_free=113639 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s10 at_us=13398707 window_us=999967 busy0=9.7 busy1=4.7 int_free=121675 int_min=52872 int_largest=31744 dma_free=113887 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s11 at_us=14398707 window_us=1000000 busy0=9.9 busy1=4.4 int_free=121863 int_min=52872 int_largest=31744 dma_free=114055 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s12 at_us=15398707 window_us=1000000 busy0=10.9 busy1=3.7 int_free=121863 int_min=52872 int_largest=31744 dma_free=114075 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s13 at_us=16398701 window_us=999994 busy0=15.4 busy1=1.9 int_free=121863 int_min=52872 int_largest=31744 dma_free=114055 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s14 at_us=17398700 window_us=999999 busy0=13.7 busy1=0.7 int_free=121863 int_min=52872 int_largest=31744 dma_free=114055 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s15 at_us=18398700 window_us=1000000 busy0=7.9 busy1=6.1 int_free=121863 int_min=52872 int_largest=31744 dma_free=114055 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s16 at_us=19398701 window_us=1000001 busy0=8.3 busy1=6.0 int_free=121863 int_min=52872 int_largest=31744 dma_free=114055 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s17 at_us=20398700 window_us=999999 busy0=11.0 busy1=3.4 int_free=121863 int_min=52872 int_largest=31744 dma_free=114055 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s18 at_us=21398701 window_us=1000001 busy0=14.0 busy1=2.7 int_free=121863 int_min=52872 int_largest=31744 dma_free=114055 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s19 at_us=22398735 window_us=1000034 busy0=12.8 busy1=0.6 int_free=121431 int_min=52872 int_largest=31744 dma_free=113639 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s20 at_us=23398734 window_us=999999 busy0=12.3 busy1=2.3 int_free=121623 int_min=52872 int_largest=31744 dma_free=113835 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s21 at_us=24398701 window_us=999967 busy0=13.8 busy1=0.7 int_free=121863 int_min=52872 int_largest=31744 dma_free=114055 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s22 at_us=25398700 window_us=999999 busy0=10.9 busy1=3.6 int_free=121959 int_min=52872 int_largest=31744 dma_free=114171 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s23 at_us=26398701 window_us=1000001 busy0=16.6 busy1=0.5 int_free=122055 int_min=52872 int_largest=31744 dma_free=114267 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s24 at_us=27398700 window_us=999999 busy0=13.5 busy1=0.7 int_free=121863 int_min=52872 int_largest=31744 dma_free=114075 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s25 at_us=28398737 window_us=1000037 busy0=7.2 busy1=7.6 int_free=121543 int_min=52872 int_largest=31744 dma_free=113755 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s26 at_us=29398739 window_us=1000002 busy0=14.0 busy1=0.7 int_free=121487 int_min=52872 int_largest=31744 dma_free=113651 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s27 at_us=30398741 window_us=1000002 busy0=13.3 busy1=0.8 int_free=121543 int_min=52872 int_largest=31744 dma_free=113755 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s28 at_us=31398724 window_us=999983 busy0=13.3 busy1=3.8 int_free=121415 int_min=52872 int_largest=31744 dma_free=113623 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s29 at_us=32398690 window_us=999966 busy0=8.6 busy1=5.4 int_free=121855 int_min=52872 int_largest=31744 dma_free=114067 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s30 at_us=33398692 window_us=1000002 busy0=13.8 busy1=0.7 int_free=121903 int_min=52872 int_largest=31744 dma_free=114099 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+
+## board-perf-2-1-0-1-3.log
+PERFT pre task=main us=11208 pct=1.7 stack_min=8556
+PERFT pre task=ipc0 us=2665 pct=0.4 stack_min=468
+PERFT pre task=ipc1 us=2751 pct=0.4 stack_min=540
+PERFT pre task=esp_timer us=385 pct=0.1 stack_min=3332
+PERFT pre task=LVGL us=37719 pct=5.7 stack_min=14416
+PERF pre at_us=666553 window_us=666553 busy0=8.1 busy1=0.5 int_free=170655 int_min=138624 int_largest=98304 dma_free=162867 dma_min=130836 dma_largest=98304 ps_free=6405412 ps_min=6405412
+PERFT post task=main us=2517255 pct=96.1 stack_min=8556
+PERFT post task=obd us=7116 pct=0.3 stack_min=4524
+PERFT post task=cts_auto us=48 pct=0.0 stack_min=3012
+PERFT post task=nimble_host us=8395 pct=0.3 stack_min=2392
+PERFT post task=btController us=30211 pct=1.2 stack_min=2844
+PERFT post task=esp_timer us=26385 pct=1.0 stack_min=3332
+PERFT post task=cts_bench us=196 pct=0.0 stack_min=2000
+PERFT post task=ipc0 us=80 pct=0.0 stack_min=468
+PERF post at_us=3285664 window_us=2619111 busy0=98.9 busy1=16.2 int_free=111383 int_min=52872 int_largest=31744 dma_free=103595 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERFT dash task=main us=47098 pct=98.7 stack_min=8556
+PERF s01 at_us=4389660 window_us=1056292 busy0=13.6 busy1=4.6 int_free=121211 int_min=52872 int_largest=31744 dma_free=113667 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s02 at_us=5389660 window_us=1000000 busy0=13.8 busy1=0.6 int_free=120695 int_min=52872 int_largest=31744 dma_free=113191 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s03 at_us=6389270 window_us=999610 busy0=15.6 busy1=1.5 int_free=119755 int_min=52872 int_largest=31744 dma_free=111967 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s04 at_us=7389659 window_us=1000389 busy0=14.0 busy1=0.6 int_free=121207 int_min=52872 int_largest=31744 dma_free=113671 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s05 at_us=8389660 window_us=1000001 busy0=13.8 busy1=0.6 int_free=121207 int_min=52872 int_largest=31744 dma_free=113671 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s06 at_us=9389265 window_us=999605 busy0=13.6 busy1=0.6 int_free=119755 int_min=52872 int_largest=31744 dma_free=111967 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s07 at_us=10389266 window_us=1000001 busy0=11.3 busy1=2.9 int_free=119755 int_min=52872 int_largest=31744 dma_free=111967 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s08 at_us=11389659 window_us=1000393 busy0=17.2 busy1=0.6 int_free=121047 int_min=52872 int_largest=31744 dma_free=113491 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s09 at_us=12389659 window_us=1000000 busy0=5.4 busy1=9.4 int_free=120867 int_min=52872 int_largest=31744 dma_free=113323 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s10 at_us=13389659 window_us=1000000 busy0=10.8 busy1=3.5 int_free=120899 int_min=52872 int_largest=31744 dma_free=113403 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s11 at_us=14389660 window_us=1000001 busy0=11.0 busy1=3.4 int_free=121207 int_min=52872 int_largest=31744 dma_free=113671 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s12 at_us=15389307 window_us=999647 busy0=9.9 busy1=4.3 int_free=119755 int_min=52872 int_largest=31744 dma_free=111967 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s13 at_us=16389261 window_us=999954 busy0=16.9 busy1=0.6 int_free=119755 int_min=52872 int_largest=31744 dma_free=111967 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s14 at_us=17389660 window_us=1000399 busy0=13.8 busy1=0.6 int_free=121279 int_min=52872 int_largest=31744 dma_free=113739 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s15 at_us=18389660 window_us=1000000 busy0=6.1 busy1=8.5 int_free=121263 int_min=52872 int_largest=31744 dma_free=113707 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s16 at_us=19389660 window_us=1000000 busy0=9.2 busy1=5.2 int_free=121279 int_min=52872 int_largest=31744 dma_free=113739 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s17 at_us=20389660 window_us=1000000 busy0=12.7 busy1=1.9 int_free=120631 int_min=52872 int_largest=31744 dma_free=113079 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s18 at_us=21389660 window_us=1000000 busy0=8.5 busy1=8.0 int_free=121327 int_min=52872 int_largest=31744 dma_free=113819 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s19 at_us=22389259 window_us=999599 busy0=12.8 busy1=0.6 int_free=119755 int_min=52872 int_largest=31744 dma_free=111967 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s20 at_us=23389303 window_us=1000044 busy0=8.2 busy1=6.0 int_free=119755 int_min=52872 int_largest=31744 dma_free=111967 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s21 at_us=24389275 window_us=999972 busy0=9.5 busy1=5.0 int_free=119755 int_min=52872 int_largest=31744 dma_free=111967 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s22 at_us=25389276 window_us=1000001 busy0=9.5 busy1=4.9 int_free=119755 int_min=52872 int_largest=31744 dma_free=111967 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s23 at_us=26389260 window_us=999984 busy0=15.6 busy1=1.8 int_free=119755 int_min=52872 int_largest=31744 dma_free=111967 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s24 at_us=27389274 window_us=1000014 busy0=13.7 busy1=0.5 int_free=119755 int_min=52872 int_largest=31744 dma_free=111967 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s25 at_us=28389260 window_us=999986 busy0=12.4 busy1=2.0 int_free=119755 int_min=52872 int_largest=31744 dma_free=111967 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s26 at_us=29389659 window_us=1000399 busy0=12.1 busy1=2.6 int_free=121279 int_min=52872 int_largest=31744 dma_free=113739 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s27 at_us=30389259 window_us=999600 busy0=13.6 busy1=0.6 int_free=119755 int_min=52872 int_largest=31744 dma_free=111967 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s28 at_us=31389249 window_us=999990 busy0=16.7 busy1=0.6 int_free=119723 int_min=52872 int_largest=31744 dma_free=111935 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s29 at_us=32389250 window_us=1000001 busy0=8.5 busy1=5.4 int_free=119723 int_min=52872 int_largest=31744 dma_free=111935 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
+PERF s30 at_us=33389249 window_us=999999 busy0=9.9 busy1=4.4 int_free=119723 int_min=52872 int_largest=31744 dma_free=111935 dma_min=45084 dma_largest=31744 ps_free=6376516 ps_min=5825552
