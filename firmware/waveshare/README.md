@@ -40,7 +40,9 @@ Whatever powers the board over USB must also capture that log. Use `tools/cts/be
 
 Keep logs outside the repository, in a private folder.
 
-**macOS** (2026-12-02: pyserial installed and the port found; a full capture is not yet confirmed):
+**macOS, one command (on-bike sessions):** `bash tools/bike/session.sh` from the repository. It finds the board's `/dev/cu.usbmodem*` port itself, creates `~/.venvs/mfd-ble` with pyserial 3.5 on first use, writes a new private log under `~/mfd-private/live/`, keeps the Mac awake, and prints a checklist. Type `note TEXT` for meter readings and events (`note battery 12.6 V`, `note engine start`); notes go into the log with the host UTC time and are never sent to the board. Afterwards, `python3 tools/bike/summarize.py <log>` prints the session report: boots and errors, the OBD link and counters, telemetry by metric, trouble-code reads, the ADR-016 battery check against the noted meter readings, and the Royal Enfield app link with navigation frames and the clock.
+
+**macOS, manual** (2026-12-02: pyserial installed and the port found; a full capture is not yet confirmed):
 
 ~~~sh
 # once
@@ -55,7 +57,7 @@ caffeinate -dims python3 tools/cts/bench.py /dev/cu.usbmodem1101 ~/mfd-private/l
 
 - Use the port name `ls` prints. Check it again after replugging the board.
 - `caffeinate` keeps the Mac awake. A sleeping Mac can cut USB power to the board and end the capture, so keep it on mains with the lid open.
-- Type `quit` to end the capture.
+- Type `quit` to end the capture. `note TEXT` logs a timestamped note without sending it; the port may be given as a glob such as `"/dev/cu.usbmodem*"`, resolved again after a replug.
 - If the port cannot be opened, the tool has already created an empty log file. Delete it; the next run gets a new name.
 
 **Windows:** run the same tool with the COM port, for example `python tools/cts/bench.py COM3 <private log> --verbose`, using the isolated esptool and pyserial environment.

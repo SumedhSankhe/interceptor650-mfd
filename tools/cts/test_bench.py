@@ -1,6 +1,7 @@
 """Deterministic checks for the CTS bench console helpers; no serial port required."""
 import unittest
 
+import bench
 from bench import annotate, host_minus_phone_ms, loggable, new_passkey, parse_line, shown, stamp
 
 RESULT = ("CTS result source=read ct_raw=ea070b1e0a0f1e018000 lti_raw=e000 ct=ok lti=ok lti_cached=0 "
@@ -41,6 +42,22 @@ class BenchTests(unittest.TestCase):
         self.assertTrue(shown("rst:0x15 (USB_UART_CHIP_RESET),boot:0x2b (SPI_FAST_FLASH_BOOT)"))
         self.assertFalse(shown("I (5123) bench: tick=3 design=0 mode=0"))
         self.assertTrue(shown("I (5123) bench: tick=3 design=0 mode=0", verbose=True))
+
+    def test_show_filter(self):
+        line = "I (5000) obd: OBD status t_s=5 acq=polling"
+        self.assertFalse(bench.shown(line))
+        self.assertTrue(bench.shown(line, show=("OBD status",)))
+        self.assertFalse(bench.shown("I (1) obd: OBD param x", show=("OBD status",)))
+
+    def test_note(self):
+        self.assertEqual(bench.note_text("note battery 12.64 V key on"), "battery 12.64 V key on")
+        self.assertEqual(bench.note_text("note"), "")
+        self.assertIsNone(bench.note_text("notes"))
+        self.assertIsNone(bench.note_text("pod status"))
+
+    def test_resolve_port(self):
+        self.assertEqual(bench.resolve_port("COM3"), "COM3")
+        self.assertIsNone(bench.resolve_port("/nonexistent-mfd-dir/cu.usbmodem*"))
 
     def test_stamp(self):
         self.assertEqual(stamp(1796062530500 * 1_000_000), "2026-11-30T18:15:30.500Z")

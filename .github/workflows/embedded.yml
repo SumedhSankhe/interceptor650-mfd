@@ -69,11 +69,12 @@ jobs:
           path: firmware/waveshare/builds/*/mfd-build-manifest.json
           if-no-files-found: warn
           retention-days: 14
-      - name: Test Wi-Fi, RTC and CTS bench tools
+      - name: Test Wi-Fi, RTC, CTS and bike-session tools
         run: |
           python3 -m unittest discover -s tools/wifi
           python3 -m unittest discover -s tools/rtc
           python3 -m unittest discover -s tools/cts
+          python3 -m unittest discover -s tools/bike
       - name: Test BLE bench protocol
         run: |
           python3 -m unittest discover -s tools/ble

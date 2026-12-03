@@ -9,12 +9,18 @@ good as its own synchronization (record `w32tm /query /status` beside the captur
 Commands typed at the prompt are sent to the board unchanged, except:
   key        generate a random six-digit passkey, send it, and show it here only
              (it is never written to the log)
+  note TEXT  write "HOST note TEXT" to the log with the host UTC time; nothing is sent
+             (meter readings, key on/off, engine start/stop, what the screen shows)
   quit       close the console
+
+The port may be a glob such as /dev/cu.usbmodem*; it is resolved again whenever the port is
+reopened, because macOS can rename the board's port after a power cycle.
 
 Board commands: status, read, rtc, auto on|off, clock, adv, noadv, solicit cts|ancs, forget, restart;
 persistent variant only: newid, nvs-erase.
 """
 import argparse
+import glob
 import secrets
 import sys
 import threading
@@ -62,9 +68,28 @@ def stamp(host_utc_ns):
 ALERTS = ("E (", "rst:", "Guru Meditation", "abort()", "assert", "Backtrace")
 
 
-def shown(line, verbose=False):
+def shown(line, verbose=False, show=()):
     """Whether a received line is printed on screen (every line is always logged)."""
-    return verbose or line.startswith("CTS ") or any(alert in line for alert in ALERTS)
+    return (verbose or line.startswith("CTS ") or any(alert in line for alert in ALERTS)
+            or any(text in line for text in show))
+
+
+def note_text(command):
+    """The note text for a "note ..." command, otherwise None. Notes are logged, never sent."""
+    words = command.split(None, 1)
+    if words[:1] == ["note"]:
+        return words[1].strip() if len(words) > 1 else ""
+    return None
+
+
+def resolve_port(port):
+    """The port itself, or the single match of a glob pattern; None when a glob matches nothing."""
+    if not any(c in port for c in "*?["):
+        return port
+    matches = sorted(glob.glob(port))
+    if len(matches) > 1:
+        raise RuntimeError(f"{port} matches several ports: {', '.join(matches)}")
+    return matches[0] if matches else None
 
 
 def annotate(line, host_utc_ns):
@@ -81,13 +106,17 @@ def annotate(line, host_utc_ns):
 
 
 class Console:
-    def __init__(self, port, log, verbose=False):
+    def __init__(self, port, log, verbose=False, show=()):
         import serial  # pyserial 3.5 in the bench environment
 
         # Keep DTR and RTS deasserted while opening: on the ESP32-S3 USB Serial/JTAG port an
         # asserted RTS resets the chip, which would restart the session under test.
+        self.pattern = port
+        resolved = resolve_port(port)
+        if resolved is None:
+            raise RuntimeError(f"no serial port matches {port}; is the board plugged in?")
         self.serial = serial.Serial(None, 115200, timeout=0.2)
-        self.serial.port = port
+        self.serial.port = resolved
         self.serial.dtr = False
         self.serial.rts = False
         self.serial.open()
@@ -95,6 +124,7 @@ class Console:
         self.lock = threading.Lock()
         self.running = True
         self.verbose = verbose
+        self.show = tuple(show)
 
     def record(self, text):
         with self.lock:
@@ -118,12 +148,18 @@ class Console:
                 received = time.time_ns()
                 line = raw.decode("utf-8", "replace").rstrip("\r")
                 self.record(f"{stamp(received)} {line}")
-                if shown(line, self.verbose):
+                if shown(line, self.verbose, self.show):
                     print(f"{stamp(received)} {line}{annotate(line, received)}")
 
     def reopen(self):
         try:
             self.serial.close()
+            resolved = resolve_port(self.pattern)
+            if resolved is None:
+                return
+            if resolved != self.serial.port:
+                self.record(f"{stamp(time.time_ns())} HOST serial-port {resolved}")
+                self.serial.port = resolved
             self.serial.dtr = False
             self.serial.rts = False
             self.serial.open()
@@ -142,19 +178,26 @@ def main(argv=None):
     parser.add_argument("port", help="Serial port, for example COM3")
     parser.add_argument("log", type=Path, help="New private log file (must not exist)")
     parser.add_argument("--verbose", action="store_true", help="Show every board line, not only CTS lines and errors")
+    parser.add_argument("--show", action="append", default=[],
+                        help="Also show lines containing this text (repeatable), for example 'OBD status'")
     args = parser.parse_args(argv)
     if args.log.exists():
         parser.error(f"{args.log} already exists; choose a new log file name")
     with args.log.open("x", encoding="utf-8") as log:
-        console = Console(args.port, log, args.verbose)
+        console = Console(args.port, log, args.verbose, args.show)
         threading.Thread(target=console.reader, daemon=True).start()
-        print("Type board commands; 'key' provisions a passkey, 'quit' exits.")
+        print("Type board commands; 'note TEXT' logs a note, 'key' provisions a passkey, 'quit' exits.")
         for text in sys.stdin:
             command = text.strip()
             if not command:
                 continue
             if command == "quit":
                 break
+            text = note_text(command)
+            if text is not None:
+                console.record(f"{stamp(time.time_ns())} HOST note {text}")
+                print(f"noted: {text}")
+                continue
             if command == "key":
                 passkey = new_passkey()
                 print(f"Passkey for this pairing (enter it on the phone): {passkey}")
