@@ -66,14 +66,14 @@ Interceptor 650 owner's manual, part RAM00722/A, dated 16 December 2025, and the
 - Primary ratio 2.051; gears 2.615, 1.813, 1.429, 1.190, 1.040, 0.962; secondary ratio 2.533; rear tyre 130/70-18 (this motorcycle differs, below).
 - 12 V, 12 Ah VRLA battery; alternator 156 W at 1,100 rpm. The stock low-voltage lamp stays lit if the battery is below 12 V and not charging once the engine runs.
 
-The owner reports that this motorcycle runs a 140-section rear tyre, not the manual's 130/70-18. Assuming a 140/70-18 (the aspect ratio is not recorded), the nominal diameter is 653 mm against 639 mm.
+The owner reports that this motorcycle runs a 140/70-18 rear tyre, not the manual's 130/70-18: a nominal diameter of 653 mm against 639 mm.
 
 From the ratios and the nominal diameter, engine speed per road speed in gears 1 to 6 is about:
 
 | Rear tyre | 1 | 2 | 3 | 4 | 5 | 6 |
 |---|---|---|---|---|---|---|
 | 130/70-18 (manual) | 112.8 | 78.2 | 61.6 | 51.3 | 44.8 | 41.5 |
-| 140/70-18 (assumed fitted) | 110.3 | 76.5 | 60.3 | 50.2 | 43.9 | 40.6 |
+| 140/70-18 (fitted) | 110.3 | 76.5 | 60.3 | 50.2 | 43.9 | 40.6 |
 
 This is arithmetic, not a measurement, and it gives true road speed. The display's speed comes from the ECU (`010D`), which uses its own calibration and need not know the tyre changed. The ride's four clusters (46, 64, 82, 115 rpm per km/h of ECU speed) sit closer to the 130 row and fit gears 1, 2, 3 and 5 within about 5 %; gears 4 and 6 were not isolated. A gear indicator should therefore take its thresholds from logged rpm and ECU speed, not from the tyre size.
 
