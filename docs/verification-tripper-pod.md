@@ -8,9 +8,9 @@ Bench only: the board on USB, the owner's original Tripper on bench power, the o
 - The official app paired with the board as a Tripper pod and sent it live navigation frames.
 - It reconnects to the board without a PIN after board power cycles and after the app was force-quit and reopened.
 - The board's clock now comes from the app's set-time frame.
+- Since 2026-12-03 the app's navigation frames reach the gen2 face through a portable, host-tested translator ([Navigation on the face](#navigation-on-the-face-2026-12-03)). No maneuver is confirmed yet, so the face shows "no guidance", never a guessed arrow.
 - Not yet done:
-  - rendering directions on the face;
-  - decoding navigation fields beyond the first captured maneuver;
+  - decoding navigation fields beyond the first captured maneuver (needs the [turns capture](HANDOFF.md#tripper-pod-stand-in-handoff-7));
   - Android.
 
 ## Method
@@ -33,7 +33,7 @@ Bench only: the board on USB, the owner's original Tripper on bench power, the o
 - **Fresh pairing** (captured with the original pod, then reproduced by the board):
   1. app `21 01`: the pod shows a 6-digit PIN;
   2. app `20` + 6 ASCII digits: the pod replies `20 01`;
-  3. app `50 hh mm` (set time; bit 7 of the hour byte = PM, low bits the 12-hour hour);
+  3. app `50 hh mm` (set time; hour byte bits 7–6 the half of the day, `10` PM and `01` AM, bits 5–0 the 12-hour hour; see [Time frame](#time-frame));
   4. app `03 00`: the pod replies `03 12 10 01`;
   5. app `30 00`: the pod replies `30` + a 9-character ASCII identifier.
 - **Resume** (app already paired): `21 00`, `50 hh mm`, `30 00` (identifier reply).
@@ -69,12 +69,45 @@ Bench only: the board on USB, the owner's original Tripper on bench power, the o
    - Owner decision (option 1): show the app's local time while no trusted time exists. It is not written to the RTC: no date, seconds or zone.
    - It may lag up to 59 s, and it is lost at power-off until the app reconnects.
 
+## Navigation on the face (2026-12-03)
+
+Bench, stationary, same phone and app; board on USB with no Vgate (so the face also shows its no-adapter exception). Times Pacific, 2026-12-02 23:50 to 2026-12-03 00:16.
+
+**Design.**
+- `firmware/include/mfd/pod_navigation.hpp` validates the CRC, splits a `10 …` frame into raw fields and translates it to the project's v1 navigation frame ([protocol](protocol/navigation-ble.md)).
+- A maneuver is shown only when its icon and unit are listed in `confirmed_interpretation`, which holds what the owner's captures support. The list is empty: no icon has yet been seen with a known maneuver, and no non-zero distance with its unit. So every navigation frame becomes "unavailable", never "straight" or any other guess. The public projects' icon table stays a hypothesis (desk study, kept private) until the turns capture confirms entries.
+- The pod link is the application's phone link, opened with every-state freshness: whatever the app last sent goes stale 3000 ms after the last frame, and a disconnect shows the phone as offline at once.
+- `live` and `ancs` do not compile the pod path. Their apps grew by 32 B and 48 B against `99f9bc2` (2,077,824 → 2,077,856 B; 2,089,760 → 2,089,808 B), from the freshness option in the shared `Navigation` class; their default behaviour is unchanged (host test).
+
+**Image.** `firmware/build.sh pod` from `99f9bc2` plus the changes this commit adds (manifest `dirty=true`): app 2,098,096 B, SHA-256 `0a9f258c86141b6cf6153d36ba25da5cc8f157ffebc9c2706cbf9220d7c01a51`, ELF `d82d44e03d0a015cf374eca51c26e9e559d592c071820516d53db730c6d4e8da`, flashed at 0x10000 with `nvs` kept. The first two runs used earlier builds of the same change without the overlay and time fixes below.
+
+**Host tests.** `g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/include` (13.3.0, in the ESP-IDF container): `pod_navigation_test` (CRC, field split, translation with test-only meanings, unknown icon and unit give unavailable, application end-to-end with staleness and disconnect, set-time hour byte), `navigation_test` and `application_test` passed.
+
+| Case | Face (owner) | Log |
+|---|---|---|
+| App linked, no route | "No guidance / Route unavailable" | link up, time set |
+| Route started, stationary | "No guidance / Route unavailable" | 61 navigation frames, all CRC-valid, each `applied=unavailable` |
+| Route ended in the app | "No guidance / Guidance expired" | no frame after the last navigation frame |
+| App force-quit | "Phone offline / Navigation unavailable" | link ended, reason 531 (0x213); advertising resumed |
+| App relinked after midnight, fixed image | current time, footer clear | `time detail=00:15` |
+
+**Observations.**
+- Ending a route sends no idle, arrived or other frame: the app stops writing. Staleness is therefore what clears the face.
+- Navigation frames to a second destination kept the depart icon `3C`, distance 0, unit 1, next icon `15` and `b10` `12`; bytes 11–13 were `00 1F 02` (the first capture had `00 C8 01` then `00 96 01`). Their meaning is still a hypothesis.
+
+### Time frame
+
+The board refused `50 4C 08`, sent at 00:08 local, so the face showed no clock. Hour bytes seen so far: 0x89 at 9:52 PM, 0x8A at 10:3x PM, 0x8B at 11:51 PM and 0x4C at 12:08 AM. They fit bits 7–6 = half of the day (`10` PM, `01` AM) and bits 5–0 = the 12-hour hour, with midnight sent as 12 AM; `pod_time_hour24` in `pod_frame.h` now decodes that and refuses any other half code or hour. 12 PM (expected 0x8C) and morning hours are not yet captured.
+
+### Display fixes
+
+- The "POD connected" and "POD linked" overlay covered the face's footer label. The overlay now shows only the pairing PIN; the Navigation screen already shows the link state.
+
 ## Open
 
-- **Rendering.** Navigation is logged only; nothing is drawn on the face yet.
 - **Navigation fields.** Only the depart icon and one right-turn next icon were captured, stationary. A capture with real turns, roundabouts, a reroute and arrival is needed to decode bytes 1, 3–4, 6, 8–13.
-- **12 AM and 12 PM** coding of the time frame.
+- **12 PM** and morning hours in the time frame (12 AM captured).
 - **Pairing lifetime.** Whether the app or iOS ever expires the remembered pod. The board stores no pairing state; the app recognises its static identity address.
 - **The owner's original pod** must be paired again in the app to be used with it.
 - **Android** (OnePlus 6), and the official app's terms on interoperability. Nothing was found; no conclusion is drawn.
-- **Board state.** The board is left on the `pod` image.
+- **Board state.** The board is left on the `pod` image of [Navigation on the face](#navigation-on-the-face-2026-12-03) (app SHA-256 `0a9f258c…`).

@@ -26,6 +26,18 @@ static inline bool pod_frame_valid(const uint8_t *frame, size_t size) {
            pod_crc16(frame, POD_PAYLOAD_SIZE) == (uint16_t)(((uint16_t)frame[18] << 8) | frame[19]);
 }
 
+// The hour byte of the app's set-time frame `50 hh mm`: bits 7-6 the half of the day, bits 5-0 the 12-hour hour.
+// Observed from the official iOS app: 0x89 at 9:52 PM, 0x8A at 10:3x PM, 0x8B at 11:51 PM (2026-12-02) and 0x4C at
+// 12:08 AM (2026-12-03), so 10 = PM and 01 = AM, with midnight sent as 12 AM. 12 PM (expected 0x8C) is not yet
+// captured. Any other half code or hour is refused.
+static inline bool pod_time_hour24(uint8_t hour_byte, unsigned *hour24) {
+    const unsigned half = hour_byte >> 6, h12 = hour_byte & 0x3F;
+    if ((half != 1 && half != 2) || h12 < 1 || h12 > 12)
+        return false;
+    *hour24 = h12 % 12 + (half == 2 ? 12 : 0);
+    return true;
+}
+
 // Builds a frame from up to 18 payload bytes (the rest zero).
 static inline void pod_frame_build(uint8_t out[POD_FRAME_SIZE], const uint8_t *payload, size_t size) {
     memset(out, 0, POD_FRAME_SIZE);
