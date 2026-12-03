@@ -80,14 +80,9 @@ See the [ANCS record](verification-ancs.md). Build `firmware/build.sh ancs`; cap
 
 See the [pod record](verification-tripper-pod.md). `firmware/build.sh pod` makes the board a Tripper pod for the official Royal Enfield app; the app pairs with a PIN shown on the board, reconnects without a PIN, sends navigation frames and sets the board's clock.
 - **Setup:** the iPhone must not hold a system-level Bluetooth bond with the board (forget it in Settings > Bluetooth), or the app reports "Already connected".
-- **Face (2026-12-03).** In the `pod` image the app's navigation frames feed the gen2 Navigation and Hybrid modes through `firmware/include/mfd/pod_navigation.hpp`; staleness (3 s after the last frame) and disconnect were verified on the board, stationary. `confirmed_interpretation` is empty, so the face shows "no guidance" during a route. Add an icon or unit there only with evidence from the owner's capture, recorded in the pod record; the public projects' table is a hypothesis (owner, 2026-12-02: no hypothesis meanings in code).
-- **Next: the turns capture**, with no laptop on the move. Give the owner one step at a time and wait for confirmation:
-  1. The iPhone's Bluetooth logging profile is installed (Settings > General > VPN & Device Management; checked 2026-12-02). Reinstall it if expired.
-  2. Board on the USB power bank; open the RE app and confirm the face shows the time (verified 2026-12-02).
-  3. In the app, set a destination 1–2 km away with left and right turns and a roundabout if possible; note the maneuvers the preview lists.
-  4. Walk it, or ride as a passenger, with no phone handling while riding. Include a deliberate wrong turn for a reroute (needs mobile data), then arrive.
-  5. Take a sysdiagnose (both volume buttons and the side button about 1.5 s), wait for it in Settings > Privacy & Security > Analytics & Improvements > Analytics Data, and copy it to the PC.
-  6. Extract `logs/Bluetooth/*.pklg` into a private folder outside the repository and decode it with the private PacketLogger tools: icons, distance and unit, next maneuver, bytes 1, 6, 8–13, roundabout exits, reroute, arrival and idle frames.
+- **Face (2026-12-03).** In the `pod` image the app's navigation frames feed the gen2 Navigation and Hybrid modes through `firmware/include/mfd/pod_navigation.hpp`; staleness (3 s after the last frame) and disconnect were verified on the board, stationary.
+- **Icons (owner, 2026-12-03).** The decoder uses the community-documented icon and unit table (`community_interpretation`: wazetripper's icon codes, OpenTripper's left-hand roundabout exits, Cruizer's mile and foot units) as the working default. This supersedes the 2026-12-02 rule of no hypothesis meanings in code. Icons the v1 frame cannot express map to the nearest arrow (sharp → left/right, ramps and forks → slight or keep, depart and merge → straight); `1C` gives "Rerouting", a destination icon at 0 m gives "Arrived"; an icon or unit not in the table gives "unavailable", never a guessed arrow.
+- **Next: a ride as a cross-check**, not a gate. Note anything the face shows wrongly (arrow, distance, unit, rerouting, arrival) and fix only those entries. A phone-side capture helps when a code is wrong or missing: the iPhone's Bluetooth logging profile (reinstall if expired), the board on a USB power bank, no phone handling while riding, a sysdiagnose afterwards, and `logs/Bluetooth/*.pklg` decoded privately with the PacketLogger tools in `mfd-private`.
 
 ## Concurrent BLE handoff (#32)
 

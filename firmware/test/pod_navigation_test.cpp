@@ -58,7 +58,7 @@ constexpr pod::IconMeaning test_icons[] = {
     {0xA3, Maneuver::Unknown, 0},   // invalid entry: must never yield active guidance
     {0xA4, Maneuver::Left, 2},      // invalid entry: an exit on a non-roundabout
 };
-constexpr pod::UnitMeaning test_units[] = {{0x07, 1}, {0x08, 100}, {0x09, 0}};
+constexpr pod::UnitMeaning test_units[] = {{0x07, 1000, 1}, {0x08, 100000, 1}, {0x09, 0, 1}};
 constexpr pod::Interpretation test_meaning{test_icons, 4, test_units, 3};
 
 PodFrame nav(std::uint8_t icon, std::uint16_t distance, std::uint8_t unit) {
@@ -71,17 +71,73 @@ std::optional<NavigationSnapshot> decode(const std::optional<pod::V1Frame> &v1) 
     return decode_navigation(v1->data(), v1->size());
 }
 
-void check_confirmed_is_unavailable() {
-    // Nothing is confirmed yet: the captured frame, and every icon/unit combination, gives "unavailable".
-    pod::Translator t;
+void check_community_table() {
+    pod::Translator t;  // the default: the community-documented table
     t.begin(7);
+    auto one = [&](std::uint8_t icon, std::uint16_t distance, std::uint8_t unit) {
+        const auto frame = nav(icon, distance, unit);
+        return decode(t.translate(frame.data(), frame.size()));
+    };
+
+    // The owner's captured frame: depart, 0 m.
     auto s = decode(t.translate(captured_depart.data(), captured_depart.size()));
-    assert(s && s->state == NavState::Unavailable && s->maneuver == Maneuver::Unknown && !s->distance_m);
+    assert(s && s->state == NavState::Active && s->maneuver == Maneuver::Straight && s->distance_m == 0u);
     assert(s->session_id == 7 && s->sequence == 1);
-    for (unsigned icon = 0; icon < 256; ++icon) {
-        const auto frame = nav(static_cast<std::uint8_t>(icon), 400, 1);
-        s = decode(t.translate(frame.data(), frame.size()));
-        assert(s && s->state == NavState::Unavailable && s->maneuver == Maneuver::Unknown);
+
+    s = one(0x14, 400, 1);
+    assert(s && s->state == NavState::Active && s->maneuver == Maneuver::Left && s->distance_m == 400u);
+    s = one(0x15, 120, 1);
+    assert(s && s->maneuver == Maneuver::Right && s->distance_m == 120u);
+    s = one(0x17, 50, 1);  // sharp right maps to right
+    assert(s && s->maneuver == Maneuver::Right);
+    s = one(0x18, 50, 1);
+    assert(s && s->maneuver == Maneuver::SlightLeft);
+    s = one(0x27, 50, 1);
+    assert(s && s->maneuver == Maneuver::KeepRight);
+    s = one(0x3D, 50, 1);
+    assert(s && s->maneuver == Maneuver::UTurn);
+
+    // Roundabouts: base without exit, right-hand and left-hand exit codes.
+    s = one(0x0A, 80, 1);
+    assert(s && s->state == NavState::Active && s->maneuver == Maneuver::Roundabout && !s->exit_number);
+    s = one(0x34, 80, 1);
+    assert(s && s->maneuver == Maneuver::Roundabout && s->exit_number == 3);
+    s = one(0x0B, 80, 1);
+    assert(s && s->maneuver == Maneuver::Roundabout && s->exit_number == 1);
+    s = one(0x3A, 80, 1);
+    assert(s && s->exit_number == 9);
+
+    // Units: km x 10, mi x 10, feet.
+    s = one(0x14, 229, 2);
+    assert(s && s->distance_m == 22900u);
+    s = one(0x14, 5, 3);  // 0.5 mi
+    assert(s && s->distance_m == 805u);
+    s = one(0x14, 100, 4);  // 100 ft
+    assert(s && s->distance_m == 30u);
+
+    // Rerouting and arrival carry no arrow or distance.
+    s = one(0x1C, 0, 1);
+    assert(s && s->state == NavState::Rerouting && s->maneuver == Maneuver::Unknown && !s->distance_m);
+    s = one(0x00, 0, 1);
+    assert(s && s->state == NavState::Arrived && !s->distance_m);
+    s = one(0x00, 150, 1);  // destination still ahead
+    assert(s && s->state == NavState::Active && s->maneuver == Maneuver::Straight && s->distance_m == 150u);
+    s = one(0x02, 30, 1);
+    assert(s && s->state == NavState::Active && s->maneuver == Maneuver::Right);
+
+    // Not in the table, or an unknown unit: unavailable, never straight.
+    for (const std::uint8_t icon : {0x3E, 0x3F, 0x42, 0x44, 0xFF, 0x23, 0x3B, 0x45}) {
+        s = one(icon, 400, 1);
+        assert(s && s->state == NavState::Unavailable && s->maneuver == Maneuver::Unknown && !s->distance_m);
+    }
+    s = one(0x14, 400, 5);
+    assert(s && s->state == NavState::Unavailable && !s->distance_m);
+
+    // Every table entry is well formed.
+    for (const auto &m : pod::community_icons) {
+        if (m.kind == pod::IconKind::Rerouting) continue;
+        assert(m.maneuver != Maneuver::Unknown);
+        assert(m.exit_number == 0 || m.maneuver == Maneuver::Roundabout);
     }
 }
 
@@ -208,7 +264,7 @@ void check_default_freshness() {
 int main() {
     check_crc();
     check_split();
-    check_confirmed_is_unavailable();
+    check_community_table();
     check_translation();
     check_application();
     check_default_freshness();

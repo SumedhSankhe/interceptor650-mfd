@@ -75,7 +75,7 @@ Bench, stationary, same phone and app; board on USB with no Vgate (so the face a
 
 **Design.**
 - `firmware/include/mfd/pod_navigation.hpp` validates the CRC, splits a `10 …` frame into raw fields and translates it to the project's v1 navigation frame ([protocol](protocol/navigation-ble.md)).
-- A maneuver is shown only when its icon and unit are listed in `confirmed_interpretation`, which holds what the owner's captures support. The list is empty: no icon has yet been seen with a known maneuver, and no non-zero distance with its unit. So every navigation frame becomes "unavailable", never "straight" or any other guess. The public projects' icon table stays a hypothesis (desk study, kept private) until the turns capture confirms entries.
+- At the time of this run, a maneuver was shown only when its icon and unit were listed in `confirmed_interpretation`, which was empty, so every navigation frame became "unavailable". Superseded on 2026-12-03, see [Community icon table](#community-icon-table-2026-12-03).
 - The pod link is the application's phone link, opened with every-state freshness: whatever the app last sent goes stale 3000 ms after the last frame, and a disconnect shows the phone as offline at once.
 - `live` and `ancs` do not compile the pod path. Their apps grew by 32 B and 48 B against `99f9bc2` (2,077,824 → 2,077,856 B; 2,089,760 → 2,089,808 B), from the freshness option in the shared `Navigation` class; their default behaviour is unchanged (host test).
 
@@ -111,3 +111,29 @@ The board refused `50 4C 08`, sent at 00:08 local, so the face showed no clock. 
 - **The owner's original pod** must be paired again in the app to be used with it.
 - **Android** (OnePlus 6), and the official app's terms on interoperability. Nothing was found; no conclusion is drawn.
 - **Board state.** The board is left on the `pod` image of [Navigation on the face](#navigation-on-the-face-2026-12-03) (app SHA-256 `0a9f258c…`).
+
+## Community icon table (2026-12-03)
+
+Owner decision: use the community-documented table as the working default and correct only what a ride or capture contradicts, without proving each icon first.
+
+- **Sources.**
+  - wazetripper `docs/PROTOCOL.md` (Apache-2.0): the navigation frame layout and section 6 icon codes.
+  - OpenTripper: left-hand roundabout exit codes `0B`–`13`, photographed.
+  - Cruizer: units 3 (mi × 10) and 4 (feet).
+  - Facts only; no code copied.
+- **Mapping** (`community_interpretation` in `firmware/include/mfd/pod_navigation.hpp`):
+  - Straight `09`, left `14`, right `15`, slight `18`/`19`, U-turn `1A`/`3D`.
+  - Roundabout base `0A`/`31`, with exits 1–9 as `32`–`3A` (right-hand) and `0B`–`13` (left-hand).
+  - The v1 frame has no sharp, ramp, fork, merge or depart arrows, so these map to the nearest one: sharp → left/right; ramps, forks and merges → slight, keep or straight; depart `3C` → straight.
+  - `1C` → Rerouting. Destination `00`/`01`/`02` → an arrow while far, Arrived at 0.
+  - Units: 1 m, 2 km × 10, 3 mi × 10, 4 ft.
+  - Not mapped, so "unavailable": ferry `3E`/`3F`, no mobile data `42`, low battery `44`, blank `FF` and any unlisted code.
+- **Disagreements** carried as documented: `1C`, `1E` and `1F` (re-routing, lane closed, keep or on-ramp, depending on source); byte 1 (`45` from the owner's app, `11` in the projects); the 12 AM/PM coding now follows `pod_time_hour24`.
+- **Host tests.** `pod_navigation_test`, `navigation_test` and `application_test` pass with the CI flags (`-std=c++17 -Wall -Wextra -Werror -pedantic`) in the ESP-IDF container. They cover the captured depart frame (straight, 0 m), each arrow family, roundabout exits, all four units, rerouting, arrival, and unlisted icons and units giving "unavailable".
+- **Board check (2026-12-03, about 00:36 Pacific, stationary).**
+  - Image: `firmware/build.sh pod` from this branch, app 2,098,432 B, SHA-256 `1c4de6d363fc13e14ae165e258b0c403c94ac435b6716d244d8c34f25aa05aee`, flashed at 0x10000 with `nvs` kept.
+  - The app reconnected without a PIN and set the time to 00:34, the first 12 AM frame decoded on the board.
+  - With a route started, the app showed its depart step (straight arrow, then a right). The owner confirmed the face showed a straight arrow, `0 m` and "Straight ahead", with the clock at 00:36 matching the phone.
+  - All 42 navigation frames in that run (`10 45 3C 00 00 01 …`) were applied as active guidance.
+  - The v1 frame has no next-maneuver field, so the app's "then right" is not shown.
+

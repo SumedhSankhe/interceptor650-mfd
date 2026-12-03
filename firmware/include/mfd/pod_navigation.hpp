@@ -3,17 +3,18 @@
 // project's v1 navigation frame (docs/protocol/navigation-ble.md) for Application::ingest(NavigationEvent).
 // Portable: no ESP-IDF or NimBLE dependency.
 //
-// Facts and hypotheses (docs/verification-tripper-pod.md):
+// Sources (docs/verification-tripper-pod.md):
 // - Measured on the owner's pod and iPhone, 2026-12-02: every frame is 20 bytes, 18 payload bytes then
 //   CRC-16/CCITT-FALSE over bytes 0-17, big-endian in bytes 18-19; navigation frames start with 0x10 and arrive
 //   every 1.3-1.4 s while a route is active.
-// - Hypotheses from public projects, not yet confirmed by a capture with real turns: the field layout named in
-//   PodNavFields, every icon value's meaning and every unit's scale.
+// - Community-documented (owner decision 2026-12-03: use as the working default and correct only what a capture
+//   contradicts): the field layout and icon codes from wazetripper docs/PROTOCOL.md (Apache-2.0, sections
+//   "Navigation" and "6. Icon codes"), left-hand roundabout exit codes 0x0B-0x13 as photographed by OpenTripper,
+//   and the mile and foot units listed by Cruizer. Facts only; no code is copied.
 //
-// Only meanings listed in an Interpretation are used. `confirmed_interpretation` holds what the owner's captures
-// support, and is empty today: no icon has been seen with its maneuver and no non-zero distance has been seen
-// with its unit. So every navigation frame translates to "unavailable", never to a guessed maneuver. A capture
-// adds entries there, with its evidence in the verification record.
+// Only meanings listed in an Interpretation are used: an icon or unit that is not listed gives "unavailable",
+// never a guessed maneuver. The v1 frame has fewer maneuvers than the pod, so several icons map to the nearest
+// v1 arrow; the mapping is documented in community_icons below.
 #include "mfd/navigation.hpp"
 #include <array>
 #include <cstddef>
@@ -75,15 +76,22 @@ inline std::optional<PodNavFields> split_navigation(const std::uint8_t *frame, s
     return f;
 }
 
+// Guidance: an arrow with a distance. Destination: guidance while far, "arrived" at distance 0. Rerouting: the
+// app is computing a new route; no arrow or distance.
+enum class IconKind : std::uint8_t { Guidance, Destination, Rerouting };
+
 struct IconMeaning {
     std::uint8_t icon;
-    Maneuver maneuver;          // never Maneuver::Unknown
+    Maneuver maneuver;          // never Maneuver::Unknown, except for IconKind::Rerouting
     std::uint8_t exit_number;   // nonzero only for Maneuver::Roundabout
+    IconKind kind = IconKind::Guidance;
 };
 
+// One distance count is millimetres_num / millimetres_den mm.
 struct UnitMeaning {
     std::uint8_t unit;
-    std::uint32_t metres_per_count;  // nonzero
+    std::uint32_t millimetres_num;  // nonzero
+    std::uint32_t millimetres_den;  // nonzero
 };
 
 struct Interpretation {
@@ -104,8 +112,68 @@ struct Interpretation {
     }
 };
 
-// What the owner's captures support (see the header comment). Empty as of 2026-12-02.
-inline constexpr Interpretation confirmed_interpretation{};
+// Community-documented icons (wazetripper section 6 unless noted), mapped to the nearest v1 maneuver.
+inline constexpr IconMeaning community_icons[] = {
+    {0x00, Maneuver::Straight, 0, IconKind::Destination},  // destination ahead
+    {0x01, Maneuver::Left, 0, IconKind::Destination},      // destination on the left
+    {0x02, Maneuver::Right, 0, IconKind::Destination},     // destination on the right
+    {0x03, Maneuver::KeepRight, 0},     // merge right
+    {0x04, Maneuver::KeepLeft, 0},      // merge left
+    {0x05, Maneuver::KeepRight, 0},     // fork right
+    {0x06, Maneuver::KeepLeft, 0},      // fork left
+    {0x07, Maneuver::SlightRight, 0},   // off-ramp right
+    {0x08, Maneuver::SlightLeft, 0},    // off-ramp left
+    {0x09, Maneuver::Straight, 0},
+    {0x0A, Maneuver::Roundabout, 0},    // roundabout (clockwise), base
+    // Left-hand traffic roundabout exits 1-9: 0x0B + (exit - 1) (wazetripper; photographed by OpenTripper).
+    {0x0B, Maneuver::Roundabout, 1}, {0x0C, Maneuver::Roundabout, 2}, {0x0D, Maneuver::Roundabout, 3},
+    {0x0E, Maneuver::Roundabout, 4}, {0x0F, Maneuver::Roundabout, 5}, {0x10, Maneuver::Roundabout, 6},
+    {0x11, Maneuver::Roundabout, 7}, {0x12, Maneuver::Roundabout, 8}, {0x13, Maneuver::Roundabout, 9},
+    {0x14, Maneuver::Left, 0},
+    {0x15, Maneuver::Right, 0},
+    {0x16, Maneuver::Left, 0},          // sharp left (v1 has no sharp turns)
+    {0x17, Maneuver::Right, 0},         // sharp right
+    {0x18, Maneuver::SlightLeft, 0},    // slight left / keep left
+    {0x19, Maneuver::SlightRight, 0},   // slight right / keep right
+    {0x1A, Maneuver::UTurn, 0},         // U-turn (clockwise)
+    {0x1B, Maneuver::Straight, 0},      // merge
+    {0x1C, Maneuver::Unknown, 0, IconKind::Rerouting},  // re-routing (some sources disagree)
+    {0x1D, Maneuver::Right, 0},         // on-ramp right
+    {0x1E, Maneuver::Left, 0},          // on-ramp left (some sources disagree)
+    {0x1F, Maneuver::SlightRight, 0},   // on-ramp slight right (some sources disagree)
+    {0x20, Maneuver::SlightLeft, 0},    // on-ramp slight left
+    {0x21, Maneuver::Right, 0},         // on-ramp sharp right
+    {0x22, Maneuver::Left, 0},          // on-ramp sharp left
+    {0x27, Maneuver::KeepRight, 0},     // exit/keep right (soft)
+    {0x28, Maneuver::KeepLeft, 0},      // exit/keep left (soft)
+    {0x2B, Maneuver::KeepLeft, 0},      // keep lane, highlight left
+    {0x2C, Maneuver::KeepRight, 0},     // keep lane, highlight right
+    {0x2D, Maneuver::SlightRight, 0},   // off-ramp slight right (sharp exit)
+    {0x2E, Maneuver::SlightLeft, 0},    // off-ramp slight left (sharp exit)
+    {0x2F, Maneuver::KeepRight, 0},     // off-ramp keep/sharp right
+    {0x30, Maneuver::KeepLeft, 0},      // off-ramp keep/sharp left
+    {0x31, Maneuver::Roundabout, 0},    // roundabout (counter-clockwise), base
+    // Right-hand traffic roundabout exits 1-9: 0x32 + (exit - 1).
+    {0x32, Maneuver::Roundabout, 1}, {0x33, Maneuver::Roundabout, 2}, {0x34, Maneuver::Roundabout, 3},
+    {0x35, Maneuver::Roundabout, 4}, {0x36, Maneuver::Roundabout, 5}, {0x37, Maneuver::Roundabout, 6},
+    {0x38, Maneuver::Roundabout, 7}, {0x39, Maneuver::Roundabout, 8}, {0x3A, Maneuver::Roundabout, 9},
+    {0x3C, Maneuver::Straight, 0},      // depart (seen on the owner's capture)
+    {0x3D, Maneuver::UTurn, 0},         // U-turn (counter-clockwise)
+    // Not mapped, so "unavailable": 0x3E/0x3F ferry, 0x42 no mobile data, 0x44 low battery, 0xFF blank.
+};
+
+// Units: 1 metres and 2 "km x 10" (wazetripper); 3 "mi x 10" and 4 feet (Cruizer).
+inline constexpr UnitMeaning community_units[] = {
+    {0x01, 1000, 1},
+    {0x02, 100000, 1},
+    {0x03, 1609344, 10},
+    {0x04, 3048, 10},
+};
+
+inline constexpr Interpretation community_interpretation{community_icons,
+                                                         sizeof community_icons / sizeof community_icons[0],
+                                                         community_units,
+                                                         sizeof community_units / sizeof community_units[0]};
 
 using V1Frame = std::array<std::uint8_t, navigation_frame_size>;
 
@@ -115,7 +183,7 @@ using V1Frame = std::array<std::uint8_t, navigation_frame_size>;
 // tied to the app's own resend cadence.
 class Translator {
 public:
-    explicit Translator(Interpretation interpretation = confirmed_interpretation) : meaning_(interpretation) {}
+    explicit Translator(Interpretation interpretation = community_interpretation) : meaning_(interpretation) {}
 
     // A new link. The session id must differ from the previous link's (Navigation refuses a reused one).
     void begin(std::uint32_t session_id) {
@@ -136,14 +204,25 @@ public:
         put32(out, 8, ++sequence_);
         const auto *icon = meaning_.icon(fields->icon);
         const auto *unit = meaning_.unit(fields->unit);
-        if (icon && unit && icon->maneuver != Maneuver::Unknown && unit->metres_per_count &&
-            (icon->exit_number == 0 || icon->maneuver == Maneuver::Roundabout) &&
-            fields->distance <= std::numeric_limits<std::uint32_t>::max() / unit->metres_per_count) {
-            out[1] = static_cast<std::uint8_t>(NavState::Active);
-            out[2] = static_cast<std::uint8_t>(icon->maneuver);
-            out[3] = static_cast<std::uint8_t>(1u | (icon->exit_number ? 2u : 0u));
-            put32(out, 12, std::uint32_t{fields->distance} * unit->metres_per_count);
-            out[16] = icon->exit_number;
+        if (icon && icon->kind == IconKind::Rerouting) {
+            out[1] = static_cast<std::uint8_t>(NavState::Rerouting);
+            return out;
+        }
+        if (icon && icon->kind == IconKind::Destination && fields->distance == 0) {
+            out[1] = static_cast<std::uint8_t>(NavState::Arrived);
+            return out;
+        }
+        if (icon && unit && icon->maneuver != Maneuver::Unknown && unit->millimetres_num && unit->millimetres_den &&
+            (icon->exit_number == 0 || icon->maneuver == Maneuver::Roundabout)) {
+            const std::uint64_t mm = std::uint64_t{fields->distance} * unit->millimetres_num / unit->millimetres_den;
+            const std::uint64_t metres = (mm + 500) / 1000;
+            if (metres <= std::numeric_limits<std::uint32_t>::max()) {
+                out[1] = static_cast<std::uint8_t>(NavState::Active);
+                out[2] = static_cast<std::uint8_t>(icon->maneuver);
+                out[3] = static_cast<std::uint8_t>(1u | (icon->exit_number ? 2u : 0u));
+                put32(out, 12, static_cast<std::uint32_t>(metres));
+                out[16] = icon->exit_number;
+            }
         }
         return out;
     }
