@@ -1,6 +1,6 @@
 # Project state — hardware-validation checkpoint
 
-Last updated: 2026-12-02 UTC (checkpoint reconciled with GitHub after PRs #61–#65; reproducible firmware builds, PR #61; on-bike OBD discovery, PR #64; portable OBD parser and replay, PR #63; Vgate and iPhone time bench; physical coexistence session 2). This is a dated checkpoint, not a substitute for inspecting live repository state. Sections below are dated; where an older section conflicts with [Current milestone](#current-milestone) or the [issue inventory](#issue-inventory-checkpoint-2026-12-02-utc), those two are current.
+Last updated: 2026-12-02 Pacific (checkpoint reconciled with GitHub after PRs #68–#79: the OBD provider, the gen2 face and the `live` base image are on main. Earlier on 2026-12-02 UTC: PRs #61–#65; reproducible firmware builds, PR #61; on-bike OBD discovery, PR #64; portable OBD parser and replay, PR #63; Vgate and iPhone time bench; physical coexistence session 2). This is a dated checkpoint, not a substitute for inspecting live repository state. Sections below are dated; where an older section conflicts with [Current milestone](#current-milestone) or the [issue inventory](#issue-inventory-checkpoint-2026-12-02-utc), those two are current.
 
 ## Backlog organization
 
@@ -154,11 +154,18 @@ A desk design exploration followed the on-bike discovery. On 2026-12-02 the owne
 
 The day palette is unresolved (black or paper ground, to be judged on the panel). The oil colour edges are provisional placeholders, and the owner's battery limits (12.5 V and 15 V, engine running) need the voltage correction under #15 first. Reading trouble codes has not been tried on the motorcycle.
 
-This is a design record only: no firmware, renderer or simulator change, and nothing run on hardware. The three existing faces are unchanged. See the [design language record](research/mfd-hmi-gen2.md) for decisions, proposals, geometry and colour tokens.
+The record itself changed no firmware. See the [design language record](research/mfd-hmi-gen2.md) for decisions, proposals, geometry and colour tokens.
+
+**Implemented later on 2026-12-02 (PRs #72, #73, #78).**
+- **Logic (#73, host-tested):** derived battery and oil classes, exception precedence, the swipe navigator and the theme schedule. `mfd::Application` owns the OBD parameter and trouble-code stores.
+- **Face (#78):** the gen2 LVGL face draws Telemetry (three pages), Hybrid, Navigation and Codes, in Liberation Sans. It is the only face in flashed images; the three earlier faces are source only, behind `-DMFD_LEGACY_FACES=ON`.
+- **Themes (owner, later on 2026-12-02):** night and paper-ground day both ship. Day runs 07:00–17:00 local time and night otherwise, switched by the rider clock, with no manual switch. This supersedes "day palette unresolved" above for the first port; the paper ground is still to be judged on the panel.
+- **Merge path:** #76 (face) and #77 (`live`) merged into stacked branches and never reached main. #78 replayed them.
+- **Not established on the panel:** refresh time with full-screen rebuilds, heap in use, how the fonts look at 466 px, readability of both palettes and the theme switch.
 
 ## Physical dashboard bench checkpoint
 
-The USB-powered board runs the shared mock timeline in Telemetry, Navigation and Hybrid. The owner reviewed Cool minimalist, Warm minimalist and Instrument-inspired at the same panel drive and liked all three. See the [physical verification record](verification-physical-mfd.md) and [embedded target](../firmware/waveshare/README.md). Production face selection remains open.
+The USB-powered board runs the shared mock timeline in Telemetry, Navigation and Hybrid. The owner reviewed Cool minimalist, Warm minimalist and Instrument-inspired at the same panel drive and liked all three. See the [physical verification record](verification-physical-mfd.md) and [embedded target](../firmware/waveshare/README.md). *Historical: since PR #78 flashed images carry only the gen2 face (section above). Its qualification on the panel and in sunlight is open.*
 
 ## Live image on the motorcycle (2026-12-02, owner observation)
 
@@ -181,9 +188,15 @@ Still to capture with a log:
 - The target ECU answered read-only over CAN 11/500 (#64).
 - The portable parser and replay are merged, host-only (#63).
 
-Next is the on-board BLE OBD provider (#15), then stationary validation (#6). The hardware-validation freeze still applies: provider implementation needs the owner's authorization and a reviewed PR. Reproducible bug fixes and host-side work are permitted.
+The on-board provider is implemented and merged (2026-12-02):
+- the portable read-only acquisition state machine and the parser fixes (#68);
+- the `obd` bench image that drives the Vgate link with it (#69);
+- every advertised Mode 01 PID and read-only trouble codes (#71, ADR-017);
+- the `live` base image, which adds phone time and the gen2 face (#78).
 
-**Main CI gap (found 2026-12-02).** No workflow ran on `main` for `9bca70b` (#63) or `c9d69ec` (#65), and #63 merged with its embedded build still pending. The last `main` commit with both host and embedded runs passing is `31f6192`. Host and embedded workflows now also accept a manual `workflow_dispatch`, so `main` can be rechecked.
+What M2 still lacks is logged evidence from the motorcycle. The one on-bike run of `live` is an owner observation with no log ([above](#live-image-on-the-motorcycle-2026-12-02-owner-observation)). Next is a logged stationary run for #15 and #6. The hardware-validation freeze still applies to new features. Reproducible bug fixes and host-side work are permitted.
+
+**Main CI gap (found 2026-12-02, closed).** No workflow ran on `main` for `9bca70b` (#63) or `c9d69ec` (#65). Push runs have since resumed: the host and embedded workflows both passed on `main` at `a7bd478` (#79). The embedded workflow builds only `live` since #79.
 
 ### Phase history
 
@@ -233,20 +246,17 @@ Today's ECU housing photos show Bosch 1928405160/1928405161 lever-lock housings 
 
 Steps 1–4 are on the critical path, in order. Step 5 can run alongside them. Each needs the authorization noted.
 
-1. **Recheck `main` CI.** Dispatch the host and embedded workflows on `main` and record the result (see [Current milestone](#current-milestone)).
-2. **Portable acquisition state machine (#15, host and emulator; needs owner authorization).**
-   - Reuse `firmware/include/mfd/obd.hpp`; do not write a second ELM327 decoder.
-   - Close the known gaps in the merged parser first; they are listed in the [handoff](HANDOFF.md#vgate-adapter-handoff-2-15).
-   - Carry the ADR-015 rules and the connect watchdog and adapter liveness requirements from the coexistence sessions.
-   - Keep the state machine independent of LVGL and storage, and keep the mock provider working.
+1. **Recheck `main` CI: done.** Both workflows pass on `main` at `a7bd478` (see [Current milestone](#current-milestone)).
+2. **Portable acquisition state machine (#15): done, PRs #68, #69 and #71.** It reuses `firmware/include/mfd/obd.hpp`, drops a silent link after 3 consecutive timeouts and is independent of LVGL and storage.
 3. **Voltage (decided 2026-12-02, [ADR-016](adr/README.md)).**
    - The tile shows `ATRV + 1.0 V`, labelled as corrected adapter voltage. Raw `ATRV` stays available to logs and recordings. No `ATCV`.
    - No further bench sweep is needed: within the charging range the earlier sweep cannot distinguish offset from scale.
    - Remaining: one on-bike check at idle, with a meter on the battery terminals read at the same moment as a logged `ATRV`. Acceptance is ±0.2 V (owner, 2026-12-02).
-4. **Integration image and stationary qualification (#15, #6; owner present).**
-   - A dedicated image, Wi-Fi off, one 58-row draw buffer.
-   - Waveshare on USB power, Vgate on the diagnostic socket.
-   - Sustained read-only polling of `010C`, `015C`, `010F` and `ATRV`, with disconnect, reconnect and engine stop and start cases; reference comparisons per #6.
+4. **Stationary qualification of `live` (#15, #6; owner present). This is the next step.**
+   - The image exists: `live` (#78), Wi-Fi never started, one 58-row draw buffer.
+   - Waveshare on USB power, Vgate on the diagnostic socket, with the serial log captured by `tools/cts/bench.py` (no reset).
+   - Sustained read-only polling with disconnect, reconnect and engine stop and start cases; reference comparisons per #6.
+   - Record the items listed under [Live image on the motorcycle](#live-image-on-the-motorcycle-2026-12-02-owner-observation), including the first real trouble-code reply layout.
 5. **Parallel, not gating M2:**
    - coexistence Stage 4 rerun after the liveness change, then the flood case;
    - CTS image with one draw buffer;
@@ -262,11 +272,12 @@ Record exact procedures, raw measurements, photos where appropriate, results and
 
 ## Issue inventory (checkpoint 2026-12-02 UTC)
 
-Open: #3, #5, #6, #7, #14, #15, #19, #23, #27, #28, #32 and epics #50–#59. Closed since the previous checkpoint: #2, #33, #34, #48.
+Open: #3, #5, #6, #7, #14, #15, #19, #23, #27, #28, #32, #75 and epics #50–#59. Closed since the previous checkpoint: #2, #33, #34, #48.
 
 - #1 closed by owner approval: functional boot, clock, pairing and navigation verified. Protected V01 characterization deferred, not passed.
 - #2 **closed 2026-12-02** on owner acceptance of the delivered Vgate and cable (Epic #51); custom wired CAN would need separate electrical qualification. ECU and diagnostic connector physically identified with high confidence. Delivered cable mapped off-bike and Vgate identified on a bench supply (2026-12-02 UTC, [Vgate bench record](verification-vgate-bench.md)); read-only discovery reached the ECU at the motorcycle on 2026-12-02 UTC ([results](verification-vgate-bench.md#on-bike-pid-discovery-results-2026-12-02-utc)): CAN 11/500, responder `7E8`, `010C`, `015C` and `010F` supported, `0142` unsupported. Socket pinout works in use but is not metered; the owner waived independent socket metering as a prerequisite.
-- #3 Waveshare board bring-up; independent Wi-Fi and BLE qualification and concurrent BLE roles recorded; concurrent BLE and Wi-Fi physically in progress (stages 1–3 run; stage 4 FAIL on a stuck adapter connect, now bounded, and on adapter liveness); remaining peripherals open.
+- #75 cinematic AMOLED startup animation: optional HMI polish under Epic #50, not a PoC gate. Virtual experiments only; nothing is in the repository.
+- #3 Waveshare board bring-up; the gen2 face and the `live` base image are on main (#78), with panel measurements open; independent Wi-Fi and BLE qualification and concurrent BLE roles recorded; concurrent BLE and Wi-Fi physically in progress (stages 1–3 run; stage 4 FAIL on a stuck adapter connect, now bounded, and on adapter liveness); remaining peripherals open.
 - #4 mock dashboard, closed 2026-11-30.
 - #5 automotive power and enclosure.
 - #6 live telemetry and road readiness.
@@ -275,7 +286,7 @@ Open: #3, #5, #6, #7, #14, #15, #19, #23, #27, #28, #32 and epics #50–#59. Clo
 - #33 virtual hardware verification and emulator feasibility: closed 2026-12-02 on owner approval, with all five acceptance criteria ticked.
 - #34 PSRAM display buffers, closed 2026-12-01 (PR #42).
 - #48 reproducible firmware builds, closed 2026-12-02 (PR #61).
-- #15 implement and validate ESP32-S3 BLE OBD telemetry provider; the #2 prerequisite is met and this is the next critical-path item. On 2026-12-02 UTC a bench image (`MFD_VGATE_BENCH`) connected the board to the real Vgate on a bench supply, with no ECU. It reconnects on its own in either power order: `ATI` 3.6 s after a board power-on and 4.6–5.4 s after a board reset. The adapter's `ATRV` voltage reaches the dashboard tile through the application, matching in all 2,474 compared frames and going stale 3.15 s after the last reading. Reconnect timing after adapter power returns was not measured. The adapter reads about 1 V below the supply (11.0 V at 11.9 V; 13.4 V at an owner-reported 14.5 V); whether that is a scale or an offset error is open, and any correction is an owner decision. The motorcycle does not support `0142`, so the ECU cannot supply the voltage ([on-bike results](verification-vgate-bench.md#on-bike-pid-discovery-results-2026-12-02-utc)). See the [Vgate bench record](verification-vgate-bench.md#board-as-client-results-2026-12-02-utc). On 2026-12-02 UTC the same adapter ran alongside the iPhone time link on one host (`MFD_VGATE_CTS_BENCH`), with no cross-link interference ([record](verification-vgate-cts-bench.md)). PR #63 (merged 2026-12-02 as `9bca70b`) adds the portable read-only parser `firmware/include/mfd/obd.hpp`, host tests that share vectors with the Python reference, and `tools/obd/replay.py`. Replaying the five private 2026-12-02 captures through it matched the Python summaries with no differences. It is host-only: no on-board provider or polling yet. A 2026-12-02 review found gaps to close before a polling provider relies on it; see the [handoff](HANDOFF.md#vgate-adapter-handoff-2-15).
+- #15 implement and validate ESP32-S3 BLE OBD telemetry provider; the #2 prerequisite is met and this is the next critical-path item. On 2026-12-02 UTC a bench image (`MFD_VGATE_BENCH`) connected the board to the real Vgate on a bench supply, with no ECU. It reconnects on its own in either power order: `ATI` 3.6 s after a board power-on and 4.6–5.4 s after a board reset. The adapter's `ATRV` voltage reaches the dashboard tile through the application, matching in all 2,474 compared frames and going stale 3.15 s after the last reading. Reconnect timing after adapter power returns was not measured. The adapter reads about 1 V below the supply (11.0 V at 11.9 V; 13.4 V at an owner-reported 14.5 V); whether that is a scale or an offset error is open, and any correction is an owner decision. The motorcycle does not support `0142`, so the ECU cannot supply the voltage ([on-bike results](verification-vgate-bench.md#on-bike-pid-discovery-results-2026-12-02-utc)). See the [Vgate bench record](verification-vgate-bench.md#board-as-client-results-2026-12-02-utc). On 2026-12-02 UTC the same adapter ran alongside the iPhone time link on one host (`MFD_VGATE_CTS_BENCH`), with no cross-link interference ([record](verification-vgate-cts-bench.md)). PR #63 (merged 2026-12-02 as `9bca70b`) adds the portable read-only parser `firmware/include/mfd/obd.hpp`, host tests that share vectors with the Python reference, and `tools/obd/replay.py`. Replaying the five private 2026-12-02 captures through it matched the Python summaries with no differences. At that merge it was host-only. A 2026-12-02 review found gaps, which PR #68 closed; see the [handoff](HANDOFF.md#vgate-adapter-handoff-2-15). The provider followed the same day: the acquisition state machine (#68), the `obd` bench image (#69), all advertised Mode 01 PIDs and read-only trouble codes (#71), and the `live` base image (#78). The `obd` bench image ran on the board only with the Vgate unpowered. `live` ran on the stationary motorcycle as an owner observation with no log. On that basis the owner had the provider-integration and stationary-demonstration boxes ticked in #15 (2026-12-02); sustained acquisition, reference accuracy, measured cadence and logged hardware evidence stay open.
 - #23 rider-facing clock and RTC qualification (PR #25 merged 2026-11-30; physical RTC results recorded; backup hardware, clock placement and font, and zone/format persistence await owner decisions).
 - #27 RTC backup source for J2 (research only; nothing bought or connected).
 - #32 concurrent BLE central and peripheral: stand-in bench results merged with PR #38 (2026-12-01); real-peer repetition belongs with #15 and #7. Real peers (Vgate and iPhone) on one host: [Vgate and iPhone time record](verification-vgate-cts-bench.md), 2026-12-02 UTC.
