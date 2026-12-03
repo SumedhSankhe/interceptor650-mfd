@@ -63,10 +63,19 @@ Interceptor 650 owner's manual, part RAM00722/A, dated 16 December 2025, and the
 - No rev limit and no tachometer red zone are stated. The tachometer is described only as showing engine speed.
 - Idle 1,200 ± 100 rpm. Maximum power 34.9 kW at 7,150 rpm in the manual, 7,250 rpm on the specification sheet. Maximum torque 52.3 Nm at 5,150 rpm.
 - Running-in: at most 4,000 rpm to 500 km, 6,000 rpm to 2,000 km.
-- Primary ratio 2.051; gears 2.615, 1.813, 1.429, 1.190, 1.040, 0.962; secondary ratio 2.533; rear tyre 130/70-18.
+- Primary ratio 2.051; gears 2.615, 1.813, 1.429, 1.190, 1.040, 0.962; secondary ratio 2.533; rear tyre 130/70-18 (this motorcycle differs, below).
 - 12 V, 12 Ah VRLA battery; alternator 156 W at 1,100 rpm. The stock low-voltage lamp stays lit if the battery is below 12 V and not charging once the engine runs.
 
-From those ratios and the tyre's nominal diameter (639 mm, so 2.008 m a turn, about 8.30 rpm per km/h for each unit of overall ratio), engine speed per road speed is about 113, 78, 62, 51, 45 and 41.5 rpm per km/h in gears 1 to 6. This is arithmetic, not a measurement. The ride's four clusters fit gears 1, 2, 3 and 5 within about 5 %; gears 4 and 6 were not isolated.
+The owner reports that this motorcycle runs a 140-section rear tyre, not the manual's 130/70-18. Assuming a 140/70-18 (the aspect ratio is not recorded), the nominal diameter is 653 mm against 639 mm.
+
+From the ratios and the nominal diameter, engine speed per road speed in gears 1 to 6 is about:
+
+| Rear tyre | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|
+| 130/70-18 (manual) | 112.8 | 78.2 | 61.6 | 51.3 | 44.8 | 41.5 |
+| 140/70-18 (assumed fitted) | 110.3 | 76.5 | 60.3 | 50.2 | 43.9 | 40.6 |
+
+This is arithmetic, not a measurement, and it gives true road speed. The display's speed comes from the ECU (`010D`), which uses its own calibration and need not know the tyre changed. The ride's four clusters (46, 64, 82, 115 rpm per km/h of ECU speed) sit closer to the 130 row and fit gears 1, 2, 3 and 5 within about 5 %; gears 4 and 6 were not isolated. A gear indicator should therefore take its thresholds from logged rpm and ECU speed, not from the tyre size.
 
 ## Telemetry mode
 
@@ -99,7 +108,7 @@ A new mode on the vertical swipe. The cycle becomes Telemetry, Speed and RPM, Hy
 | Meter scale | Owner decision: neutral at 12.5 V. Ends at 12.0 V (D) and 14.6 V (C), placeholders. |
 | Read rate | The mode wants speed and RPM about 4–5 times a second. Owner decision: settle the rate on the bike. Whether the adapter link sustains it is not measured. |
 | Font | Orbitron in the drawings, a stand-in. A blocky font for the board needs its licence checked and only its digits embedded. |
-| Gear indicator | Calculable from the ratios above; not placed in any layout. Fifth and sixth gear are about 8 % apart, which needs speed and RPM sampled together. |
+| Gear indicator | Feasible from RPM and ECU speed, with thresholds calibrated from ride logs rather than the tyre size; not placed in any layout. Fifth and sixth gear are about 8 % apart, which needs speed and RPM sampled together. |
 
 ## Navigation mode
 
