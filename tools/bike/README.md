@@ -84,6 +84,27 @@ On battery, a MacBook sleeps when its lid closes, even with `caffeinate`. Sleep 
    python3 tools/bike/summarize.py ~/mfd-private/live/<log>.log
    ```
 
+**Check the sleep setting at any time**
+
+```sh
+pmset -g | grep -i sleepdisabled
+```
+
+- `SleepDisabled 1`: lid-closed sleep is **off**. The Mac stays awake with the lid shut, as needed for the ride.
+- `SleepDisabled 0`, or no line at all: normal sleep is **on**. Closing the lid on battery puts the Mac to sleep.
+
+**If you forgot to switch sleep off before the ride:** the Mac slept when the lid closed, which cut the board's power, so the log stops at that moment. Nothing is damaged. When you open the lid, the board powers up again and logging resumes in the same file, with a gap.
+- Note it, for example `note lid closed without disablesleep; log gap during ride`.
+- Then switch sleep off as in step 3 of "Before the ride" if you are riding again.
+
+**If you forgot to switch sleep back on afterwards:** the check above shows `SleepDisabled 1`. Run:
+
+```sh
+sudo pmset -a disablesleep 0
+```
+
+Then check again: it should show `SleepDisabled 0`.
+
 **Cautions**
 - **Heat:** a closed Mac that is awake gets warm in a bag. Short rides are fine; avoid insulated bags and hot days, and check the Mac afterwards.
 - **Battery:** the Mac powers the board for the whole ride; start with a good charge.
