@@ -412,17 +412,17 @@ static void finish_busy(void) {
         pending_read = false;
         start_read();
     }
-#ifdef MFD_ANCS_CAPTURE
     if (!busy) {
+#ifdef MFD_ANCS_CAPTURE
         ancs_on_phone_idle();
+#endif
 #ifdef MFD_POD_LISTEN
         pod_on_phone_idle();
 #endif
     }
-#endif
 }
 
-#ifdef MFD_ANCS_CAPTURE
+#if defined(MFD_ANCS_CAPTURE) || defined(MFD_POD_LISTEN)
 bool cts_client_busy(void) { return busy; }
 
 void cts_on_ancs_idle(void) {
@@ -572,12 +572,12 @@ static void start_read(void) {
         pending_read = true;
         return;
     }
+#endif
 #ifdef MFD_POD_LISTEN
     if (pod_busy()) { // the pod's own discovery ends with cts_on_ancs_idle()
         pending_read = true;
         return;
     }
-#endif
 #endif
     busy = true;
     local_before_ok = false;

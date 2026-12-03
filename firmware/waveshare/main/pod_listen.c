@@ -4,7 +4,9 @@
 #include <inttypes.h>
 #include <stdio.h>
 #include <string.h>
+#ifdef MFD_ANCS_CAPTURE
 #include "ancs_capture.h"
+#endif
 #include "esp_random.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
@@ -220,7 +222,9 @@ static void discovery_failed(const char *what) {
     else
         post_state("error", "discovery-gave-up");
     cts_on_ancs_idle();
+#ifdef MFD_ANCS_CAPTURE
     ancs_on_phone_idle();
+#endif
 }
 
 static void send_frame(const uint8_t *frame) {
@@ -242,7 +246,9 @@ static void discovery_done(void) {
         send_frame(pending);
     }
     cts_on_ancs_idle();
+#ifdef MFD_ANCS_CAPTURE
     ancs_on_phone_idle();
+#endif
 }
 
 static int on_chr(uint16_t c, const struct ble_gatt_error *error, const struct ble_gatt_chr *chr, void *arg) {
@@ -282,7 +288,11 @@ static int on_svc(uint16_t c, const struct ble_gatt_error *error, const struct b
 static void try_discover(void) {
     if (conn == BLE_HS_CONN_HANDLE_NONE || found || discovering)
         return;
-    if (cts_client_busy() || ancs_setup_busy()) {
+    bool busy = cts_client_busy();
+#ifdef MFD_ANCS_CAPTURE
+    busy = busy || ancs_setup_busy();
+#endif
+    if (busy) {
         want_discover = true; // pod_on_phone_idle() resumes; the timer is the backstop
         schedule_retry(1000);
         return;

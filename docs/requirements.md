@@ -11,11 +11,11 @@ Status: proposed Phase 0 baseline, 2026-11-26. Stable IDs and priorities origina
 | ENG-001 | P1 | Derive running, stopped or unknown from fresh RPM. A direct running-to-stopped observation requests best-effort synchronization and leaves the ride session open. | V02, V09; #6 |
 | NAV-001 | P1 | Show normalized maneuver, including unknown/unavailable state; rerouting removes obsolete turn | V05, V07; provider approval |
 | NAV-002 | P1 | Display nonnegative next-turn distance with consistent unit conversion; no false precision | V05, V07 |
-| NAV-003 | P1 | Paired iOS companion sends documented BLE messages while active and locked | V06, V07; #7 |
+| NAV-003 | P1 | The official Royal Enfield app, paired with the board as a Tripper pod, sends navigation frames while active; the board decodes them with documented meanings (ADR-018, amended 2026-12-03; originally a paired iOS companion) | V06, V07; #7 |
 | NAV-004 | P1 | Disconnect clears active directions; reconnect requires fresh snapshot | V05, V06 |
 | UI-001 | P1 | Select telemetry/navigation with safe interaction; always retain access to telemetry without phone | V02, V08 |
 | UI-002 | P1 | Hybrid screen displays maneuver plus essential available telemetry, with no clipped critical information | V02, V08 |
-| UI-003 | P2 | Show rider-local hours and minutes from trusted UTC with a configured time zone and 12/24-hour preference. Show an unavailable indicator for unknown, unverified or unzoned time. Ordinary timekeeping needs no phone, Wi-Fi or internet. | V02, V03; #23 |
+| UI-003 | P2 | Show rider-local hours and minutes from trusted UTC with a configured time zone and 12/24-hour preference. Show an unavailable indicator for unknown, unverified or unzoned time. Ordinary timekeeping needs no phone, Wi-Fi or internet. Amended by ADR-018 (2026-12-03): in the `live` image, while no trusted time exists, the Royal Enfield app's local time is shown (hours and minutes, never written to the RTC). | V02, V03; #23 |
 | LOG-001 | P1 | Record versioned, source-tagged telemetry, individual qualities, and clock quality. Recover the valid prefix of an interrupted log and preserve previously completed logs | V09; verified storage/clock |
 | LOG-003 | P1 | Open one ride session per ignition-powered boot. Continue through stalls, kill-switch stops, ECU gaps and phone disconnects. Infer interrupted sessions on subsequent boot and allocate a fresh ID. | V02, V09; #6 |
 | LOG-004 | P1 | Persist changed display settings with a version. Use safe defaults for absent, invalid or unsupported data. | V02, V09; #6 |
