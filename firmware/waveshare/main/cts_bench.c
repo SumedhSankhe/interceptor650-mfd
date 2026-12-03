@@ -35,6 +35,9 @@
 #if defined(MFD_VGATE_CTS_BENCH) || defined(MFD_OBD_PHONE) // the adapter link shares this host
 #include "vgate_bench.h"
 #endif
+#ifdef MFD_ANCS_CAPTURE
+#include "ancs_capture.h"
+#endif
 #ifdef MFD_CTS_PERSIST
 #include "nvs.h"
 #include "nvs_flash.h"
@@ -370,7 +373,22 @@ static void finish_busy(void) {
         pending_read = false;
         start_read();
     }
+#ifdef MFD_ANCS_CAPTURE
+    if (!busy)
+        ancs_on_phone_idle();
+#endif
 }
+
+#ifdef MFD_ANCS_CAPTURE
+bool cts_client_busy(void) { return busy; }
+
+void cts_on_ancs_idle(void) {
+    if (pending_read && !busy) {
+        pending_read = false;
+        start_read();
+    }
+}
+#endif
 
 static int on_cccd_written(uint16_t c, const struct ble_gatt_error *error, struct ble_gatt_attr *attr, void *arg) {
     const bool service_changed = arg != NULL;
@@ -502,6 +520,12 @@ static void start_read(void) {
         pending_read = true;
         return;
     }
+#ifdef MFD_ANCS_CAPTURE
+    if (ancs_setup_busy()) { // one GATT procedure at a time on the phone link; cts_on_ancs_idle() resumes
+        pending_read = true;
+        return;
+    }
+#endif
     busy = true;
     local_before_ok = false;
     local_before_size = 0;
@@ -513,10 +537,17 @@ static void on_notify(const struct ble_gap_event *event) {
     if (event->notify_rx.attr_handle == sc_val && sc_val) {
         printf("CTS service-changed indication=%u us=%lld\n", event->notify_rx.indication,
                (long long)esp_timer_get_time());
+#ifdef MFD_ANCS_CAPTURE
+        ancs_on_service_changed();
+#endif
         discovery_attempts = 0;
         start_discovery();
         return;
     }
+#ifdef MFD_ANCS_CAPTURE
+    if (ancs_on_notify(event))
+        return;
+#endif
     if (event->notify_rx.attr_handle != ct_val || !ct_val)
         return;
     // A notification carries no offsets. Log it with the last read offsets (never trusted:
@@ -559,6 +590,9 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
         if (event->connect.status == 0) {
             conn = event->connect.conn_handle;
             reset_peer();
+#ifdef MFD_ANCS_CAPTURE
+            ancs_on_connect(conn);
+#endif
             print_link("link=1");
             ble_npl_callout_reset(&auth_timer, ble_npl_time_ms_to_ticks32(AUTH_DEADLINE_MS));
             start_discovery();
@@ -572,6 +606,9 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
         printf("CTS link=0 reason=%d us=%lld\n", event->disconnect.reason, (long long)esp_timer_get_time());
         conn = BLE_HS_CONN_HANDLE_NONE;
         reset_peer();
+#ifdef MFD_ANCS_CAPTURE
+        ancs_on_disconnect();
+#endif
         if (advertise)
             start_advertising(true);
         break;
@@ -585,6 +622,9 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
         if (event->enc_change.status == 0 && link.encrypted && link.authenticated) {
             ble_npl_callout_stop(&auth_timer);
             print_link("secured=1");
+#ifdef MFD_ANCS_CAPTURE
+            ancs_on_secured();
+#endif
             start_read();
         } else {
             // A peer that no longer holds the key must pair again; the stale key is discarded.
@@ -671,6 +711,9 @@ static void on_sync(void) {
 
 static void on_reset(int reason) {
     printf("CTS host-reset reason=%d\n", reason);
+#ifdef MFD_ANCS_CAPTURE
+    ancs_on_disconnect();
+#endif
 #if defined(MFD_VGATE_CTS_BENCH) || defined(MFD_OBD_PHONE) // the adapter link shares this host
     vgate_client_reset(reason);
 #endif
@@ -822,6 +865,10 @@ static esp_err_t command(char *line) {
 #endif
     if (strcmp(line, "clock") && strcmp(line, "rtc") && strcmp(line, "restart") && !ble_ready)
         return ESP_ERR_INVALID_STATE;
+#ifdef MFD_ANCS_CAPTURE
+    if (!strcmp(line, "ancs"))
+        return ancs_command(argument);
+#endif
     if (!strcmp(line, "read"))
         return cts_request_read();
     if (!strcmp(line, "adv")) {
@@ -958,6 +1005,9 @@ void cts_bench_start(void) {
     ble_npl_event_init(&noadv_event, on_noadv_event, NULL);
     ble_npl_event_init(&forget_event, on_forget_event, NULL);
     ble_npl_event_init(&solicit_event, on_solicit_event, NULL);
+#ifdef MFD_ANCS_CAPTURE
+    ancs_init();
+#endif
     nimble_port_freertos_init(host_task);
     ble_ready = true;
     cts_auto_start();

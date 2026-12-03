@@ -67,6 +67,34 @@ caffeinate -dims python3 tools/cts/bench.py /dev/cu.usbmodem1101 ~/mfd-private/l
 - the ambient temperature;
 - anything unusual on the screen.
 
+## ANCS capture (bench)
+
+A local-only bench variant for the [native Google Maps validation plan](../../docs/research/native-google-maps-ios/validation-plan.md), stages B to D. `firmware/build.sh ancs` is exactly `live` plus `-DMFD_ANCS_CAPTURE=ON` (`ancs_capture.c`); it is not in `all` or CI. Without the flag, `live` is unchanged. Flash the app only at 0x10000 and keep the board's `nvs`. To return to the ordinary image, rebuild `live` and flash it the same way ([restore record](../../docs/verification-cts.md)).
+
+The board, still the peripheral, discovers ANCS after the link is encrypted (never assumed present), subscribes Data Source and then Notification Source, and rediscovers on Service Changed; ANCS disappearing logs `unavailable` (phone-link loss for navigation). It writes only the two CCCDs and Get Notification Attributes commands: no Perform Notification Action, no Get App Attributes.
+
+Console commands (USB Serial/JTAG, as for the `CTS` commands):
+- `ancs on`, `ancs off`: capture is off at every boot (session only, not stored).
+- `ancs status`: state, counters and the allowlist (`ANCS status`, `ANCS config`).
+- `ancs allow <bundle-id>`: add to the session allowlist (default `com.google.Maps`; four more entries).
+- `ancs clear`: remove the added entries.
+- `solicit ancs`: advertise the ANCS solicitation (existing command).
+
+Privacy: every Added or Modified event fetches the AppIdentifier only. Title (256), Subtitle (128), Message (512), MessageSize and Date are fetched only for allowlisted apps. Removed events are not fetched. Raw logs contain notification text: keep them in the private folder outside the repository, and commit only sanitized, hand-written fixtures. No peer address, device name, passkey or key is printed.
+
+Log lines (space-separated `key=value`, one event per line, `t_us` = `esp_timer_get_time()`):
+
+~~~text
+ANCS state t_us=<n> what=<discovered|subscribed|unavailable|denied|service-changed|disabled|enabled|error> detail=<token>
+ANCS ns t_us=<n> ev=<added|modified|removed> flags=0x<hh> cat=<0-11> count=<n> uid=<u32>
+ANCS app t_us=<n> uid=<u32> app=<bundle-id> allowed=<0|1>
+ANCS attr t_us=<n> uid=<u32> id=<title|subtitle|message|msgsize|date> len=<n> hex=<lowercase hex of the UTF-8 bytes>
+ANCS drop t_us=<n> what=<queue|timeout|overflow|malformed> uid=<u32 or -> count=<cumulative>
+ANCS mem t_us=<n> phase=<token> free_int=<B> largest_int=<B> min_int=<B> free_psram=<B>
+~~~
+
+`mem` is logged after discovery, after subscription, every 30 s while capturing and on a burst (queue above half full). Extra kinds, which a parser may ignore: `ANCS status`, `ANCS config` and `ANCS rx` (per completed response: stage, fragment count, bytes, latency from the Control Point write). Requests are serialised through a 16-entry drop-oldest queue; an incomplete response times out after 3 s. The reassembly state and log buffer (about 9 KB) are allocated in PSRAM at the first `ancs on`, and a separate task prints, so the NimBLE host task never formats or writes a log line.
+
 ## Full factory recovery
 
 On this Windows bench, use the isolated esptool 5.7.0 environment, close serial

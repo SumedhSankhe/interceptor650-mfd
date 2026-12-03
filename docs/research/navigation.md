@@ -14,6 +14,10 @@ If insufficient, investigate Google Navigation SDK eligibility and permission be
 
 The bounded ANCS desk study is in [native-google-maps-ios/](native-google-maps-ios/README.md). Verdicts: ANCS protocol conditionally feasible; Google Maps information availability insufficient evidence (no published payload, last reports pre-date Google's 2024 Live Activity rollout); embedded conditionally feasible for one phone link, insufficient evidence alongside the ECU central; end-to-end insufficient evidence. New gate: Google Maps end-user terms (last modified 2026-01-27) restrict using Google Maps with other products for real-time navigation except through Google-provided features such as Android Auto; owner assessment required. Next step is a phone-only Notification Center check before any board experiment. No physical test has been performed.
 
+## 2026-12-02 physical ANCS result
+
+The bench run in the [ANCS record](../verification-ancs.md) settled the central unknown on iOS 26.6.1: Google Maps posts no turn-by-turn guidance to ordinary notifications, so ANCS cannot carry it. The owner described the target as Beeline-style: turn-by-turn from the phone, no projection, iPhone or Android. That points to a companion app on the existing 20-byte contract; the provider choice (Google Navigation SDK, MapKit, MapLibre/Valhalla) is open, and Android notification access is untested.
+
 ## Findings and decision (2026-11-26 baseline; priority superseded above)
 
 | Candidate | Guidance capability | Constraints | Disposition |

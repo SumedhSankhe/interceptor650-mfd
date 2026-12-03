@@ -4,6 +4,8 @@ Desk research completed 2026-11-30 for issue [#7](https://github.com/SumedhSankh
 
 **No physical testing was performed.** No iPhone, board, firmware build or vehicle was used. Every conclusion below is desk evidence classified in the [evidence register](evidence-register.md). This sprint changes no firmware, protocol, ADR or radio-qualification code.
 
+> **Physical result (2026-12-02).** Stages B and C were run with the owner's iPhone 15 Pro on iOS 26.6.1; see the [ANCS record](../../verification-ancs.md). ANCS works on the board, but Google Maps sent no turn-by-turn guidance over it: nothing in driving mode, guidance only in the Live Activity, and occasional status notifications without maneuver or distance. Stage C: FAIL. The desk verdicts below are kept as written.
+
 ## Question
 
 Can the ESP32-S3 MFD receive reliable turn-by-turn guidance from the **native Google Maps iPhone app** through Apple Notification Center Service (ANCS), without a companion app, paid SDK or CarPlay?
