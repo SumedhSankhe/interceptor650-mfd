@@ -1,13 +1,33 @@
 name: Host tests
 
+# Runs only when a change can affect these tests: firmware, simulator or tools sources, or this file.
+# Documentation, hardware notes, the microsite and Markdown anywhere do not start it (owner,
+# 2026-12-02). No test here reads those files. Start it by hand with workflow_dispatch when needed.
 on:
   pull_request:
+    paths:
+      - 'firmware/**'
+      - 'simulator/**'
+      - 'tools/**'
+      - '.github/workflows/host.yml'
+      - '!**/*.md'
   push:
     branches: [main]
+    paths:
+      - 'firmware/**'
+      - 'simulator/**'
+      - 'tools/**'
+      - '.github/workflows/host.yml'
+      - '!**/*.md'
   workflow_dispatch:
 
 permissions:
   contents: read
+
+# A newer push to a pull request cancels the run for the older one. Runs on main are never cancelled.
+concurrency:
+  group: host-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   host:

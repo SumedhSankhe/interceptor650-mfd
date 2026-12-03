@@ -1,13 +1,34 @@
 name: Embedded firmware
 
+# Runs only when a change can affect the firmware build or the bench-tool tests: firmware sources,
+# the simulator headers the firmware includes, tools, or this file. Documentation, hardware notes,
+# the microsite, simulator scripts and Markdown anywhere do not start it (owner, 2026-12-02).
+# Start it by hand with workflow_dispatch when needed.
 on:
   pull_request:
+    paths:
+      - 'firmware/**'
+      - 'simulator/**/*.hpp'
+      - 'tools/**'
+      - '.github/workflows/embedded.yml'
+      - '!**/*.md'
   push:
     branches: [main]
+    paths:
+      - 'firmware/**'
+      - 'simulator/**/*.hpp'
+      - 'tools/**'
+      - '.github/workflows/embedded.yml'
+      - '!**/*.md'
   workflow_dispatch:
 
 permissions:
   contents: read
+
+# A newer push to a pull request cancels the run for the older one. Runs on main are never cancelled.
+concurrency:
+  group: embedded-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   waveshare:
