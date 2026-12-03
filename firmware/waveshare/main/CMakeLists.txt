@@ -235,6 +235,26 @@ if(MFD_OBD_PHONE)
     target_sources(${COMPONENT_LIB} PRIVATE vgate_bench.c obd_bench.cpp cts_bench.c cts_clock.cpp)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_OBD_PHONE=1 MFD_OBD_BENCH=1 MFD_CTS_BENCH=1 MFD_CTS_PERSIST=1)
 endif()
+if(MFD_STARTUP_ANIMATION)
+    # Startup animation (#75, docs/verification-startup-animation.md): the owner-approved sequence, played once
+    # before the dashboard. The frozen frames in firmware/virtual/startup75/approved.bin are repacked here with
+    # XOR deltas; pack.py checks every frame's canvas CRC, so a damaged asset fails the build.
+    if(MFD_VIRTUAL_PANEL)
+        message(FATAL_ERROR "MFD_STARTUP_ANIMATION needs the physical panel; it is not an emulator option")
+    endif()
+    idf_build_get_property(python PYTHON)
+    set(startup_source_dir "${CMAKE_CURRENT_LIST_DIR}/../../virtual/startup75")
+    set(startup_asset "${CMAKE_CURRENT_BINARY_DIR}/startup_animation.bin")
+    add_custom_command(OUTPUT "${startup_asset}"
+        COMMAND ${python} "${startup_source_dir}/pack.py" "${startup_source_dir}/approved.bin" --level 9 --xor
+                --output "${startup_asset}"
+        DEPENDS "${startup_source_dir}/pack.py" "${startup_source_dir}/approved.bin"
+        VERBATIM)
+    add_custom_target(startup_animation_asset DEPENDS "${startup_asset}")
+    target_add_binary_data(${COMPONENT_LIB} "${startup_asset}" BINARY DEPENDS startup_animation_asset)
+    target_sources(${COMPONENT_LIB} PRIVATE startup_animation.c)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_STARTUP_ANIMATION=1)
+endif()
 if(MFD_CTS_PERSIST AND NOT MFD_CTS_BENCH AND NOT MFD_VGATE_CTS_BENCH)
     message(FATAL_ERROR "MFD_CTS_PERSIST is an option of the CTS bench (MFD_CTS_BENCH) or MFD_VGATE_CTS_BENCH")
 endif()

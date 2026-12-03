@@ -2,3 +2,6 @@
 firmware/build.sh text eol=lf
 firmware/build_manifest.py text eol=lf
 firmware/docker/** text eol=lf
+# Startup-animation experiment harness runs in the Linux container; its frame asset is binary (#75).
+firmware/virtual/startup75/** text eol=lf
+firmware/virtual/startup75/approved.bin binary
