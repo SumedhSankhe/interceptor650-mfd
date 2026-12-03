@@ -72,9 +72,15 @@ Next, owner decisions first:
 ## Native Google Maps over ANCS handoff (#7)
 
 See the [ANCS record](verification-ancs.md). Build `firmware/build.sh ancs`; capture is off at boot, so send `ancs on` (and `ancs allow <bundle-id>` for a test app) after each power-on. Capture with no reset; keep raw logs private and commit only `tools/ancs/sanitize.py` output, reviewed by eye.
-- **Board state (owner, 2026-12-02).** The board stays on `ancs`, an exception to the restore-to-`live` rule above, until the owner says otherwise.
+- **Board state (owner, 2026-12-02).** The board stays on the `pod` bench image (below), an exception to the restore-to-`live` rule above, until the owner says otherwise.
 - **Result.** ANCS works, but native Google Maps on iOS 26.6.1 sends no turn-by-turn over it; do not re-propose ANCS-from-Google-Maps for guidance without new evidence.
 - **Still open:** Stage B reboot/idle reconnection, Don't Allow behaviour, synthetic bursts; an Android (OnePlus 6) capture via `adb dumpsys notification --noredact` filtered on the phone to `com.google.android.apps.maps`; the companion-app provider decision.
+
+## Tripper pod stand-in handoff (#7)
+
+See the [pod record](verification-tripper-pod.md). `firmware/build.sh pod` makes the board a Tripper pod for the official Royal Enfield app; the app pairs with a PIN shown on the board, reconnects without a PIN, sends navigation frames and sets the board's clock.
+- **Setup:** the iPhone must not hold a system-level Bluetooth bond with the board (forget it in Settings > Bluetooth), or the app reports "Already connected".
+- **Next:** a capture with real turns to decode the navigation fields, then drawing directions on the gen2 face.
 
 ## Concurrent BLE handoff (#32)
 

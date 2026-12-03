@@ -135,6 +135,9 @@ static bool enabled, want_enabled, secured, discovered, subscribed, discarding;
 // two concurrent discover-by-UUID procedures on one link crossed their responses on the first bench run
 // (CTS was handed the ANCS handle range), so the procedures are serialized.
 static bool discovering, subscribing;
+#ifdef MFD_POD_LISTEN
+#include "pod_listen.h"
+#endif
 bool cts_client_busy(void);   // cts_bench.c
 void cts_on_ancs_idle(void);  // cts_bench.c: runs a CTS read held back during ANCS setup
 static uint16_t svc_start, svc_end, ns_val, ns_end, cp_val, ds_val, ds_end, ns_cccd, ds_cccd;
@@ -789,6 +792,10 @@ static void start_discovery(void) {
         return;
     if (cts_client_busy())
         return; // ancs_on_phone_idle() starts it when the CTS client finishes
+#ifdef MFD_POD_LISTEN
+    if (pod_busy())
+        return; // the pod's own discovery ends with ancs_on_phone_idle()
+#endif
     clear_handles();
     ++attempts;
     discovering = true;

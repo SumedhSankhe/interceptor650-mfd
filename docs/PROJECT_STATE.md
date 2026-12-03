@@ -189,6 +189,15 @@ The [ANCS record](verification-ancs.md) ran validation-plan stages B and C with 
 - **Direction.** The owner's Beeline-style concept, a phone companion app that routes and sends maneuvers over the existing 20-byte contract, is the remaining iPhone path. Android notification access (OnePlus 6) is untested.
 - **Board state.** At the owner's request the board stays on the `ancs` image with its phone bond; restore `live` the usual way when needed.
 
+## Tripper pod stand-in (#7, bench 2026-12-02)
+
+The [pod record](verification-tripper-pod.md) shows the board accepted by the official Royal Enfield iPhone app as a Tripper pod:
+- PIN pairing completes, and navigation frames arrive with valid CRCs.
+- The app reconnects without a PIN after board power cycles and an app relaunch.
+- The board shows the app's time (owner decision: RE-app local time while no trusted time).
+- Navigation is logged, not drawn yet; field decoding needs a capture with real turns.
+- This is the owner's Beeline-style path (phone routes, board displays). It replaces native Google Maps over ANCS, which failed.
+
 ## Current milestone
 
 **M2 — live telemetry PoC** (Epic #51; [roadmap](roadmap.md#delivery-milestones-planning-identifiers-not-native-github-milestones)). The diagnostic prerequisites are complete:

@@ -244,6 +244,15 @@ if(MFD_ANCS_CAPTURE)
     target_sources(${COMPONENT_LIB} PRIVATE ancs_capture.c)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_ANCS_CAPTURE=1)
 endif()
+if(MFD_POD_LISTEN)
+    # Tripper pod stand-in, listen-only (bench): the `ancs` image plus pod_listen.c on the phone link. Local-only
+    # variant `pod`; see firmware/waveshare/README.md.
+    if(NOT MFD_ANCS_CAPTURE)
+        message(FATAL_ERROR "MFD_POD_LISTEN is an addition to the ancs image (MFD_ANCS_CAPTURE)")
+    endif()
+    target_sources(${COMPONENT_LIB} PRIVATE pod_listen.c)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_POD_LISTEN=1)
+endif()
 if(MFD_STARTUP_ANIMATION)
     # Startup animation (#75, docs/verification-startup-animation.md): the owner-approved sequence, played once
     # before the dashboard. The frozen frames in firmware/virtual/startup75/approved.bin are repacked here with

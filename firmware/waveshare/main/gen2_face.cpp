@@ -1,4 +1,7 @@
 #include "gen2_face.hpp"
+#ifdef MFD_POD_LISTEN
+#include "pod_listen.h"
+#endif
 #include "mfd/gen2_format.hpp"
 #include "mfd/hmi.hpp"
 #include "lvgl.h"
@@ -361,7 +364,22 @@ void gen2_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const 
     lv_obj_set_style_bg_opa(scr, LV_OPA_COVER, 0);
 
     // Hours and minutes; unknown, unverified or unzoned time is the placeholder `--:--` (ADR-014).
-    const auto clock = display_clock(s.timestamp, s.clock);
+    auto clock = display_clock(s.timestamp, s.clock);
+#ifdef MFD_POD_LISTEN
+    // Pod stand-in: without trusted time, show the RE app's local time (owner, 2026-12-02; see pod_listen.c).
+    unsigned pod_hour, pod_minute;
+    if (clock.availability != ClockAvailability::Shown && pod_local_time(&pod_hour, &pod_minute)) {
+        char text[24];
+        if (s.clock.format == HourFormat::H24) {
+            std::snprintf(text, sizeof(text), "%02u:%02u", pod_hour, pod_minute);
+            clock.suffix.clear();
+        } else {
+            std::snprintf(text, sizeof(text), "%u:%02u", pod_hour % 12 == 0 ? 12 : pod_hour % 12, pod_minute);
+            clock.suffix = pod_hour < 12 ? "AM" : "PM";
+        }
+        clock.text = text;
+    }
+#endif
     checked[0] = draw(clock_text(clock).c_str(), f30, Anchor::Centre, centre, clock_top, clock_lh, clock_spacing,
                       f.p.primary);
 
