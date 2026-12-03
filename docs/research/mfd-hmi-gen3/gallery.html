@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MFD display design language, third generation: render gallery</title>
+<!--
+Standalone design reference for docs/research/mfd-hmi-gen3.md. Open this file in a browser.
+It redraws the artboards the owner reviewed on the private design canvas on 2026-12-03, at the panel's
+466 x 466 px. It is a browser drawing, not firmware and not a photograph of the panel. No network access
+is needed: text uses Arial (metric-compatible with the Liberation Sans the firmware embeds), and the
+Speed and RPM digits use Arial Black in place of the canvas's stand-in blocky font.
+Add ?sheet=<id> to show one sheet (ids are listed in SHEETS below), and ?theme=day for the paper-ground day palette.
+All values are ILLUSTRATIVE, chosen from the ranges of the 2026-12-03 ride.
+-->
+<style>
+body { margin: 0; padding: 32px; background: #151513; color: #ECE9E1; font-family: Arial, "Liberation Sans", Arimo, sans-serif; }
+h2 { margin: 0 0 16px 0; font-size: 28px; line-height: 40px; font-weight: 700; }
+section { margin-bottom: 40px; }
+.grid { display: grid; grid-template-columns: repeat(5, 466px); gap: 24px; }
+.cap { height: 66px; margin-top: 10px; overflow: hidden; }
+.cap b { display: block; font-size: 20px; line-height: 26px; }
+.cap span { display: block; font-size: 15px; line-height: 20px; color: #A9A59A; }
+/* The 1 px ring marks the panel edge in this gallery only. It is not part of the face. */
+.face { width: 466px; height: 466px; position: relative; border-radius: 50%; overflow: hidden; box-shadow: inset 0 0 0 1px #4A4A44; font-weight: 700; }
+.abs { position: absolute; }
+.row { display: flex; justify-content: center; align-items: center; }
+.col { display: flex; flex-direction: column; align-items: center; }
+</style>
+</head>
+<body>
+<script>
+{
+const PAL = {
+  night: { g: '#000000', p: '#EFD2AA', s: '#C09C77', ac: '#E49C62', ok: '#9CCB7A', cold: '#7FB8E6', al: '#FF7A4D', off: '#2A2520', zone: '#5A2E20', dim: '#5A5045' },
+  day: { g: '#F2E8D5', p: '#17140F', s: '#54483A', ac: '#8F4308', ok: '#2F6B1F', cold: '#1F5C99', al: '#B3261E', off: '#DDD2BD', zone: '#E3B9A8', dim: '#A89C86' }
+};
+const q = new URLSearchParams(location.search);
+const c = PAL[q.get('theme') === 'day' ? 'day' : 'night'];
+const f = (n) => n.toFixed(1);
+const pt = (cx, cy, r, deg) => { const t = deg * Math.PI / 180; return [cx + r * Math.cos(t), cy + r * Math.sin(t)]; };
+const seg = (cx, cy, r1, r2, a0, a1) => {
+  const [x0, y0] = pt(cx, cy, r1, a0), [x1, y1] = pt(cx, cy, r2, a0), [x2, y2] = pt(cx, cy, r2, a1), [x3, y3] = pt(cx, cy, r1, a1);
+  return `M${f(x0)} ${f(y0)}L${f(x1)} ${f(y1)}A${r2} ${r2} 0 0 1 ${f(x2)} ${f(y2)}L${f(x3)} ${f(y3)}A${r1} ${r1} 0 0 0 ${f(x0)} ${f(y0)}Z`;
+};
+
+// Icons. Oil temperature follows the ISO oil-can-and-thermometer symbol the owner supplied.
+const ICON = {
+  oil: (s) => `<svg width="${s}" height="${s}" viewBox="0 0 600 600"><g fill="none" stroke="currentColor" stroke-width="34"><polygon points="40,302 150,352 126,420 20,368"/><line x1="150" y1="372" x2="236" y2="372"/><polyline points="122,420 122,502 385,502 556,336"/><line x1="342" y1="402" x2="550" y2="334"/><line x1="552" y1="334" x2="582" y2="368"/></g><g fill="currentColor"><rect x="258" y="55" width="50" height="290"/><circle cx="283" cy="370" r="47"/><rect x="308" y="108" width="107" height="32"/><rect x="308" y="185" width="107" height="32"/><rect x="308" y="262" width="107" height="32"/><path d="M576 392 C566 420 552 446 552 466 a24 24 0 0 0 48 0 C600 446 586 420 576 392Z"/></g></svg>`,
+  air: (s) => `<svg width="${s}" height="${s}" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"><path d="M41 62 V18 a8 8 0 0 1 16 0 V62 a15 15 0 1 1 -16 0Z"/><line x1="49" y1="30" x2="49" y2="66"/><circle cx="15" cy="15" r="6"/><path d="M15 3v3M15 24v3M3 15h3M24 15h3M7 7l2 2M21 21l2 2M7 23l2-2M21 9l2-2M14 42h18M14 50h18M14 58h18M62 44h24a7 7 0 1 0 -7 -7M62 54h30M62 64h20a7 7 0 1 1 -7 7"/></g><g fill="currentColor"><circle cx="49" cy="74" r="7"/><circle cx="7" cy="42" r="2.5"/><circle cx="7" cy="50" r="2.5"/><circle cx="7" cy="58" r="2.5"/></g></svg>`,
+  bat: (s) => `<svg width="${s}" height="${s}" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round"><rect x="10" y="32" width="80" height="52" rx="4"/><path d="M22 32V22h16v10M62 32V22h16v10M22 58h16M30 50v16M62 58h16"/></g></svg>`,
+  clock: (s) => `<svg width="${s}" height="${s}" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"><circle cx="50" cy="54" r="36"/><path d="M50 32v22l14 10M40 8h20M50 8v10"/></g></svg>`,
+  ecu: (s) => `<svg width="${s}" height="${s}" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><rect x="20" y="20" width="60" height="60" rx="6"/><path d="M32 20V8M44 20V8M56 20V8M68 20V8M32 80V92M44 80V92M56 80V92M68 80V92M20 32H8M20 44H8M20 56H8M20 68H8M80 32H92M80 44H92M80 56H92M80 68H92"/></g><text x="50" y="58" text-anchor="middle" font-family="Arial" font-size="22" font-weight="700" fill="currentColor">ECU</text></svg>`,
+  right: (s) => `<svg width="${s}" height="${s}" viewBox="0 0 100 100"><path d="M34 94V48a10 10 0 0 1 10-10h26" fill="none" stroke="currentColor" stroke-width="15" stroke-linejoin="round"/><path d="M64 18l26 20-26 20Z" fill="currentColor"/></svg>`,
+  left: (s) => `<svg width="${s}" height="${s}" viewBox="0 0 100 100"><path d="M66 94V48a10 10 0 0 0-10-10H30" fill="none" stroke="currentColor" stroke-width="15" stroke-linejoin="round"/><path d="M36 18L10 38l26 20Z" fill="currentColor"/></svg>`,
+  straight: (s) => `<svg width="${s}" height="${s}" viewBox="0 0 100 100"><path d="M50 96V34" fill="none" stroke="currentColor" stroke-width="15"/><path d="M24 40L50 8l26 32Z" fill="currentColor"/></svg>`,
+  roundabout: (s) => `<svg width="${s}" height="${s}" viewBox="0 0 100 100"><circle cx="50" cy="52" r="22" fill="none" stroke="currentColor" stroke-width="9"/><path d="M50 98V76M66 36l14-14" stroke="currentColor" stroke-width="12" fill="none"/><path d="M72 10h20v20Z" fill="currentColor"/><path d="M28 52H14M50 30V16" stroke="currentColor" stroke-width="5" opacity="0.45" fill="none"/></svg>`,
+  flag: (s) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>`,
+  call: (s) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24"><path d="M5 4h4l2 5l-2.5 1.5a11 11 0 0 0 5 5l1.5-2.5l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`,
+  lowbat: (s) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24"><path d="M6 7h11a2 2 0 0 1 2 2v1h1v4h-1v1a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2M7.5 10v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  phoneoff: (s, w) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24"><path d="M7 3h10a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1M11 18h2M3 3l18 18" fill="none" stroke="currentColor" stroke-width="${w || 1.6}" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+};
+
+const face = (inner, svg) => `<div class="face" style="background:${c.g};color:${c.p}">${svg ? `<svg class="abs" width="466" height="466" style="left:0;top:0">${svg}</svg>` : ''}${inner}</div>`;
+const clock = (t, top = 40, size = 30) => `<div class="abs" style="top:${top}px;left:0;right:0;text-align:center;font-size:${size}px">${t}</div>`;
+
+// Telemetry: four equal tiles. A tile is [icon or null, header text, value, colour].
+const tiles = (list, footer = '') => face(clock('13:05') +
+  `<div class="abs" style="left:71px;top:100px;width:324px;height:272px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;column-gap:12px;row-gap:10px">` +
+  list.map(([icon, head, val, col]) => `<div class="col" style="justify-content:center;gap:8px"><div class="row" style="gap:8px;height:40px;color:${c.s};font-size:23px">${icon ? ICON[icon](40) : ''}${head ? `<span>${head}</span>` : ''}</div><div style="font-size:56px;line-height:1;color:${col || c.p}">${val}</div></div>`).join('') +
+  `</div>` + footer);
+
+// Rim ring of n segments over 270 degrees, the first `lit` lit.
+const ring = (n, lit, litCol, zoneFrom) => Array.from({ length: n }, (_, i) => {
+  const a0 = 135 + i * 270 / n + (n > 10 ? 1.2 : 2), a1 = 135 + (i + 1) * 270 / n - (n > 10 ? 1.2 : 2);
+  const inZone = zoneFrom !== undefined && i >= zoneFrom;
+  const fill = i < lit ? (inZone ? c.al : litCol) : (inZone ? c.zone : c.off);
+  return `<path d="${seg(233, 233, 199, 221, a0, a1)}" fill="${fill}"/>`;
+}).join('');
+
+// Speed and RPM: 0-9000 rpm in 30 segments, zone from 7000 (placeholder); charge meter 12.0 / 12.5 / 14.6 V.
+const speed = (kmh, rpm, volts) => {
+  const lit = Math.floor(rpm / 300 + 0.5), mx = 233, my = 525, mr = 149, a0 = 240, a1 = 300, lo = 12.0, mid = 12.5, hi = 14.6;
+  const v = Math.min(hi, Math.max(lo, volts));
+  const ang = v <= mid ? a0 + (v - lo) / (mid - lo) * (270 - a0) : 270 + (v - mid) / (hi - mid) * (a1 - 270);
+  const arc = (from, to, col) => { const [x0, y0] = pt(mx, my, mr, from), [x1, y1] = pt(mx, my, mr, to); return `<path d="M${f(x0)} ${f(y0)}A${mr} ${mr} 0 0 1 ${f(x1)} ${f(y1)}" fill="none" stroke="${col}" stroke-width="7"/>`; };
+  let svg = ring(30, lit, c.p, Math.round(7000 / 300)) + arc(a0, 268.5, c.al) + arc(271.5, a1, c.ok);
+  for (let k = 0; k <= 8; k++) { const d = a0 + k * (a1 - a0) / 8, [x1, y1] = pt(mx, my, mr + 8, d), [x2, y2] = pt(mx, my, mr + (k === 4 ? 25 : 19), d); svg += `<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" stroke="${k === 4 ? c.p : c.s}" stroke-width="${k === 4 ? 4 : 2}"/>`; }
+  const [dx, dy] = pt(mx, my, mr + 16, a0 - 7), [cx, cy] = pt(mx, my, mr + 16, a1 + 7), [nx, ny] = pt(mx, my, mr + 12, ang);
+  svg += `<text x="${f(dx)}" y="${f(dy + 8)}" text-anchor="middle" fill="${c.al}" font-family="Arial Black, Arial" font-weight="900" font-size="23">D</text>`;
+  svg += `<text x="${f(cx)}" y="${f(cy + 8)}" text-anchor="middle" fill="${c.ok}" font-family="Arial Black, Arial" font-weight="900" font-size="23">C</text>`;
+  svg += `<line x1="233" y1="525" x2="${f(nx)}" y2="${f(ny)}" stroke="${c.p}" stroke-width="6" stroke-linecap="round"/>`;
+  svg += `<text x="233" y="340" text-anchor="middle" fill="${c.s}" font-family="Arial" font-weight="700" font-size="19">${volts.toFixed(1)} V</text>`;
+  return face(clock('13:05', 40, 26) +
+    `<div class="abs col" style="top:96px;left:0;right:0;gap:4px"><div style="font-family:'Arial Black',Arial;font-weight:900;font-size:118px;line-height:1">${kmh}</div><div style="font-size:19px;letter-spacing:1px;color:${c.s}">KM/H</div></div>` +
+    `<div class="abs row" style="top:254px;left:0;right:0;align-items:baseline;gap:8px"><span style="font-family:'Arial Black',Arial;font-weight:900;font-size:40px;line-height:1">${rpm}</span><span style="font-size:19px;letter-spacing:1px;color:${c.s}">RPM</span></div>`, svg);
+};
+
+// Bottom line shared by Navigation and Hybrid.
+const bottom = (o, top, size) => {
+  if (o.view === 'offline') return [ICON.phoneoff(0) && '', 'Phone offline', c.s, size];
+  if (o.view === 'reconnecting') return [ICON.phoneoff(Math.round(size * 1.1), 2), 'Reconnecting', c.s, size];
+  if (o.bottom === 'call') return [ICON.call(Math.round(size * 1.25)), 'Incoming call', c.ac, size + 3];
+  if (o.bottom === 'battery') return [ICON.lowbat(Math.round(size * 1.3)), 'Phone battery low', c.al, size + 3];
+  if (o.thenBottom) return [`<span style="font-size:16px;letter-spacing:1.5px">THEN</span>${ICON[o.then](34)}`, '', c.s, size];
+  return [ICON.flag(size), o.trip || '3.7 mi', c.s, size];
+};
+const bottomHtml = (o, top, size) => { const [ic, text, col, sz] = bottom(o, top, size); return `<div class="abs row" style="top:${top}px;left:0;right:0;gap:9px;font-size:${sz}px;color:${col}">${ic}<span>${text}</span></div>`; };
+
+// Full navigation. o: maneuver, exit, dist, unit, ring, then, bottom, view.
+const nav = (o) => {
+  const recon = o.view === 'reconnecting', off = o.view === 'offline', isRb = o.maneuver === 'roundabout';
+  const arrowCol = recon ? c.dim : c.ac, num = recon ? c.dim : c.p, sub = recon ? c.dim : c.s;
+  let h = clock(o.clock || '13:05', 40, 28);
+  if (off) {
+    h += `<div class="abs row" style="top:118px;left:0;right:0;color:${c.s}">${ICON.phoneoff(104)}</div><div class="abs" style="top:246px;left:0;right:0;text-align:center;font-size:72px;line-height:1;color:${c.s}">—</div>`;
+  } else {
+    h += isRb
+      ? `<div class="abs" style="top:93px;left:112px;color:${arrowCol}">${ICON.roundabout(143)}</div><div class="abs col" style="top:108px;left:268px;color:${num}"><div style="font-size:87px;line-height:1">${o.exit}</div><div style="font-size:19px;letter-spacing:1.5px;color:${sub}">EXIT</div></div>`
+      : `<div class="abs" style="top:96px;left:163px;color:${arrowCol}">${ICON[o.maneuver](140)}</div>`;
+    if (!isRb && o.then) h += `<div class="abs col" style="top:128px;left:316px;gap:4px;color:${sub}">${ICON[o.then](52)}<div style="font-size:17px;letter-spacing:1.5px">THEN</div></div>`;
+    h += `<div class="abs row" style="top:246px;left:0;right:0;align-items:baseline;gap:5px;color:${num}"><span style="font-size:72px;line-height:1">${o.dist}</span><span style="font-size:31px;color:${sub}">${o.unit}</span></div>`;
+    if (isRb && o.then) h += `<div class="abs row" style="top:322px;left:0;right:0;gap:9px;color:${sub}"><div style="font-size:19px;letter-spacing:1.5px">THEN</div>${ICON[o.then](40)}</div>`;
+  }
+  h += bottomHtml(o, isRb && o.then && !off ? 378 : 372, 25);
+  return face(h, ring(5, off ? 0 : (o.ring || 0), recon ? c.dim : c.ac));
+};
+
+// Hybrid: navigation primary, oil and battery tiles secondary.
+const hybrid = (o) => {
+  const recon = o.view === 'reconnecting', off = o.view === 'offline', isRb = o.maneuver === 'roundabout';
+  const arrowCol = recon ? c.dim : c.ac, num = recon ? c.dim : c.p, sub = recon ? c.dim : c.s;
+  const aSize = isRb ? 120 : (o.then ? 130 : 168), dSize = isRb ? 66 : (o.then ? 76 : 93);
+  let top = '';
+  if (off) top = `<div style="color:${c.s};display:flex">${ICON.phoneoff(110)}</div><div style="font-size:93px;line-height:1;color:${c.s}">—</div>`;
+  else {
+    top = `<div style="color:${arrowCol};display:flex">${ICON[o.maneuver](aSize)}</div>`;
+    if (isRb) top += `<div class="col" style="color:${num}"><div style="font-size:70px;line-height:1">${o.exit}</div><div style="font-size:16px;letter-spacing:1.5px;color:${sub}">EXIT</div></div>`;
+    top += `<div class="row" style="align-items:baseline;gap:4px;color:${num}"><span style="font-size:${dSize}px;line-height:1">${o.dist}</span><span style="font-size:31px;color:${sub}">${o.unit}</span></div>`;
+    if (!isRb && o.then) top += `<div class="col" style="gap:3px;color:${sub}">${ICON[o.then](44)}<div style="font-size:14px;letter-spacing:1.5px">THEN</div></div>`;
+  }
+  const oilCol = { cold: c.cold, ok: c.ok, hot: c.al }[o.oilState || 'ok'];
+  const tile = (icon, unit, val, col) => `<div class="col" style="justify-content:center;gap:5px"><div class="row" style="gap:6px;height:28px;color:${c.s};font-size:19px">${ICON[icon](28)}<span>${unit}</span></div><div style="font-size:43px;line-height:1;color:${col}">${val}</div></div>`;
+  const h = clock(o.clock || '13:05', 37, 26) +
+    `<div class="abs row" style="top:76px;left:40px;right:40px;height:168px;gap:16px">${top}</div>` +
+    `<div class="abs" style="top:258px;left:93px;right:93px;height:2px;background:${c.off}"></div>` +
+    `<div class="abs" style="top:272px;left:109px;width:248px;height:92px;display:grid;grid-template-columns:1fr 1fr;column-gap:12px">${tile('oil', '°F', o.oil || '212', oilCol)}${tile('bat', 'V', '14.4', c.ok)}</div>` +
+    bottomHtml({ ...o, thenBottom: !off && !recon && isRb && o.then && !o.bottom }, 380, 23);
+  return face(h, ring(5, off ? 0 : (o.ring || 0), recon ? c.dim : c.ac));
+};
+
+const SHEETS = [
+  { id: 'telemetry', title: 'Telemetry · rotate every 5 s, swipe to page', items: [
+    ['Page 1 · health', 'Oil, intake, battery, ride time', tiles([['oil', '°C', '100', c.ok], ['air', '°C', '27'], ['bat', 'V', '14.4', c.ok], ['clock', '', '34:12']])],
+    ['Page 2 · riding', 'Unit only for rpm and speed; text for load and throttle', tiles([[null, 'rpm', '3050'], [null, 'km/h', '48'], [null, 'LOAD %', '31'], [null, 'TPS %', '22']])],
+    ['Page 3 · tuning', 'Standard abbreviations, no icons', tiles([[null, 'MAP kPa', '58'], [null, 'ADV °', '24'], [null, 'STFT 1 %', '−1.6'], [null, 'STFT 2 %', '+2.3']])],
+    ['No engine data', 'ECU silent: dashes; battery from the adapter stays', tiles([['oil', '°C', '—', c.s], ['air', '°C', '—', c.s], ['bat', 'V', '12.7'], ['clock', '', '34:12']], `<div class="abs row" style="top:368px;left:0;right:0;color:${c.al}">${ICON.ecu(52)}</div>`)]
+  ] },
+  { id: 'speed', title: 'Speed and RPM mode', items: [
+    ['Riding · charging', 'RPM arc 0–9000, zone from 7000 (placeholder)', speed(48, 3050, 14.4)],
+    ['Idle · discharging', 'Charge needle: 12.0 / 12.5 / 14.6 V', speed(0, 1200, 12.2)]
+  ] },
+  { id: 'navigation', title: 'Full navigation', items: [
+    ['Far turn', 'Ring empty, no hint', nav({ maneuver: 'right', dist: '0.4', unit: 'mi' })],
+    ['Near turn · then roundabout', 'Ring filling; then-hint beside the arrow', nav({ maneuver: 'right', dist: '150', unit: 'ft', ring: 3, then: 'roundabout', clock: '13:06' })],
+    ['Roundabout exit 2 · then left', 'Exit beside; then-hint below the distance', nav({ maneuver: 'roundabout', exit: 2, dist: '400', unit: 'ft', ring: 2, then: 'left', clock: '13:07' })],
+    ['Incoming call', 'Takes over the bottom line', nav({ maneuver: 'right', dist: '250', unit: 'ft', ring: 1, bottom: 'call', clock: '13:08' })],
+    ['Phone battery low', 'Brief bottom-line takeover', nav({ maneuver: 'straight', dist: '1.2', unit: 'mi', bottom: 'battery', clock: '13:09' })],
+    ['Short dropout', 'Last instruction greyed during the grace', nav({ view: 'reconnecting', maneuver: 'right', dist: '250', unit: 'ft', ring: 1, clock: '13:10' })],
+    ['Phone offline', 'After the grace; no stale instruction', nav({ view: 'offline', clock: '13:11' })]
+  ] },
+  { id: 'hybrid', title: 'Hybrid · navigation primary, telemetry secondary', items: [
+    ['Far turn', 'Oil and battery below the turn', hybrid({ maneuver: 'right', dist: '0.4', unit: 'mi' })],
+    ['Near turn · then roundabout', 'Turn shrinks to fit the hint', hybrid({ maneuver: 'right', dist: '150', unit: 'ft', ring: 3, then: 'roundabout', clock: '13:06' })],
+    ['Roundabout exit 2 · then left', 'Hint moves to the bottom line', hybrid({ maneuver: 'roundabout', exit: 2, dist: '400', unit: 'ft', ring: 2, then: 'left', clock: '13:07' })],
+    ['Incoming call', 'Takes over the bottom line', hybrid({ maneuver: 'right', dist: '250', unit: 'ft', ring: 1, bottom: 'call', clock: '13:08' })],
+    ['Cold oil after start', 'Oil tile in the cold colour', hybrid({ maneuver: 'straight', dist: '2.1', unit: 'mi', trip: '8.4 mi', oil: '104', oilState: 'cold', clock: '12:34' })],
+    ['Phone offline', 'Telemetry tiles stay live', hybrid({ view: 'offline', clock: '13:11' })]
+  ] }
+];
+
+const want = q.get('sheet');
+document.body.insertAdjacentHTML('beforeend', SHEETS.filter((s) => !want || s.id === want).map((s) =>
+  `<section><h2>${s.title}</h2><div class="grid">${s.items.map(([t, sub, html]) => `<div>${html}<div class="cap"><b>${t}</b><span>${sub}</span></div></div>`).join('')}</div></section>`).join(''));
+}
+</script>
+</body>
+</html>

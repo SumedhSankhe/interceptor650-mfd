@@ -1,10 +1,10 @@
-# MFD display design, 2026-12-03 revision
+# MFD display design language, third generation
 
 **2026-12-03 · design session under Epic A (#50), issues #3 and #7 · design record only: no firmware changed, nothing drawn by LVGL or seen on the panel**
 
-This record revises the [second-generation design language](mfd-hmi-gen2.md) after the first logged ride. It keeps the Warm minimalist palettes, the night and paper-ground day themes and the clock slot. It changes the layout of every mode, adds a Speed and RPM mode, and lists the evidence the decisions rest on.
+This record is the third-generation design language. It revises the [second generation](mfd-hmi-gen2.md) after the first logged ride. It keeps the Warm minimalist palettes, the night and paper-ground day themes and the clock slot. It changes the layout of every mode, adds a Speed and RPM mode, and lists the evidence the decisions rest on.
 
-The owner reviewed the designs on a private design canvas (artboards at the panel's 466 × 466 px). No renders are committed with this record.
+The owner reviewed the designs on a private design canvas (artboards at the panel's 466 × 466 px). The [render gallery](mfd-hmi-gen3/gallery.html) redraws those artboards as a standalone page, and the images under [Renders](#renders) are captures of it.
 
 ## How to read this record
 
@@ -135,13 +135,41 @@ Owner decisions:
 
 Drawn, not discussed: the "then" hint beside the distance, with the turn shrinking to make room; at a roundabout the exit number takes that space and the "then" hint moves to the bottom line; with the phone offline the turn area shows the crossed-out phone and a dash while the tiles stay live; temperatures in °F.
 
+## Renders
+
+Each tile is the 466 × 466 panel at actual pixel size; the thin ring marks the panel edge in the gallery only. All values are illustrative, chosen from the ranges of the 2026-12-03 ride. Text is Arial; the Speed and RPM digits use Arial Black in place of the canvas's stand-in blocky font.
+
+**Night**
+
+![Night: telemetry pages](mfd-hmi-gen3/night-telemetry.png)
+
+![Night: Speed and RPM mode](mfd-hmi-gen3/night-speed.png)
+
+![Night: full navigation](mfd-hmi-gen3/night-navigation.png)
+
+![Night: hybrid](mfd-hmi-gen3/night-hybrid.png)
+
+**Day, paper ground**
+
+![Day: telemetry pages](mfd-hmi-gen3/day-telemetry.png)
+
+![Day: Speed and RPM mode](mfd-hmi-gen3/day-speed.png)
+
+![Day: full navigation](mfd-hmi-gen3/day-navigation.png)
+
+![Day: hybrid](mfd-hmi-gen3/day-hybrid.png)
+
+To redraw them, open `docs/research/mfd-hmi-gen3/gallery.html` in a browser; it needs no build step and no network. Add `?sheet=telemetry` (or `speed`, `navigation`, `hybrid`) for one sheet and `&theme=day` for the day palette. The images were captured on 2026-12-03 with headless Microsoft Edge on Windows at 2490 px wide and device scale 1.
+
+Seen in the renders, not yet discussed: in Hybrid at a roundabout, the exit number and the distance sit side by side (`2` and `400 ft`) and can read as one number.
+
 ## Effect on the gen2 record and the firmware
 
 Superseded in the [gen2 record](mfd-hmi-gen2.md): the 132 px hero and the Oil page layout; "RPM is not shown as a number" (RPM now appears on telemetry page 2 and in the Speed and RPM mode); the 10 s dwell; all rotation holds; "no manual paging"; the oil chips; the separate `NO ADAPTER` and `ECU STALE` words; the Engine and Fuel and ignition list pages; the Navigation and Hybrid layouts, including the maneuver captions; and the instruction not to ship the 60 and 120 °C edges, which now drive tile colour only.
 
 Not decided, so unchanged from gen2: the `ENGINE OFF` state, which now has no exception slot to sit in on the tile pages. The battery check above does not change ADR-016.
 
-Firmware today implements the gen2 record. Implementing this revision is a feature change, and the hardware-validation freeze applies until the owner lifts it.
+Firmware today implements the gen2 record. Implementing gen3 is a feature change, and the hardware-validation freeze applies until the owner lifts it.
 
 ## Not established
 
