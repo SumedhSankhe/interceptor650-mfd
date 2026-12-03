@@ -51,6 +51,8 @@ Publish complete snapshots on material changes and approximately every second wh
 - Sequence 1 establishes the session. Subsequent complete snapshots may skip sequence numbers. The last accepted session ID cannot reopen on the next link, and a duplicate connection notification cannot reset ordering. Propose clarifying that the transport drops callbacks from prior link instances and the sender chooses a new ID after reconnect or sequence exhaustion. The decoder tracks the immediately previous session, leaving transport authentication and cross-link isolation to the authorized transport.
 - Distance uses the complete unsigned 32-bit range. The active snapshot expires at 3000 ms inclusive. Idle, rerouting, arrived and unavailable contain no guidance and remain visible until the next snapshot or disconnect.
 
+- A source that resends its whole state on a fixed cadence can open its link with every-state freshness (`NavFreshness::EveryState`); then every accepted state, not only active guidance, becomes stale 3000 ms after the last accepted snapshot. The `pod` bench image uses this for the Royal Enfield app, which resends about every 1.3 s; its frames are translated to v1 by `firmware/include/mfd/pod_navigation.hpp` (see the [pod record](../verification-tripper-pod.md)). The default stays active-only.
+
 The frame format and the published test vectors are unchanged.
 
 The simulator draws the roundabout counterclockwise for the initial US target.

@@ -19,6 +19,12 @@ struct NavigationSnapshot {
 
 inline constexpr std::size_t navigation_frame_size = 20;
 
+// Which accepted states expire after Navigation::stale_ms without a new accepted snapshot. The v1 companion
+// protocol expires only active guidance; idle, rerouting, arrived and unavailable stay until the next snapshot.
+// A source that resends its current state on a fixed cadence (the Tripper pod app, about every 1.3 s) uses
+// EveryState, so silence from it reads as stale whatever it last said.
+enum class NavFreshness : std::uint8_t { ActiveOnly, EveryState };
+
 inline std::optional<NavigationSnapshot> decode_navigation(const std::uint8_t *bytes, std::size_t size) {
     if (!bytes || size != navigation_frame_size || bytes[0] != 1 ||
         bytes[1] > static_cast<unsigned>(NavState::Unavailable) ||
@@ -59,7 +65,10 @@ public:
     static constexpr std::uint64_t stale_ms = 3000;
 
     // Call only for a new authorized link. Repeated notifications cannot reset ordering.
-    void connect() { connected_ = true; }
+    void connect(NavFreshness freshness = NavFreshness::ActiveOnly) {
+        connected_ = true;
+        freshness_ = freshness;
+    }
 
     void disconnect() {
         if (accepted_) previous_session_ = accepted_->session_id;
@@ -85,8 +94,9 @@ public:
     NavigationSnapshot get(std::uint64_t now) const {
         NavigationSnapshot snapshot = accepted_.value_or(NavigationSnapshot{});
         if (!connected_) snapshot.state = NavState::Disconnected;
-        if (snapshot.state == NavState::Active &&
-            (now < snapshot.received_ms || now - snapshot.received_ms >= stale_ms)) {
+        const bool expires = snapshot.state == NavState::Active ||
+                             (accepted_ && connected_ && freshness_ == NavFreshness::EveryState);
+        if (expires && (now < snapshot.received_ms || now - snapshot.received_ms >= stale_ms)) {
             snapshot.state = NavState::Stale;
             snapshot.maneuver = Maneuver::Unknown;
             snapshot.distance_m.reset();
@@ -97,6 +107,7 @@ public:
 
 private:
     bool connected_ = false;
+    NavFreshness freshness_ = NavFreshness::ActiveOnly;
     std::optional<std::uint32_t> previous_session_;
     std::optional<NavigationSnapshot> accepted_;
 };

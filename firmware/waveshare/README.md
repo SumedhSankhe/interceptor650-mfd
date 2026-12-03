@@ -102,8 +102,9 @@ A local-only bench variant that makes the board stand in for a Royal Enfield Tri
 - **Advertising.** `RE_DISP` with the 128-bit service UUID `01FF0100-BA5E-F4EE-5CA1-EB1E5E4B1CE0`; CTS/ANCS solicitation and TX power move to the scan response. The board keeps advertising while linked and after a disconnect (the real pod stops after link loss). A second, different central is refused.
 - **Security.** The pod link is unencrypted, as on the real pod. The board never starts Bluetooth pairing in this variant: doing so put an iOS system PIN prompt in front of the app's own PIN and the SMP timeout ended the link. No link is dropped for lack of encryption. The iPhone time service (CTS) therefore cannot be read here.
 - **GATT.** The board hosts the pod service with the write-without-response characteristic `01FF0101-...`. As a GATT client it discovers the phone's mirror service and characteristic by UUID once the CTS and ANCS clients are idle, retries with backoff, and writes replies there with Write Without Response.
-- **Replies**, only where the owner's real pod replied: `21 01` makes a random PIN (logged and shown as `PIN nnnnnn`), no reply; `20` plus six digits gives `20 01` (match) or `20 00`; `03 00` gives `03 12 10 01` (captured from the real pod; without it the app drops the link about 40 s later); `30 00` gives `30` plus the 9-character id. Every other frame is logged only. Frames are 20 bytes with CRC-16/CCITT-FALSE over bytes 0-17 (`pod_frame.h`).
-- **Clock.** The app's set-time frame `50 hh mm` (bit 7 of the hour = PM) sets a local hours-and-minutes clock, advanced by the monotonic timer and shown on the gen2 face while no trusted time exists (owner, 2026-12-02). It has no date, seconds or zone and is never written to the RTC; it is lost at power-off until the app reconnects.
+- **Replies**, only where the owner's real pod replied: `21 01` makes a random PIN (logged and shown as `PIN nnnnnn` in a small overlay, the only text the overlay ever shows; a correct PIN, a navigation or resume frame, or a disconnect hides it), no reply; `20` plus six digits gives `20 01` (match) or `20 00`; `03 00` gives `03 12 10 01` (captured from the real pod; without it the app drops the link about 40 s later); `30 00` gives `30` plus the 9-character id. Every other frame is logged only. Frames are 20 bytes with CRC-16/CCITT-FALSE over bytes 0-17 (`pod_frame.h`).
+- **Navigation into the face.** Each CRC-valid navigation frame (`10 …`) goes through the portable translator in `firmware/include/mfd/pod_navigation.hpp` (`pod_nav.cpp`) into the live application as a v1 navigation frame. The pod link is the application's phone link, with every-state freshness: whatever the app last sent goes stale 3 s after its last frame (it resends about every 1.3 s), and a disconnect shows the phone as offline at once. Icons and units come from the community-documented table (`community_interpretation`, owner decision 2026-12-03): arrows and distances show in the Navigation and Hybrid modes, `1C` shows "Rerouting", a destination icon at 0 m shows "Arrived", and an unlisted icon or unit shows "No guidance", never a guessed arrow. `live` and `ancs` do not compile this path.
+- **Clock.** The app's set-time frame `50 hh mm` (hour byte bits 7-6 `10` = PM, `01` = AM, bits 5-0 the 12-hour hour; `pod_time_hour24` in `pod_frame.h`) sets a local hours-and-minutes clock, advanced by the monotonic timer and shown on the gen2 face while no trusted time exists (owner, 2026-12-02). It has no date, seconds or zone and is never written to the RTC; it is lost at power-off until the app reconnects.
 
 Console commands (USB serial, via `pod <command>`):
 
@@ -118,10 +119,10 @@ Log grammar, one line each, `t_us` from `esp_timer_get_time()`; a separate task 
 POD rx t_us=<n> op=<unk> len=<n> crc=<ok|bad> hex=<40 hex chars>
 POD tx t_us=<n> hex=<40 hex chars> rc=<n>
 POD state t_us=<n> what=<adv|connected|disconnected|phone-service|phone-char|no-phone-service|pin|pin-ok|pin-bad|time|error> detail=<token>
-POD nav t_us=<n> b1=<hex> icon=<hex> dist=<n> unit=<n> b6=<hex> next=<hex> b8_9=<n> b10=<hex> b11_13=<hex>
+POD nav t_us=<n> b1=<hex> icon=<hex> dist=<n> unit=<n> b6=<hex> next=<hex> b8_9=<n> b10=<hex> b11_13=<hex> applied=<idle|active|rerouting|arrived|unavailable|rejected|none>
 ```
 
-`op` is always `unk`: the GATT access callback cannot tell a Write Command from a Write Request. The PIN appears in the log and on the display. Raw logs contain the app's frames and stay private (outside the repository).
+`applied` is the v1 state the application accepted from that frame; `rejected` means the application refused it and `none` that no pod link was open. `op` is always `unk`: the GATT access callback cannot tell a Write Command from a Write Request. The PIN appears in the log and on the display. Raw logs contain the app's frames and stay private (outside the repository).
 
 ## Full factory recovery
 

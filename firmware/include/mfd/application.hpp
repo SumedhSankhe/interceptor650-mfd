@@ -114,13 +114,14 @@ public:
         return connected ? ecu_generation_ : 0;
     }
 
-    std::uint64_t set_phone(bool connected, std::uint64_t now) {
+    // `freshness` applies to the link this call opens (see NavFreshness).
+    std::uint64_t set_phone(bool connected, std::uint64_t now, NavFreshness freshness = NavFreshness::ActiveOnly) {
         if (!advance(now)) return 0;
         if (connected != phone_connected_) {
             phone_connected_ = connected;
             if (connected) {
                 ++phone_generation_;
-                navigation_.connect();
+                navigation_.connect(freshness);
             } else {
                 navigation_.disconnect();
             }

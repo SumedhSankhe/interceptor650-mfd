@@ -257,6 +257,22 @@ ApplicationSnapshot obd_bench_snapshot(Timestamp clock) {
     return snap;
 }
 
+#ifdef MFD_POD_LISTEN
+std::uint64_t obd_bench_phone_link(bool connected) {
+    xSemaphoreTake(app_lock, portMAX_DELAY);
+    const auto link = app->set_phone(connected, now_ms(), NavFreshness::EveryState);
+    xSemaphoreGive(app_lock);
+    return link;
+}
+
+bool obd_bench_navigation(const NavigationEvent &event) {
+    xSemaphoreTake(app_lock, portMAX_DELAY);
+    const bool ok = app->ingest(event, now_ms());
+    xSemaphoreGive(app_lock);
+    return ok;
+}
+#endif
+
 // The supervisor task alone. The combined OBD and phone-time image (MFD_OBD_PHONE) starts it from
 // vgate_client_start(), once cts_bench.c has started the shared NimBLE host.
 extern "C" void obd_bench_supervisor_start(void) {

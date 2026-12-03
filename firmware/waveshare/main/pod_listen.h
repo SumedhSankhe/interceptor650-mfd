@@ -9,6 +9,7 @@
 // display overlay run in a separate task; pod_command() runs in the console task and only reads or posts.
 #pragma once
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 #include "esp_err.h"
 #include "host/ble_uuid.h"
@@ -30,6 +31,13 @@ bool pod_busy(void);                                   // phone-service discover
 void pod_note(const char *what, const char *detail);   // state line from cts_bench (host task)
 esp_err_t pod_command(const char *argument);           // "status" | "id <9 chars>" | "pin"
 bool pod_local_time(unsigned *hour, unsigned *minute);   // local time from the RE app, advanced; any task
+
+// Navigation into the application (pod_nav.cpp; host task). pod_nav_frame returns the applied v1 state
+// (0 idle .. 4 unavailable), or one of these.
+#define POD_NAV_NOT_APPLIED (-1) // not a navigation frame, or no link
+#define POD_NAV_REJECTED (-2)    // the application refused the v1 frame
+void pod_nav_link(bool up);
+int pod_nav_frame(const uint8_t *frame, size_t size);
 
 #ifdef __cplusplus
 }
