@@ -23,6 +23,50 @@ The `idf.py` commands in the sections below are each variant's options, as encod
 `firmware/build.sh`; they also run by hand inside that container from `firmware/waveshare`, where
 `WAVESHARE_VENDOR=/vendor` is already set.
 
+## Live image and capturing its log
+
+`firmware/build.sh live` is the base image (owner, 2026-12-02). It runs the Vgate OBD acquisition, phone time over the Current Time Service with persistent bonds, and the gen2 face with touch. Flash the app only, at 0x10000, and keep the board's `nvs`, which holds the phone bond.
+
+The board stores no logs. Its only diagnostic record is the text it prints on the USB serial port:
+- `OBD status` every 5 s (link state, timeouts, reconnects, heap, `stack_hwm`);
+- `OBD ev`, `OBD param` and `OBD dtc` as values and trouble-code reads arrive, plus an `OBD sum` summary;
+- `CTS` lines for phone time reads and clock sets.
+
+Whatever powers the board over USB must also capture that log. Use `tools/cts/bench.py`:
+- It opens the port with DTR and RTS deasserted, so the board does not reset and the phone stays connected.
+- It stamps every line with the host's UTC time.
+- It reopens the port after a board power cycle.
+- It never writes a pairing key to the log.
+
+Keep logs outside the repository, in a private folder.
+
+**macOS** (2026-12-02: pyserial installed and the port found; a full capture is not yet confirmed):
+
+~~~sh
+# once
+source ~/.venvs/mfd-ble/bin/activate
+pip install pyserial==3.5
+mkdir -p ~/mfd-private/live
+
+# each session, from the repository root with the venv active
+ls /dev/cu.usbmodem*        # the board, for example /dev/cu.usbmodem1101
+caffeinate -dims python3 tools/cts/bench.py /dev/cu.usbmodem1101 ~/mfd-private/live/$(date -u +%Y%m%dT%H%M%SZ)-live.log --verbose
+~~~
+
+- Use the port name `ls` prints. Check it again after replugging the board.
+- `caffeinate` keeps the Mac awake. A sleeping Mac can cut USB power to the board and end the capture, so keep it on mains with the lid open.
+- Type `quit` to end the capture.
+- If the port cannot be opened, the tool has already created an empty log file. Delete it; the next run gets a new name.
+
+**Windows:** run the same tool with the COM port, for example `python tools/cts/bench.py COM3 <private log> --verbose`, using the isolated esptool and pyserial environment.
+
+**Notes to keep beside each log** (UTC where possible):
+- key on, engine start, engine stop and key off;
+- for the [ADR-016](../../docs/adr/README.md) ±0.2 V gate, a meter reading across the battery terminals and its time, to compare with the nearest logged `ATRV`;
+- the observed theme switch at 17:00 or 07:00;
+- the ambient temperature;
+- anything unusual on the screen.
+
 ## Full factory recovery
 
 On this Windows bench, use the isolated esptool 5.7.0 environment, close serial
