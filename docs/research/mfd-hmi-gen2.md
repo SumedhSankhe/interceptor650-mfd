@@ -2,6 +2,8 @@
 
 **2026-12-02 · desk design exploration under Epic A (#50), issue #3 · not implemented, not run on hardware**
 
+> **Revised 2026-12-03.** The [2026-12-03 revision](mfd-hmi-gen2-revision.md) replaces this record's layouts for every mode, its rotation rules and its oil chips, and adds a Speed and RPM mode. Palettes, the clock and the unavailable-value rules here still apply.
+
 This record sets out one rider-facing design language for the 466 × 466 AMOLED, grounded in what the motorcycle actually reports ([on-bike discovery, 2026-12-02 UTC](../verification-vgate-bench.md#on-bike-pid-discovery-results-2026-12-02-utc)). It follows the [first design sprint](mfd-ui-ux-sprint.md) and the [physical three-face comparison](../verification-physical-mfd.md).
 
 It is a design record only. No firmware, renderer, provider, reducer or simulator code changed. Nothing here has been drawn by LVGL or seen on the panel, so it establishes no readability, timing or memory result. The existing Cool minimalist, Warm minimalist and Instrument-inspired prototypes are untouched and remain available for comparison.
