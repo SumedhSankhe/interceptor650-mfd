@@ -1,0 +1,246 @@
+# Summary lines from esp-emu 1.3.0 runs of firmware/virtual/startup75 (2026-12-02).
+# One block per boot log: <image>-<depth>-<core>-<verify>-<load>[-direct]-<attempt>. Times in microseconds, sizes in bytes.
+# PACING is derived from the per-frame completion times (ROW/FRAME lines): interval between consecutive completed frames.
+
+## baseline-original-1-0-0-0-1.log
+RESULT mode=1 misses=0 mismatch=0 setup=353466 sequence=2500001 handoff=45694 boot=3772495 peak=2888924
+PACING frames=150 median_us=16667 p95_us=18542 max_us=20437
+
+## baseline-original-3-0-0-0-1.log
+RESULT mode=3 misses=150 mismatch=0 setup=353466 sequence=3815077 handoff=45701 boot=5087578 peak=2888924
+PACING frames=150 median_us=27964 p95_us=31005 max_us=31994
+
+## host-original-16-1-0-1-1.log
+RESULT depth=16 core=1 verify=0 load=1 misses=0 empty=0 late=0 wrong=0 setup=38481 duration=2500000 handoff=46470 boot=3469773 peak=1141320 net=42924 psnet=33992 produced=150 released=150 raw=2361466 cleanup=49
+WINDOW begin=923303 end=3423303
+LOAD telemetry_start=923323 telemetry_end=2923340 writes=12 events=5 ble_start=923384 ble_end=923908 ble_rc=0 synced=0
+PACING frames=150 median_us=16667 p95_us=18511 max_us=20346
+
+## host-original-2-1-0-0-1.log
+RESULT depth=2 core=1 verify=0 load=0 misses=0 empty=0 late=0 wrong=0 setup=34750 duration=2500000 handoff=46366 boot=3465938 peak=586728 net=32 psnet=0 produced=150 released=150 raw=2361466 cleanup=48
+PACING frames=150 median_us=16667 p95_us=18545 max_us=20441
+
+## host-original-2-1-0-1-1.log
+RESULT depth=2 core=1 verify=0 load=1 misses=0 empty=0 late=0 wrong=0 setup=34750 duration=2500000 handoff=46366 boot=3465938 peak=644116 net=42932 psnet=33992 produced=150 released=150 raw=2361466 cleanup=48
+WINDOW begin=919572 end=3419572
+LOAD telemetry_start=919592 telemetry_end=2919340 writes=12 events=5 ble_start=919653 ble_end=920183 ble_rc=0 synced=0
+PACING frames=150 median_us=16667 p95_us=18546 max_us=20437
+
+## host-original-2-1-0-1-2.log
+RESULT depth=2 core=1 verify=0 load=1 misses=0 empty=0 late=0 wrong=0 setup=34750 duration=2500000 handoff=46366 boot=3465938 peak=644116 net=42932 psnet=33992 produced=150 released=150 raw=2361466 cleanup=48
+WINDOW begin=919572 end=3419572
+LOAD telemetry_start=919592 telemetry_end=2919340 writes=12 events=5 ble_start=919653 ble_end=920183 ble_rc=0 synced=0
+PACING frames=150 median_us=16667 p95_us=18546 max_us=20437
+
+## host-original-2-1-1-1-1.log
+RESULT depth=2 core=1 verify=1 load=1 misses=150 empty=0 late=133 wrong=0 setup=34750 duration=3830437 handoff=46453 boot=4796462 peak=644132 net=42932 psnet=33992 produced=150 released=150 raw=2361466 cleanup=48
+WINDOW begin=919572 end=4750009
+LOAD telemetry_start=919592 telemetry_end=2919340 writes=12 events=5 ble_start=919653 ble_end=920183 ble_rc=0 synced=0
+PACING frames=150 median_us=28160 p95_us=31207 max_us=32113
+
+## host-original-32-1-0-1-1.log
+RESULT depth=32 core=1 verify=0 load=1 misses=0 empty=0 late=0 wrong=0 setup=70254 duration=2500000 handoff=46402 boot=3501478 peak=1639408 net=42800 psnet=33864 produced=150 released=150 raw=2361466 cleanup=48
+WINDOW begin=955076 end=3455076
+LOAD telemetry_start=955096 telemetry_end=2954187 writes=12 events=5 ble_start=955158 ble_end=955710 ble_rc=0 synced=0
+PACING frames=150 median_us=16667 p95_us=18508 max_us=20393
+
+## host-original-4-1-0-1-1.log
+RESULT depth=4 core=1 verify=0 load=1 misses=0 empty=0 late=0 wrong=0 setup=34754 duration=2500000 handoff=46362 boot=3465938 peak=720412 net=42920 psnet=33992 produced=150 released=150 raw=2361466 cleanup=49
+WINDOW begin=919576 end=3419576
+LOAD telemetry_start=919596 telemetry_end=2919340 writes=12 events=5 ble_start=919658 ble_end=920187 ble_rc=0 synced=0
+PACING frames=150 median_us=16667 p95_us=18547 max_us=20433
+
+## host-original-8-1-0-1-1.log
+RESULT depth=8 core=1 verify=0 load=1 misses=0 empty=0 late=0 wrong=0 setup=34762 duration=2500000 handoff=46383 boot=3465967 peak=859728 net=42920 psnet=33992 produced=150 released=150 raw=2361466 cleanup=48
+WINDOW begin=919584 end=3419584
+LOAD telemetry_start=919604 telemetry_end=2919187 writes=12 events=5 ble_start=919666 ble_end=920193 ble_rc=0 synced=0
+PACING frames=150 median_us=16667 p95_us=18543 max_us=20440
+
+## host-xor-2-1-0-1-1.log
+RESULT depth=2 core=1 verify=0 load=1 misses=0 empty=0 late=0 wrong=0 setup=34755 duration=2500000 handoff=46368 boot=3449385 peak=628500 net=42932 psnet=33992 produced=150 released=150 raw=2361466 cleanup=49
+WINDOW begin=903017 end=3403017
+LOAD telemetry_start=903036 telemetry_end=2902782 writes=12 events=5 ble_start=903098 ble_end=903627 ble_rc=0 synced=0
+PACING frames=150 median_us=16667 p95_us=18548 max_us=20595
+
+## host-xor-2-1-1-1-1.log
+RESULT depth=2 core=1 verify=1 load=1 misses=150 empty=0 late=133 wrong=0 setup=34755 duration=3856341 handoff=46437 boot=4805795 peak=628516 net=42932 psnet=33992 produced=150 released=150 raw=2361466 cleanup=48
+WINDOW begin=903017 end=4759358
+LOAD telemetry_start=903036 telemetry_end=2902782 writes=12 events=5 ble_start=903098 ble_end=903627 ble_rc=0 synced=0
+PACING frames=150 median_us=28297 p95_us=31399 max_us=32535
+
+## radio-original-16-1-0-1-1.log
+INCOMPLETE last_line: [INFO  cli::run] Timeout reached after 16.000365955s
+last_ble_line: I (935) BLE_INIT: Bluetooth MAC: 24:0a:c4:00:00:03
+
+## radio-original-2-1-0-0-1.log
+RESULT depth=2 core=1 verify=0 load=0 misses=0 empty=0 late=0 wrong=0 setup=34751 duration=2500000 handoff=46367 boot=3477243 peak=606956 net=32 psnet=0 produced=150 released=150 raw=2361466 cleanup=48
+PACING frames=150 median_us=16668 p95_us=18543 max_us=20435
+
+## radio-original-2-1-0-1-1.log
+INCOMPLETE last_line: [INFO  cli::run] Timeout reached after 16.000753721s
+last_ble_line: I (931) BLE_INIT: Bluetooth MAC: 24:0a:c4:00:00:03
+
+## radio-original-2-1-0-1-direct-1.log
+INCOMPLETE last_line: [INFO  cli::run] Timeout reached after 24.000665508s
+last_ble_line: I (931) BLE_INIT: Bluetooth MAC: 24:0a:c4:00:00:03
+
+## radio-original-2-1-1-1-1.log
+INCOMPLETE last_line: [INFO  cli::run] Timeout reached after 16.000336738s
+last_ble_line: I (931) BLE_INIT: Bluetooth MAC: 24:0a:c4:00:00:03
+
+## radio-original-32-1-0-1-1.log
+INCOMPLETE last_line: [INFO  cli::run] Timeout reached after 16.000370553s
+last_ble_line: I (967) BLE_INIT: Bluetooth MAC: 24:0a:c4:00:00:03
+
+## radio-original-4-1-0-1-1.log
+INCOMPLETE last_line: [INFO  cli::run] Timeout reached after 16.000867903s
+last_ble_line: I (931) BLE_INIT: Bluetooth MAC: 24:0a:c4:00:00:03
+
+## radio-original-8-1-0-1-1.log
+INCOMPLETE last_line: [INFO  cli::run] Timeout reached after 16.000270421s
+last_ble_line: I (931) BLE_INIT: Bluetooth MAC: 24:0a:c4:00:00:03
+
+## standard-9-2-1-0-0-1.log
+RESULT depth=2 core=1 verify=0 load=0 misses=0 empty=0 late=0 wrong=0 setup=34398 duration=2500000 handoff=45700 boot=3455040 peak=580840 net=32 psnet=0 produced=150 released=150 raw=2361466 cleanup=49
+PACING frames=150 median_us=16667 p95_us=18520 max_us=20385
+
+## standard-9-2-1-1-0-1.log
+RESULT depth=2 core=1 verify=1 load=0 misses=150 empty=0 late=133 wrong=0 setup=34398 duration=3819014 handoff=45730 boot=4774084 peak=580840 net=32 psnet=0 produced=150 released=150 raw=2361466 cleanup=48
+PACING frames=150 median_us=27987 p95_us=31056 max_us=32096
+
+## standard-original-16-0-0-0-1.log
+RESULT depth=16 core=0 verify=0 load=0 misses=6 empty=0 late=0 wrong=0 setup=38164 duration=2500000 handoff=45664 boot=3458761 peak=1078048 net=32 psnet=0 produced=150 released=150 raw=2361466 cleanup=49
+PACING frames=150 median_us=16666 p95_us=18801 max_us=20594
+
+## standard-original-16-1-0-0-1.log
+RESULT depth=16 core=1 verify=0 load=0 misses=0 empty=0 late=0 wrong=0 setup=38127 duration=2500000 handoff=45690 boot=3458750 peak=1078048 net=32 psnet=0 produced=150 released=150 raw=2361466 cleanup=49
+PACING frames=150 median_us=16667 p95_us=18547 max_us=20429
+
+## standard-original-16-1-0-0-2.log
+RESULT depth=16 core=1 verify=0 load=0 misses=0 empty=0 late=0 wrong=0 setup=38127 duration=2500001 handoff=45689 boot=3458765 peak=1077944 net=32 psnet=0 produced=150 released=150 raw=2361466 cleanup=48
+PACING frames=150 median_us=16667 p95_us=18543 max_us=20423
+
+## standard-original-16-1-1-0-1.log
+RESULT depth=16 core=1 verify=1 load=0 misses=150 empty=0 late=99 wrong=0 setup=38127 duration=3819147 handoff=45729 boot=4777951 peak=1077944 net=32 psnet=0 produced=150 released=150 raw=2361466 cleanup=50
+PACING frames=150 median_us=27983 p95_us=31046 max_us=32082
+
+## standard-original-2-0-0-0-1.log
+RESULT depth=2 core=0 verify=0 load=0 misses=20 empty=0 late=0 wrong=0 setup=34398 duration=2500000 handoff=45702 boot=3455033 peak=580840 net=32 psnet=0 produced=150 released=150 raw=2361466 cleanup=49
+PACING frames=150 median_us=16667 p95_us=18429 max_us=20962
+
+## standard-original-2-1-0-0-1.log
+RESULT depth=2 core=1 verify=0 load=0 misses=0 empty=0 late=0 wrong=0 setup=34397 duration=2500000 handoff=45702 boot=3455032 peak=580840 net=32 psnet=0 produced=150 released=150 raw=2361466 cleanup=49
+PACING frames=150 median_us=16667 p95_us=18517 max_us=20389
+
+## standard-original-2-1-0-0-2.log
+RESULT depth=2 core=1 verify=0 load=0 misses=0 empty=0 late=0 wrong=0 setup=34397 duration=2500000 handoff=45701 boot=3455046 peak=579816 net=32 psnet=0 produced=150 released=150 raw=2361466 cleanup=49
+PACING frames=150 median_us=16667 p95_us=18522 max_us=20389
+
+## standard-original-2-1-0-1-1.log
+RESULT depth=2 core=1 verify=0 load=1 misses=0 empty=0 late=0 wrong=0 setup=34397 duration=2500000 handoff=45701 boot=3455046 peak=591144 net=32 psnet=0 produced=150 released=150 raw=2361466 cleanup=49
+WINDOW begin=909345 end=3409345
+LOAD telemetry_start=909364 telemetry_end=2908495 writes=12 events=5 ble_start=0 ble_end=0 ble_rc=-1 synced=0
+PACING frames=150 median_us=16667 p95_us=18522 max_us=20389
+
+## standard-original-2-1-1-0-1.log
+RESULT depth=2 core=1 verify=1 load=0 misses=150 empty=0 late=133 wrong=0 setup=34397 duration=3819007 handoff=45735 boot=4774087 peak=579816 net=32 psnet=0 produced=150 released=150 raw=2361466 cleanup=50
+PACING frames=150 median_us=27986 p95_us=31053 max_us=32099
+
+## standard-original-2-1-2-0-1.log
+RESULT depth=2 core=1 verify=2 load=0 misses=150 empty=0 late=133 wrong=0 setup=2573824 duration=3819006 handoff=45656 boot=7313434 peak=579816 net=32 psnet=0 produced=150 released=150 raw=2361466 cleanup=48
+BATCH frames=1200 bytes=18891728 elapsed_us=2539428
+PACING frames=150 median_us=27992 p95_us=31024 max_us=32065
+
+## standard-original-2-1-3-0-1.log
+CLEAN initial=6050571 after=6050539 ext_before=5980868 ext_after=5980868 wrong=0 returned=150
+CLEAN initial=6050539 after=6050539 ext_before=5980868 ext_after=5980868 wrong=0 returned=150
+INCOMPLETE last_line: [INFO  cli::run] Timeout reached after 16.000049085s
+
+## standard-original-2-1-3-0-2.log
+CLEAN initial=6050571 after=6050539 ext_before=5980868 ext_after=5980868 wrong=0 returned=150
+CLEAN initial=6050539 after=6050539 ext_before=5980868 ext_after=5980868 wrong=0 returned=150
+CLEAN initial=6050539 after=6050539 ext_before=5980868 ext_after=5980868 wrong=0 returned=150
+RESULT depth=2 core=1 verify=3 load=0 misses=150 empty=0 late=133 wrong=0 setup=34380 duration=3818944 handoff=45757 boot=12481026 peak=579784 net=0 psnet=0 produced=150 released=150 raw=2361466 cleanup=49
+PACING frames=150 median_us=27980 p95_us=31056 max_us=32073
+
+## standard-original-32-0-0-0-1.log
+RESULT depth=32 core=0 verify=0 load=0 misses=1 empty=0 late=0 wrong=0 setup=70163 duration=2500000 handoff=45666 boot=3490762 peak=1583352 net=32 psnet=0 produced=150 released=150 raw=2361466 cleanup=49
+PACING frames=150 median_us=16668 p95_us=18727 max_us=21232
+
+## standard-original-32-1-0-0-1.log
+RESULT depth=32 core=1 verify=0 load=0 misses=0 empty=0 late=0 wrong=0 setup=69900 duration=2500001 handoff=45679 boot=3490513 peak=1583352 net=32 psnet=0 produced=150 released=150 raw=2361466 cleanup=48
+PACING frames=150 median_us=16667 p95_us=18527 max_us=20402
+
+## standard-original-32-1-0-0-2.log
+RESULT depth=32 core=1 verify=0 load=0 misses=0 empty=0 late=0 wrong=0 setup=69902 duration=2500001 handoff=45674 boot=3490525 peak=1583352 net=32 psnet=0 produced=150 released=150 raw=2361466 cleanup=49
+PACING frames=150 median_us=16667 p95_us=18519 max_us=20402
+
+## standard-original-32-1-1-0-1.log
+RESULT depth=32 core=1 verify=1 load=0 misses=150 empty=0 late=61 wrong=0 setup=69902 duration=3819034 handoff=45677 boot=4809561 peak=1583352 net=32 psnet=0 produced=150 released=150 raw=2361466 cleanup=48
+PACING frames=150 median_us=27996 p95_us=31030 max_us=32059
+
+## standard-original-4-0-0-0-1.log
+RESULT depth=4 core=0 verify=0 load=0 misses=21 empty=0 late=0 wrong=0 setup=34401 duration=2500000 handoff=45697 boot=3455031 peak=657136 net=32 psnet=0 produced=150 released=150 raw=2361466 cleanup=48
+PACING frames=150 median_us=16656 p95_us=18799 max_us=20215
+
+## standard-original-4-1-0-0-1.log
+RESULT depth=4 core=1 verify=0 load=0 misses=0 empty=0 late=0 wrong=0 setup=34400 duration=2500000 handoff=45700 boot=3455033 peak=657136 net=32 psnet=0 produced=150 released=150 raw=2361466 cleanup=48
+PACING frames=150 median_us=16666 p95_us=18517 max_us=20368
+
+## standard-original-4-1-0-0-2.log
+RESULT depth=4 core=1 verify=0 load=0 misses=0 empty=0 late=0 wrong=0 setup=34400 duration=2500000 handoff=45698 boot=3455046 peak=656888 net=32 psnet=0 produced=150 released=150 raw=2361466 cleanup=49
+PACING frames=150 median_us=16669 p95_us=18522 max_us=20368
+
+## standard-original-4-1-1-0-1.log
+RESULT depth=4 core=1 verify=1 load=0 misses=150 empty=0 late=128 wrong=0 setup=34400 duration=3819002 handoff=45740 boot=4774090 peak=656888 net=32 psnet=0 produced=150 released=150 raw=2361466 cleanup=49
+PACING frames=150 median_us=27983 p95_us=31033 max_us=32088
+
+## standard-original-8-0-0-0-1.log
+RESULT depth=8 core=0 verify=0 load=0 misses=15 empty=0 late=0 wrong=0 setup=34410 duration=2500000 handoff=45691 boot=3455034 peak=796416 net=32 psnet=0 produced=150 released=150 raw=2361466 cleanup=49
+PACING frames=150 median_us=16666 p95_us=18385 max_us=20883
+
+## standard-original-8-1-0-0-1.log
+RESULT depth=8 core=1 verify=0 load=0 misses=0 empty=0 late=0 wrong=0 setup=34409 duration=2500000 handoff=45693 boot=3455035 peak=796416 net=32 psnet=0 produced=150 released=150 raw=2361466 cleanup=49
+PACING frames=150 median_us=16668 p95_us=18517 max_us=20367
+
+## standard-original-8-1-0-0-2.log
+RESULT depth=8 core=1 verify=0 load=0 misses=0 empty=0 late=0 wrong=0 setup=34409 duration=2500000 handoff=45691 boot=3455048 peak=795392 net=32 psnet=0 produced=150 released=150 raw=2361466 cleanup=49
+PACING frames=150 median_us=16666 p95_us=18518 max_us=20365
+
+## standard-original-8-1-1-0-1.log
+RESULT depth=8 core=1 verify=1 load=0 misses=150 empty=0 late=118 wrong=0 setup=34409 duration=3818979 handoff=45748 boot=4774084 peak=795392 net=32 psnet=0 produced=150 released=150 raw=2361466 cleanup=50
+PACING frames=150 median_us=27984 p95_us=31041 max_us=32077
+
+## standard-xor-2-1-0-0-1.log
+RESULT depth=2 core=1 verify=0 load=0 misses=0 empty=0 late=0 wrong=0 setup=34395 duration=2500000 handoff=45701 boot=3438457 peak=565480 net=32 psnet=0 produced=150 released=150 raw=2361466 cleanup=49
+PACING frames=150 median_us=16667 p95_us=18547 max_us=20608
+
+## standard-xor-2-1-0-0-2.log
+RESULT depth=2 core=1 verify=0 load=0 misses=0 empty=0 late=0 wrong=0 setup=34395 duration=2500000 handoff=45701 boot=3438457 peak=565480 net=32 psnet=0 produced=150 released=150 raw=2361466 cleanup=49
+PACING frames=150 median_us=16667 p95_us=18547 max_us=20608
+
+## standard-xor-2-1-1-0-1.log
+RESULT depth=2 core=1 verify=1 load=0 misses=150 empty=0 late=133 wrong=0 setup=34395 duration=3845374 handoff=45682 boot=4783812 peak=565480 net=32 psnet=0 produced=150 released=150 raw=2361466 cleanup=49
+PACING frames=150 median_us=28180 p95_us=31257 max_us=32450
+
+## standard-xor-2-1-2-0-1.log
+RESULT depth=2 core=1 verify=2 load=0 misses=150 empty=0 late=133 wrong=0 setup=2326212 duration=3845543 handoff=45673 boot=7075789 peak=565480 net=32 psnet=0 produced=150 released=150 raw=2361466 cleanup=48
+BATCH frames=1200 bytes=18891728 elapsed_us=2291818
+PACING frames=150 median_us=28176 p95_us=31267 max_us=32437
+
+## standard-xor-2-1-3-0-1.log
+CLEAN initial=6297595 after=6297563 ext_before=6227892 ext_after=6227892 wrong=0 returned=150
+CLEAN initial=6297563 after=6297563 ext_before=6227892 ext_after=6227892 wrong=0 returned=150
+CLEAN initial=6297563 after=6297563 ext_before=6227892 ext_after=6227892 wrong=0 returned=150
+RESULT depth=2 core=1 verify=3 load=0 misses=150 empty=0 late=133 wrong=0 setup=34336 duration=3845517 handoff=45750 boot=12543835 peak=565448 net=0 psnet=0 produced=150 released=150 raw=2361466 cleanup=61
+PACING frames=150 median_us=28169 p95_us=31261 max_us=32443
+
+# App image sizes (interceptor650_mfd.bin)
+baseline-original 2456000
+host-original 2616880
+host-xor 2370224
+radio-original 2764624
+radio-xor 2517968
+standard-9 2478128
+standard-original 2478304
+standard-xor 2231648
