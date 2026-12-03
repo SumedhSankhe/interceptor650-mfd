@@ -1,0 +1,365 @@
+{
+  "notice": "SANITIZED SUMMARY. Derived from a private capture; contains no raw notification text, hex, raw UIDs or bundle IDs of non-allowlisted apps. Classifier is an unvalidated hypothesis.",
+  "parse": {
+    "lines": 18461,
+    "events": 101,
+    "ignored_lines": 18349,
+    "unknown_kinds": {
+      "rx": 11
+    },
+    "malformed": {},
+    "malformed_total": 0,
+    "truncated_or_utf8": {}
+  },
+  "link_states": {
+    "discovered": 1,
+    "subscribed": 1
+  },
+  "per_app": {
+    "allowlisted": {
+      "com.apple.reminders": {
+        "uids": 1,
+        "events_by_type": {
+          "added": 1,
+          "removed": 1
+        },
+        "events_by_category": {
+          "Schedule": 2
+        }
+      },
+      "com.google.Maps": {
+        "uids": 3,
+        "events_by_type": {
+          "added": 3,
+          "removed": 2
+        },
+        "events_by_category": {
+          "Location": 5
+        }
+      }
+    },
+    "other_apps": {
+      "distinct_notifications": 3,
+      "events_by_category": {
+        "Social": 1,
+        "Other": 3
+      },
+      "events_by_type": {
+        "added": 3,
+        "removed": 1
+      }
+    },
+    "allowlisted_events_by_category": {
+      "Schedule": 2,
+      "Location": 5
+    },
+    "allowlisted_events_by_type": {
+      "added": 4,
+      "removed": 3
+    }
+  },
+  "uids": [
+    {
+      "uid": "n1",
+      "allowed": false,
+      "events": [
+        {
+          "t_ms": 233558.4,
+          "ev": "added",
+          "flags": "0x10",
+          "flag_names": [
+            "NegativeAction"
+          ],
+          "cat": "Social",
+          "count": 1,
+          "line": 2228
+        }
+      ],
+      "text_fetches": 0,
+      "text_changes": 0,
+      "shapes": []
+    },
+    {
+      "uid": "n2",
+      "allowed": true,
+      "events": [
+        {
+          "t_ms": 273340.4,
+          "ev": "added",
+          "flags": "0x10",
+          "flag_names": [
+            "NegativeAction"
+          ],
+          "cat": "Schedule",
+          "count": 1,
+          "line": 2641
+        },
+        {
+          "t_ms": 334452.8,
+          "ev": "removed",
+          "flags": "0x10",
+          "flag_names": [
+            "NegativeAction"
+          ],
+          "cat": "Schedule",
+          "count": 0,
+          "line": 3299
+        }
+      ],
+      "text_fetches": 1,
+      "text_changes": 0,
+      "shapes": [
+        "<unrecognised text len=27>"
+      ]
+    },
+    {
+      "uid": "n3",
+      "allowed": true,
+      "events": [
+        {
+          "t_ms": 826838.1,
+          "ev": "added",
+          "flags": "0x10",
+          "flag_names": [
+            "NegativeAction"
+          ],
+          "cat": "Location",
+          "count": 1,
+          "line": 8324
+        },
+        {
+          "t_ms": 865089.0,
+          "ev": "removed",
+          "flags": "0x10",
+          "flag_names": [
+            "NegativeAction"
+          ],
+          "cat": "Location",
+          "count": 0,
+          "line": 8734
+        }
+      ],
+      "text_fetches": 1,
+      "text_changes": 0,
+      "shapes": [
+        "<unrecognised text len=139>"
+      ]
+    },
+    {
+      "uid": "n4",
+      "allowed": true,
+      "events": [
+        {
+          "t_ms": 981463.7,
+          "ev": "added",
+          "flags": "0x10",
+          "flag_names": [
+            "NegativeAction"
+          ],
+          "cat": "Location",
+          "count": 1,
+          "line": 9918
+        },
+        {
+          "t_ms": 1086948.3,
+          "ev": "removed",
+          "flags": "0x10",
+          "flag_names": [
+            "NegativeAction"
+          ],
+          "cat": "Location",
+          "count": 0,
+          "line": 11007
+        }
+      ],
+      "text_fetches": 1,
+      "text_changes": 0,
+      "shapes": [
+        "<unrecognised text len=78>"
+      ]
+    },
+    {
+      "uid": "n5",
+      "allowed": false,
+      "events": [
+        {
+          "t_ms": 1074017.7,
+          "ev": "added",
+          "flags": "0x10",
+          "flag_names": [
+            "NegativeAction"
+          ],
+          "cat": "Other",
+          "count": 1,
+          "line": 10858
+        },
+        {
+          "t_ms": 1088778.4,
+          "ev": "removed",
+          "flags": "0x10",
+          "flag_names": [
+            "NegativeAction"
+          ],
+          "cat": "Other",
+          "count": 0,
+          "line": 11016
+        }
+      ],
+      "text_fetches": 0,
+      "text_changes": 0,
+      "shapes": []
+    },
+    {
+      "uid": "n6",
+      "allowed": false,
+      "events": [
+        {
+          "t_ms": 1431212.8,
+          "ev": "added",
+          "flags": "0x30",
+          "flag_names": [
+            "NegativeAction"
+          ],
+          "cat": "Other",
+          "count": 1,
+          "line": 14533
+        }
+      ],
+      "text_fetches": 0,
+      "text_changes": 0,
+      "shapes": []
+    },
+    {
+      "uid": "n7",
+      "allowed": true,
+      "events": [
+        {
+          "t_ms": 1635461.8,
+          "ev": "added",
+          "flags": "0x10",
+          "flag_names": [
+            "NegativeAction"
+          ],
+          "cat": "Location",
+          "count": 1,
+          "line": 16614
+        }
+      ],
+      "text_fetches": 1,
+      "text_changes": 0,
+      "shapes": [
+        "<unrecognised text len=115>"
+      ]
+    }
+  ],
+  "cadence": {
+    "modified_intervals": {
+      "n": 0
+    },
+    "ns_event_intervals": {
+      "n": 6,
+      "min_ms": 38251.0,
+      "median_ms": 110929.6,
+      "mean_ms": 227020.2,
+      "p90_ms": 492385.3,
+      "max_ms": 548513.5
+    },
+    "mark_to_next_update_ms": []
+  },
+  "marks": [],
+  "stage_c": {
+    "verdict": "FAIL",
+    "reason": "allowlisted-app notifications exist but none carry navigation guidance text",
+    "ambiguous_only_non_guidance": true,
+    "fields": {
+      "next_maneuver": {
+        "status": "NOT-OBSERVED",
+        "detail": "no guidance text from the allowlisted app",
+        "evidence": []
+      },
+      "distance_to_maneuver": {
+        "status": "NOT-OBSERVED",
+        "detail": "no guidance text from the allowlisted app",
+        "evidence": []
+      },
+      "distance_on_maneuver_change": {
+        "status": "NOT-OBSERVED",
+        "detail": "no guidance text from the allowlisted app",
+        "evidence": []
+      },
+      "road_name": {
+        "status": "NOT-OBSERVED",
+        "detail": "no guidance text from the allowlisted app",
+        "evidence": []
+      },
+      "roundabout_exit": {
+        "status": "NOT-OBSERVED",
+        "detail": "no guidance text from the allowlisted app",
+        "evidence": []
+      },
+      "rerouting": {
+        "status": "NOT-OBSERVED",
+        "detail": "no reroute text and no reroute mark",
+        "evidence": []
+      },
+      "arrival": {
+        "status": "NOT-OBSERVED",
+        "detail": "no navigation text",
+        "evidence": []
+      },
+      "remaining_distance_eta": {
+        "status": "NOT-OBSERVED",
+        "detail": "no navigation text",
+        "evidence": []
+      }
+    }
+  },
+  "stage_d": {
+    "verdict_of_log_derivable_checks": "NOT-APPLICABLE (Stage C FAIL; Stage D runs only after C is PASS or PARTIAL)",
+    "checks": {
+      "redacted_text_is_unavailable": {
+        "status": "NOT-OBSERVED",
+        "detail": "0 allowlisted notification(s) with all text lengths 0; analyzer treats each as unavailable (the firmware display behaviour needs its own check)",
+        "evidence": []
+      },
+      "no_guidance_after_disconnect": {
+        "status": "NOT-OBSERVED",
+        "detail": "0 link-loss event(s) (marks or service-changed/unavailable/disabled); 0 guidance notification(s) before re-subscription",
+        "evidence": []
+      },
+      "preexisting_handling": {
+        "status": "NOT-OBSERVED",
+        "detail": "0 PreExisting event(s); 0 allowlisted guidance fetch(es) on a PreExisting event (a policy decision is needed: must not display as current)",
+        "evidence": []
+      },
+      "drops": {
+        "status": "PASS",
+        "detail": "no drops",
+        "evidence": []
+      },
+      "memory_low_water": {
+        "status": "INFO",
+        "detail": "61 samples; {'min_free_int': 123927, 'min_min_int': 81632, 'min_largest_int': 40960, 'min_free_psram': 6364264}; no owner-agreed margin supplied (--mem-margin)",
+        "evidence": [],
+        "values": {
+          "min_free_int": 123927,
+          "min_min_int": 81632,
+          "min_largest_int": 40960,
+          "min_free_psram": 6364264
+        }
+      },
+      "no_text_fetched_for_other_apps": {
+        "status": "PASS",
+        "detail": "no text attributes for non-allowlisted notifications",
+        "evidence": []
+      },
+      "delivery_while_locked": {
+        "status": "NOT-OBSERVED",
+        "detail": "no locked mark",
+        "evidence": []
+      }
+    },
+    "note": "Only checks derivable from logs; physical scenarios not marked in the capture remain NOT-OBSERVED."
+  },
+  "classifier": "hypothesis-only; unvalidated against any real payload"
+}

@@ -69,6 +69,19 @@ Next, owner decisions first:
 - **Voltage.** The adapter reads about 1 V low. Images built before PR #68 show it raw; from PR #68 the telemetry path applies the labelled +1.0 V correction of [ADR-016](adr/README.md) to the display, and recordings keep raw `ATRV`. A 5.3 V brownout reading reached the tile once at adapter power loss. The voltage decision should include rejecting or flagging readings around a link loss.
 - **Untested:** adapter sleep (the adapter may have slept unconnected before the first boot), phone range loss (F2, not run by owner decision), and concurrent Wi-Fi.
 
+## Native Google Maps over ANCS handoff (#7)
+
+See the [ANCS record](verification-ancs.md). Build `firmware/build.sh ancs`; capture is off at boot, so send `ancs on` (and `ancs allow <bundle-id>` for a test app) after each power-on. Capture with no reset; keep raw logs private and commit only `tools/ancs/sanitize.py` output, reviewed by eye.
+- **Board state (owner, 2026-12-02).** The board stays on the `pod` bench image (below), an exception to the restore-to-`live` rule above, until the owner says otherwise.
+- **Result.** ANCS works, but native Google Maps on iOS 26.6.1 sends no turn-by-turn over it; do not re-propose ANCS-from-Google-Maps for guidance without new evidence.
+- **Still open:** Stage B reboot/idle reconnection, Don't Allow behaviour, synthetic bursts; an Android (OnePlus 6) capture via `adb dumpsys notification --noredact` filtered on the phone to `com.google.android.apps.maps`; the companion-app provider decision.
+
+## Tripper pod stand-in handoff (#7)
+
+See the [pod record](verification-tripper-pod.md). `firmware/build.sh pod` makes the board a Tripper pod for the official Royal Enfield app; the app pairs with a PIN shown on the board, reconnects without a PIN, sends navigation frames and sets the board's clock.
+- **Setup:** the iPhone must not hold a system-level Bluetooth bond with the board (forget it in Settings > Bluetooth), or the app reports "Already connected".
+- **Next:** a capture with real turns to decode the navigation fields, then drawing directions on the gen2 face.
+
 ## Concurrent BLE handoff (#32)
 
 The [concurrent BLE record](verification-ble-concurrent.md) has the pre-registered criteria, the PASS/FAIL/UNTESTED table and the bench procedure. Reproduce with the `MFD_BLE_BENCH=dual` image in the [target README](../firmware/waveshare/README.md) and `tools/ble/dual.py`, one fresh boot per section, then `dual_summary.py` and `dual_export.py`.

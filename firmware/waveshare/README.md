@@ -67,6 +67,62 @@ caffeinate -dims python3 tools/cts/bench.py /dev/cu.usbmodem1101 ~/mfd-private/l
 - the ambient temperature;
 - anything unusual on the screen.
 
+## ANCS capture (bench)
+
+A local-only bench variant for the [native Google Maps validation plan](../../docs/research/native-google-maps-ios/validation-plan.md), stages B to D. `firmware/build.sh ancs` is exactly `live` plus `-DMFD_ANCS_CAPTURE=ON` (`ancs_capture.c`); it is not in `all` or CI. Without the flag, `live` is unchanged. Flash the app only at 0x10000 and keep the board's `nvs`. To return to the ordinary image, rebuild `live` and flash it the same way ([restore record](../../docs/verification-cts.md)).
+
+The board, still the peripheral, discovers ANCS after the link is encrypted (never assumed present), subscribes Data Source and then Notification Source, and rediscovers on Service Changed; ANCS disappearing logs `unavailable` (phone-link loss for navigation). It writes only the two CCCDs and Get Notification Attributes commands: no Perform Notification Action, no Get App Attributes.
+
+Console commands (USB Serial/JTAG, as for the `CTS` commands):
+- `ancs on`, `ancs off`: capture is off at every boot (session only, not stored).
+- `ancs status`: state, counters and the allowlist (`ANCS status`, `ANCS config`).
+- `ancs allow <bundle-id>`: add to the session allowlist (default `com.google.Maps`; four more entries).
+- `ancs clear`: remove the added entries.
+- `solicit ancs`: advertise the ANCS solicitation (existing command).
+
+Privacy: every Added or Modified event fetches the AppIdentifier only. Title (256), Subtitle (128), Message (512), MessageSize and Date are fetched only for allowlisted apps. Removed events are not fetched. Raw logs contain notification text: keep them in the private folder outside the repository, and commit only sanitized, hand-written fixtures. No peer address, device name, passkey or key is printed.
+
+Log lines (space-separated `key=value`, one event per line, `t_us` = `esp_timer_get_time()`):
+
+~~~text
+ANCS state t_us=<n> what=<discovered|subscribed|unavailable|denied|service-changed|disabled|enabled|error> detail=<token>
+ANCS ns t_us=<n> ev=<added|modified|removed> flags=0x<hh> cat=<0-11> count=<n> uid=<u32>
+ANCS app t_us=<n> uid=<u32> app=<bundle-id> allowed=<0|1>
+ANCS attr t_us=<n> uid=<u32> id=<title|subtitle|message|msgsize|date> len=<n> hex=<lowercase hex of the UTF-8 bytes>
+ANCS drop t_us=<n> what=<queue|timeout|overflow|malformed> uid=<u32 or -> count=<cumulative>
+ANCS mem t_us=<n> phase=<token> free_int=<B> largest_int=<B> min_int=<B> free_psram=<B>
+~~~
+
+`mem` is logged after discovery, after subscription, every 30 s while capturing and on a burst (queue above half full). Extra kinds, which a parser may ignore: `ANCS status`, `ANCS config` and `ANCS rx` (per completed response: stage, fragment count, bytes, latency from the Control Point write). Requests are serialised through a 16-entry drop-oldest queue; an incomplete response times out after 3 s. The reassembly state and log buffer (about 9 KB) are allocated in PSRAM at the first `ancs on`, and a separate task prints, so the NimBLE host task never formats or writes a log line.
+
+## Tripper pod listen (bench)
+
+A local-only bench variant that makes the board stand in for a Royal Enfield Tripper navigation pod, so the official app pairs with it and sends directions; see the [pod record](../../docs/verification-tripper-pod.md). `firmware/build.sh pod` is exactly `ancs` plus `-DMFD_POD_LISTEN=ON` (`pod_listen.c`); it is not in `all` or CI. Without the flag, `live` and `ancs` are unchanged. Flash the app only at 0x10000 and keep the board's `nvs` (its static identity address is what the app remembers); rebuild `live` to return to the ordinary image.
+
+- **Advertising.** `RE_DISP` with the 128-bit service UUID `01FF0100-BA5E-F4EE-5CA1-EB1E5E4B1CE0`; CTS/ANCS solicitation and TX power move to the scan response. The board keeps advertising while linked and after a disconnect (the real pod stops after link loss). A second, different central is refused.
+- **Security.** The pod link is unencrypted, as on the real pod. The board never starts Bluetooth pairing in this variant: doing so put an iOS system PIN prompt in front of the app's own PIN and the SMP timeout ended the link. No link is dropped for lack of encryption. The iPhone time service (CTS) therefore cannot be read here.
+- **GATT.** The board hosts the pod service with the write-without-response characteristic `01FF0101-...`. As a GATT client it discovers the phone's mirror service and characteristic by UUID once the CTS and ANCS clients are idle, retries with backoff, and writes replies there with Write Without Response.
+- **Replies**, only where the owner's real pod replied: `21 01` makes a random PIN (logged and shown as `PIN nnnnnn`), no reply; `20` plus six digits gives `20 01` (match) or `20 00`; `03 00` gives `03 12 10 01` (captured from the real pod; without it the app drops the link about 40 s later); `30 00` gives `30` plus the 9-character id. Every other frame is logged only. Frames are 20 bytes with CRC-16/CCITT-FALSE over bytes 0-17 (`pod_frame.h`).
+- **Clock.** The app's set-time frame `50 hh mm` (bit 7 of the hour = PM) sets a local hours-and-minutes clock, advanced by the monotonic timer and shown on the gen2 face while no trusted time exists (owner, 2026-12-02). It has no date, seconds or zone and is never written to the RTC; it is lost at power-off until the app reconnects.
+
+Console commands (USB serial, via `pod <command>`):
+
+- `pod status`: link, phone characteristic found, counters, id.
+- `pod id <9 chars>`: identifier returned for `30 00` (RAM only; default `000000000`).
+- `pod pin`: print the current PIN.
+- `pod adv`: restart advertising (only when not connected).
+
+Log grammar, one line each, `t_us` from `esp_timer_get_time()`; a separate task prints, so the host task never formats a line:
+
+```text
+POD rx t_us=<n> op=<unk> len=<n> crc=<ok|bad> hex=<40 hex chars>
+POD tx t_us=<n> hex=<40 hex chars> rc=<n>
+POD state t_us=<n> what=<adv|connected|disconnected|phone-service|phone-char|no-phone-service|pin|pin-ok|pin-bad|time|error> detail=<token>
+POD nav t_us=<n> b1=<hex> icon=<hex> dist=<n> unit=<n> b6=<hex> next=<hex> b8_9=<n> b10=<hex> b11_13=<hex>
+```
+
+`op` is always `unk`: the GATT access callback cannot tell a Write Command from a Write Request. The PIN appears in the log and on the display. Raw logs contain the app's frames and stay private (outside the repository).
+
 ## Full factory recovery
 
 On this Windows bench, use the isolated esptool 5.7.0 environment, close serial

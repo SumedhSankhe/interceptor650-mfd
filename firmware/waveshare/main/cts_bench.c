@@ -35,6 +35,12 @@
 #if defined(MFD_VGATE_CTS_BENCH) || defined(MFD_OBD_PHONE) // the adapter link shares this host
 #include "vgate_bench.h"
 #endif
+#ifdef MFD_ANCS_CAPTURE
+#include "ancs_capture.h"
+#endif
+#ifdef MFD_POD_LISTEN
+#include "pod_listen.h"
+#endif
 #ifdef MFD_CTS_PERSIST
 #include "nvs.h"
 #include "nvs_flash.h"
@@ -46,7 +52,11 @@
 #define UUID_GATT 0x1801
 #define UUID_SERVICE_CHANGED 0x2a05
 #define UUID_CCCD 0x2902
+#ifdef MFD_POD_LISTEN
+#define DEVICE_NAME POD_NAME // the pod stand-in advertises and is named as the real pod
+#else
 #define DEVICE_NAME "MFD-CTS-BENCH"
+#endif
 #define AUTH_DEADLINE_MS 60000
 #define REDISCOVER_MS 2000
 #define DISCOVERY_ATTEMPTS 5
@@ -197,6 +207,23 @@ static void start_advertising(bool fast) {
     static const ble_uuid128_t solicited128[] = {BLE_UUID128_INIT(0xd0, 0x00, 0x2d, 0x12, 0x1e, 0x4b, 0x0f, 0xa4,
                                                                   0x99, 0x4e, 0xce, 0xb5, 0x31, 0xf4, 0x05, 0x79)};
     struct ble_hs_adv_fields fields = {0}, response = {0};
+#ifdef MFD_POD_LISTEN
+    // Pod stand-in: flags, the pod's 128-bit service UUID and the complete name RE_DISP (30 bytes) fill the
+    // advertisement; the CTS/ANCS solicitation and TX power move to the scan response.
+    struct ble_hs_adv_fields *identity = &fields;
+    fields.uuids128 = pod_service_uuid();
+    fields.num_uuids128 = 1;
+    fields.uuids128_is_complete = 1;
+    response.sol_uuids16 = solicited16;
+    response.sol_num_uuids16 = 1;
+    if (solicit_ancs) {
+        response.sol_uuids128 = solicited128;
+        response.sol_num_uuids128 = 1;
+    }
+    response.tx_pwr_lvl_is_present = 1;
+    response.tx_pwr_lvl = BLE_HS_ADV_TX_PWR_LVL_AUTO;
+    fields.flags = BLE_HS_ADV_F_DISC_GEN | BLE_HS_ADV_F_BREDR_UNSUP;
+#else
     struct ble_hs_adv_fields *identity = solicit_ancs ? &response : &fields;
     fields.flags = BLE_HS_ADV_F_DISC_GEN | BLE_HS_ADV_F_BREDR_UNSUP;
     fields.sol_uuids16 = solicited16;
@@ -207,6 +234,7 @@ static void start_advertising(bool fast) {
     }
     identity->tx_pwr_lvl_is_present = 1;
     identity->tx_pwr_lvl = BLE_HS_ADV_TX_PWR_LVL_AUTO;
+#endif
     identity->name = (const uint8_t *)DEVICE_NAME;
     identity->name_len = strlen(DEVICE_NAME);
     identity->name_is_complete = 1;
@@ -223,12 +251,22 @@ static void start_advertising(bool fast) {
         rc = ble_gap_adv_start(own_addr_type, NULL, fast ? ADV_FAST_MS : BLE_HS_FOREVER, &params, gap_event, NULL);
     printf("CTS advertising=%d rc=%d interval_us=%u solicit=%s us=%lld\n", rc == 0, rc, interval * 625u,
            solicit_ancs ? "1805+ancs" : "1805", (long long)esp_timer_get_time());
+#ifdef MFD_POD_LISTEN
+    pod_on_adv(rc == 0 ? (fast ? "fast" : "slow") : "start-failed");
+#endif
 }
 
 static void request_security(const char *reason) {
     if (security_requested || conn == BLE_HS_CONN_HANDLE_NONE)
         return;
     security_requested = true;
+#ifdef MFD_POD_LISTEN
+    // A real Tripper pod never starts Bluetooth pairing. Starting it here put an iOS system PIN prompt in front
+    // of the RE app's own pairing and the SMP timeout ended the link (bench 2026-12-02), so the stand-in never
+    // initiates security; a bonded phone still encrypts on its own.
+    printf("CTS pairing-request reason=%s skipped=pod us=%lld\n", reason, (long long)esp_timer_get_time());
+    return;
+#endif
     const int rc = ble_gap_security_initiate(conn);
     printf("CTS pairing-request reason=%s rc=%d us=%lld\n", reason, rc, (long long)esp_timer_get_time());
 }
@@ -347,7 +385,11 @@ static int on_cts_svc(uint16_t c, const struct ble_gatt_error *error, const stru
 static void start_discovery(void) {
     if (conn == BLE_HS_CONN_HANDLE_NONE)
         return;
-    if (busy) {
+    if (busy
+#ifdef MFD_POD_LISTEN
+        || pod_busy() // one GATT procedure at a time on the phone link
+#endif
+    ) {
         ble_npl_callout_reset(&rediscover_timer, ble_npl_time_ms_to_ticks32(REDISCOVER_MS));
         return;
     }
@@ -370,7 +412,30 @@ static void finish_busy(void) {
         pending_read = false;
         start_read();
     }
+#ifdef MFD_ANCS_CAPTURE
+    if (!busy) {
+        ancs_on_phone_idle();
+#ifdef MFD_POD_LISTEN
+        pod_on_phone_idle();
+#endif
+    }
+#endif
 }
+
+#ifdef MFD_ANCS_CAPTURE
+bool cts_client_busy(void) { return busy; }
+
+void cts_on_ancs_idle(void) {
+    if (pending_read && !busy) {
+        pending_read = false;
+        start_read();
+    }
+#ifdef MFD_POD_LISTEN
+    if (!busy)
+        pod_on_phone_idle();
+#endif
+}
+#endif
 
 static int on_cccd_written(uint16_t c, const struct ble_gatt_error *error, struct ble_gatt_attr *attr, void *arg) {
     const bool service_changed = arg != NULL;
@@ -502,6 +567,18 @@ static void start_read(void) {
         pending_read = true;
         return;
     }
+#ifdef MFD_ANCS_CAPTURE
+    if (ancs_setup_busy()) { // one GATT procedure at a time on the phone link; cts_on_ancs_idle() resumes
+        pending_read = true;
+        return;
+    }
+#ifdef MFD_POD_LISTEN
+    if (pod_busy()) { // the pod's own discovery ends with cts_on_ancs_idle()
+        pending_read = true;
+        return;
+    }
+#endif
+#endif
     busy = true;
     local_before_ok = false;
     local_before_size = 0;
@@ -513,10 +590,20 @@ static void on_notify(const struct ble_gap_event *event) {
     if (event->notify_rx.attr_handle == sc_val && sc_val) {
         printf("CTS service-changed indication=%u us=%lld\n", event->notify_rx.indication,
                (long long)esp_timer_get_time());
+#ifdef MFD_ANCS_CAPTURE
+        ancs_on_service_changed();
+#endif
+#ifdef MFD_POD_LISTEN
+        pod_on_service_changed();
+#endif
         discovery_attempts = 0;
         start_discovery();
         return;
     }
+#ifdef MFD_ANCS_CAPTURE
+    if (ancs_on_notify(event))
+        return;
+#endif
     if (event->notify_rx.attr_handle != ct_val || !ct_val)
         return;
     // A notification carries no offsets. Log it with the last read offsets (never trusted:
@@ -547,8 +634,13 @@ static void on_notify(const struct ble_gap_event *event) {
 static void on_auth_deadline(struct ble_npl_event *ev) {
     const struct cts_link link = link_now();
     if (conn != BLE_HS_CONN_HANDLE_NONE && !(link.encrypted && link.authenticated)) {
+#ifdef MFD_POD_LISTEN
+        // The official app's link to the pod is unencrypted by design: log, never drop it.
+        printf("CTS auth-timeout=1 link-kept=1\n");
+#else
         printf("CTS auth-timeout=1\n");
         ble_gap_terminate(conn, BLE_ERR_AUTH_FAIL);
+#endif
     }
 }
 
@@ -557,11 +649,33 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
     switch (event->type) {
     case BLE_GAP_EVENT_CONNECT:
         if (event->connect.status == 0) {
+#ifdef MFD_POD_LISTEN
+            // The pod stand-in keeps advertising while the phone is linked (iOS reuses that link for the RE
+            // app). A second, different central is refused so the single phone-link state is never replaced.
+            if (conn != BLE_HS_CONN_HANDLE_NONE && conn != event->connect.conn_handle) {
+                printf("CTS second-link handle=%u refused us=%lld\n", event->connect.conn_handle,
+                       (long long)esp_timer_get_time());
+                ble_gap_terminate(event->connect.conn_handle, BLE_ERR_REM_USER_CONN_TERM);
+                if (advertise)
+                    start_advertising(false);
+                break;
+            }
+#endif
             conn = event->connect.conn_handle;
             reset_peer();
+#ifdef MFD_ANCS_CAPTURE
+            ancs_on_connect(conn);
+#endif
+#ifdef MFD_POD_LISTEN
+            pod_on_connect(conn);
+#endif
             print_link("link=1");
             ble_npl_callout_reset(&auth_timer, ble_npl_time_ms_to_ticks32(AUTH_DEADLINE_MS));
             start_discovery();
+#ifdef MFD_POD_LISTEN
+            if (advertise)
+                start_advertising(false);
+#endif
         } else {
             printf("CTS connect-failed status=%d\n", event->connect.status);
             if (advertise)
@@ -572,12 +686,22 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
         printf("CTS link=0 reason=%d us=%lld\n", event->disconnect.reason, (long long)esp_timer_get_time());
         conn = BLE_HS_CONN_HANDLE_NONE;
         reset_peer();
+#ifdef MFD_ANCS_CAPTURE
+        ancs_on_disconnect();
+#endif
+#ifdef MFD_POD_LISTEN
+        pod_on_disconnect();
+#endif
         if (advertise)
             start_advertising(true);
         break;
     case BLE_GAP_EVENT_ADV_COMPLETE:
         // The fast phase ends by timeout; continue at the slower interval.
+#ifdef MFD_POD_LISTEN
+        if (advertise && event->adv_complete.reason == BLE_HS_ETIMEOUT)
+#else
         if (advertise && conn == BLE_HS_CONN_HANDLE_NONE && event->adv_complete.reason == BLE_HS_ETIMEOUT)
+#endif
             start_advertising(false);
         break;
     case BLE_GAP_EVENT_ENC_CHANGE: {
@@ -585,6 +709,9 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
         if (event->enc_change.status == 0 && link.encrypted && link.authenticated) {
             ble_npl_callout_stop(&auth_timer);
             print_link("secured=1");
+#ifdef MFD_ANCS_CAPTURE
+            ancs_on_secured();
+#endif
             start_read();
         } else {
             // A peer that no longer holds the key must pair again; the stale key is discarded.
@@ -593,8 +720,12 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
                 ble_store_util_delete_peer(&desc.peer_id_addr);
             printf("CTS secured=0 status=%d enc=%u auth=%u stale_key=%d\n", event->enc_change.status,
                    link.encrypted, link.authenticated, stale);
+#ifdef MFD_POD_LISTEN
+            printf("CTS secured-failed link-kept=1\n"); // an unencrypted link carries the official app's frames
+#else
             // Unauthenticated security never keeps the link.
             ble_gap_terminate(event->enc_change.conn_handle, BLE_ERR_AUTH_FAIL);
+#endif
         }
         break;
     }
@@ -607,7 +738,9 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
             printf("CTS passkey-used=1\n");
         } else {
             printf("CTS pairing-refused action=%d key_provisioned=%d\n", event->passkey.params.action, passkey_set);
+#ifndef MFD_POD_LISTEN // the pairing attempt fails on its own; the link may carry the official app
             ble_gap_terminate(event->passkey.conn_handle, BLE_ERR_AUTH_FAIL);
+#endif
         }
         break;
     case BLE_GAP_EVENT_REPEAT_PAIRING:
@@ -671,6 +804,12 @@ static void on_sync(void) {
 
 static void on_reset(int reason) {
     printf("CTS host-reset reason=%d\n", reason);
+#ifdef MFD_ANCS_CAPTURE
+    ancs_on_disconnect();
+#endif
+#ifdef MFD_POD_LISTEN
+    pod_on_disconnect();
+#endif
 #if defined(MFD_VGATE_CTS_BENCH) || defined(MFD_OBD_PHONE) // the adapter link shares this host
     vgate_client_reset(reason);
 #endif
@@ -822,6 +961,19 @@ static esp_err_t command(char *line) {
 #endif
     if (strcmp(line, "clock") && strcmp(line, "rtc") && strcmp(line, "restart") && !ble_ready)
         return ESP_ERR_INVALID_STATE;
+#ifdef MFD_ANCS_CAPTURE
+    if (!strcmp(line, "ancs"))
+        return ancs_command(argument);
+#endif
+#ifdef MFD_POD_LISTEN
+    if (!strcmp(line, "pod")) {
+        if (argument && !strcmp(argument, "adv")) { // same as "adv": restarts only when not connected
+            ble_npl_eventq_put(nimble_port_get_dflt_eventq(), &adv_event);
+            return ESP_OK;
+        }
+        return pod_command(argument);
+    }
+#endif
     if (!strcmp(line, "read"))
         return cts_request_read();
     if (!strcmp(line, "adv")) {
@@ -958,6 +1110,12 @@ void cts_bench_start(void) {
     ble_npl_event_init(&noadv_event, on_noadv_event, NULL);
     ble_npl_event_init(&forget_event, on_forget_event, NULL);
     ble_npl_event_init(&solicit_event, on_solicit_event, NULL);
+#ifdef MFD_ANCS_CAPTURE
+    ancs_init();
+#endif
+#ifdef MFD_POD_LISTEN
+    pod_init();
+#endif
     nimble_port_freertos_init(host_task);
     ble_ready = true;
     cts_auto_start();
