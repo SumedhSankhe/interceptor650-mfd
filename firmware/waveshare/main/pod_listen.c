@@ -67,7 +67,15 @@ static void print_hex40(const uint8_t *data, size_t size) {
         printf("%02x", i < size ? data[i] : 0);
 }
 
+static const char *nav_result(int rc) {
+    static const char *const states[] = {"idle", "active", "rerouting", "arrived", "unavailable"};
+    if (rc >= 0 && rc < 5)
+        return states[rc];
+    return rc == POD_NAV_REJECTED ? "rejected" : "none";
+}
+
 static lv_obj_t *label;
+static bool overlay_shown; // log task only
 
 // A small overlay on LVGL's top layer; the lock is the display mutex shared with the dashboard task.
 static void overlay(const char *text) {
@@ -88,6 +96,7 @@ static void overlay(const char *text) {
     } else {
         lv_obj_add_flag(label, LV_OBJ_FLAG_HIDDEN);
     }
+    overlay_shown = text[0] != '\0';
     mfd_lvgl_unlock();
 }
 
@@ -105,10 +114,9 @@ static void log_task(void *param) {
             printf("POD rx t_us=%lld op=unk len=%u crc=%s hex=", (long long)m.t_us, m.len, m.crc_ok ? "ok" : "bad");
             print_hex40(m.frame, m.len);
             printf("\n");
-            if (m.crc_ok && (m.frame[0] == 0x10 || (m.frame[0] == 0x21 && m.frame[1] == 0x00))) {
-                snprintf(want, sizeof(want), "POD linked");
+            // Navigation or resume means pairing is over: hide the PIN. The face itself shows the link state.
+            if (m.crc_ok && (m.frame[0] == 0x10 || (m.frame[0] == 0x21 && m.frame[1] == 0x00)))
                 update = true;
-            }
             break;
         case K_TX:
             printf("POD tx t_us=%lld hex=", (long long)m.t_us);
@@ -118,26 +126,24 @@ static void log_task(void *param) {
         case K_STATE:
             printf("POD state t_us=%lld what=%s detail=%s\n", (long long)m.t_us, m.what, m.detail);
             update = true;
+            // The overlay shows only the pairing PIN; pin-ok and disconnected hide it. Link text would cover the
+            // face's footer, and the Navigation screen already shows the link state.
             if (!strcmp(m.what, "pin"))
                 snprintf(want, sizeof(want), "PIN %s", m.detail);
-            else if (!strcmp(m.what, "pin-ok"))
-                snprintf(want, sizeof(want), "POD linked");
-            else if (!strcmp(m.what, "connected"))
-                snprintf(want, sizeof(want), "POD connected");
-            else if (strcmp(m.what, "disconnected"))
-                update = false; // other states leave the overlay alone; disconnected hides it
+            else if (strcmp(m.what, "pin-ok") && strcmp(m.what, "disconnected"))
+                update = false;
             break;
         case K_NAV:
-            // Raw field split only; no interpretation.
+            // Raw field split, then the v1 state the application accepted, or why none was.
             printf("POD nav t_us=%lld b1=%02x icon=%02x dist=%u unit=%u b6=%02x next=%02x b8_9=%u b10=%02x "
-                   "b11_13=%02x%02x%02x\n",
+                   "b11_13=%02x%02x%02x applied=%s\n",
                    (long long)m.t_us, m.frame[1], m.frame[2], (unsigned)((m.frame[3] << 8) | m.frame[4]),
                    m.frame[5], m.frame[6], m.frame[7], (unsigned)((m.frame[8] << 8) | m.frame[9]), m.frame[10],
-                   m.frame[11], m.frame[12], m.frame[13]);
+                   m.frame[11], m.frame[12], m.frame[13], nav_result(m.rc));
             break;
         }
         funlockfile(stdout);
-        if (update)
+        if (update && (want[0] || overlay_shown))
             overlay(want);
     }
 }
@@ -158,9 +164,8 @@ static volatile bool pin_valid;
 static char pin[7];
 static char identifier[ID_SIZE + 1] = "000000000"; // RAM only
 
-// Rider clock from the RE app's set-time frame (`50 hh mm`): hour byte bit 7 = PM, low bits the 12-hour hour,
-// as observed on 2026-12-02 (0x89 at 9:52 PM, 0x8A at 10:3x PM). Local time only: no date, seconds or zone, so it
-// is never written to the RTC. Owner decision 2026-12-02 (option 1): show it while no trusted time exists.
+// Rider clock from the RE app's set-time frame (`50 hh mm`; hour byte decoded by pod_time_hour24 in pod_frame.h).
+// Local time only: no date, seconds or zone, so it is never written to the RTC. Owner decision 2026-12-02 (option 1): show it while no trusted time exists.
 static portMUX_TYPE time_mux = portMUX_INITIALIZER_UNLOCKED;
 static uint16_t time_minutes; // minutes since local midnight when received
 static int64_t time_rx_us;
@@ -182,13 +187,11 @@ bool pod_local_time(unsigned *hour, unsigned *minute) {
 }
 
 static void set_local_time(uint8_t hour_byte, uint8_t minute) {
-    const bool pm = hour_byte & 0x80;
-    const unsigned h12 = hour_byte & 0x7f;
-    if (h12 > 12 || minute > 59) {
+    unsigned h24;
+    if (!pod_time_hour24(hour_byte, &h24) || minute > 59) {
         post_state("time", "unparsed");
         return;
     }
-    const unsigned h24 = h12 % 12 + (pm ? 12 : 0);
     portENTER_CRITICAL(&time_mux);
     time_minutes = (uint16_t)(h24 * 60 + minute);
     time_rx_us = esp_timer_get_time();
@@ -312,6 +315,7 @@ void pod_on_connect(uint16_t conn_handle) {
     conn = conn_handle;
     reset_link();
     post_state("connected", "-");
+    pod_nav_link(true);
     schedule_retry(1500); // the app may not have published its service yet
 }
 
@@ -320,8 +324,10 @@ void pod_on_disconnect(void) {
     conn = BLE_HS_CONN_HANDLE_NONE;
     reset_link();
     pin_valid = false;
-    if (was)
+    if (was) {
+        pod_nav_link(false);
         post_state("disconnected", "-");
+    }
 }
 
 void pod_on_service_changed(void) {
@@ -377,6 +383,7 @@ static void handle_frame(const uint8_t *frame) {
     case 0x10: {
         struct msg m = {.kind = K_NAV, .t_us = esp_timer_get_time(), .len = POD_FRAME_SIZE};
         memcpy(m.frame, frame, POD_FRAME_SIZE);
+        m.rc = (int16_t)pod_nav_frame(frame, POD_FRAME_SIZE); // into the application (pod_nav.cpp)
         post(&m);
         break;
     }

@@ -80,7 +80,14 @@ See the [ANCS record](verification-ancs.md). Build `firmware/build.sh ancs`; cap
 
 See the [pod record](verification-tripper-pod.md). `firmware/build.sh pod` makes the board a Tripper pod for the official Royal Enfield app; the app pairs with a PIN shown on the board, reconnects without a PIN, sends navigation frames and sets the board's clock.
 - **Setup:** the iPhone must not hold a system-level Bluetooth bond with the board (forget it in Settings > Bluetooth), or the app reports "Already connected".
-- **Next:** a capture with real turns to decode the navigation fields, then drawing directions on the gen2 face.
+- **Face (2026-12-03).** In the `pod` image the app's navigation frames feed the gen2 Navigation and Hybrid modes through `firmware/include/mfd/pod_navigation.hpp`; staleness (3 s after the last frame) and disconnect were verified on the board, stationary. `confirmed_interpretation` is empty, so the face shows "no guidance" during a route. Add an icon or unit there only with evidence from the owner's capture, recorded in the pod record; the public projects' table is a hypothesis (owner, 2026-12-02: no hypothesis meanings in code).
+- **Next: the turns capture**, with no laptop on the move. Give the owner one step at a time and wait for confirmation:
+  1. The iPhone's Bluetooth logging profile is installed (Settings > General > VPN & Device Management; checked 2026-12-02). Reinstall it if expired.
+  2. Board on the USB power bank; open the RE app and confirm the face shows the time (verified 2026-12-02).
+  3. In the app, set a destination 1–2 km away with left and right turns and a roundabout if possible; note the maneuvers the preview lists.
+  4. Walk it, or ride as a passenger, with no phone handling while riding. Include a deliberate wrong turn for a reroute (needs mobile data), then arrive.
+  5. Take a sysdiagnose (both volume buttons and the side button about 1.5 s), wait for it in Settings > Privacy & Security > Analytics & Improvements > Analytics Data, and copy it to the PC.
+  6. Extract `logs/Bluetooth/*.pklg` into a private folder outside the repository and decode it with the private PacketLogger tools: icons, distance and unit, next maneuver, bytes 1, 6, 8–13, roundabout exits, reroute, arrival and idle frames.
 
 ## Concurrent BLE handoff (#32)
 
