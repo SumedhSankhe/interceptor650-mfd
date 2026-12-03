@@ -146,3 +146,11 @@ Owner decision: use the community-documented table as the working default and co
   - No route was run in this check; the decoder is unchanged from PR #87.
 - **Not yet tested:** the Vgate link and the app link together on one board. The Vgate is permanently on the motorcycle, so that is the logged on-bike stationary session.
 
+## Day/night theme follows the app's time (2026-12-03)
+
+- **Regression.** In the unified `live` image, the theme stayed Night all day. `theme_for` used only trusted UTC; the app's time is shown but not trusted, so the theme treated the time as unknown.
+- **Fix.**
+  - New `hmi::theme_for_minute`, with host tests for 06:59/07:00/16:59/17:00, a window across midnight and an invalid schedule.
+  - In the pod path, the face derives the theme from the same app time the clock shows whenever no trusted time exists. Trusted time still takes precedence.
+- **Board.** `firmware/build.sh live`, app 2,086,384 B, SHA-256 `e07a1906b4ba80d80a2866f7346346896fa7ad776a29fffcad5913a85fb6c6b5`. At 11:17 Pacific, the owner confirmed the face switched to the Day theme after the app reconnected.
+

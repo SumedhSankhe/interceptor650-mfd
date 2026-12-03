@@ -394,6 +394,20 @@ void test_theme_dst_days() {
     assert(theme_at(utc(2026, 10, 31, 13, 59), pacific) == Theme::Night && theme_at(utc(2026, 10, 31, 14, 0), pacific) == Theme::Day);
 }
 
+void test_theme_for_minute() {
+    assert(theme_for_minute(0) == Theme::Night);
+    assert(theme_for_minute(6 * 60 + 59) == Theme::Night);
+    assert(theme_for_minute(7 * 60) == Theme::Day);
+    assert(theme_for_minute(16 * 60 + 59) == Theme::Day);
+    assert(theme_for_minute(17 * 60) == Theme::Night);
+    assert(theme_for_minute(23 * 60 + 59) == Theme::Night);
+    assert(theme_for_minute(24 * 60) == Theme::Night);  // out of range
+    ThemeSchedule wrap{22 * 60, 6 * 60};  // a day window across midnight
+    assert(theme_for_minute(23 * 60, wrap) == Theme::Day && theme_for_minute(12 * 60, wrap) == Theme::Night);
+    ThemeSchedule bad{7 * 60, 7 * 60};  // invalid: the defaults apply
+    assert(theme_for_minute(12 * 60, bad) == Theme::Day);
+}
+
 void test_theme_unavailable_time() {
     const ClockSettings pacific{HourFormat::H24, zones::us_pacific};
     const auto noon = utc(2026, 12, 2, 20, 0) * 1000;  // local noon: would be Day if it were shown
@@ -466,6 +480,7 @@ int main() {
     test_navigator_conditions();
     test_theme_boundaries();
     test_theme_dst_days();
+    test_theme_for_minute();
     test_theme_unavailable_time();
     test_theme_schedule_settings();
     std::cout << "HMI derived-state assertions passed\n";
