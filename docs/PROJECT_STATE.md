@@ -159,6 +159,20 @@ This is a design record only: no firmware, renderer or simulator change, and not
 
 The USB-powered board runs the shared mock timeline in Telemetry, Navigation and Hybrid. The owner reviewed Cool minimalist, Warm minimalist and Instrument-inspired at the same panel drive and liked all three. See the [physical verification record](verification-physical-mfd.md) and [embedded target](../firmware/waveshare/README.md). Production face selection remains open.
 
+## Live image on the motorcycle (2026-12-02, owner observation)
+
+The `live` image (PR #77: Vgate OBD acquisition, phone time and the gen2 face) ran on the stationary motorcycle. The board was powered over USB from a MacBook, with the Vgate in the diagnostic socket. The phone was paired beforehand, and the owner reports the clock appeared.
+
+The owner toggled through the telemetry screens and reports that the board "worked as expected". No serial log was captured, because the capture command was run with a placeholder port name. This is therefore an owner observation, not measured evidence.
+
+Still to capture with a log:
+- reply times;
+- link stability and reconnects;
+- heap and stack headroom with both links;
+- the trouble-code reply layout;
+- the ±0.2 V battery check (ADR-016);
+- the theme switches.
+
 ## Current milestone
 
 **M2 — live telemetry PoC** (Epic #51; [roadmap](roadmap.md#delivery-milestones-planning-identifiers-not-native-github-milestones)). The diagnostic prerequisites are complete:

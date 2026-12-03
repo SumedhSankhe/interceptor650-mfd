@@ -128,3 +128,19 @@ License: GPL-2+
  .
  On Debian systems, the complete text of the GNU General
  Public License version 2 can be found in "/usr/share/common-licenses/GPL-2".
+
+Provenance of the gen2 face fonts (gen2_<size>.c)
+-------------------------------------------------
+These files were generated on 2026-12-02 from Liberation Sans Bold, version 2.1.5 (SIL Open Font License 1.1, the
+license above). Only LiberationSans-Bold.ttf was used.
+
+ Source release:   https://github.com/liberationfonts/liberation-fonts/releases/tag/2.1.5
+ Tarball used:     https://github.com/liberationfonts/liberation-fonts/files/7261482/liberation-fonts-ttf-2.1.5.tar.gz
+                   (the link in that release's notes; the releases/download/2.1.5/ path of the same name returned 404)
+ Tarball SHA-256:  7191c669bf38899f73a2094ed00f7b800553364f90e2637010a69c0e268f25d0   (2385008 bytes)
+ LiberationSans-Bold.ttf SHA-256 (as extracted): 788abee4c806d660e8aee46689dd8540cd4bb98da03dcc9d171ce3efd99a9173
+ Converter:        lv_font_conv 1.5.3 (npm package lv_font_conv@1.5.3, installed outside the repository)
+
+Each file is one pixel size, 4 bits per pixel, uncompressed, LVGL format, with only the glyphs the face can draw at
+that size. The exact command and symbol set of every file is its "Opts:" comment, and
+tools/fonts/gen2_fonts.py regenerates them from the label table in firmware/include/mfd/gen2_text.hpp.

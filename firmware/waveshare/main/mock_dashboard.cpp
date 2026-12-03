@@ -1,6 +1,11 @@
-#include "dashboard.hpp"
+#include "gen2_face.hpp"
+#include "gen2_fixture.hpp"
+#include "mfd/gen2_text.hpp"
 #include "rtc.hpp"
 #include "runtime_fixture.hpp"
+#ifdef MFD_LEGACY_FACES
+#include "dashboard.hpp"  // the three earlier faces: source only unless the build sets MFD_LEGACY_FACES
+#endif
 #include "lvgl.h"
 #include "esp_log.h"
 #include "esp_timer.h"
@@ -19,8 +24,30 @@ extern "C" uint32_t dashboard_boot_ms(void);
 namespace {
 using namespace mfd;
 unsigned step;
-unsigned design;
+unsigned design;  // earlier-face index; always 0 (and only logged) unless MFD_LEGACY_FACES
 Settings settings;
+
+// Unused only in a MFD_LEGACY_FACES image without a bench.
+[[maybe_unused]] std::uint64_t now_ms() { return std::uint64_t(esp_timer_get_time() / 1000); }
+
+#ifndef MFD_LEGACY_FACES
+// Bench labels come from the gen2 text table, so every glyph they need is in the embedded fonts.
+#ifdef MFD_VGATE_CTS_BENCH
+constexpr const char *bench_label = mfd::gen2::text::bench_vgate_cts;
+#elif defined(MFD_VGATE_BENCH)
+constexpr const char *bench_label = mfd::gen2::text::bench_vgate;
+#elif defined(MFD_OBD_BENCH)
+constexpr const char *bench_label = mfd::gen2::text::bench_obd;
+#else
+constexpr const char *bench_label = nullptr;
+#endif
+// Live bench images show real navigation (none) and name themselves; every other image draws fixture navigation.
+#if defined(MFD_VGATE_BENCH) || defined(MFD_OBD_BENCH)
+constexpr bool fixture_navigation = false;
+#else
+constexpr bool fixture_navigation = true;
+#endif
+#endif
 // Bench presentation: US Pacific rules. Stored RTC time is UTC; no zone persistence yet.
 ClockSettings clock_settings{HourFormat::H24, zones::us_pacific};
 // The RTC is read at boot (and after a bench set); the monotonic timer advances it between reads.
@@ -37,8 +64,6 @@ Timestamp clock_now() {
 // link). Oil, intake and RPM stay missing. The application marks the voltage stale 3 s after the last value.
 std::unique_ptr<Application> app;
 uint32_t voltage_seq;
-
-std::uint64_t now_ms() { return std::uint64_t(esp_timer_get_time() / 1000); }
 
 ApplicationSnapshot make_snapshot() {
     double volts;
@@ -67,21 +92,51 @@ ApplicationSnapshot make_snapshot() {
     const unsigned scene=step%22;
     if (scene<18) {
         fixture.timeline(scene);
+#ifndef MFD_LEGACY_FACES
+        simulator::gen2_fixture::apply(fixture,true,simulator::gen2_fixture::codes_for_timeline_step(scene));
+#endif
     } else {
         constexpr const char *fixtures[]{"stale","unsupported","disconnected","normal"};
         fixture.replay("running");
         const auto nav=scene==21?NavState::Stale:NavState::Active;
         fixture.apply_fixtures(fixtures[scene-18], {unsigned(nav),5,2400,2,0,0},false);
+#ifndef MFD_LEGACY_FACES
+        // The stale scene has no fresh ECU data, so no OBD parameters either; a lost link rejects them by itself.
+        if (scene!=18) simulator::gen2_fixture::apply(fixture,true,simulator::gen2_fixture::CodeSet::None);
+#endif
     }
 #else
     fixture.timeline(step);
+#ifndef MFD_LEGACY_FACES
+    simulator::gen2_fixture::apply(fixture,true,simulator::gen2_fixture::codes_for_timeline_step(step));
+#endif
 #endif
     fixture.set_clock(clock_now(), clock_settings);
     return fixture.snapshot();
 }
 #endif
 
+// The mode the face is showing, for the diagnostic log line.
+unsigned logged_mode() {
+#ifdef MFD_LEGACY_FACES
+    return unsigned(settings.mode);
+#else
+    return unsigned(gen2_face_mode());
+#endif
+}
+
+#ifdef MFD_ENDURANCE
+unsigned layout_conflicts() {
+#ifdef MFD_LEGACY_FACES
+    return dashboard_layout_conflicts();
+#else
+    return gen2_face_layout_conflicts();
+#endif
+}
+#endif
+
 void render() {
+#ifdef MFD_LEGACY_FACES
 #ifdef MFD_VGATE_BENCH
 #ifdef MFD_VGATE_CTS_BENCH
     render_dashboard(make_snapshot(),0,"VGATE+CTS BENCH");
@@ -92,6 +147,14 @@ void render() {
     render_dashboard(make_snapshot(),0,"OBD BENCH");
 #else
     render_dashboard(make_snapshot(),design);
+#endif
+#else
+    // Live bench images carry their label on every screen. The fixture images (dashboard, endurance and the radio
+    // benches) draw mock navigation, so they label it.
+    Gen2FaceOptions options;
+    options.bench_label=bench_label;
+    options.mock_navigation=fixture_navigation;
+    gen2_face_render(make_snapshot(),now_ms(),options);
 #endif
 #ifdef MFD_ENDURANCE
     // Read back the actual LVGL labels after the new tree has replaced the previous view.
@@ -107,9 +170,9 @@ void render() {
     multi_heap_info_t internal{}, external{};
     heap_caps_get_info(&internal,MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT);
     heap_caps_get_info(&external,MALLOC_CAP_SPIRAM);
-    const unsigned layout=dashboard_layout_conflicts();
+    const unsigned layout=layout_conflicts();
     ESP_LOGI("bench","tick=%u design=%u mode=%u us=%lld rtc=%u layout=%u free=%u min=%u largest=%u psram=%u psmin=%u pslargest=%u reset=%u labels=%s",
-             step,design,unsigned(settings.mode),(long long)esp_timer_get_time(),unsigned(rtc.reading.state),layout,
+             step,design,logged_mode(),(long long)esp_timer_get_time(),unsigned(rtc.reading.state),layout,
              unsigned(internal.total_free_bytes),unsigned(internal.minimum_free_bytes),unsigned(internal.largest_free_block),
              unsigned(external.total_free_bytes),unsigned(external.minimum_free_bytes),unsigned(external.largest_free_block),
              unsigned(esp_reset_reason()),labels.c_str());
@@ -118,7 +181,7 @@ void render() {
              unsigned(heap_caps_get_free_size(MALLOC_CAP_SPIRAM)),
              unsigned(heap_caps_get_minimum_free_size(MALLOC_CAP_SPIRAM)));
     ESP_LOGI("mfd","step=%u mode=%u uptime_us=%lld free=%u min=%u largest=%u design=%u first_dashboard_ms=%lu reset_reason=%u",
-             step,unsigned(settings.mode),(long long)esp_timer_get_time(),
+             step,logged_mode(),(long long)esp_timer_get_time(),
              unsigned(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)),
              unsigned(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL)),
              unsigned(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)),design,
@@ -155,11 +218,19 @@ extern "C" void dashboard_start(void) {
 #ifndef MFD_ENDURANCE
     lv_obj_add_event_cb(lv_scr_act(),[](lv_event_t *) {
         auto direction=lv_indev_get_gesture_dir(lv_indev_get_act());
+#ifdef MFD_LEGACY_FACES
         if (direction == LV_DIR_TOP || direction == LV_DIR_BOTTOM) {
             design=(design+(direction==LV_DIR_TOP?1:2))%3;
         } else if (direction == LV_DIR_LEFT || direction == LV_DIR_RIGHT) {
             settings.mode=DisplayMode((unsigned(settings.mode)+(direction==LV_DIR_LEFT?1:2))%3);
         } else return;
+#else
+        // Vertical swipes change mode through the navigator. Horizontal swipes do nothing there. Taps are not handled.
+        using hmi::SwipeDirection;
+        if (direction == LV_DIR_TOP) gen2_face_swipe(SwipeDirection::Up,now_ms());
+        else if (direction == LV_DIR_BOTTOM) gen2_face_swipe(SwipeDirection::Down,now_ms());
+        else return;
+#endif
         render();
     },LV_EVENT_GESTURE,nullptr);
 #endif
@@ -169,8 +240,16 @@ extern "C" void dashboard_start(void) {
         ++step; // fixed design and mode; 500 ms so a stale value shows within 3.5 s of the last reading
 #elif defined(MFD_ENDURANCE)
         ++step;
+#ifdef MFD_LEGACY_FACES
         design=(step/22)%3;
         settings.mode=DisplayMode((step/66)%3);
+#else
+        // No touch in the endurance image, so the gen2 modes are stepped by synthetic vertical swipes: up at the
+        // start of each 22-step block, and (Telemetry only) down at scene 10, inside the fixture's codes window
+        // (steps 8 to 12), which reaches the Codes mode. The navigator's own 10 s rotation runs as usual.
+        if (step%22==0) gen2_face_swipe(hmi::SwipeDirection::Up,now_ms());
+        else if (step%22==10 && gen2_face_mode()==hmi::Mode::Telemetry) gen2_face_swipe(hmi::SwipeDirection::Down,now_ms());
+#endif
         settings.temperature=TemperatureUnit((step/22)%2);
         settings.distance=DistanceUnit((step/22)%2);
         clock_settings.format=HourFormat((step/22)%2);

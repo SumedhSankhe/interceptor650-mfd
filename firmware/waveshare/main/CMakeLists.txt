@@ -1,4 +1,22 @@
-idf_component_register(SRCS "panel.c" "dashboard.cpp" "mock_dashboard.cpp" "rtc.cpp" "mfd_132.c" "mfd_76.c" "mfd_67.c" "mfd_43.c" "dial_101.c" "dial_66.c" "dial_59.c" "dial_40.c" INCLUDE_DIRS "." "../../include" "../../../simulator")
+# The face is the gen2 design (docs/research/mfd-hmi-gen2.md): gen2_face.cpp and its fonts, gen2_<size>.c
+# (regenerate with tools/fonts/gen2_fonts.py). The three earlier faces (Cool minimalist, Warm minimalist,
+# Instrument-inspired) stay in the tree as source only: dashboard.cpp and their fonts (mfd_*.c, dial_*.c) are
+# compiled only with -DMFD_LEGACY_FACES=ON, which is OFF by default and which no firmware/build.sh variant and no
+# CI job sets. With it on, the mock dashboard is the earlier three-face gallery again.
+set(MFD_FACE_SOURCES "gen2_face.cpp" "gen2_14.c" "gen2_16.c" "gen2_17.c" "gen2_19.c" "gen2_21.c" "gen2_22.c"
+    "gen2_23.c" "gen2_24.c" "gen2_30.c" "gen2_38.c" "gen2_42.c" "gen2_44.c" "gen2_62.c" "gen2_76.c" "gen2_132.c")
+if(MFD_LEGACY_FACES)
+    list(APPEND MFD_FACE_SOURCES "dashboard.cpp" "mfd_132.c" "mfd_76.c" "mfd_67.c" "mfd_43.c" "dial_101.c" "dial_66.c"
+         "dial_59.c" "dial_40.c")
+endif()
+idf_component_register(SRCS "panel.c" "mock_dashboard.cpp" "rtc.cpp" ${MFD_FACE_SOURCES} INCLUDE_DIRS "." "../../include" "../../../simulator")
+
+if(MFD_LEGACY_FACES)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_LEGACY_FACES=1)
+endif()
+# The vendor LVGL header's lv_obj_remove_style_all() ORs two enumerations, which C++20 deprecates. It warned in every C++
+# file here that includes lvgl.h; the vendor tree is pinned and not edited, so the diagnostic is turned off for them.
+target_compile_options(${COMPONENT_LIB} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-Wno-deprecated-enum-enum-conversion>)
 
 if(MFD_ENDURANCE)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_ENDURANCE=1)
@@ -200,6 +218,22 @@ if(MFD_OBD_BENCH)
     endif()
     target_sources(${COMPONENT_LIB} PRIVATE vgate_bench.c obd_bench.cpp)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_OBD_BENCH=1)
+endif()
+if(MFD_OBD_PHONE)
+    # The live image: read-only OBD acquisition on the Vgate (the MFD_OBD_BENCH supervisor) and phone time over the
+    # Current Time Service with persistent bonds (the MFD_CTS_PERSIST client) on one NimBLE host, as qualified for
+    # MFD_VGATE_CTS_BENCH (docs/verification-vgate-cts-bench.md), with the gen2 face and touch. Wi-Fi is never started.
+    if(MFD_ENDURANCE OR MFD_WIFI_BENCH OR MFD_BLE_BENCH OR MFD_RTC_BENCH OR MFD_CTS_BENCH OR MFD_COEX_BENCH
+       OR MFD_VGATE_BENCH OR MFD_VGATE_CTS_BENCH OR MFD_OBD_BENCH OR MFD_CTS_PERSIST OR MFD_VIRTUAL_PANEL
+       OR NOT MFD_REDUCED_DRAW_BUFFERS OR MFD_RESOURCE_MONITOR OR MFD_NVS_STRESS
+       OR NOT CONFIG_BT_NIMBLE_ENABLED OR NOT CONFIG_BT_NIMBLE_ROLE_CENTRAL OR NOT CONFIG_BT_NIMBLE_ROLE_PERIPHERAL
+       OR NOT CONFIG_BT_NIMBLE_GATT_CLIENT OR CONFIG_BT_NIMBLE_MAX_CONNECTIONS LESS 2 OR CONFIG_BT_NIMBLE_SM_LEGACY
+       OR NOT CONFIG_BT_NIMBLE_SM_SC OR CONFIG_BT_NIMBLE_EXT_ADV OR CONFIG_BT_CTRL_BLE_MAX_ACT LESS 4
+       OR NOT CONFIG_BT_NIMBLE_NVS_PERSIST)
+        message(FATAL_ERROR "MFD_OBD_PHONE is the only option of its image and requires the 58-row draw buffers and sdkconfig.ble.defaults;sdkconfig.ble-cts.defaults;sdkconfig.ble-cts-persist.defaults;sdkconfig.vgate-cts.defaults")
+    endif()
+    target_sources(${COMPONENT_LIB} PRIVATE vgate_bench.c obd_bench.cpp cts_bench.c cts_clock.cpp)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_OBD_PHONE=1 MFD_OBD_BENCH=1 MFD_CTS_BENCH=1 MFD_CTS_PERSIST=1)
 endif()
 if(MFD_CTS_PERSIST AND NOT MFD_CTS_BENCH AND NOT MFD_VGATE_CTS_BENCH)
     message(FATAL_ERROR "MFD_CTS_PERSIST is an option of the CTS bench (MFD_CTS_BENCH) or MFD_VGATE_CTS_BENCH")

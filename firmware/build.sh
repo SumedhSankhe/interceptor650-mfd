@@ -27,7 +27,7 @@ set -euo pipefail
 # firmware/waveshare/main/CMakeLists.txt.
 # ---------------------------------------------------------------------------------------------------
 VARIANTS='
-dashboard|ordinary||sdkconfig.defaults|Interactive mock dashboard (the ordinary image)
+dashboard|ordinary||sdkconfig.defaults|Interactive dashboard on mock data (no radios)
 endurance|bench|-DMFD_ENDURANCE=ON|sdkconfig.defaults|Deterministic endurance dashboard
 endurance-58|bench|-DMFD_ENDURANCE=ON -DMFD_REDUCED_DRAW_BUFFERS=ON|sdkconfig.defaults|Radio-free endurance baseline with one 58-row draw buffer
 rtc|bench|-DMFD_RTC_BENCH=ON|sdkconfig.defaults|Rider clock and RTC bench (#23)
@@ -39,6 +39,7 @@ cts|bench|-DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_CTS_BENCH=ON|sdkconfig.defaults;sd
 cts-persist|bench|-DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_CTS_BENCH=ON -DMFD_CTS_PERSIST=ON|sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.ble-cts.defaults;sdkconfig.ble-cts-persist.defaults|Phone time over CTS, persistent bonds (#28)
 vgate|bench|-DMFD_ENDURANCE=ON -DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_VGATE_BENCH=ON|sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.ble-central.defaults|Vgate adapter client, ATI/AT@1/ATRV only (#15)
 vgate-cts|bench|-DMFD_ENDURANCE=ON -DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_VGATE_CTS_BENCH=ON -DMFD_CTS_PERSIST=ON|sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.ble-cts.defaults;sdkconfig.ble-cts-persist.defaults;sdkconfig.vgate-cts.defaults|Vgate adapter and phone time on one host (#15, #28, #32)
+live|ordinary|-DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_OBD_PHONE=ON|sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.ble-cts.defaults;sdkconfig.ble-cts-persist.defaults;sdkconfig.vgate-cts.defaults|The base image (owner, 2026-12-02): OBD on the Vgate, phone time, gen2 face with touch
 obd|bench|-DMFD_ENDURANCE=ON -DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_OBD_BENCH=ON|sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.ble-central.defaults|Read-only OBD acquisition state machine on the Vgate (#15)
 coex|diagnostic|-DMFD_ENDURANCE=ON -DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_COEX_BENCH=ON|sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.coex.defaults|Combined BLE and Wi-Fi diagnostic
 qemu-endurance|emulator|-DMFD_ENDURANCE=ON -DMFD_VIRTUAL_PANEL=ON|sdkconfig.defaults;../virtual/sdkconfig.qemu.defaults|Espressif QEMU endurance image; never flash

@@ -347,7 +347,7 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
             link_lost("disconnect");
         }
         return 0;
-#ifdef MFD_VGATE_CTS_BENCH
+#if defined(MFD_VGATE_CTS_BENCH) || defined(MFD_OBD_PHONE)
     // The adapter link never pairs: it needs no security, and the host's bonding settings exist for the
     // phone link only. NimBLE as central pairs on its own if the adapter sends a Security Request; the
     // bond store refuses the adapter's records (cts_bench.c), and an encrypted adapter link is dropped.
@@ -758,6 +758,22 @@ void vgate_client_start(void) {
     esp_log_level_set("NimBLE", ESP_LOG_WARN); // NimBLE warnings for both links, as in the Vgate bench
     init_events();
     xTaskCreate(supervisor, "vgate", 6144, NULL, 3, &supervisor_task); // float formatting and long LOG lines
+}
+#elif defined(MFD_OBD_PHONE)
+// Combined OBD and phone-time image: cts_bench.c owns the NimBLE host and calls vgate_client_sync/reset and this
+// function from its own callbacks. The adapter link is supervised by obd_bench.cpp (vgate_link_*).
+static void IRAM_ATTR alloc_failed(size_t size, uint32_t caps, const char *function_name) {
+    esp_rom_printf(DRAM_STR("VGATE alloc_fail size=%u caps=0x%08" PRIx32 " fn=%s\n"), (unsigned)size, caps,
+                   function_name ? function_name : DRAM_STR("?"));
+}
+
+void obd_bench_supervisor_start(void); // obd_bench.cpp
+
+void vgate_client_start(void) {
+    heap_caps_register_failed_alloc_callback(alloc_failed);
+    esp_log_level_set("NimBLE", ESP_LOG_WARN);
+    init_events();
+    obd_bench_supervisor_start();
 }
 #else
 #ifndef MFD_OBD_BENCH // the fixed command loop only

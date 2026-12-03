@@ -54,21 +54,23 @@ From the repository root, on a machine with g++:
 
 ```sh
 mkdir -p simulator/build
-for t in obd_test obd_decision_test obd_acquisition_test obd_dtc_test obd_parameters_test obd_view_test hmi_test hmi_navigator_test; do
+for t in obd_test obd_decision_test obd_acquisition_test obd_dtc_test obd_parameters_test obd_view_test hmi_test hmi_navigator_test gen2_test; do
   g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/include firmware/test/$t.cpp -o simulator/build/$t && simulator/build/$t
 done
 python3 -m unittest discover -s tools/ble -p "test_*.py"
+python3 -m unittest discover -s tools/fonts -p "test_*.py"
 ```
 
 ## Gen2 display logic
 
-Portable logic for the second-generation display (design record `docs/research/mfd-hmi-gen2.md`, not yet on main). No LVGL, fonts or palette rendering here; the headers return enums and flags, never label text.
+Portable logic for the second-generation display (design record `docs/research/mfd-hmi-gen2.md`, not yet on main). No LVGL, fonts or palette rendering in the first two headers: they return enums and flags, never label text.
 
 - `include/mfd/obd_view.hpp`: `ObdView`, the compact value-owned reduction of the OBD stores that `Application::publish()` puts in `ApplicationSnapshot::obd`: six parameter slots (load `0104`, throttle `0111`, manifold pressure `010B`, ignition advance `010E`, short- and long-term trim `0106` and `0107`) with value, unit, quality and acquisition time, and a trouble-code summary (status unknown, none or present; total; the first three entries tagged stored, pending or permanent; de-duplicated, ordered stored, pending, permanent).
 - `Application` owns the parameter and trouble-code stores on the heap (about 14 KB, allocated by `enable_obd()` or by the first accepted OBD event) and accepts `ingest(const obd::ParameterEvent&, now)` and `ingest(const obd::DtcRead&, now)` under the same ECU link-generation rules as telemetry. `set_ecu()` starts and ends the stores' link. The snapshot never embeds the stores.
 - `include/mfd/hmi.hpp`: battery colour class (owner limits 12.5 V to 15.0 V on the corrected reading, engine running only), oil colour class (provisional 60 C and 120 C edges, configurable, not validated limits), the ECU-stale definition, exception-slot precedence, codes display flags (`codes_known`, `pill_visible`) and the clock-driven theme (day 07:00 to 17:00 local, night otherwise and whenever the clock would show `--:--`).
 - `include/mfd/hmi_navigator.hpp`: the mode cycle (Telemetry, Hybrid, Navigation, Codes while codes exist) on vertical swipes, the 10 s telemetry page rotation (Oil, Engine, Fuel and ignition) and its hold on Oil. The header comment states every rule.
-- Tests: `test/obd_view_test.cpp`, `test/hmi_test.cpp`, `test/hmi_navigator_test.cpp`. They are built and run with the other host tests in `.github/workflows/host.yml`.
+- `include/mfd/gen2_text.hpp` and `include/mfd/gen2_format.hpp`: the face's placeholder wording in one table (with the characters of formatted values, from which `tools/fonts/gen2_fonts.py` derives each embedded font's glyph set), value formatting with the dash for an unavailable reading and no tilde on the battery, the code-row rule (three rows, or two and "AND N MORE") and the layout arithmetic that turns the record's line boxes into LVGL positions. The LVGL face that draws them is `waveshare/main/gen2_face.cpp` ([Gen2 face](waveshare/README.md#gen2-face)). `simulator/gen2_fixture.hpp` feeds the fixture images' second and third telemetry pages and the Codes mode through the real `Application` ingest; its values are fixture data, not readings.
+- Tests: `test/obd_view_test.cpp`, `test/hmi_test.cpp`, `test/hmi_navigator_test.cpp`, `test/gen2_test.cpp` (formatting, glyph coverage of formatted text, layout arithmetic and the fixture) and `tools/fonts/test_gen2_fonts.py` (the checked-in fonts carry exactly the glyph sets of the label table). The C++ tests are built and run with the other host tests in `.github/workflows/host.yml`; the LVGL drawing itself has no host test.
 
 ## OBD replay
 

@@ -257,8 +257,15 @@ ApplicationSnapshot obd_bench_snapshot(Timestamp clock) {
     return snap;
 }
 
-extern "C" void obd_bench_start(void) {
-    vgate_link_start();
+// The supervisor task alone. The combined OBD and phone-time image (MFD_OBD_PHONE) starts it from
+// vgate_client_start(), once cts_bench.c has started the shared NimBLE host.
+extern "C" void obd_bench_supervisor_start(void) {
     // Float formatting and long log lines; the same priority as the Vgate bench supervisor.
     xTaskCreate(supervisor, "obd", 8192, nullptr, 3, nullptr); // stack_hwm in the status line
+}
+
+// The OBD bench alone: this module also starts the NimBLE host.
+extern "C" void obd_bench_start(void) {
+    vgate_link_start();
+    obd_bench_supervisor_start();
 }
