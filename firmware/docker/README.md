@@ -9,10 +9,10 @@ writes a manifest (#48). The verification results are in the
 From the repository root, in Git Bash on Windows or a shell on Linux, with Docker running:
 
 ~~~sh
-firmware/build.sh --list            # the variant table, retired variants marked
+firmware/build.sh --list            # the variant table, retired and local-only variants marked
 firmware/build.sh dashboard         # one variant
 firmware/build.sh dashboard obd     # several, in order
-firmware/build.sh all               # every variant that is not retired (what CI builds)
+firmware/build.sh all               # the images that run on the bike (what CI builds)
 ~~~
 
 **Retired variants (owner decision, 2026-12-02).** `rtc`, `wifi`, `ble-central`, `ble-peripheral`, `ble-dual`, `cts`, `cts-persist`, `vgate`, `vgate-cts` and `coex` are finished qualification benches whose results are in the verification records. They remain in the table and still build when named, so a record's image can be rebuilt, but `all` and CI skip them. Nothing checks that they still compile, and `build.sh` prints a note when one is named. Retiring them cut a CI firmware run from 15 builds (23–37 min in CI on 2026-12-02) to 5.

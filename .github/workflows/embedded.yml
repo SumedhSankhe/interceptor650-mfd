@@ -26,9 +26,10 @@ jobs:
         run: python3 -m unittest discover -s firmware -p 'test_*.py'
       # The same entry point as local builds: firmware/build.sh builds the project image from
       # firmware/docker (FROM the pinned espressif/idf digest, with the Waveshare tree fetched and
-      # verified by commit) and then every variant in its table, each with a manifest.
+      # verified by commit) and then the images that run on the bike, each with a manifest. Mock,
+      # bench and emulator variants are local only (owner, 2026-12-02) and are not built here.
       # On pull_request, HEAD is GitHub's merge commit; the manifests also record the PR head.
-      - name: Build every firmware variant
+      - name: Build the bike firmware images
         env:
           MFD_SOURCE_HEAD: ${{ github.event.pull_request.head.sha }}
         run: MFD_BUILD_CPUS="$(nproc)" firmware/build.sh all
