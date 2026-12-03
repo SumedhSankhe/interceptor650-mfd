@@ -16,6 +16,7 @@ Build images with `firmware/build.sh <variant>` (`--list`, `all`) from the repos
 
 - **Where outputs go.** Outputs and `mfd-build-manifest.json` land in `firmware/waveshare/builds/<variant>/`.
 - **Citing a build in a record.** Cite the manifest's commit, dirty flag, app and ELF SHA-256, and `app_desc.sha256_excluding_build_time`. Cite the full base digest, not `v5.5.6`. Historical records stay as written.
+- **Base image (owner, 2026-12-02).** `live` is the image the board runs: Vgate OBD acquisition, phone time with persistent bonds, and the gen2 face. After any bench session, restore the board to `live` (app at 0x10000) and keep its `nvs`, which holds the phone bond; restoring an older `nvs` loses the pairing. The phone pairs once through nRF Connect with a one-time `key` set over USB, then needs one tap in Settings > My Devices after each board power-on.
 - **Concurrency.** Never run two builds on one checkout at once, because they share `managed_components`.
 - **Which variants to build.** `all` (and CI) builds only the active variants: `dashboard`, `endurance`, `endurance-58`, `obd`, `qemu-endurance`. The ten finished benches are retired (owner, 2026-12-02): name one explicitly to rebuild a record's image, and expect that it may need fixing first. For a change, build the variants it touches, not `all`.
 - **CI on `main`.** Host and embedded workflows accept `workflow_dispatch`. No run happened on `main` for `9bca70b` (#63) or `c9d69ec` (#65); dispatch both workflows on `main` and record the result before relying on that tip.
