@@ -432,8 +432,10 @@ void app_main(void)
     ESP_ERROR_CHECK(esp_lcd_new_panel_sh8601(io_handle, &panel_config, &panel_handle));
     ESP_ERROR_CHECK(esp_lcd_panel_reset(panel_handle));
     ESP_ERROR_CHECK(esp_lcd_panel_init(panel_handle));
-    // user can flush pre-defined pattern to the screen before we turn on the screen or backlight
-    ESP_ERROR_CHECK(esp_lcd_panel_disp_on_off(panel_handle, true));
+    // Both init command lists end with display-on at full brightness, about 260 ms before LVGL draws anything,
+    // so the panel showed whatever its memory held at power-on (#75: a grey area on a cold start). Keep it off
+    // until app_main has written a full black frame, below.
+    ESP_ERROR_CHECK(esp_lcd_panel_disp_on_off(panel_handle, false));
 #endif
 
     Touch_Init(); //Touch initialization
@@ -521,12 +523,24 @@ void app_main(void)
 
     lvgl_mux = xSemaphoreCreateMutex();
     assert(lvgl_mux);
+    // The LVGL task draws once before app_main takes the lock below. The default theme's screen is white, which
+    // showed as a white flash at power-on (#75), so start from a black screen.
+    lv_obj_set_style_bg_color(lv_scr_act(), lv_color_black(), 0);
     xTaskCreate(example_lvgl_port_task, "LVGL", EXAMPLE_LVGL_TASK_STACK_SIZE, NULL, EXAMPLE_LVGL_TASK_PRIORITY, NULL);
 
     ESP_LOGI(TAG, "Start MFD mock timeline");
     // Lock the mutex due to the LVGL APIs are not thread-safe
     if (example_lvgl_lock(-1)) {
 
+#ifndef MFD_VIRTUAL_PANEL
+        // Write one full black frame, wait for its last transfer, then switch the panel on (see panel init).
+        lv_obj_invalidate(lv_scr_act());
+        lv_refr_now(NULL);
+        while (disp_buf.flushing) {
+            taskYIELD();
+        }
+        ESP_ERROR_CHECK(esp_lcd_panel_disp_on_off(panel_handle, true));
+#endif
         dashboard_start();
         dashboard_ready = true;
 
