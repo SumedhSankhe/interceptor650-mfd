@@ -1,0 +1,217 @@
+#include "mfd/application.hpp"
+#include "mfd/pod_navigation.hpp"
+#include "../waveshare/main/pod_frame.h"
+#include <array>
+#include <cassert>
+#include <iostream>
+
+using namespace mfd;
+
+namespace {
+using PodFrame = std::array<std::uint8_t, pod::frame_size>;
+
+PodFrame with_crc(PodFrame frame) {
+    const auto crc = pod::crc16(frame.data(), pod::payload_size);
+    frame[18] = static_cast<std::uint8_t>(crc >> 8);
+    frame[19] = static_cast<std::uint8_t>(crc);
+    return frame;
+}
+
+// Payload bytes 0-13 of the first navigation frame captured from the official app on 2026-12-02 (stationary,
+// depart icon); bytes 14-17 were zero. The CRC is recomputed, which also checks crc16 against the captured frames'
+// rule (every captured frame verified with it).
+const PodFrame captured_depart =
+    with_crc({0x10, 0x45, 0x3C, 0x00, 0x00, 0x01, 0x40, 0x15, 0x00, 0x00, 0x12, 0x00, 0xC8, 0x01});
+
+// CRC-16/CCITT-FALSE check value for "123456789".
+void check_crc() {
+    const std::uint8_t text[] = {'1', '2', '3', '4', '5', '6', '7', '8', '9'};
+    assert(pod::crc16(text, sizeof text) == 0x29B1);
+    assert(pod::frame_valid(captured_depart.data(), captured_depart.size()));
+    auto bad = captured_depart;
+    bad[19] ^= 1;
+    assert(!pod::frame_valid(bad.data(), bad.size()));
+    bad = captured_depart;
+    bad[3] ^= 0x80;  // payload corruption
+    assert(!pod::frame_valid(bad.data(), bad.size()));
+    assert(!pod::frame_valid(captured_depart.data(), 19));
+    assert(!pod::frame_valid(nullptr, 20));
+}
+
+void check_split() {
+    const auto f = pod::split_navigation(captured_depart.data(), captured_depart.size());
+    assert(f && f->b1 == 0x45 && f->icon == 0x3C && f->distance == 0 && f->unit == 1 && f->b6 == 0x40);
+    assert(f->next_icon == 0x15 && f->b8_9 == 0 && f->b10 == 0x12);
+    assert((f->bottom == std::array<std::uint8_t, 3>{0x00, 0xC8, 0x01}));
+
+    // Other CRC-valid frames (set time, resume) are not navigation.
+    const auto time = with_crc({0x50, 0x89, 0x34});
+    assert(!pod::split_navigation(time.data(), time.size()));
+    const auto resume = with_crc({0x21, 0x00});
+    assert(!pod::split_navigation(resume.data(), resume.size()));
+}
+
+// Test-only meanings, to exercise the active path. They are NOT protocol facts.
+constexpr pod::IconMeaning test_icons[] = {
+    {0xA1, Maneuver::Right, 0},
+    {0xA2, Maneuver::Roundabout, 3},
+    {0xA3, Maneuver::Unknown, 0},   // invalid entry: must never yield active guidance
+    {0xA4, Maneuver::Left, 2},      // invalid entry: an exit on a non-roundabout
+};
+constexpr pod::UnitMeaning test_units[] = {{0x07, 1}, {0x08, 100}, {0x09, 0}};
+constexpr pod::Interpretation test_meaning{test_icons, 4, test_units, 3};
+
+PodFrame nav(std::uint8_t icon, std::uint16_t distance, std::uint8_t unit) {
+    return with_crc({0x10, 0x45, icon, static_cast<std::uint8_t>(distance >> 8), static_cast<std::uint8_t>(distance),
+                     unit, 0x40, 0x15, 0x00, 0x00, 0x12, 0x00, 0xC8, 0x01});
+}
+
+std::optional<NavigationSnapshot> decode(const std::optional<pod::V1Frame> &v1) {
+    assert(v1);
+    return decode_navigation(v1->data(), v1->size());
+}
+
+void check_confirmed_is_unavailable() {
+    // Nothing is confirmed yet: the captured frame, and every icon/unit combination, gives "unavailable".
+    pod::Translator t;
+    t.begin(7);
+    auto s = decode(t.translate(captured_depart.data(), captured_depart.size()));
+    assert(s && s->state == NavState::Unavailable && s->maneuver == Maneuver::Unknown && !s->distance_m);
+    assert(s->session_id == 7 && s->sequence == 1);
+    for (unsigned icon = 0; icon < 256; ++icon) {
+        const auto frame = nav(static_cast<std::uint8_t>(icon), 400, 1);
+        s = decode(t.translate(frame.data(), frame.size()));
+        assert(s && s->state == NavState::Unavailable && s->maneuver == Maneuver::Unknown);
+    }
+}
+
+void check_translation() {
+    pod::Translator t(test_meaning);
+    // Closed until a link begins.
+    assert(!t.translate(captured_depart.data(), captured_depart.size()));
+    t.begin(3);
+
+    auto frame = nav(0xA1, 400, 0x07);
+    auto s = decode(t.translate(frame.data(), frame.size()));
+    assert(s && s->state == NavState::Active && s->maneuver == Maneuver::Right && s->distance_m == 400u);
+    assert(!s->exit_number && s->sequence == 1);
+
+    frame = nav(0xA1, 12, 0x08);  // 100 m per count
+    s = decode(t.translate(frame.data(), frame.size()));
+    assert(s && s->state == NavState::Active && s->distance_m == 1200u && s->sequence == 2);
+
+    frame = nav(0xA2, 50, 0x07);
+    s = decode(t.translate(frame.data(), frame.size()));
+    assert(s && s->state == NavState::Active && s->maneuver == Maneuver::Roundabout && s->exit_number == 3);
+
+    // Unknown icon, unknown unit, zero scale, invalid entries: unavailable, never straight.
+    for (const auto &f : {nav(0x09, 400, 0x07), nav(0xA1, 400, 0x01), nav(0xA1, 400, 0x09), nav(0xA3, 400, 0x07),
+                          nav(0xA4, 400, 0x07)}) {
+        s = decode(t.translate(f.data(), f.size()));
+        assert(s && s->state == NavState::Unavailable && s->maneuver == Maneuver::Unknown && !s->distance_m);
+    }
+
+    // A bad CRC or a non-navigation frame produces nothing and does not use a sequence number.
+    const auto before = t.sequence();
+    auto bad = nav(0xA1, 400, 0x07);
+    bad[19] ^= 0xFF;
+    assert(!t.translate(bad.data(), bad.size()));
+    const auto time = with_crc({0x50, 0x89, 0x34});
+    assert(!t.translate(time.data(), time.size()));
+    assert(t.sequence() == before);
+
+    t.end();
+    assert(!t.translate(frame.data(), frame.size()));
+}
+
+// End to end through the application, as the pod image wires it: link up with EveryState freshness, the session
+// id is the application's phone generation, frames every ~1.3 s.
+void check_application() {
+    Application app(0);
+    pod::Translator t(test_meaning);
+    auto feed = [&](const PodFrame &frame, std::uint64_t link, std::uint64_t now) {
+        const auto v1 = t.translate(frame.data(), frame.size());
+        if (!v1) return false;
+        NavigationEvent event{*v1, v1->size(), link};
+        return app.ingest(event, now);
+    };
+    auto state_at = [&](std::uint64_t now) {
+        app.tick(now);
+        app.publish();
+        return app.latest().navigation;
+    };
+
+    assert(state_at(0).state == NavState::Disconnected);
+    auto link = app.set_phone(true, 0, NavFreshness::EveryState);
+    t.begin(static_cast<std::uint32_t>(link));
+    assert(state_at(10).state == NavState::Unavailable);  // linked, nothing received
+
+    const auto right = nav(0xA1, 400, 0x07);
+    assert(feed(right, link, 100));
+    auto n = state_at(100);
+    assert(n.state == NavState::Active && n.maneuver == Maneuver::Right && n.distance_m == 400u);
+    assert(feed(right, link, 1400));
+    assert(state_at(4399).state == NavState::Active);
+    n = state_at(4400);  // 3000 ms after the last frame
+    assert(n.state == NavState::Stale && n.maneuver == Maneuver::Unknown && !n.distance_m);
+    assert(feed(right, link, 5000));  // frames resume
+    assert(state_at(5000).state == NavState::Active);
+
+    // Unavailable also expires on silence with this policy.
+    const auto unknown = nav(0x3C, 0, 0x01);
+    assert(feed(unknown, link, 6000));
+    assert(state_at(8999).state == NavState::Unavailable);
+    assert(state_at(9000).state == NavState::Stale);
+
+    // Disconnect clears guidance at once; a new link gets a new session and sequence.
+    assert(feed(right, link, 9100));
+    app.set_phone(false, 9200);
+    t.end();
+    assert(state_at(9200).state == NavState::Disconnected);
+    assert(!feed(right, link, 9300));
+    link = app.set_phone(true, 9400, NavFreshness::EveryState);
+    t.begin(static_cast<std::uint32_t>(link));
+    assert(feed(right, link, 9500) && state_at(9500).state == NavState::Active);
+
+    // A frame tagged with an older link is refused.
+    assert(!feed(right, link - 1, 9600));
+}
+
+// The C helpers the pod image uses (pod_frame.h): the same CRC, and the set-time hour byte.
+void check_pod_frame_h() {
+    assert(pod_crc16(captured_depart.data(), pod::payload_size) == pod::crc16(captured_depart.data(), pod::payload_size));
+    assert(pod_frame_valid(captured_depart.data(), captured_depart.size()));
+    unsigned h = 99;
+    // Captured: 0x89 9 PM, 0x8B 11 PM, 0x4C 12 AM (midnight).
+    assert(pod_time_hour24(0x89, &h) && h == 21);
+    assert(pod_time_hour24(0x8B, &h) && h == 23);
+    assert(pod_time_hour24(0x4C, &h) && h == 0);
+    // Not yet captured, follows the same layout: 1 AM, 11 AM, 12 PM.
+    assert(pod_time_hour24(0x41, &h) && h == 1);
+    assert(pod_time_hour24(0x4B, &h) && h == 11);
+    assert(pod_time_hour24(0x8C, &h) && h == 12);
+    // Refused: no half code, both, hour 0 or above 12.
+    for (const std::uint8_t bad : {0x0C, 0xCC, 0x40, 0x80, 0x4D, 0x8D, 0x7F})
+        assert(!pod_time_hour24(bad, &h));
+}
+
+// Default freshness is unchanged: only active guidance expires.
+void check_default_freshness() {
+    Navigation nav;
+    nav.connect();
+    const std::array<std::uint8_t, navigation_frame_size> unavailable = {1, 4, 0, 0, 9, 0, 0, 0, 1};
+    assert(nav.ingest(unavailable.data(), unavailable.size(), 0));
+    assert(nav.get(100000).state == NavState::Unavailable);
+}
+} // namespace
+
+int main() {
+    check_crc();
+    check_split();
+    check_confirmed_is_unavailable();
+    check_translation();
+    check_application();
+    check_default_freshness();
+    check_pod_frame_h();
+    std::cout << "pod navigation tests passed\n";
+}

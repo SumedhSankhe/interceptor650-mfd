@@ -1,6 +1,6 @@
 # Project state — hardware-validation checkpoint
 
-Last updated: 2026-12-02 Pacific, evening (ANCS bench: native Google Maps sends no turn-by-turn over ANCS; the board is left on the `ancs` bench image at the owner's request; [record](verification-ancs.md)). 2026-12-02 Pacific (PR #82 merged: the #75 startup animation is in the `live` image and `panel.c` starts every image from a black screen. Earlier the same day, checkpoint reconciled with GitHub after PRs #68–#79: the OBD provider, the gen2 face and the `live` base image are on main. Earlier on 2026-12-02 UTC: PRs #61–#65; reproducible firmware builds, PR #61; on-bike OBD discovery, PR #64; portable OBD parser and replay, PR #63; Vgate and iPhone time bench; physical coexistence session 2). This is a dated checkpoint, not a substitute for inspecting live repository state. Sections below are dated; where an older section conflicts with [Current milestone](#current-milestone) or the [issue inventory](#issue-inventory-checkpoint-2026-12-02-utc), those two are current.
+Last updated: 2026-12-03 Pacific (Tripper pod navigation reaches the gen2 face, stationary, no maneuver confirmed yet; [pod record](verification-tripper-pod.md#navigation-on-the-face-2026-12-03)). 2026-12-02 Pacific, evening (ANCS bench: native Google Maps sends no turn-by-turn over ANCS; the board is left on the `ancs` bench image at the owner's request; [record](verification-ancs.md)). 2026-12-02 Pacific (PR #82 merged: the #75 startup animation is in the `live` image and `panel.c` starts every image from a black screen. Earlier the same day, checkpoint reconciled with GitHub after PRs #68–#79: the OBD provider, the gen2 face and the `live` base image are on main. Earlier on 2026-12-02 UTC: PRs #61–#65; reproducible firmware builds, PR #61; on-bike OBD discovery, PR #64; portable OBD parser and replay, PR #63; Vgate and iPhone time bench; physical coexistence session 2). This is a dated checkpoint, not a substitute for inspecting live repository state. Sections below are dated; where an older section conflicts with [Current milestone](#current-milestone) or the [issue inventory](#issue-inventory-checkpoint-2026-12-02-utc), those two are current.
 
 ## Backlog organization
 
@@ -187,7 +187,7 @@ The [ANCS record](verification-ancs.md) ran validation-plan stages B and C with 
 - **ANCS works on this board.** Discovery, subscription, the iOS sharing prompt and text fetch all work; other apps get an AppIdentifier lookup only. Three firmware defects were found and fixed during the run.
 - **Native Google Maps gives no turn-by-turn over ANCS.** Driving mode posted nothing. With its Live Activity on, guidance went only to the Live Activity. Walking and transit posted occasional status notifications (destination hours and ETA, a transit step) with no maneuver or distance, never updated in place. Stage C: FAIL.
 - **Direction.** The owner's Beeline-style concept, a phone companion app that routes and sends maneuvers over the existing 20-byte contract, is the remaining iPhone path. Android notification access (OnePlus 6) is untested.
-- **Board state.** At the owner's request the board stays on the `ancs` image with its phone bond; restore `live` the usual way when needed.
+- **Board state.** At the owner's request the board stays on a bench image (now `pod`, with the navigation change of 2026-12-03) with its phone bond; restore `live` the usual way when needed.
 
 ## Tripper pod stand-in (#7, bench 2026-12-02)
 
@@ -195,7 +195,8 @@ The [pod record](verification-tripper-pod.md) shows the board accepted by the of
 - PIN pairing completes, and navigation frames arrive with valid CRCs.
 - The app reconnects without a PIN after board power cycles and an app relaunch.
 - The board shows the app's time (owner decision: RE-app local time while no trusted time).
-- Navigation is logged, not drawn yet; field decoding needs a capture with real turns.
+- Since 2026-12-03 the `pod` image feeds the app's navigation frames to the gen2 face through a portable, host-tested translator. Staleness and disconnect were verified on the board, stationary. No maneuver is confirmed yet, so the face shows "no guidance" during a route; meanings need the turns capture planned in the [handoff](HANDOFF.md#tripper-pod-stand-in-handoff-7).
+- The app's time frame codes AM and PM in bits 7–6 of the hour byte (12 AM captured); a parser bug that hid the clock after midnight is fixed.
 - This is the owner's Beeline-style path (phone routes, board displays). It replaces native Google Maps over ANCS, which failed.
 
 ## Current milestone
