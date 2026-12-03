@@ -97,13 +97,15 @@ pmset -g | grep -i sleepdisabled
 - Note it, for example `note lid closed without disablesleep; log gap during ride`.
 - Then switch sleep off as in step 3 of "Before the ride" if you are riding again.
 
-**If you forgot to switch sleep back on afterwards:** the check above shows `SleepDisabled 1`. Run:
+**Reset to the original setting** (after the ride, or any time you find `SleepDisabled 1`). The Mac's original state is lid-closed sleep on, `SleepDisabled 0`. This one command puts it back, and changes nothing else:
 
 ```sh
 sudo pmset -a disablesleep 0
 ```
 
-Then check again: it should show `SleepDisabled 0`.
+Then confirm with `pmset -g | grep -i sleepdisabled`: it should show `SleepDisabled 0`, or no line. A restart does **not** undo `disablesleep 1`; only this command does.
+
+`sudo pmset restoredefaults` also resets it, but it resets **every** power setting (display sleep, battery options and so on) to Apple's defaults, including any you changed yourself. Use it only if you want all of that.
 
 **Cautions**
 - **Heat:** a closed Mac that is awake gets warm in a bag. Short rides are fine; avoid insulated bags and hot days, and check the Mac afterwards.
