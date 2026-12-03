@@ -153,7 +153,8 @@ Still open after the first port:
 - the RPM warning zone and the charge-meter ends;
 - the Speed and RPM read rate, measured on the bike;
 - the navigation byte meanings, and units 3 and 4 from the app;
-- whether the board's units follow the app.
+- whether the board's units follow the app;
+- the blocky font's licence, and the fuel-trim bank-to-cylinder mapping.
 
 The earlier "do not ship the oil edges" rule now applies only to warnings: the 60 and 120 °C edges drive tile colour by owner decision.
 
