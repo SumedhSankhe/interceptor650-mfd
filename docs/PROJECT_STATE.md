@@ -12,6 +12,7 @@ PR #61 (merged 2026-12-02 as `7dac69e`) gives every firmware image one entry poi
 
 - **Variants build, and options and sdkconfig layers are unchanged.** All 14 variants built locally three times and once in CI.
 - **Retired benches (owner decision, 2026-12-02).** Ten finished qualification benches (`rtc`, `wifi`, `ble-*`, `cts*`, `vgate`, `vgate-cts`, `coex`) left `build.sh all` and CI. They still build when named, so records stay reproducible, but nothing checks that they compile. CI firmware runs had taken 23–37 min for 15 variants.
+- **CI builds only bike images (owner decision, 2026-12-02).** `build.sh all` and CI build `live` alone. The mock dashboard, the endurance and OBD benches and the QEMU image (`dashboard`, `endurance`, `endurance-58`, `obd`, `qemu-endurance`) are local only: they build when named, but nothing checks that they compile.
 - **Unchanged against main.** For the dashboard and vgate-cts images, the new path matches main's documented `idf.py` flow except for compile-time fields.
 - **Rebuilds are not byte-identical.** ESP-IDF embeds the compile time. Every image's build-time-masked app hash reproduced across rebuilds, commits, Windows and Linux.
 - **The app version depends on the checkout.** It reads `1` wherever Git cannot read the checkout inside the container.

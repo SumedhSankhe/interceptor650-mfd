@@ -2,9 +2,9 @@
 # Build one or more firmware/waveshare image variants in the pinned build container and write a
 # manifest for each (#48). See firmware/docker/README.md.
 #
-#   firmware/build.sh --list                 list the variants (retired ones marked)
-#   firmware/build.sh <variant>...           build the named variants, in order (retired ones too)
-#   firmware/build.sh all                    build every variant that is not retired (what CI runs)
+#   firmware/build.sh --list                 list the variants (retired and local-only ones marked)
+#   firmware/build.sh <variant>...           build the named variants, in order (any variant in the table)
+#   firmware/build.sh all                    build the images that run on the bike (what CI runs)
 #
 # Each variant builds from a clean directory, firmware/waveshare/builds/<variant>/, with its own
 # sdkconfig there, and writes builds/<variant>/mfd-build-manifest.json.
@@ -50,6 +50,12 @@ qemu-endurance|emulator|-DMFD_ENDURANCE=ON -DMFD_VIRTUAL_PANEL=ON|sdkconfig.defa
 # `all`, and therefore CI, skips them, so nothing checks that they still compile. Their source is unchanged.
 RETIRED='rtc wifi ble-central ble-peripheral ble-dual cts cts-persist vgate vgate-cts coex'
 
+# Local-only variants (owner decision, 2026-12-02): CI builds only images that run on the bike. The mock
+# dashboard, the endurance and OBD benches and the emulator image are still in use on the bench, so they are
+# not retired, but `all`, and therefore CI, skips them too: build them by name, and nothing checks that they
+# still compile.
+LOCAL_ONLY='dashboard endurance endurance-58 obd qemu-endurance'
+
 BASE_IMAGE='espressif/idf@sha256:bf72fe7a15c22849a9a94147301165a545fb8905d97c176cf748e3e4614cac84'
 PROJECT_DIR=firmware/waveshare
 
@@ -62,7 +68,13 @@ variant_row() {
 
 variant_names() { printf '%s\n' "$VARIANTS" | awk -F'|' 'NF {print $1}'; }
 is_retired() { [[ " $RETIRED " == *" $1 "* ]]; }
-active_names() { local n; for n in $(variant_names); do is_retired "$n" || printf '%s\n' "$n"; done; }
+is_local_only() { [[ " $LOCAL_ONLY " == *" $1 "* ]]; }
+active_names() {
+  local n
+  for n in $(variant_names); do
+    if ! is_retired "$n" && ! is_local_only "$n"; then printf '%s\n' "$n"; fi
+  done
+}
 
 # ---------------------------------------------------------------------------------------------------
 # Inside the container: build one variant and write its manifest.
@@ -99,8 +111,8 @@ case "${1:-}" in
   "") usage; exit 2 ;;
   -h|--help) usage; exit 0 ;;
   --list)
-    printf '%s\n' "$VARIANTS" | awk -F'|' -v retired=" $RETIRED " \
-      'NF {printf "%-15s %-10s %s%s\n", $1, $2, $5, (index(retired, " " $1 " ") ? "  [retired: not in all or CI]" : "")}'
+    printf '%s\n' "$VARIANTS" | awk -F'|' -v retired=" $RETIRED " -v local_only=" $LOCAL_ONLY " \
+      'NF {printf "%-15s %-10s %s%s\n", $1, $2, $5, (index(retired, " " $1 " ") ? "  [retired: not in all or CI]" : index(local_only, " " $1 " ") ? "  [local only: not in all or CI]" : "")}'
     exit 0 ;;
 esac
 
@@ -113,6 +125,7 @@ fi
 for name in "${selected[@]}"; do
   variant_row "$name" > /dev/null
   if is_retired "$name"; then echo "build.sh: note: '$name' is retired; CI no longer builds it, so it may not compile" >&2; fi
+  if is_local_only "$name"; then echo "build.sh: note: '$name' is local only; CI does not build it, so it may not compile" >&2; fi
 done
 
 repo_unix=$(cd "$(dirname "$0")/.." && pwd)
