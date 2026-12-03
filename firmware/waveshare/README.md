@@ -120,7 +120,7 @@ Log grammar, one line each, `t_us` from `esp_timer_get_time()`; a separate task 
 ```text
 POD rx t_us=<n> op=<unk> len=<n> crc=<ok|bad> hex=<40 hex chars>
 POD tx t_us=<n> hex=<40 hex chars> rc=<n>
-POD state t_us=<n> what=<adv|connected|disconnected|phone-service|phone-char|no-phone-service|pin|pin-ok|pin-bad|time|error> detail=<token>
+POD state t_us=<n> what=<adv|connected|disconnected|phone-service|phone-char|no-phone-service|pin|pin-ok|pin-bad|time|stale-callback|error> detail=<token>
 POD nav t_us=<n> b1=<hex> icon=<hex> dist=<n> unit=<n> b6=<hex> next=<hex> b8_9=<n> b10=<hex> b11_13=<hex> applied=<idle|active|rerouting|arrived|unavailable|rejected|none>
 ```
 

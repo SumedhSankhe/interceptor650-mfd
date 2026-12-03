@@ -12,6 +12,14 @@ LOG = [
     "2026-12-03T10:00:08.000Z POD state t_us=8 what=time detail=10:00",
     "2026-12-03T10:00:09.000Z POD nav t_us=9 b1=45 icon=14 dist=400 unit=1 applied=active",
     "2026-12-03T10:00:10.000Z I (10000) mfd: step=2 free=120000 min=77000 largest=36864",
+    "2026-12-03T10:01:00.000Z CTS link=1 itvl_us=30000 latency=0 timeout_ms=720 enc=0",
+    "2026-12-03T10:01:01.000Z POD tx t_us=1 hex=30303030303030303030000000000000000049c2 rc=0",
+    "2026-12-03T10:01:03.000Z POD nav t_us=3 b1=45 icon=15 dist=100 unit=1 applied=active",
+    "2026-12-03T10:02:00.000Z CTS link=0 reason=520 gen=3 us=9",
+    "2026-12-03T10:02:01.000Z CTS link=1 itvl_us=30000 latency=0 timeout_ms=720 enc=0",
+    "2026-12-03T10:02:01.500Z CTS stale-callback cb=on_local_before status=7 gen=3 now=4",
+    "2026-12-03T10:02:02.000Z POD state t_us=5 what=error detail=-",
+    "2026-12-03T10:02:03.000Z CTS link=0 reason=531 gen=4 us=10",
 ]
 
 
@@ -28,7 +36,7 @@ class SummarizeTest(unittest.TestCase):
         self.assertIn("min 4000", r)
         self.assertIn("77000 B", r)
         self.assertIn("voltage", r)
-        self.assertIn("applied {'active': 1}", r)
+        self.assertIn("applied {'active': 2}", r)
         self.assertIn("board 10:00", r)
 
     def test_battery_gate(self):
@@ -36,6 +44,13 @@ class SummarizeTest(unittest.TestCase):
         self.assertIn("meter 13.30 V", r)
         self.assertIn("displayed 13.40 V (diff +0.10, PASS)", r)
         self.assertIn("acquired 12.40 V", r)
+
+    def test_phone_links(self):
+        r = self.report()
+        self.assertIn("ID reply +1.0 s; directions +3.0 s (1 frames); up 60 s, ended: radio lost", r)
+        self.assertIn("(after 1 s) NO ID REPLY; no directions; up 2 s, ended: phone ended the link", r)
+        self.assertIn("stale callbacks ignored 1; ERRORS 1", r)
+        self.assertIn("connections 2; radio-lost drops 1; connections without an ID reply 1", r)
 
     def test_empty(self):
         self.assertIn("No stamped lines", summarize.summarize(iter(())))
