@@ -137,3 +137,12 @@ Owner decision: use the community-documented table as the working default and co
   - All 42 navigation frames in that run (`10 45 3C 00 00 01 …`) were applied as active guidance.
   - The v1 frame has no next-maneuver field, so the app's "then right" is not shown.
 
+## One image: the pod stand-in in `live` (2026-12-03)
+
+- **Image.** `firmware/build.sh live` (`MFD_POD_LISTEN` now part of `live`, ADR-018; the `pod` variant is retired). Built from `169d6d5` plus the changes this commit adds (manifest `dirty=true`): app 2,086,400 B, SHA-256 `1a3c719f2fe75cdf7b16fa9d1136d9bc2b7af7371c969ceb15c0f42e3a7166c7`. Flashed at 0x10000 with `nvs` kept.
+- **Bench check, about 09:13–09:15 Pacific, board on USB, no Vgate.**
+  - The board advertised as `RE_DISP`.
+  - When the RE app came up, it reconnected without a PIN and set the time to 09:15, matching the PC clock.
+  - No route was run in this check; the decoder is unchanged from PR #87.
+- **Not yet tested:** the Vgate link and the app link together on one board. The Vgate is permanently on the motorcycle, so that is the logged on-bike stationary session.
+

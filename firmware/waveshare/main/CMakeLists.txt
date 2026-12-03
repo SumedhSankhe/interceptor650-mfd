@@ -245,10 +245,10 @@ if(MFD_ANCS_CAPTURE)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_ANCS_CAPTURE=1)
 endif()
 if(MFD_POD_LISTEN)
-    # Tripper pod stand-in, listen-only (bench): the `ancs` image plus pod_listen.c on the phone link. Local-only
-    # variant `pod`; see firmware/waveshare/README.md.
-    if(NOT MFD_ANCS_CAPTURE)
-        message(FATAL_ERROR "MFD_POD_LISTEN is an addition to the ancs image (MFD_ANCS_CAPTURE)")
+    # Tripper pod stand-in for the official Royal Enfield app (navigation and clock on the phone link): part of
+    # the `live` image since 2026-12-03 (owner); see firmware/waveshare/README.md.
+    if(NOT MFD_OBD_PHONE)
+        message(FATAL_ERROR "MFD_POD_LISTEN is an addition to the live image (MFD_OBD_PHONE)")
     endif()
     target_sources(${COMPONENT_LIB} PRIVATE pod_listen.c pod_nav.cpp)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_POD_LISTEN=1)

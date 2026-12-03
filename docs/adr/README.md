@@ -177,3 +177,28 @@ storage-adapter concerns. **Gate:** RT-001/002, V02/V05/V09, Issues #4,
 
 **Gate:** host tests for decoding, multi-frame reassembly and cadence; then the on-bike bench session with the `obd` image (#6), which also checks the trouble-code reads against the ECU.
 
+## ADR-018 — Navigation and rider clock from the official Royal Enfield app, with the board as a Tripper pod
+
+**Status:** owner decision 2026-12-03 (#7, Epic #54). Supersedes ADR-011's Google Maps preference for guidance, and amends ADR-014 and UI-003 for the clock source in the `live` image.
+
+**Context:**
+- Native Google Maps sends no turn-by-turn guidance over ANCS on iOS 26.6.1 ([ANCS record](../verification-ancs.md)).
+- The owner wants Beeline-style guidance: the phone routes, the board shows the turn. No projection, and no custom navigation app.
+- The official Royal Enfield app already drives the Tripper pod over an unencrypted BLE link. The board can stand in for the pod: the app pairs with a PIN on the board, reconnects without a PIN, sends navigation frames about every 1.3 s and sets the time ([pod record](../verification-tripper-pod.md)).
+- The pod link is unencrypted, and a system-level iPhone bond makes the app report "Already connected". The iPhone Current Time Service, which needs an encrypted bonded link, is therefore not available alongside it.
+
+**Decision:**
+- The `live` image is the board's single everyday image. It includes the Tripper pod stand-in (`MFD_POD_LISTEN`) alongside the Vgate OBD client. The separate `pod` bench variant is retired; `ancs` remains a local bench variant.
+- Navigation comes from the official app's pod frames, decoded with the community-documented icon and unit table. Unlisted codes show "unavailable", never a guessed arrow. Guidance goes stale 3 s after the last frame and clears on disconnect.
+- The board never initiates Bluetooth pairing on the phone link. It replies only where the real pod replied: PIN, version `03`, identifier `30`.
+- **Rider clock:** while no trusted time exists, the face shows the app's local hours and minutes (`50 hh mm`), advanced by the monotonic timer. It has no date, seconds or zone and is never written to the RTC; it may lag up to a minute and is lost at power-off until the app reconnects. Trusted CTS time still takes precedence if a bonded, encrypted link ever provides it.
+
+**Consequences:**
+- NAV-003 and UI-003 are amended (requirements). No custom iOS companion app is needed for guidance.
+- The app's "then" next maneuver is not shown, because the v1 frame has no field for it.
+- The app's terms on interoperability were not found; no conclusion is drawn.
+- The OEM Tripper pod must be paired again in the app before it can be used with the app again.
+- An ANCS or CTS bench needs the `ancs` variant and a system-level bond, which conflicts with the app's pod link.
+
+**Gate:** the logged on-bike stationary session with the Vgate and the app linked together (#6, #15), then a ride as the navigation cross-check.
+

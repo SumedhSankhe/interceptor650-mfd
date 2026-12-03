@@ -67,8 +67,8 @@ Phase gates are sequential for deployment; research and host simulation can over
 - [x] Verify protocol and read-only PID support (#2, #64: CAN 11/500, `010C`, `015C`, `010F` supported, `0142` unsupported). Socket metering waived by the owner, not performed.
 - [x] Integrate BLE provider after board and diagnostic qualification (#15; PRs #68, #69, #71, #78, 2026-12-02). Its logged stationary qualification on the motorcycle is still open (#15, #6).
 - [ ] Test-fit display; design protected power and mounting.
-- [ ] Investigate native Google Maps on iOS via ANCS first (owner preference); verify provider permissions, locked-phone operation and BLE/Wi-Fi coexistence.
-- [ ] Implement navigation after research and design review.
+- [x] Investigate native Google Maps on iOS via ANCS first (owner preference): no turn-by-turn over ANCS on iOS 26.6.1 ([record](verification-ancs.md)).
+- [x] Implement navigation after research and design review: the board as a Tripper pod for the official Royal Enfield app, in `live` (ADR-018, PRs #85–#87 and this change); on-bike stationary session and a ride still to verify.
 - [ ] Validate logging, ignition-off behavior and quiescent current.
 - [ ] Restore environmental sealing; validate vibration, temperature and sunlight readability.
 - [ ] Road-test and compare repeatable thermal baselines.
