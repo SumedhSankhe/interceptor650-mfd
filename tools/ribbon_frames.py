@@ -3,7 +3,7 @@
 The log holds "FDA x1 y1 x2 y2" (a flushed area), "FDD <base64>" data lines (RGB565 in panel byte order, big-endian)
 and "FDF <n>" at the end of each refresh. Frame 0 is the full image with the strips in place.
 
-  python -I tools/ribbon_frames.py <console.log> <out-dir> [--gif out.gif] [--ms 67] [--hold-ms 1000]
+  python tools/ribbon_frames.py <console.log> <out-dir> [--gif out.gif] [--ms 67] [--hold-ms 1000]
 
 Writes <out-dir>/frame_NNN.png (466 x 466, circular mask, neutral corners) and, with --gif, an animated GIF whose frames
 are the emulator's refreshes (not a time-corrected render: the emulator's frame times are not the board's). Pillow only.
@@ -61,7 +61,7 @@ def parse(path):
         m = re.search(r"FDF (\d+)\s*$", line)
         if m:
             flush()
-            frames.append((int(m.group(1)), Image.composite(to_rgb(canvas), bg, mask)))
+            frames.append((int(m.group(1)), Image.composite(to_rgb(canvas).rotate(90), bg, mask)))  # flushes are in panel orientation (LV_DISP_ROT_270)
     return frames
 
 
