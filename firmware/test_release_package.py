@@ -108,6 +108,35 @@ class PackageTest(unittest.TestCase):
                 rp.package(build, root, "v0.1.0", root / "dist")
 
 
+class DryRunTest(unittest.TestCase):
+    def test_dry_run_accepts_a_described_version_and_says_so(self):
+        version = "v0.1.0-3-g0123456789ab"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            build = make_build(root, tag=version)
+            with self.assertRaisesRegex(rp.ReleaseError, "not vMAJOR.MINOR.PATCH"):
+                rp.package(build, root, version, root / "dist")
+            zip_path = rp.package(build, root, version, root / "dist", dry_run=True)
+            self.assertEqual(zip_path.name, f"interceptor650-mfd-live-{version}.zip")
+            notes = (root / "dist/release-notes.md").read_text(encoding="utf-8")
+            self.assertTrue(notes.startswith("**DRY RUN: not a release.**"))
+
+    def test_dry_run_keeps_every_other_check(self):
+        version = "v0.0.0-g0123456789ab"
+        for changes in ({"source__dirty": True}, {"app_desc__version": "1"}, {"kind": "bench"}):
+            with self.subTest(changes), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                build = make_build(root, tag=version, **changes)
+                with self.assertRaises(rp.ReleaseError):
+                    rp.package(build, root, version, root / "dist", dry_run=True)
+
+    def test_a_real_release_has_no_banner(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            rp.package(make_build(root), root, "v0.1.0", root / "dist")
+            self.assertNotIn("DRY RUN", (root / "dist/release-notes.md").read_text(encoding="utf-8"))
+
+
 class HelperTest(unittest.TestCase):
     def test_tag_pattern(self):
         for tag in ("v0.1.0", "v1.20.300"):

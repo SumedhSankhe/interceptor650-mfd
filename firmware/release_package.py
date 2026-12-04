@@ -8,6 +8,10 @@ into one flat directory, writes SHA256SUMS, a zip and the release notes. It neve
     python3 firmware/release_package.py --build-dir firmware/waveshare/builds/live --tag v0.1.0 \
         --output dist
 
+With --dry-run, --tag is the build's own version (`firmware/build.sh --version`, such as
+v0.1.0-3-g0123456789ab) instead of a release tag: every other check still applies, and the notes say it
+is not a release. The release workflow's manual run uses this to test itself without a tag.
+
 Standard library only.
 """
 
@@ -42,10 +46,10 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def check_manifest(manifest: dict, tag: str, variant: str) -> None:
-    """The build must be the clean, tagged, distributable image."""
+def check_manifest(manifest: dict, tag: str, variant: str, dry_run: bool = False) -> None:
+    """The build must be the clean, tagged, distributable image (any version for a dry run)."""
     problems = []
-    if not TAG.match(tag):
+    if not dry_run and not TAG.match(tag):
         problems.append(f"tag {tag!r} is not vMAJOR.MINOR.PATCH")
     if manifest.get("variant") != variant:
         problems.append(f"manifest variant is {manifest.get('variant')!r}, not {variant!r}")
@@ -87,12 +91,17 @@ def address_literals(image: bytes) -> list[tuple[int, str]]:
     return [(match.start(), match.group().decode("ascii")) for match in ADDRESS_TEXT.finditer(image)]
 
 
+DRY_RUN_BANNER = ("**DRY RUN: not a release.** Built by a manual run of the Release workflow to test it; "
+                  "no tag or GitHub release was created. Do not distribute these files.\n\n")
+
+
 def release_notes(tag: str, manifest: dict, regions: list[tuple[str, str]],
-                  sums: dict[str, str], zip_name: str) -> str:
+                  sums: dict[str, str], zip_name: str, dry_run: bool = False) -> str:
     source, app_desc = manifest["source"], manifest["app_desc"]
     table = "\n".join(f"| `{offset}` | `{Path(path).name}` | `{sums[Path(path).name]}` |" for offset, path in regions)
     app_offset = next(offset for offset, path in regions if Path(path).name == APP_NAME)
-    return f"""**Pre-release.** Experimental prototype, not road-qualified and not an OEM product. It does not replace the motorcycle's instruments. Diagnostic communication is read-only.
+    banner = DRY_RUN_BANNER if dry_run else ""
+    return banner + f"""**Pre-release.** Experimental prototype, not road-qualified and not an OEM product. It does not replace the motorcycle's instruments. Diagnostic communication is read-only.
 
 `{manifest['variant']}` image, version `{tag}`, built from commit [`{source['commit'][:12]}`]({REPOSITORY}/commit/{source['commit']}) by the release workflow in the pinned build container (`{manifest['container'].get('base_image')}`), ESP-IDF {app_desc['idf_version']}.
 
@@ -134,9 +143,10 @@ The project is Apache-2.0 (`LICENSE`, `NOTICE`). The image also contains third-p
 """
 
 
-def package(build_dir: Path, project_root: Path, tag: str, output: Path, variant: str = "live") -> Path:
+def package(build_dir: Path, project_root: Path, tag: str, output: Path, variant: str = "live",
+            dry_run: bool = False) -> Path:
     manifest = json.loads((build_dir / "mfd-build-manifest.json").read_text(encoding="utf-8"))
-    check_manifest(manifest, tag, variant)
+    check_manifest(manifest, tag, variant, dry_run)
     options, regions = parse_flash_args((build_dir / "flash_args").read_text(encoding="utf-8"))
     if APP_NAME not in {Path(path).name for _, path in regions}:
         raise ReleaseError(f"flash_args does not write {APP_NAME}")
@@ -173,7 +183,7 @@ def package(build_dir: Path, project_root: Path, tag: str, output: Path, variant
         for path in sorted(directory.iterdir()):
             archive.write(path, f"{name}/{path.name}")
     (output / "release-notes.md").write_text(
-        release_notes(tag, manifest, regions, sums, zip_path.name), encoding="utf-8", newline="\n")
+        release_notes(tag, manifest, regions, sums, zip_path.name, dry_run), encoding="utf-8", newline="\n")
     return zip_path
 
 
@@ -184,9 +194,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--project-root", default=Path(__file__).resolve().parent.parent, type=Path)
     parser.add_argument("--variant", default="live")
+    parser.add_argument("--dry-run", action="store_true",
+                        help="accept the build's own version instead of a release tag; mark the notes as not a release")
     args = parser.parse_args(argv)
     try:
-        zip_path = package(args.build_dir, args.project_root, args.tag, args.output, args.variant)
+        zip_path = package(args.build_dir, args.project_root, args.tag, args.output, args.variant, args.dry_run)
     except (ReleaseError, OSError, KeyError, ValueError) as error:
         print(f"release_package.py: {error}", file=sys.stderr)
         return 1

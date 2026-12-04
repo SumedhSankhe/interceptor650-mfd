@@ -4,59 +4,106 @@ name: Release
 # DRAFT pre-release with the image, its flash arguments, the build manifest and the licence notices (#57).
 # Nothing is published: the owner flashes the draft's own files on the board, works through
 # docs/releases.md and publishes it by hand. Every release is a pre-release for now (owner, 2026-12-03).
+#
+# A manual run (workflow_dispatch, "Run workflow" in the Actions tab) is a DRY RUN on the chosen branch:
+# the same build, checks and packaging under the build's own version (`firmware/build.sh --version`), with
+# the result uploaded as a workflow artifact. It creates no tag and no release.
 on:
   push:
     tags:
       - 'v[0-9]+.[0-9]+.[0-9]+'
+  workflow_dispatch:
 
 permissions:
   contents: read
 
-# One release run per tag; a second push of the same tag waits rather than racing.
+# One run per tag or branch; a second push of the same tag waits rather than racing.
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  draft:
+  build:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
-    permissions:
-      contents: write   # create the draft release
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     env:
-      TAG: ${{ github.ref_name }}
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           fetch-depth: 0          # tags and main, for the version and the main check
           persist-credentials: false
       - name: Check the tag
+        if: env.DRY_RUN != 'true'
+        env:
+          TAG: ${{ github.ref_name }}
         run: |
           [[ "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || {
             echo "::error::tag $TAG is not vMAJOR.MINOR.PATCH"; exit 1; }
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main || {
             echo "::error::$TAG ($GITHUB_SHA) is not a commit in main"; exit 1; }
-          if gh release view "$TAG" > /dev/null 2>&1; then
-            echo "::error::a release for $TAG already exists; delete the draft to build it again"; exit 1
-          fi
+      - name: Work out the version
+        id: version
         env:
-          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="$(firmware/build.sh --version)"
+          if [[ "$DRY_RUN" != true && "$version" != "$TAG" ]]; then
+            echo "::error::build.sh --version gives $version, not the tag $TAG"; exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Version: \`$version\` (dry run: $DRY_RUN)" >> "$GITHUB_STEP_SUMMARY"
       - name: Test the build, notices and packaging scripts
         run: python3 -m unittest discover -s firmware -p 'test_*.py'
       - name: Build live
         run: |
-          test "$(firmware/build.sh --version)" = "$TAG"
           MFD_BUILD_CPUS="$(nproc)" firmware/build.sh live
           test -z "$(git status --porcelain)"
-      - name: Package the release
+      - name: Package
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          python3 firmware/release_package.py --build-dir firmware/waveshare/builds/live --tag "$TAG" --output dist
+          dry_run=()
+          if [[ "$DRY_RUN" == true ]]; then dry_run=(--dry-run); fi
+          python3 firmware/release_package.py --build-dir firmware/waveshare/builds/live --tag "$VERSION" \
+            --output dist "${dry_run[@]}"
           python3 firmware/build_manifest.py summary firmware/waveshare/builds/live/mfd-build-manifest.json \
             | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Upload the package
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: release-${{ steps.version.outputs.version }}
+          path: |
+            dist/*.zip
+            dist/release-notes.md
+            dist/interceptor650-mfd-live-*/
+          if-no-files-found: error
+          retention-days: ${{ github.event_name == 'workflow_dispatch' && 7 || 30 }}
+
+  draft:
+    # Tags only: a dry run stops after the build job.
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write   # create the draft release
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6.0.0
+        with:
+          name: release-${{ needs.build.outputs.version }}
+          path: dist
       - name: Create the draft pre-release
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "::error::a release for $TAG already exists; delete the draft to build it again"; exit 1
+          fi
           dir="dist/interceptor650-mfd-live-$TAG"
           gh release create "$TAG" --verify-tag --draft --prerelease --title "live $TAG (pre-release)" \
             --notes-file dist/release-notes.md "dist/interceptor650-mfd-live-$TAG.zip" \
