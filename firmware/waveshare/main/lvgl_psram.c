@@ -91,6 +91,6 @@ static void heap_task(void *arg)
 
 void mfd_lvp_start(void)
 {
-    xTaskCreatePinnedToCore(heap_task, "lvp_heap", 3072, NULL, 1, NULL, 1);
+    xTaskCreatePinnedToCore(heap_task, "lvp_heap", 8192, NULL, 1, NULL, 1);
 }
 #endif  // MFD_HEAP_REFRESH_LOG
