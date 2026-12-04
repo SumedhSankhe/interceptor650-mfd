@@ -41,6 +41,9 @@
 #ifdef MFD_POD_LISTEN
 #include "pod_listen.h"
 #endif
+#ifdef MFD_SD_CARD
+#include "sd_card.h"
+#endif
 #ifdef MFD_CTS_PERSIST
 #include "nvs.h"
 #include "nvs_flash.h"
@@ -995,6 +998,10 @@ static esp_err_t command(char *line) {
         status();
         return ESP_OK;
     }
+#ifdef MFD_SD_CARD
+    if (!strcmp(line, "sd"))
+        return sd_command(argument);
+#endif
     if (!strcmp(line, "key")) {
         // One-shot passkey provisioned over USB for the next pairing; never logged or stored.
         if (!argument || strlen(argument) != 6 || strspn(argument, "0123456789") != 6)

@@ -71,4 +71,4 @@ EOF
 
 cd "$repo"
 exec caffeinate -dims "$venv/bin/python3" tools/cts/bench.py "/dev/cu.usbmodem*" "$log" \
-    --show "OBD status" --show "OBD link" --show "OBD dtc" --show "POD state" --show "POD status" --show "CTS link"
+    --show "OBD status" --show "OBD link" --show "OBD dtc" --show "POD state" --show "POD status" --show "CTS link" --show "SD log"
