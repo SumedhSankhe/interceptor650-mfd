@@ -47,6 +47,8 @@ cts-persist|bench|-DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_CTS_BENCH=ON -DMFD_CTS_PER
 vgate|bench|-DMFD_ENDURANCE=ON -DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_VGATE_BENCH=ON|sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.ble-central.defaults|Vgate adapter client, ATI/AT@1/ATRV only (#15)
 vgate-cts|bench|-DMFD_ENDURANCE=ON -DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_VGATE_CTS_BENCH=ON -DMFD_CTS_PERSIST=ON|sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.ble-cts.defaults;sdkconfig.ble-cts-persist.defaults;sdkconfig.vgate-cts.defaults|Vgate adapter and phone time on one host (#15, #28, #32)
 live|ordinary|-DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_OBD_PHONE=ON -DMFD_STARTUP_ANIMATION=ON -DMFD_POD_LISTEN=ON -DMFD_SD_CARD=ON -DMFD_SD_LOG=ON|sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.ble-cts.defaults;sdkconfig.ble-cts-persist.defaults;sdkconfig.vgate-cts.defaults|The base image (owner, 2026-12-02; Tripper pod navigation and clock folded in 2026-12-03): OBD on the Vgate, RE app navigation and time as a Tripper pod, gen3 face with touch, startup animation
+live-lvpsram-base|ordinary|-DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_OBD_PHONE=ON -DMFD_STARTUP_ANIMATION=ON -DMFD_POD_LISTEN=ON -DMFD_SD_CARD=ON -DMFD_SD_LOG=ON -DMFD_HEAP_REFRESH_LOG=ON|sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.ble-cts.defaults;sdkconfig.ble-cts-persist.defaults;sdkconfig.vgate-cts.defaults|The live image with heap and refresh-time log lines only: the baseline for live-lvpsram (local only; docs/verification-lvgl-psram.md)
+live-lvpsram|ordinary|-DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_OBD_PHONE=ON -DMFD_STARTUP_ANIMATION=ON -DMFD_POD_LISTEN=ON -DMFD_SD_CARD=ON -DMFD_SD_LOG=ON -DMFD_HEAP_REFRESH_LOG=ON -DMFD_LVGL_PSRAM=ON|sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.ble-cts.defaults;sdkconfig.ble-cts-persist.defaults;sdkconfig.vgate-cts.defaults|The live image with heap and refresh-time log lines and LVGL object memory in PSRAM (local only; docs/verification-lvgl-psram.md)
 ancs|bench|-DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_OBD_PHONE=ON -DMFD_STARTUP_ANIMATION=ON -DMFD_POD_LISTEN=ON -DMFD_ANCS_CAPTURE=ON|sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.ble-cts.defaults;sdkconfig.ble-cts-persist.defaults;sdkconfig.vgate-cts.defaults|ANCS capture on the live image, off at every boot (bench, local only; validation plan stages B-D)
 obd|bench|-DMFD_ENDURANCE=ON -DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_OBD_BENCH=ON|sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.ble-central.defaults|Read-only OBD acquisition state machine on the Vgate (#15)
 coex|diagnostic|-DMFD_ENDURANCE=ON -DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_COEX_BENCH=ON|sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.coex.defaults|Combined BLE and Wi-Fi diagnostic
@@ -62,7 +64,7 @@ RETIRED='rtc wifi ble-central ble-peripheral ble-dual cts cts-persist vgate vgat
 # dashboard, the endurance and OBD benches and the emulator image are still in use on the bench, so they are
 # not retired, but `all`, and therefore CI, skips them too: build them by name, and nothing checks that they
 # still compile.
-LOCAL_ONLY='dashboard endurance endurance-58 obd qemu-endurance ancs'
+LOCAL_ONLY='dashboard endurance endurance-58 obd qemu-endurance ancs live-lvpsram live-lvpsram-base'
 
 BASE_IMAGE='espressif/idf@sha256:bf72fe7a15c22849a9a94147301165a545fb8905d97c176cf748e3e4614cac84'
 PROJECT_DIR=firmware/waveshare

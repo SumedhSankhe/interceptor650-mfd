@@ -544,6 +544,14 @@ bool gen3_face_swipe(g3::SwipeDirection direction, std::uint64_t now_ms) {
 
 g3::Mode gen3_face_mode() { return navigator ? navigator->mode() : g3::Mode::Telemetry; }
 
+g3::Page gen3_face_page() { return navigator ? navigator->page() : g3::Page::Health; }
+
+#ifdef MFD_HEAP_REFRESH_LOG
+// C view for panel.c's refresh log line (MFD_HEAP_REFRESH_LOG, lvgl_psram.c).
+extern "C" unsigned mfd_gen3_mode(void) { return static_cast<unsigned>(gen3_face_mode()); }
+extern "C" unsigned mfd_gen3_page(void) { return static_cast<unsigned>(gen3_face_page()); }
+#endif
+
 unsigned gen3_face_layout_conflicts() {
     if (gen3_face_mode() == g3::Mode::Codes) return gen2_face_layout_conflicts();
     lv_obj_update_layout(lv_scr_act());

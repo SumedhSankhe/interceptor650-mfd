@@ -269,6 +269,21 @@ if(MFD_SD_LOG)
     target_sources(${COMPONENT_LIB} PRIVATE sd_log.c)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_SD_LOG=1)
 endif()
+if(MFD_LVGL_PSRAM)
+    # LVGL object memory in PSRAM, with an internal fallback
+    # (docs/verification-lvgl-psram.md). The allocator macros are defined project-wide in ../CMakeLists.txt.
+    if(NOT CONFIG_LV_MEM_CUSTOM OR NOT CONFIG_SPIRAM)
+        message(FATAL_ERROR "MFD_LVGL_PSRAM requires CONFIG_LV_MEM_CUSTOM=y and CONFIG_SPIRAM=y")
+    endif()
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_LVGL_PSRAM=1)
+endif()
+if(MFD_HEAP_REFRESH_LOG)
+    # Heap and refresh-time log lines ("lvp"), independent of the allocator, so a baseline image can carry them too.
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_HEAP_REFRESH_LOG=1)
+endif()
+if(MFD_LVGL_PSRAM OR MFD_HEAP_REFRESH_LOG)
+    target_sources(${COMPONENT_LIB} PRIVATE lvgl_psram.c)
+endif()
 if(MFD_STARTUP_ANIMATION)
     # Startup animation (#75, docs/verification-startup-animation.md): the owner-approved sequence, played once
     # before the dashboard. The frozen frames in firmware/virtual/startup75/approved.bin are repacked here with
