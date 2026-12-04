@@ -1,6 +1,6 @@
 # Project state — hardware-validation checkpoint
 
-Last updated: 2026-12-03 Pacific (one image: the Tripper pod navigation and RE-app clock folded into `live`, ADR-018; the `pod` variant retired; next is the logged on-bike stationary session with the Vgate and the RE app together). Earlier 2026-12-03 (PR #87: the RE app's directions draw on the gen2 face through the community icon table; the depart step showed a straight arrow on the board, stationary; PR #86, merged only into the stacked branch, reaches main with it; [pod record](verification-tripper-pod.md#community-icon-table-2026-12-03)). Earlier 2026-12-03: Tripper pod navigation reaches the gen2 face ([record](verification-tripper-pod.md#navigation-on-the-face-2026-12-03)). 2026-12-02 Pacific, evening (ANCS bench: native Google Maps sends no turn-by-turn over ANCS; the board is left on the `ancs` bench image at the owner's request; [record](verification-ancs.md)). 2026-12-02 Pacific (PR #82 merged: the #75 startup animation is in the `live` image and `panel.c` starts every image from a black screen. Earlier the same day, checkpoint reconciled with GitHub after PRs #68–#79: the OBD provider, the gen2 face and the `live` base image are on main. Earlier on 2026-12-02 UTC: PRs #61–#65; reproducible firmware builds, PR #61; on-bike OBD discovery, PR #64; portable OBD parser and replay, PR #63; Vgate and iPhone time bench; physical coexistence session 2). This is a dated checkpoint, not a substitute for inspecting live repository state. Sections below are dated; where an older section conflicts with [Current milestone](#current-milestone) or the [issue inventory](#issue-inventory-checkpoint-2026-12-02-utc), those two are current.
+Last updated: 2026-12-03 Pacific, evening (first ride with `live`, logged; PR #93 fixes a phone-reconnect race found on it; PR #95 adds the SD-card ride log downloaded over USB; [ride record](verification-tripper-pod.md#first-ride-with-the-unified-image-2026-12-03)). Earlier 2026-12-03 (one image: the Tripper pod navigation and RE-app clock folded into `live`, ADR-018; the `pod` variant retired; next is the logged on-bike stationary session with the Vgate and the RE app together). Earlier 2026-12-03 (PR #87: the RE app's directions draw on the gen2 face through the community icon table; the depart step showed a straight arrow on the board, stationary; PR #86, merged only into the stacked branch, reaches main with it; [pod record](verification-tripper-pod.md#community-icon-table-2026-12-03)). Earlier 2026-12-03: Tripper pod navigation reaches the gen2 face ([record](verification-tripper-pod.md#navigation-on-the-face-2026-12-03)). 2026-12-02 Pacific, evening (ANCS bench: native Google Maps sends no turn-by-turn over ANCS; the board is left on the `ancs` bench image at the owner's request; [record](verification-ancs.md)). 2026-12-02 Pacific (PR #82 merged: the #75 startup animation is in the `live` image and `panel.c` starts every image from a black screen. Earlier the same day, checkpoint reconciled with GitHub after PRs #68–#79: the OBD provider, the gen2 face and the `live` base image are on main. Earlier on 2026-12-02 UTC: PRs #61–#65; reproducible firmware builds, PR #61; on-bike OBD discovery, PR #64; portable OBD parser and replay, PR #63; Vgate and iPhone time bench; physical coexistence session 2). This is a dated checkpoint, not a substitute for inspecting live repository state. Sections below are dated; where an older section conflicts with [Current milestone](#current-milestone) or the [issue inventory](#issue-inventory-checkpoint-2026-12-02-utc), those two are current.
 
 ## Backlog organization
 
@@ -201,6 +201,31 @@ The [pod record](verification-tripper-pod.md) shows the board accepted by the of
 - This is the owner's Beeline-style path (phone routes, board displays). It replaces native Google Maps over ANCS, which failed.
 - Not shown: the app's "then" next maneuver, because the v1 navigation frame has no field for it.
 - Process note: stacked PR #86 merged into `claude/ancs-validation` after #85 had merged, so it never reached main; PR #87 carries it. Base new PRs on main.
+
+## First ride with the unified image (2026-12-03)
+
+About 57 min of engine running; the board and a MacBook logging it were in a backpack. Full results are in the [ride record](verification-tripper-pod.md#first-ride-with-the-unified-image-2026-12-03).
+- **Telemetry (#15, #6):**
+  - The Vgate link stayed up for the whole ride (one timeout, no reconnect), with about one value per second per metric, all valid, plus 21 other parameters.
+  - No trouble codes. Oil reached 113 °C during the ride and 122 °C at the end.
+  - Internal-heap minimum 77.5 KB.
+  - The ADR-016 battery gate fails at key-on (−0.31 / −0.24 V against the meter). The owner deprioritised it: other accessories load the battery at key-on.
+- **Navigation:**
+  - 1,510 frames, all CRC-valid.
+  - The fields are decoded (remaining route distance, next turn within about 100 m, a proximity step in byte 6, reroutes).
+- **Phone link:**
+  - 8 drops were radio loss, most likely from the body between the phone (chest) and the board (backpack).
+  - The app does not reconnect on its own until the phone is handled.
+  - One drop was a board race on a fast reconnect, **fixed in PR #93** (stale GATT callbacks ignored and logged; `summarize.py` reports each connection).
+- **Ride logging (PR #95):**
+  - `live` writes its console to the microSD card, one file per boot; `tools/bike/fetch.py` downloads the logs over USB.
+  - The owner now expects the card to stay in the sealed unit, with logs later retrieved over the planned Wi-Fi/OTA path.
+  - The SD logger lowers the internal-heap minimum to about 68 KB (about 61 KB during a download), not yet measured with both links up.
+- **Open:**
+  - The `0xFFF6` "no distance" after reroutes shows as about 65.5 km (priority 2).
+  - The full Navigation mode content (next turn, remaining distance, proximity, call alert, phone warnings) is wanted and waits on the decoding above.
+  - IMU logging is wanted for testing, later.
+  - A second ride, with the board mounted in front and both fixes, to confirm the reconnect behaviour.
 
 ## Current milestone
 
