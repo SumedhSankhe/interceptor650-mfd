@@ -36,7 +36,9 @@ class Package:
     """A unit of third-party (or own) code with its licence files.
 
     roots are path prefixes with {idf}, {vendor}, {project} and {build} placeholders; archives are
-    archive file names for prebuilt libraries. own=True marks this project's code, which is not listed.
+    archive file names for prebuilt libraries; fonts are the font files (base names) that LVGL bitmap fonts in
+    this project were converted from, as their `Opts: --font ...` header records. own=True marks this
+    project's code, which is not listed.
     """
 
     key: str
@@ -44,6 +46,7 @@ class Package:
     licence: str
     roots: tuple[str, ...] = ()
     archives: tuple[str, ...] = ()
+    fonts: tuple[str, ...] = ()
     licence_files: tuple[str, ...] = ()
     version: str | None = None
     note: str = ""
@@ -52,14 +55,13 @@ class Package:
 
 # Order matters: the most specific root first. Every linked source file must fall under one root.
 PACKAGES: tuple[Package, ...] = (
+    # Font packages are matched by the font a converted file names, not by its file name (see font_package):
+    # a bitmap font in the project from any other font fails the build until it has a reviewed package.
     Package("fonts", "Liberation Fonts (Liberation Sans Bold, converted to LVGL bitmap fonts)", "OFL-1.1",
-            roots=("{project}/firmware/waveshare/main/gen2_1", "{project}/firmware/waveshare/main/gen2_2",
-                   "{project}/firmware/waveshare/main/gen2_3", "{project}/firmware/waveshare/main/gen2_4",
-                   "{project}/firmware/waveshare/main/gen2_6", "{project}/firmware/waveshare/main/gen2_7",
-                   "{project}/firmware/waveshare/main/gen3_l"),
+            fonts=("LiberationSans-Bold.ttf",),
             licence_files=("{project}/firmware/waveshare/main/font-notices.txt",)),
     Package("orbitron", "Orbitron (Orbitron Black, converted to LVGL bitmap fonts)", "OFL-1.1",
-            roots=("{project}/firmware/waveshare/main/gen3_o",),
+            fonts=("Orbitron-Black.ttf",),
             licence_files=("{project}/firmware/waveshare/main/font-notices.txt",)),
     Package("project", "Interceptor 650 MFD", "Apache-2.0", own=True,
             roots=("{project}/firmware/waveshare/main/", "{project}/firmware/include/", "{project}/firmware/src/",
@@ -235,6 +237,29 @@ def package_for_source(path: str, roots: dict[str, str]) -> Package | None:
     return None
 
 
+FONT_OPTS = re.compile(r"^\s*\*\s*Opts:.*?--font\s+(\S+)", re.M)
+
+
+def font_package(source: Path) -> Package | None:
+    """For a project source that lv_font_conv generated, the package of the font it was converted from.
+
+    None for any other source. A converted font from a font no package lists is an error, whatever the
+    file is called: it would otherwise pass as this project's own Apache-2.0 code.
+    """
+    try:
+        head = source.read_text(encoding="utf-8", errors="replace")[:2000]
+    except OSError:
+        return None
+    match = FONT_OPTS.search(head)
+    if not match:
+        return None
+    font = os.path.basename(match.group(1))
+    for package in PACKAGES:
+        if font in package.fonts:
+            return package
+    raise ValueError(f"{source} is a bitmap font converted from {font}, which no reviewed package covers")
+
+
 def package_for_archive(archive: str) -> Package | None:
     name = os.path.basename(archive)
     for package in PACKAGES:
@@ -326,6 +351,12 @@ def collect(images: list[tuple[str, list[dict]]], roots: dict[str, str]) -> tupl
                     if package is None:
                         result.unassigned.append(f"{archive}({member}): {source} is under no known package")
                         continue
+                    if package.own:
+                        try:
+                            package = font_package(Path(source)) or package
+                        except ValueError as error:
+                            result.unassigned.append(f"{archive}({member}): {error}")
+                            continue
                     result.objects[package.key] = result.objects.get(package.key, 0) + 1
                     if package.own:
                         continue

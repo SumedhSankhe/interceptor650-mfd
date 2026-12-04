@@ -12,11 +12,17 @@ own licences.
 Third-party files in this repository
 ------------------------------------
 
-firmware/waveshare/main/gen2_*.c
+firmware/waveshare/main/gen2_<size>.c, firmware/waveshare/main/gen3_l*.c
   Bitmap fonts generated from Liberation Sans Bold (Liberation Fonts,
   Copyright (c) 2012 Red Hat, Inc., with Reserved Font Name Liberation;
   digitized data Copyright (c) 2010 Google Corporation). SIL Open Font
   License 1.1; see firmware/waveshare/main/font-notices.txt.
+
+firmware/waveshare/main/gen3_o*.c
+  Bitmap fonts generated from Orbitron Black (Copyright 2018 The Orbitron
+  Project Authors, https://github.com/theleagueof/orbitron, with Reserved
+  Font Name "Orbitron"). SIL Open Font License 1.1; see
+  firmware/waveshare/main/font-notices.txt.
 
 site/assets/fonts/fredoka-latin.woff2, site/assets/fonts/nunito-latin.woff2
   Fredoka and Nunito, SIL Open Font License 1.1; see LICENSE-Fredoka.txt and
