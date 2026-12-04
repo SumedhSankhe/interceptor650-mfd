@@ -173,7 +173,7 @@ SD log (LP6), matched to the captures by content: LOG00024 base, LOG00028 candid
 | LP6 | PASS | See above. |
 | LP7 | PASS | The original app was written back at `0x10000` ("Hash of data verified", `verify-flash` digest matched). NVS/PHY (`0x9000`) read back after the whole session is byte-identical to the read before it (SHA-256 `66a4874815aeb2d63b343bd29c7aaca905ac2141f840bc0c3375e5ec5c3e4384`). A 25 s boot capture shows the dashboard stepping (`first_dashboard_ms=4966`, no `lvp` lines). The owner confirmed afterwards that the phone connects to the restored board (2026-12-04). |
 
-**By the accepted rule the candidate does not pass: LP3 fails.** The other criteria pass.
+**By the accepted rule the candidate does not pass: LP3 fails.** The other criteria pass. LP3 stays FAIL; see the owner decision below.
 
 ### Observations (interpretation, separate from the measurements)
 
@@ -190,3 +190,13 @@ SD log (LP6), matched to the captures by content: LOG00024 base, LOG00028 candid
 - Four counted captures of about 600 s: one per image per condition. No repeats, so no run-to-run variance is available.
 - The three aborted attempts and two short link checks (base and candidate, 60 to 80 s each) are in the private folder; the link checks are not in the numbers above.
 - The phone's reconnection after the restore rests on the owner's report, not on a log.
+
+### Owner decision (2026-12-04): adopted into `live` despite the LP3 fail
+
+The owner decided to adopt the change in the `live` image although LP3 failed against the pre-registered rule (relayed by the coordinating session; the owner's voice message, transcribed: "for other places, I think that much of a difference is not going to make any difference visually. So maybe this test is not a fail, but uh, we can pass this and incorporate these changes into the live image."). The reasons: the 2 to 3 ms refresh cost is not visible, and the 4 to 11 KB steady and 5.6 to 7.1 KB lifetime-minimum gains are worth having. The LP3 verdict above is **not** changed.
+
+Consequences, recorded here:
+
+- `firmware/build.sh`: the `live` row now carries `-DMFD_LVGL_PSRAM=ON`. It does **not** carry `-DMFD_HEAP_REFRESH_LOG=ON`, so the `lvp` diagnostic task and log lines stay out of the ordinary image. `live-lvpsram-base` and `live-lvpsram` stay as local-only variants.
+- The image has not been flashed with this change: the board is back on its original image, and the owner decides when to flash. See the build record below.
+- Open risks: the two candidate runs that did not link to the simulator are unexplained (not shown to be caused by the change); Codes mode was never exercised on the board with the option on; one run per condition. The first rides on the new `live` should watch the OBD link (`OBD status` lines: `link`, `timeouts`, `ble_drops`, `conn_fail`).
