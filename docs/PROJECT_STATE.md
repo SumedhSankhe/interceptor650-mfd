@@ -1,6 +1,6 @@
 # Project state — hardware-validation checkpoint
 
-Last updated: 2026-12-03 Pacific, night (repository licensed Apache-2.0, [Licence](#licence-owner-decision-2026-12-03)). Earlier that evening (gen3 display design after the first logged ride, design only: [gen3 record](research/mfd-hmi-gen3.md)). Earlier that evening (first ride with `live`, logged; PR #93 fixes a phone-reconnect race found on it; PR #95 adds the SD-card ride log downloaded over USB; [ride record](verification-tripper-pod.md#first-ride-with-the-unified-image-2026-12-03)). Earlier 2026-12-03 (one image: the Tripper pod navigation and RE-app clock folded into `live`, ADR-018; the `pod` variant retired; next is the logged on-bike stationary session with the Vgate and the RE app together). Earlier 2026-12-03 (PR #87: the RE app's directions draw on the gen2 face through the community icon table; the depart step showed a straight arrow on the board, stationary; PR #86, merged only into the stacked branch, reaches main with it; [pod record](verification-tripper-pod.md#community-icon-table-2026-12-03)). Earlier 2026-12-03: Tripper pod navigation reaches the gen2 face ([record](verification-tripper-pod.md#navigation-on-the-face-2026-12-03)). 2026-12-02 Pacific, evening (ANCS bench: native Google Maps sends no turn-by-turn over ANCS; the board is left on the `ancs` bench image at the owner's request; [record](verification-ancs.md)). 2026-12-02 Pacific (PR #82 merged: the #75 startup animation is in the `live` image and `panel.c` starts every image from a black screen. Earlier the same day, checkpoint reconciled with GitHub after PRs #68–#79: the OBD provider, the gen2 face and the `live` base image are on main. Earlier on 2026-12-02 UTC: PRs #61–#65; reproducible firmware builds, PR #61; on-bike OBD discovery, PR #64; portable OBD parser and replay, PR #63; Vgate and iPhone time bench; physical coexistence session 2). This is a dated checkpoint, not a substitute for inspecting live repository state. Sections below are dated; where an older section conflicts with [Current milestone](#current-milestone) or the [issue inventory](#issue-inventory-checkpoint-2026-12-02-utc), those two are current.
+Last updated: 2026-12-03 Pacific, late evening (gen3 face merged into `live`: #99, #102, #106; owner bench check; ride check pending; [gen3 section](#display-language-third-generation-implemented-3-7-2026-12-03)). Earlier that night (repository licensed Apache-2.0, [Licence](#licence-owner-decision-2026-12-03)). Earlier that evening (gen3 display design after the first logged ride, design only: [gen3 record](research/mfd-hmi-gen3.md)). Earlier that evening (first ride with `live`, logged; PR #93 fixes a phone-reconnect race found on it; PR #95 adds the SD-card ride log downloaded over USB; [ride record](verification-tripper-pod.md#first-ride-with-the-unified-image-2026-12-03)). Earlier 2026-12-03 (one image: the Tripper pod navigation and RE-app clock folded into `live`, ADR-018; the `pod` variant retired; next is the logged on-bike stationary session with the Vgate and the RE app together). Earlier 2026-12-03 (PR #87: the RE app's directions draw on the gen2 face through the community icon table; the depart step showed a straight arrow on the board, stationary; PR #86, merged only into the stacked branch, reaches main with it; [pod record](verification-tripper-pod.md#community-icon-table-2026-12-03)). Earlier 2026-12-03: Tripper pod navigation reaches the gen2 face ([record](verification-tripper-pod.md#navigation-on-the-face-2026-12-03)). 2026-12-02 Pacific, evening (ANCS bench: native Google Maps sends no turn-by-turn over ANCS; the board is left on the `ancs` bench image at the owner's request; [record](verification-ancs.md)). 2026-12-02 Pacific (PR #82 merged: the #75 startup animation is in the `live` image and `panel.c` starts every image from a black screen. Earlier the same day, checkpoint reconciled with GitHub after PRs #68–#79: the OBD provider, the gen2 face and the `live` base image are on main. Earlier on 2026-12-02 UTC: PRs #61–#65; reproducible firmware builds, PR #61; on-bike OBD discovery, PR #64; portable OBD parser and replay, PR #63; Vgate and iPhone time bench; physical coexistence session 2). This is a dated checkpoint, not a substitute for inspecting live repository state. Sections below are dated; where an older section conflicts with [Current milestone](#current-milestone) or the [issue inventory](#issue-inventory-checkpoint-2026-12-02-utc), those two are current.
 
 ## Licence (owner decision, 2026-12-03)
 
@@ -167,7 +167,7 @@ The record itself changed no firmware. See the [design language record](research
 - **Merge path:** #76 (face) and #77 (`live`) merged into stacked branches and never reached main. #78 replayed them.
 - **Not established on the panel:** refresh time with full-screen rebuilds, heap in use, how the fonts look at 466 px, readability of both palettes and the theme switch.
 
-## Display design language, third generation (#3, #7, 2026-12-03)
+## Display language, third generation, implemented (#3, #7, 2026-12-03)
 
 A design session after the first logged ride (2026-12-03, 20:31–21:35 UTC, `live` image; [raw log](evidence/2026-12-03-ride/README.md)). The [gen3 design record](research/mfd-hmi-gen3.md) holds the decisions and the evidence. In short:
 
@@ -176,7 +176,19 @@ A design session after the first logged ride (2026-12-03, 20:31–21:35 UTC, `li
 - **Navigation and Hybrid.** Arrow without caption, a rim proximity ring, the "then" hint, the roundabout exit number, a bottom line with the route distance remaining that calls and phone warnings take over, and a greyed grace on short phone drops. Hybrid keeps navigation primary over oil and battery tiles.
 - **Evidence.** The design draws on the first logged ride; its results are in the [ride record](verification-tripper-pod.md#first-ride-with-the-unified-image-2026-12-03).
 
-Design only: the firmware still implements gen2, and the hardware-validation freeze applies to implementing gen3.
+**Implemented and merged the same evening** (owner authorized lifting the freeze for gen3). `live` now draws gen3; only the Codes screen is still drawn by gen2. The [record's implementation status](research/mfd-hmi-gen3.md#implementation-status) has the detail.
+- **#99, logic:** host-tested logic: the mode cycle, paging, ride time, the RPM arc, the charge needle.
+- **#102, the face:** Telemetry and the Speed and RPM mode. Liberation Sans and Orbitron fonts and the icons are generated by scripts. The display model gains speed and the bank-2 trim. Main's notices generator now credits both fonts.
+- **#106, Navigation and Hybrid:** extras taken from each app frame, and the 20 s dropout grace.
+- **Testing:**
+  - each PR had an independent black-box test pass by a separate agent, which found six defects, all fixed;
+  - all suites run in host CI;
+  - built in the pinned container and flashed at `0x10000`, NVS kept;
+  - the owner checked every screen on the bench (Navigation and Hybrid with a route running in the app).
+- **Not yet established:**
+  - a ride: real turns, roundabouts and phone drops, the arc and needle moving, the oil and battery colours on live values;
+  - incoming calls, because the app's call frame is undocumented;
+  - internal heap headroom: the lowest free internal memory on the bench is 55,400 B, against 77,548 B with gen2 on the ride.
 
 ## Physical dashboard bench checkpoint
 
@@ -253,7 +265,7 @@ The on-board provider is implemented and merged (2026-12-02):
 - the portable read-only acquisition state machine and the parser fixes (#68);
 - the `obd` bench image that drives the Vgate link with it (#69);
 - every advertised Mode 01 PID and read-only trouble codes (#71, ADR-017);
-- the `live` base image, which adds phone time and the gen2 face (#78).
+- the `live` base image, which adds phone time and the gen2 face (#78); since 2026-12-03 it draws the gen3 face (#99, #102, #106).
 
 What M2 still lacks is logged evidence from the motorcycle. The one on-bike run of `live` is an owner observation with no log ([above](#live-image-on-the-motorcycle-2026-12-02-owner-observation)). Next is a logged stationary run for #15 and #6. The hardware-validation freeze still applies to new features. Reproducible bug fixes and host-side work are permitted.
 
