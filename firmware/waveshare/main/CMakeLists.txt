@@ -276,6 +276,9 @@ if(MFD_LVGL_PSRAM)
         message(FATAL_ERROR "MFD_LVGL_PSRAM requires CONFIG_LV_MEM_CUSTOM=y and CONFIG_SPIRAM=y")
     endif()
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_LVGL_PSRAM=1)
+    # Nothing in this component calls the allocator: the LVGL archive does, and it is linked after this one, so the
+    # object would not be pulled out of libmain.a without this (undefined reference to mfd_lvgl_malloc in `live`).
+    target_link_libraries(${COMPONENT_LIB} INTERFACE "-u mfd_lvgl_malloc")
 endif()
 if(MFD_HEAP_REFRESH_LOG)
     # Heap and refresh-time log lines ("lvp"), independent of the allocator, so a baseline image can carry them too.

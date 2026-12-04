@@ -17,7 +17,9 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
+#ifdef MFD_HEAP_REFRESH_LOG
 static const char *TAG = "lvp";
+#endif
 
 static uint32_t ps_alloc, fb_alloc, ps_realloc, fb_realloc;
 
