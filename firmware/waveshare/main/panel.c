@@ -167,8 +167,51 @@ static bool example_notify_lvgl_flush_ready(esp_lcd_panel_io_handle_t panel_io, 
     return false;
 }
 
+#ifdef MFD_REFRESH_LOG
+// Default-off diagnostic (docs/verification-speedrpm-redraw.md): count the flush calls of each refresh and keep the
+// bounding box of what was sent (physical panel coordinates, after LVGL's software rotation). Logged by monitor_refresh.
+static unsigned refresh_flushes;
+static lv_area_t refresh_box;
+#ifdef MFD_VIRTUAL_PANEL
+// Emulator only: keep a shadow of the physical frame so a checksum of the whole panel can be logged after every
+// refresh. Two builds that draw the same pixels log the same checksum, which is how a change of drawing method is
+// compared (the emulator's panel is otherwise discarded).
+#include "esp_rom_crc.h"
+static uint16_t *shadow;
+static void shadow_copy(const lv_area_t *area, const lv_color_t *color_map)
+{
+    if (!shadow) shadow = heap_caps_calloc(EXAMPLE_LCD_H_RES * EXAMPLE_LCD_H_RES, sizeof(uint16_t), MALLOC_CAP_SPIRAM);
+    if (!shadow) return;
+    const int w = area->x2 - area->x1 + 1;
+    for (int y = area->y1; y <= area->y2; ++y)
+        memcpy(&shadow[y * EXAMPLE_LCD_H_RES + area->x1], &color_map[(y - area->y1) * w], (size_t)w * sizeof(uint16_t));
+}
+static uint32_t shadow_crc(void)
+{
+    return shadow ? esp_rom_crc32_le(0, (const uint8_t *)shadow, EXAMPLE_LCD_H_RES * EXAMPLE_LCD_H_RES * sizeof(uint16_t)) : 0;
+}
+#endif
+static void refresh_log_flush(const lv_area_t *area)
+{
+    if (refresh_flushes++ == 0) {
+        refresh_box = *area;
+        return;
+    }
+    if (area->x1 < refresh_box.x1) refresh_box.x1 = area->x1;
+    if (area->y1 < refresh_box.y1) refresh_box.y1 = area->y1;
+    if (area->x2 > refresh_box.x2) refresh_box.x2 = area->x2;
+    if (area->y2 > refresh_box.y2) refresh_box.y2 = area->y2;
+}
+#endif
+
 static void example_lvgl_flush_cb(lv_disp_drv_t *drv, const lv_area_t *area, lv_color_t *color_map)
 {
+#ifdef MFD_REFRESH_LOG
+    refresh_log_flush(area);
+#ifdef MFD_VIRTUAL_PANEL
+    shadow_copy(area, color_map);
+#endif
+#endif
 #ifdef MFD_VIRTUAL_PANEL
     // Emulator-only build (docs/verification-virtual.md): Espressif QEMU has no GP-SPI2
     // model, so the rendered area is discarded and the flush completes immediately.
@@ -365,6 +408,17 @@ uint32_t dashboard_boot_ms(void)
 }
 static void monitor_refresh(lv_disp_drv_t *driver, uint32_t elapsed_ms, uint32_t pixels)
 {
+#ifdef MFD_REFRESH_LOG
+#ifdef MFD_VIRTUAL_PANEL
+    const uint32_t frame_crc = shadow_crc();
+#else
+    const uint32_t frame_crc = 0;
+#endif
+    ESP_LOGI(TAG, "refresh_log pixels=%lu flushes=%u box=%d,%d,%d,%d refresh_us=%lld crc=%08lx", (unsigned long)pixels,
+             refresh_flushes, refresh_box.x1, refresh_box.y1, refresh_box.x2, refresh_box.y2,
+             (long long)(esp_timer_get_time() - render_start_us), (unsigned long)frame_crc);
+    refresh_flushes = 0;
+#endif
 #ifdef MFD_HEAP_REFRESH_LOG
     mfd_lvp_refresh_done(mfd_gen3_mode(), mfd_gen3_page(), pixels);
 #endif

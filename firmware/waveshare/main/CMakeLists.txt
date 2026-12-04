@@ -87,6 +87,18 @@ if(MFD_FLUSH_TRACE)
     target_sources(${COMPONENT_LIB} PRIVATE flush_trace.c)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_FLUSH_TRACE=1)
 endif()
+# Speed and RPM redraw investigation (docs/verification-speedrpm-redraw.md), both default-off:
+#   MFD_REFRESH_LOG=ON: one log line per LVGL refresh with the pixels, flush count and bounding box
+#   MFD_GEN3_RETAINED_SPEED=ON: the gen3 Speed and RPM mode keeps its objects and changes only what differs
+if(MFD_REFRESH_LOG)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_REFRESH_LOG=1)
+endif()
+if(MFD_GEN3_RETAINED_SPEED)
+    if(MFD_LEGACY_FACES)
+        message(FATAL_ERROR "MFD_GEN3_RETAINED_SPEED applies to the gen3 face only")
+    endif()
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_GEN3_RETAINED_SPEED=1)
+endif()
 # Physical qualification diagnostics for the draw-buffer study (docs/verification-draw-buffers.md).
 #   MFD_RESOURCE_MONITOR=ON (needs sdkconfig.resource-monitor.defaults): 1 Hz CPU, heap and stack line
 #   MFD_NVS_STRESS=ON: an NVS write and commit about every 500 ms, next to workload flushes

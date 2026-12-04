@@ -1,0 +1,10 @@
+docs/evidence/2026-12-04-speedrpm-redraw/board-base-refresh-lines.txt
+  Telemetry Health  refreshes=  64 over    92 s (0.70/s) full=  64 | full us median/p95/max=47492/48443/48699
+  Telemetry Riding  refreshes=  66 over    93 s (0.71/s) full=  66 | full us median/p95/max=46351/47481/48289
+  Telemetry Tuning  refreshes=  70 over    95 s (0.74/s) full=  70 | full us median/p95/max=47147/48426/48562
+  Speed and RPM     refreshes= 425 over   212 s (2.01/s) full= 425 | full us median/p95/max=82082/83921/85587
+docs/evidence/2026-12-04-speedrpm-redraw/board-retained-refresh-lines.txt
+  Telemetry Health  refreshes=  90 over   125 s (0.72/s) full=  90 | full us median/p95/max=47637/49040/49224
+  Telemetry Riding  refreshes=  82 over   121 s (0.68/s) full=  82 | full us median/p95/max=46419/47095/48595
+  Telemetry Tuning  refreshes=  87 over   123 s (0.71/s) full=  87 | full us median/p95/max=47378/48576/49077
+  Speed and RPM     refreshes= 311 over   183 s (1.70/s) full=   1 | full us median/p95/max=79898/79898/79898 | partial=310 pixels min/median/max=2220/11408/61796 us median/p95/max=11254/27589/41889
