@@ -1,0 +1,1402 @@
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0x4 (SPI_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x1560
+load:0x403c8700,len:0xe68
+load:0x403cb700,len:0x3168
+entry 0x403c8940
+I (26) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (29) boot: compile time Dec  4 2026 20:29:09
+I (33) boot: chip revision: v0.3
+I (36) qio_mode: Enabling QIO for flash chip ISSI
+I (39) boot.esp32s3: Boot SPI Speed : 80MHz
+I (42) boot.esp32s3: SPI Mode       : SLOW READ
+I (45) boot.esp32s3: SPI Flash Size : 16MB
+I (49) boot: Partition Table:
+I (51) boot: ## Label            Usage          Type ST Offset   Length
+I (54) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (58) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (62) boot:  2 factory          factory app      00 00 00010000 00300000
+I (67) esp_image: segment 0: paddr=00010020 vaddr=3c090020 size=4e1c8h (319944) map
+I (92) esp_image: segment 1: paddr=0005e1f0 vaddr=3fc99800 size=01e28h (  7720) load
+I (97) esp_image: segment 2: paddr=00060020 vaddr=42000020 size=85bb0h (547760) map
+I (136) esp_image: segment 3: paddr=000e5bd8 vaddr=3fc9b628 size=0185ch (  6236) load
+I (140) esp_image: segment 4: paddr=000e743c vaddr=40374000 size=15704h ( 87812) load
+I (150) esp_image: segment 5: paddr=000fcb48 vaddr=50000000 size=00020h (    32) load
+I (154) boot: Loaded app from partition at offset 0x10000
+W (332) rtcinit: o_code calibration fail
+
+I (171) octal_psram: vendor id    : 0x0d (AP)
+I (173) octal_psram: dev id       : 0x02 (generation 3)
+I (176) octal_psram: density      : 0x03 (64 Mbit)
+I (178) octal_psram: good-die     : 0x01 (Pass)
+I (180) octal_psram: Latency      : 0x01 (Fixed)
+I (183) octal_psram: VCC          : 0x00 (1.8V)
+I (185) octal_psram: SRF          : 0x01 (Fast Refresh)
+I (187) octal_psram: BurstType    : 0x01 (Hybrid Wrap)
+I (190) octal_psram: BurstLen     : 0x01 (32 Byte)
+I (192) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+I (194) octal_psram: DriveStrength: 0x00 (1/1)
+I (196) MSPI Timing: Enter psram timing tuning
+W MSPI Timing: tuning fail, best point is fallen back to index 5
+I (203) esp_psram: Found 8MB PSRAM device
+I (205) esp_psram: Speed: 80MHz
+I (207) mmu_psram: Read only data copied and mapped to SPIRAM
+I (210) mmu_psram: Instructions copied and mapped to SPIRAM
+I (213) cpu_start: Multicore app
+I (218) esp_psram: SPI SRAM memory test OK
+I (228) cpu_start: GPIO 44 and 43 are used as console UART I/O pins
+I (230) cpu_start: Pro cpu start user code
+I (231) cpu_start: cpu freq: 240000000 Hz
+I (232) app_init: Application information:
+I (232) app_init: Project name:     interceptor650_mfd
+I (233) app_init: App version:      emulator-only-do-not-flash
+I (234) app_init: Compile time:     Dec  4 2026 20:28:27
+I (235) app_init: ELF file SHA256:  092b8dc72...
+I (236) app_init: ESP-IDF:          v5.5.6
+I (237) efuse_init: Min chip rev:     v0.0
+I (238) efuse_init: Max chip rev:     v0.99 
+I (238) efuse_init: Chip rev:         v0.3
+I (239) heap_init: Initializing. RAM available for dynamic allocation:
+I (240) heap_init: At 3FCA1FE8 len 00047728 (285 KiB): RAM
+I (241) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (242) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (243) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (244) esp_psram: Adding pool of 7296K of PSRAM memory to heap allocator
+I (245) esp_psram: Adding pool of 7K of PSRAM memory gap generated due to end address alignment of drom to the heap allocator
+I (248) spi_flash: detected chip: issi
+I (249) spi_flash: flash io: qio
+W (249) i2c: This driver is an old driver, please migrate your application code to adapt `driver/i2c_master.h`
+I (251) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (253) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (255) main_task: Started on CPU0
+I (263) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (273) main_task: Calling app_main()
+I (638) lcd_Model: 0x00
+I (642) example: panel selector=0x00
+W (645) example: virtual panel: SPI bus, panel IO and SH8601 commands skipped (emulator build)
+I (1656) example: shared I2C 400 kHz: ESP_OK
+I (1661) example: Initialize LVGL library
+I (1666) example: draw buffers: rows=116 count=2 bytes=108112 where=internal psram_tx=driver-staging internal_used=217096
+I (1679) example: Register display driver to LVGL
+I (1694) example: Install LVGL tick timer
+I (1699) example: Starting LVGL task
+I (1708) lvp: lvp=refresh mode=0 page=0 pixels=217156 us=4046
+I (1714) example: refresh_ms=4 pixels=217156 refresh_us=10861
+I (1720) example: Start MFD mock timeline
+I (1744) clock: rtc=bus-error error=ESP_ERR_TIMEOUT unix=-1 quality=0 raw=00 00 00 00 00 00 00 00 00 00 00 us=2107084
+I (1784) bench: tick=0 design=0 mode=0 us=2147884 rtc=0 layout=0 free=83891 min=43564 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|°C|95|°C|32|V|12.6|—|--:--
+I (1809) lvp: lvp=refresh mode=0 page=0 pixels=217156 us=5578
+I (1814) example: refresh_ms=4 pixels=217156 refresh_us=10899
+I (1820) example: first dashboard refresh: uptime_us=2183174 render_ms=4 pixels=217156
+I (1828) main_task: Returned from app_main()
+I (2810) bench: tick=1 design=0 mode=0 us=3173164 rtc=0 layout=0 free=93667 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|°C|96|°C|32|V|14.1|0:00|--:--
+I (2829) lvp: lvp=refresh mode=0 page=0 pixels=217156 us=2665
+I (2836) example: refresh_ms=4 pixels=217156 refresh_us=9367
+I (2829) lvp: lvp=heap us=3192431 free=83491 min=41648 largest=31744 dfree=75703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (3810) bench: tick=2 design=0 mode=0 us=4174062 rtc=0 layout=0 free=93667 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|°C|97|°C|32|V|14.1|0:01|--:--
+I (3832) lvp: lvp=heap us=4194972 free=93735 min=41648 largest=31744 dfree=85947 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (3860) lvp: lvp=refresh mode=0 page=0 pixels=217156 us=29597
+I (3866) example: refresh_ms=30 pixels=217156 refresh_us=34692
+I (4831) bench: tick=3 design=0 mode=0 us=5195689 rtc=0 layout=0 free=93667 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|°C|98|°C|32|V|14.1|0:02|--:--
+I (4852) lvp: lvp=refresh mode=0 page=0 pixels=217156 us=2845
+I (4858) example: refresh_ms=4 pixels=217156 refresh_us=8454
+I (4864) lvp: lvp=heap us=5227089 free=93735 min=41648 largest=31744 dfree=85947 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (5812) bench: tick=4 design=0 mode=0 us=6176056 rtc=0 layout=0 free=93963 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|rpm|2600|km/h|—|LOAD %|22|TPS %|16|--:--
+I (5834) lvp: lvp=refresh mode=0 page=1 pixels=217156 us=2512
+I (5841) example: refresh_ms=4 pixels=217156 refresh_us=8200
+I (5846) lvp: lvp=heap us=6209809 free=94031 min=41648 largest=31744 dfree=86243 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (6811) bench: tick=5 design=0 mode=0 us=7175060 rtc=0 layout=0 free=93955 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|rpm|0|km/h|—|LOAD %|22|TPS %|16|--:--
+I (6833) lvp: lvp=refresh mode=0 page=1 pixels=217156 us=2300
+I (6840) example: refresh_ms=2 pixels=217156 refresh_us=8408
+I (6846) lvp: lvp=heap us=7210018 free=94023 min=41648 largest=31744 dfree=86235 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (7810) bench: tick=6 design=0 mode=0 us=8174495 rtc=0 layout=0 free=93955 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|rpm|2600|km/h|—|LOAD %|22|TPS %|16|--:--
+I (7835) lvp: lvp=heap us=8199175 free=93955 min=41648 largest=31744 dfree=86167 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (7861) lvp: lvp=refresh mode=0 page=1 pixels=217156 us=25916
+I (7873) example: refresh_ms=26 pixels=217156 refresh_us=37505
+I (8811) bench: tick=7 design=0 mode=0 us=9175494 rtc=0 layout=0 free=93819 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|rpm|—|km/h|—|LOAD %|—|TPS %|—|--:--
+I (8832) lvp: lvp=heap us=9195616 free=83643 min=41648 largest=31744 dfree=75855 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (8853) lvp: lvp=refresh mode=0 page=1 pixels=217156 us=21677
+I (8859) example: refresh_ms=22 pixels=217156 refresh_us=27607
+I (9812) bench: tick=8 design=0 mode=0 us=10175729 rtc=0 layout=0 free=93955 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|rpm|2600|km/h|—|LOAD %|22|TPS %|16|--:--
+I (9833) lvp: lvp=heap us=10196542 free=83779 min=41648 largest=31744 dfree=75991 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (9853) lvp: lvp=refresh mode=0 page=1 pixels=217156 us=21017
+I (9859) example: refresh_ms=22 pixels=217156 refresh_us=26885
+I (10810) bench: tick=9 design=0 mode=0 us=11173805 rtc=0 layout=0 free=93955 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|rpm|2600|km/h|—|LOAD %|22|TPS %|16|--:--
+I (10837) lvp: lvp=refresh mode=0 page=1 pixels=217156 us=2609
+I (10837) example: refresh_ms=4 pixels=217156 refresh_us=9501
+I (10851) lvp: lvp=heap us=11215002 free=94023 min=41648 largest=31744 dfree=86235 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (11810) bench: tick=10 design=0 mode=4 us=12174567 rtc=0 layout=0 free=94551 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|--:--|TROUBLE CODES|STORED|P0113|PENDING|P0135
+I (11833) lvp: lvp=heap us=12196884 free=94551 min=41648 largest=31744 dfree=86763 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (11856) lvp: lvp=refresh mode=4 page=0 pixels=217156 us=22570
+I (11862) example: refresh_ms=22 pixels=217156 refresh_us=28662
+I (12810) bench: tick=11 design=0 mode=4 us=13175033 rtc=0 layout=0 free=94339 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|--:--|TROUBLE CODES|STORED|P0113|STORED|P0135|AND 3 MORE
+I (12835) lvp: lvp=refresh mode=4 page=0 pixels=217156 us=2273
+I (12842) example: refresh_ms=18 pixels=217156 refresh_us=8105
+I (12848) lvp: lvp=heap us=13211908 free=94407 min=41648 largest=31744 dfree=86619 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (13810) bench: tick=12 design=0 mode=4 us=14174601 rtc=0 layout=0 free=94339 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|--:--|TROUBLE CODES|STORED|P0113|STORED|P0135|AND 3 MORE
+I (13836) lvp: lvp=heap us=14199601 free=94339 min=41648 largest=31744 dfree=86551 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (13857) lvp: lvp=refresh mode=4 page=0 pixels=217156 us=21827
+I (13864) example: refresh_ms=22 pixels=217156 refresh_us=27961
+I (14811) bench: tick=13 design=0 mode=0 us=15175289 rtc=0 layout=0 free=93623 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|°C|108|°C|32|V|12.6|0:12|--:--
+I (14831) lvp: lvp=heap us=15195238 free=83447 min=41648 largest=31744 dfree=75659 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (14851) lvp: lvp=refresh mode=0 page=0 pixels=217156 us=21868
+I (14858) example: refresh_ms=22 pixels=217156 refresh_us=28171
+I (15813) bench: tick=14 design=0 mode=0 us=16177710 rtc=0 layout=0 free=93491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|°C|—|°C|—|V|12.6|0:13|--:--
+I (15834) lvp: lvp=heap us=16198176 free=83315 min=41648 largest=31744 dfree=75527 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (15853) lvp: lvp=refresh mode=0 page=0 pixels=217156 us=20442
+I (15858) example: refresh_ms=20 pixels=217156 refresh_us=26036
+I (16811) bench: tick=15 design=0 mode=0 us=17175887 rtc=0 layout=0 free=93623 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|°C|110|°C|32|V|14.1|0:14|--:--
+I (16830) lvp: lvp=heap us=17195494 free=93691 min=41648 largest=31744 dfree=85903 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (16853) lvp: lvp=refresh mode=0 page=0 pixels=217156 us=22055
+I (16857) example: refresh_ms=24 pixels=217156 refresh_us=27394
+I (17813) bench: tick=16 design=0 mode=0 us=18177384 rtc=0 layout=0 free=93623 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|°C|111|°C|32|V|14.1|0:15|--:--
+I (17835) lvp: lvp=refresh mode=0 page=0 pixels=217156 us=2720
+I (17844) example: refresh_ms=8 pixels=217156 refresh_us=10760
+I (17849) lvp: lvp=heap us=18213506 free=93691 min=41648 largest=31744 dfree=85903 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (18828) lvp: lvp=heap us=19192150 free=95731 min=41648 largest=31744 dfree=87943 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (18856) bench: tick=17 design=0 mode=0 us=19220986 rtc=0 layout=0 free=93491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|°C|—|°C|—|V|—|0:16|--:--
+I (18886) lvp: lvp=refresh mode=0 page=0 pixels=217156 us=7915
+I (18891) example: refresh_ms=8 pixels=217156 refresh_us=13084
+I (19819) bench: tick=18 design=0 mode=0 us=20183435 rtc=0 layout=0 free=93819 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|rpm|—|km/h|—|LOAD %|—|TPS %|—|--:--
+I (19836) lvp: lvp=heap us=20201693 free=93819 min=41648 largest=31744 dfree=86031 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (19856) lvp: lvp=refresh mode=0 page=1 pixels=217156 us=14544
+I (19863) example: refresh_ms=20 pixels=217156 refresh_us=25261
+I (20815) bench: tick=19 design=0 mode=0 us=21179857 rtc=0 layout=0 free=93955 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|rpm|2750|km/h|—|LOAD %|22|TPS %|16|--:--
+I (20833) lvp: lvp=heap us=21198847 free=83779 min=41648 largest=31744 dfree=75991 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (20853) lvp: lvp=refresh mode=0 page=1 pixels=217156 us=20602
+I (20860) example: refresh_ms=20 pixels=217156 refresh_us=27045
+I (21811) bench: tick=20 design=0 mode=0 us=22176299 rtc=0 layout=0 free=93819 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|rpm|—|km/h|—|LOAD %|—|TPS %|—|--:--
+I (21835) lvp: lvp=heap us=22199594 free=93819 min=41648 largest=31744 dfree=86031 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (21857) lvp: lvp=refresh mode=0 page=1 pixels=217156 us=22931
+I (21864) example: refresh_ms=24 pixels=217156 refresh_us=28556
+I (22812) bench: tick=21 design=0 mode=0 us=23177475 rtc=0 layout=0 free=93955 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|rpm|2750|km/h|—|LOAD %|22|TPS %|16|--:--
+I (22831) lvp: lvp=heap us=23195990 free=93955 min=41648 largest=31744 dfree=86167 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (22852) lvp: lvp=refresh mode=0 page=1 pixels=217156 us=21153
+I (22853) example: refresh_ms=22 pixels=217156 refresh_us=27083
+I (23829) lvp: lvp=heap us=24193699 free=86347 min=41648 largest=31744 dfree=78559 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (23851) bench: tick=22 design=0 mode=1 us=24216514 rtc=0 layout=0 free=86347 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|13.8 V|—|MPH|0|RPM|--:--
+I (23887) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=18039
+I (23893) example: refresh_ms=18 pixels=217156 refresh_us=23697
+I (24829) lvp: lvp=heap us=25193649 free=86347 min=41648 largest=31744 dfree=78559 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (24847) bench: tick=23 design=0 mode=1 us=25212312 rtc=0 layout=0 free=86347 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|13.8 V|—|MPH|1200|RPM|--:--
+I (24878) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=12901
+I (24883) example: refresh_ms=20 pixels=217156 refresh_us=18319
+I (25829) lvp: lvp=heap us=26193600 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (25864) bench: tick=24 design=0 mode=1 us=26228692 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (25905) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=12457
+I (25913) example: refresh_ms=12 pixels=217156 refresh_us=20581
+I (26828) bench: tick=25 design=0 mode=1 us=27193011 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (26840) lvp: lvp=heap us=27205085 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (26879) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=12564
+I (26885) example: refresh_ms=34 pixels=217156 refresh_us=18225
+I (27829) bench: tick=26 design=0 mode=1 us=28193428 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (27829) lvp: lvp=heap us=28193479 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (27883) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=12582
+I (27891) example: refresh_ms=34 pixels=217156 refresh_us=20670
+I (28826) bench: tick=27 design=0 mode=1 us=29192198 rtc=0 layout=0 free=86523 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|0|RPM|--:--
+I (28841) lvp: lvp=heap us=29206022 free=86523 min=41648 largest=31744 dfree=78735 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (28877) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=30580
+I (28884) example: refresh_ms=30 pixels=217156 refresh_us=36058
+I (29827) bench: tick=28 design=0 mode=1 us=30192676 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (29837) lvp: lvp=heap us=30202115 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (29876) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=30252
+I (29882) example: refresh_ms=30 pixels=217156 refresh_us=35749
+I (30826) bench: tick=29 design=0 mode=1 us=31191897 rtc=0 layout=0 free=86523 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|—|RPM|--:--
+I (30832) lvp: lvp=heap us=31197181 free=86523 min=41648 largest=31744 dfree=78735 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (30876) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=31170
+I (30883) example: refresh_ms=30 pixels=217156 refresh_us=37236
+I (31828) lvp: lvp=heap us=32193234 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (31847) bench: tick=30 design=0 mode=1 us=32212529 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (31877) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=12035
+I (31884) example: refresh_ms=12 pixels=217156 refresh_us=18077
+I (32828) bench: tick=31 design=0 mode=1 us=33193139 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (32832) lvp: lvp=heap us=33198078 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (32877) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=29439
+I (32884) example: refresh_ms=30 pixels=217156 refresh_us=35934
+I (33828) bench: tick=32 design=0 mode=1 us=34193346 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (33840) lvp: lvp=heap us=34205089 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (33876) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=30720
+I (33884) example: refresh_ms=30 pixels=217156 refresh_us=38315
+I (34829) lvp: lvp=heap us=35194069 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (34852) bench: tick=33 design=0 mode=1 us=35217451 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (34884) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=11827
+I (34891) example: refresh_ms=12 pixels=217156 refresh_us=18887
+I (35828) bench: tick=34 design=0 mode=1 us=36192937 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (35839) lvp: lvp=heap us=36203915 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (35883) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=37767
+I (35890) example: refresh_ms=38 pixels=217156 refresh_us=43242
+I (36826) bench: tick=35 design=0 mode=1 us=37192455 rtc=0 layout=0 free=86523 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|0|RPM|--:--
+I (36835) lvp: lvp=heap us=37203835 free=86523 min=41648 largest=31744 dfree=78735 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (36875) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=31252
+I (36883) example: refresh_ms=30 pixels=217156 refresh_us=38163
+I (37828) bench: tick=36 design=0 mode=1 us=38194170 rtc=0 layout=0 free=86523 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|—|RPM|--:--
+I (37835) lvp: lvp=heap us=38202510 free=86523 min=41648 largest=31744 dfree=78735 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (37879) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=31724
+I (37886) example: refresh_ms=32 pixels=217156 refresh_us=37533
+I (38829) bench: tick=37 design=0 mode=1 us=39194725 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (38829) lvp: lvp=heap us=39194765 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (38880) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=32212
+I (38886) example: refresh_ms=32 pixels=217156 refresh_us=37791
+I (39829) lvp: lvp=heap us=40194731 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (39847) bench: tick=38 design=0 mode=1 us=40212906 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (39877) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=12491
+I (39884) example: refresh_ms=12 pixels=217156 refresh_us=19596
+I (40828) lvp: lvp=heap us=41193747 free=86523 min=41648 largest=31744 dfree=78735 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (40850) bench: tick=39 design=0 mode=1 us=41215689 rtc=0 layout=0 free=86523 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|—|RPM|--:--
+I (40881) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=12439
+I (40887) example: refresh_ms=12 pixels=217156 refresh_us=18190
+I (41826) bench: tick=40 design=0 mode=1 us=42192328 rtc=0 layout=0 free=86523 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|—|RPM|--:--
+I (41839) lvp: lvp=heap us=42204998 free=86523 min=41648 largest=31744 dfree=78735 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (41880) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=34398
+I (41887) example: refresh_ms=34 pixels=217156 refresh_us=41790
+I (42827) bench: tick=41 design=0 mode=1 us=43192486 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2750|RPM|--:--
+I (42839) lvp: lvp=heap us=43204586 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (42877) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=32199
+I (42882) example: refresh_ms=32 pixels=217156 refresh_us=37495
+I (43828) lvp: lvp=heap us=44193501 free=86523 min=41648 largest=31744 dfree=78735 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (43855) bench: tick=42 design=0 mode=1 us=44220952 rtc=0 layout=0 free=86523 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|—|RPM|--:--
+I (43890) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=12211
+I (43897) example: refresh_ms=12 pixels=217156 refresh_us=19427
+I (44826) bench: tick=43 design=0 mode=1 us=45192667 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2750|RPM|--:--
+I (44841) lvp: lvp=heap us=45206850 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (44879) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=31896
+I (44887) example: refresh_ms=32 pixels=217156 refresh_us=39333
+I (45814) bench: tick=44 design=0 mode=2 us=46180484 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|2.4|km|°C|95|V|12.6|Reconnecting|--:--
+I (45835) lvp: lvp=heap us=46200847 free=92099 min=41648 largest=31744 dfree=84311 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (45860) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=25600
+I (45876) example: refresh_ms=26 pixels=217156 refresh_us=41340
+I (46813) bench: tick=45 design=0 mode=2 us=47179796 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|2.4|km|°C|96|V|14.1|Reconnecting|--:--
+I (46836) lvp: lvp=heap us=47201630 free=92099 min=41648 largest=31744 dfree=84311 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (46863) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=28013
+I (46873) example: refresh_ms=28 pixels=217156 refresh_us=37330
+I (47813) bench: tick=46 design=0 mode=2 us=48179936 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|2.4|km|°C|97|V|14.1|Reconnecting|--:--
+I (47833) lvp: lvp=heap us=48199079 free=92099 min=41648 largest=31744 dfree=84311 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (47857) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=24892
+I (47864) example: refresh_ms=24 pixels=217156 refresh_us=30876
+I (48813) bench: tick=47 design=0 mode=2 us=49179324 rtc=0 layout=0 free=92863 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|400|m|°C|98|V|14.1|--:--
+I (48829) lvp: lvp=heap us=49194808 free=92863 min=41648 largest=31744 dfree=85075 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (48867) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=30688
+I (48875) example: refresh_ms=30 pixels=217156 refresh_us=38766
+I (49813) bench: tick=48 design=0 mode=2 us=50179212 rtc=0 layout=0 free=92443 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|99|V|14.1|--:--
+I (49833) lvp: lvp=heap us=50198946 free=92443 min=41648 largest=31744 dfree=84655 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (49859) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=26643
+I (49866) example: refresh_ms=26 pixels=217156 refresh_us=33383
+I (50814) bench: tick=49 design=0 mode=2 us=51180633 rtc=0 layout=0 free=92443 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|100|V|12.6|--:--
+I (50834) lvp: lvp=heap us=51200121 free=92443 min=41648 largest=31744 dfree=84655 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (50861) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=27155
+I (50867) example: refresh_ms=28 pixels=217156 refresh_us=32722
+I (51813) bench: tick=50 design=0 mode=2 us=52179293 rtc=0 layout=0 free=92443 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|101|V|14.1|--:--
+I (51833) lvp: lvp=heap us=52199004 free=88147 min=41648 largest=31744 dfree=80359 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (51856) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=23938
+I (51862) example: refresh_ms=24 pixels=217156 refresh_us=30071
+I (52813) bench: tick=51 design=0 mode=2 us=53180640 rtc=0 layout=0 free=92443 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|—|V|12.6|--:--
+I (52833) lvp: lvp=heap us=53199942 free=89687 min=41648 largest=31744 dfree=80551 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (52858) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=25432
+I (52866) example: refresh_ms=26 pixels=217156 refresh_us=32708
+I (53814) bench: tick=52 design=0 mode=2 us=54181600 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|103|V|14.1|Reconnecting|--:--
+I (53833) lvp: lvp=heap us=54199854 free=92099 min=41648 largest=31744 dfree=84311 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (53859) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=26816
+I (53866) example: refresh_ms=28 pixels=217156 refresh_us=32275
+I (54813) bench: tick=53 design=0 mode=2 us=55180563 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|104|V|14.1|Reconnecting|--:--
+I (54833) lvp: lvp=heap us=55201121 free=92099 min=41648 largest=31744 dfree=84311 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (54858) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=24360
+I (54866) example: refresh_ms=24 pixels=217156 refresh_us=31754
+I (55815) bench: tick=54 design=0 mode=2 us=56182352 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|105|V|14.1|Reconnecting|--:--
+I (55836) lvp: lvp=heap us=56202725 free=92099 min=41648 largest=31744 dfree=84311 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (55860) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=24238
+I (55868) example: refresh_ms=24 pixels=217156 refresh_us=31708
+I (56813) bench: tick=55 design=0 mode=2 us=57180367 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|106|V|14.1|Reconnecting|--:--
+I (56834) lvp: lvp=heap us=57200986 free=92099 min=41648 largest=31744 dfree=84311 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (56859) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=23960
+I (56876) example: refresh_ms=24 pixels=217156 refresh_us=40439
+I (57815) bench: tick=56 design=0 mode=2 us=58181622 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|107|V|14.1|Reconnecting|--:--
+I (57835) lvp: lvp=heap us=58201863 free=87803 min=41648 largest=31744 dfree=80015 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (57859) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=24884
+I (57865) example: refresh_ms=24 pixels=217156 refresh_us=30563
+I (58814) bench: tick=57 design=0 mode=2 us=59180572 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|108|V|12.6|Reconnecting|--:--
+I (58833) lvp: lvp=heap us=59199638 free=92099 min=41648 largest=31744 dfree=84311 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (58858) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=25482
+I (58867) example: refresh_ms=26 pixels=217156 refresh_us=33770
+I (59815) bench: tick=58 design=0 mode=2 us=60181945 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|—|V|12.6|Reconnecting|--:--
+I (59832) lvp: lvp=heap us=60198877 free=92099 min=41648 largest=31744 dfree=84311 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (59871) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=28002
+I (59878) example: refresh_ms=28 pixels=217156 refresh_us=35530
+I (60813) bench: tick=59 design=0 mode=2 us=61181064 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|110|V|14.1|Reconnecting|--:--
+I (60835) lvp: lvp=heap us=61202411 free=78987 min=41648 largest=31744 dfree=71199 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (60860) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=27010
+I (60866) example: refresh_ms=26 pixels=217156 refresh_us=32335
+I (61813) bench: tick=60 design=0 mode=2 us=62181259 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|111|V|14.1|Reconnecting|--:--
+I (61833) lvp: lvp=heap us=62200143 free=92099 min=41648 largest=31744 dfree=84311 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (61856) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=6244
+I (61862) example: refresh_ms=6 pixels=217156 refresh_us=11686
+I (62815) bench: tick=61 design=0 mode=2 us=63182583 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|—|V|—|Reconnecting|--:--
+I (62835) lvp: lvp=heap us=63202350 free=87783 min=41648 largest=31744 dfree=79995 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (62858) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=24525
+I (62865) example: refresh_ms=24 pixels=217156 refresh_us=31211
+I (63812) bench: tick=62 design=0 mode=2 us=64179659 rtc=0 layout=0 free=92443 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|2.4|km|°C|—|V|—|--:--
+I (63831) lvp: lvp=heap us=64197703 free=92443 min=41648 largest=31744 dfree=84655 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (63859) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=26308
+I (63865) example: refresh_ms=26 pixels=217156 refresh_us=32167
+I (64812) bench: tick=63 design=0 mode=2 us=65179562 rtc=0 layout=0 free=92443 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|2.4|km|°C|—|V|14.2|--:--
+I (64830) lvp: lvp=heap us=65197200 free=88147 min=41648 largest=31744 dfree=80359 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (64853) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=24464
+I (64859) example: refresh_ms=24 pixels=217156 refresh_us=30123
+I (65813) bench: tick=64 design=0 mode=2 us=66180608 rtc=0 layout=0 free=92443 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|2.4|km|°C|—|V|—|--:--
+I (65831) lvp: lvp=heap us=66197995 free=92443 min=41648 largest=31744 dfree=84655 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (65854) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=23557
+I (65861) example: refresh_ms=24 pixels=217156 refresh_us=30125
+I (66813) bench: tick=65 design=0 mode=2 us=67180457 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|2.4|km|°C|108|V|14.2|Reconnecting|--:--
+I (66833) lvp: lvp=heap us=67200065 free=87803 min=41648 largest=31744 dfree=80015 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (66858) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=26107
+I (66865) example: refresh_ms=26 pixels=217156 refresh_us=33006
+I (67810) bench: tick=66 design=0 mode=3 us=68177758 rtc=0 layout=0 free=93315 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1.5|mi|Reconnecting|--:--
+I (67830) lvp: lvp=heap us=68197238 free=93315 min=41648 largest=31744 dfree=85527 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (67855) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=25378
+I (67862) example: refresh_ms=26 pixels=217156 refresh_us=32011
+I (68810) bench: tick=67 design=0 mode=3 us=69178160 rtc=0 layout=0 free=93315 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1.5|mi|Reconnecting|--:--
+I (68829) lvp: lvp=heap us=69196921 free=88579 min=41648 largest=31744 dfree=80791 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (68854) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=26623
+I (68862) example: refresh_ms=26 pixels=217156 refresh_us=33617
+I (69813) bench: tick=68 design=0 mode=3 us=70181222 rtc=0 layout=0 free=93315 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1.5|mi|Reconnecting|--:--
+I (69832) lvp: lvp=heap us=70199354 free=93315 min=41648 largest=31744 dfree=85527 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (69855) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=24333
+I (69863) example: refresh_ms=24 pixels=217156 refresh_us=30881
+I (70809) bench: tick=69 design=0 mode=3 us=71176912 rtc=0 layout=0 free=94139 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|1310|ft|--:--
+I (70829) lvp: lvp=heap us=71196827 free=80899 min=41648 largest=31744 dfree=73111 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (70850) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=24323
+I (70856) example: refresh_ms=24 pixels=217156 refresh_us=30039
+I (71810) bench: tick=70 design=0 mode=3 us=72177801 rtc=0 layout=0 free=93683 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1310|ft|--:--
+I (71834) lvp: lvp=heap us=72202158 free=93683 min=41648 largest=31744 dfree=85895 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (71863) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=24212
+I (71870) example: refresh_ms=24 pixels=217156 refresh_us=30977
+I (72812) bench: tick=71 design=0 mode=3 us=73179904 rtc=0 layout=0 free=93683 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1310|ft|--:--
+I (72833) lvp: lvp=heap us=73200715 free=89355 min=41648 largest=31744 dfree=81567 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (72856) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=24446
+I (72863) example: refresh_ms=26 pixels=217156 refresh_us=30474
+I (73810) bench: tick=72 design=0 mode=3 us=74178532 rtc=0 layout=0 free=93683 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1310|ft|--:--
+I (73830) lvp: lvp=heap us=74197704 free=89355 min=41648 largest=31744 dfree=81567 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (73853) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=24443
+I (73859) example: refresh_ms=24 pixels=217156 refresh_us=30069
+I (74811) bench: tick=73 design=0 mode=3 us=75179199 rtc=0 layout=0 free=93683 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1310|ft|--:--
+I (74829) lvp: lvp=heap us=75198247 free=93683 min=41648 largest=31744 dfree=85895 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (74858) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=24612
+I (74865) example: refresh_ms=24 pixels=217156 refresh_us=31122
+I (75812) bench: tick=74 design=0 mode=3 us=76180163 rtc=0 layout=0 free=93315 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (75831) lvp: lvp=heap us=76198855 free=93315 min=41648 largest=31744 dfree=85527 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (75857) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=26085
+I (75862) example: refresh_ms=26 pixels=217156 refresh_us=31531
+I (76812) bench: tick=75 design=0 mode=3 us=77180499 rtc=0 layout=0 free=93315 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (76832) lvp: lvp=heap us=77199722 free=93315 min=41648 largest=31744 dfree=85527 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (76856) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=24735
+I (76863) example: refresh_ms=26 pixels=217156 refresh_us=31402
+I (77810) bench: tick=76 design=0 mode=3 us=78179158 rtc=0 layout=0 free=93315 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (77830) lvp: lvp=heap us=78198077 free=93383 min=41648 largest=31744 dfree=85595 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (77854) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=24890
+I (77860) example: refresh_ms=26 pixels=217156 refresh_us=30253
+I (78810) bench: tick=77 design=0 mode=3 us=79179260 rtc=0 layout=0 free=93315 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (78830) lvp: lvp=heap us=79198364 free=80131 min=41648 largest=31744 dfree=72343 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (78852) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=24297
+I (78859) example: refresh_ms=24 pixels=217156 refresh_us=30698
+I (79811) bench: tick=78 design=0 mode=3 us=80179345 rtc=0 layout=0 free=93315 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (79829) lvp: lvp=heap us=80197281 free=89019 min=41648 largest=31744 dfree=81231 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (79852) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=24256
+I (79857) example: refresh_ms=24 pixels=217156 refresh_us=28885
+I (80812) bench: tick=79 design=0 mode=3 us=81180516 rtc=0 layout=0 free=93315 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (80831) lvp: lvp=heap us=81199226 free=88579 min=41648 largest=31744 dfree=80791 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (80853) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=23917
+I (80861) example: refresh_ms=24 pixels=217156 refresh_us=30945
+I (81812) bench: tick=80 design=0 mode=3 us=82180816 rtc=0 layout=0 free=93315 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (81833) lvp: lvp=heap us=82201162 free=89019 min=41648 largest=31744 dfree=81231 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (81856) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=23952
+I (81863) example: refresh_ms=24 pixels=217156 refresh_us=31293
+I (82814) bench: tick=81 design=0 mode=3 us=83182359 rtc=0 layout=0 free=93315 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (82830) lvp: lvp=heap us=83198359 free=93315 min=41648 largest=31744 dfree=85527 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (82853) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=23395
+I (82859) example: refresh_ms=22 pixels=217156 refresh_us=29071
+I (83813) bench: tick=82 design=0 mode=3 us=84181460 rtc=0 layout=0 free=93315 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (83834) lvp: lvp=heap us=84202041 free=89019 min=41648 largest=31744 dfree=81231 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (83858) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=25011
+I (83864) example: refresh_ms=26 pixels=217156 refresh_us=30760
+I (84814) bench: tick=83 design=0 mode=3 us=85182806 rtc=0 layout=0 free=93315 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (84834) lvp: lvp=heap us=85202499 free=93315 min=41648 largest=31744 dfree=85527 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (84858) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=25255
+I (84866) example: refresh_ms=24 pixels=217156 refresh_us=31835
+I (85810) bench: tick=84 design=0 mode=3 us=86179672 rtc=0 layout=0 free=93683 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1.5|mi|--:--
+I (85830) lvp: lvp=heap us=86198928 free=88915 min=41648 largest=31744 dfree=81127 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (85855) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=26956
+I (85863) example: refresh_ms=28 pixels=217156 refresh_us=33695
+I (86810) bench: tick=85 design=0 mode=3 us=87179557 rtc=0 layout=0 free=93683 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1.5|mi|--:--
+I (86829) lvp: lvp=heap us=87197870 free=93719 min=41648 largest=31744 dfree=85931 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (86852) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=23995
+I (86858) example: refresh_ms=24 pixels=217156 refresh_us=29362
+I (87809) bench: tick=86 design=0 mode=3 us=88178181 rtc=0 layout=0 free=93683 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1.5|mi|--:--
+I (87830) lvp: lvp=heap us=88198787 free=89063 min=41648 largest=31744 dfree=81127 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (87853) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=24940
+I (87861) example: refresh_ms=26 pixels=217156 refresh_us=31977
+I (88810) bench: tick=87 design=0 mode=3 us=89179351 rtc=0 layout=0 free=93315 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1.5|mi|Reconnecting|--:--
+I (88829) lvp: lvp=heap us=89197739 free=89019 min=41648 largest=31744 dfree=81231 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (88855) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=26713
+I (88861) example: refresh_ms=26 pixels=217156 refresh_us=33113
+I (89809) bench: tick=88 design=0 mode=0 us=90178484 rtc=0 layout=0 free=93623 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|°C|95|°C|32|V|12.6|1:27|--:--
+I (89830) lvp: lvp=heap us=90198660 free=93595 min=41648 largest=31744 dfree=85807 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (89852) lvp: lvp=refresh mode=0 page=0 pixels=217156 us=22907
+I (89859) example: refresh_ms=24 pixels=217156 refresh_us=29734
+I (90808) bench: tick=89 design=0 mode=0 us=91176894 rtc=0 layout=0 free=93623 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|°C|96|°C|32|V|14.1|1:28|--:--
+I (90829) lvp: lvp=heap us=91197605 free=93691 min=41648 largest=31744 dfree=85863 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (90852) lvp: lvp=refresh mode=0 page=0 pixels=217156 us=23577
+I (90859) example: refresh_ms=24 pixels=217156 refresh_us=30661
+I (91809) bench: tick=90 design=0 mode=0 us=92177971 rtc=0 layout=0 free=93623 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|°C|97|°C|32|V|14.1|1:29|--:--
+I (91829) lvp: lvp=heap us=92197553 free=83447 min=41648 largest=31744 dfree=75659 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (91849) lvp: lvp=refresh mode=0 page=0 pixels=217156 us=21598
+I (91854) example: refresh_ms=22 pixels=217156 refresh_us=27260
+I (92809) bench: tick=91 design=0 mode=0 us=93178327 rtc=0 layout=0 free=93623 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|°C|98|°C|32|V|14.1|1:30|--:--
+I (92830) lvp: lvp=heap us=93198508 free=83447 min=41648 largest=31744 dfree=75659 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (92848) lvp: lvp=refresh mode=0 page=0 pixels=217156 us=20559
+I (92856) example: refresh_ms=22 pixels=217156 refresh_us=26780
+I (93822) bench: tick=92 design=0 mode=0 us=94192026 rtc=0 layout=0 free=93955 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|rpm|2600|km/h|—|LOAD %|22|TPS %|16|--:--
+I (93834) lvp: lvp=heap us=94225100 free=93955 min=41648 largest=31744 dfree=86167 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (93928) lvp: lvp=refresh mode=0 page=1 pixels=217156 us=37364
+I (93939) example: refresh_ms=38 pixels=217156 refresh_us=48236
+I (94809) bench: tick=93 design=0 mode=0 us=95179092 rtc=0 layout=0 free=93955 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|rpm|0|km/h|—|LOAD %|22|TPS %|16|--:--
+I (94834) lvp: lvp=heap us=95203390 free=83779 min=41648 largest=31744 dfree=75991 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (94856) lvp: lvp=refresh mode=0 page=1 pixels=217156 us=24292
+I (94863) example: refresh_ms=24 pixels=217156 refresh_us=30923
+I (95807) bench: tick=94 design=0 mode=0 us=96177166 rtc=0 layout=0 free=93955 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|rpm|2600|km/h|—|LOAD %|22|TPS %|16|--:--
+I (95830) lvp: lvp=heap us=96199077 free=93955 min=41648 largest=31744 dfree=86167 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (95852) lvp: lvp=refresh mode=0 page=1 pixels=217156 us=22231
+I (95858) example: refresh_ms=22 pixels=217156 refresh_us=27668
+I (96810) bench: tick=95 design=0 mode=0 us=97179473 rtc=0 layout=0 free=93819 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|rpm|—|km/h|—|LOAD %|—|TPS %|—|--:--
+I (96833) lvp: lvp=heap us=97202258 free=83643 min=41648 largest=31744 dfree=75855 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (96852) lvp: lvp=refresh mode=0 page=1 pixels=217156 us=20205
+I (96858) example: refresh_ms=20 pixels=217156 refresh_us=25535
+I (97811) bench: tick=96 design=0 mode=0 us=98180610 rtc=0 layout=0 free=93955 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|rpm|2600|km/h|—|LOAD %|22|TPS %|16|--:--
+I (97831) lvp: lvp=heap us=98200214 free=83779 min=41648 largest=31744 dfree=75991 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (97852) lvp: lvp=refresh mode=0 page=1 pixels=217156 us=21809
+I (97857) example: refresh_ms=22 pixels=217156 refresh_us=27123
+I (98812) bench: tick=97 design=0 mode=0 us=99181326 rtc=0 layout=0 free=93955 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|rpm|2600|km/h|—|LOAD %|22|TPS %|16|--:--
+I (98835) lvp: lvp=heap us=99204750 free=93955 min=41648 largest=31744 dfree=86167 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (98860) lvp: lvp=refresh mode=0 page=1 pixels=217156 us=24427
+I (98867) example: refresh_ms=24 pixels=217156 refresh_us=31432
+I (99811) bench: tick=98 design=0 mode=4 us=100180432 rtc=0 layout=0 free=94551 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|--:--|TROUBLE CODES|STORED|P0113|PENDING|P0135
+I (99831) lvp: lvp=heap us=100199952 free=94551 min=41648 largest=31744 dfree=86763 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (99851) lvp: lvp=refresh mode=4 page=0 pixels=217156 us=20554
+I (99857) example: refresh_ms=22 pixels=217156 refresh_us=26162
+I (100812) bench: tick=99 design=0 mode=4 us=101181142 rtc=0 layout=0 free=94339 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|--:--|TROUBLE CODES|STORED|P0113|STORED|P0135|AND 3 MORE
+I (100833) lvp: lvp=heap us=101202118 free=94339 min=41648 largest=31744 dfree=86551 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (100853) lvp: lvp=refresh mode=4 page=0 pixels=217156 us=20549
+I (100859) example: refresh_ms=22 pixels=217156 refresh_us=26566
+I (101809) bench: tick=100 design=0 mode=4 us=102179842 rtc=0 layout=0 free=94339 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|--:--|TROUBLE CODES|STORED|P0113|STORED|P0135|AND 3 MORE
+I (101831) lvp: lvp=heap us=102200961 free=84163 min=41648 largest=31744 dfree=76375 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (101850) lvp: lvp=refresh mode=4 page=0 pixels=217156 us=20302
+I (101857) example: refresh_ms=20 pixels=217156 refresh_us=27212
+I (102811) bench: tick=101 design=0 mode=0 us=103181689 rtc=0 layout=0 free=93623 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|°C|108|°C|32|V|12.6|1:40|--:--
+I (102831) lvp: lvp=heap us=103200889 free=83447 min=41648 largest=31744 dfree=75659 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (102851) lvp: lvp=refresh mode=0 page=0 pixels=217156 us=21301
+I (102858) example: refresh_ms=22 pixels=217156 refresh_us=28130
+I (103811) bench: tick=102 design=0 mode=0 us=104181268 rtc=0 layout=0 free=93491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|°C|—|°C|—|V|12.6|1:41|--:--
+I (103830) lvp: lvp=heap us=104200344 free=93491 min=41648 largest=31744 dfree=85703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (103851) lvp: lvp=refresh mode=0 page=0 pixels=217156 us=20504
+I (103859) example: refresh_ms=20 pixels=217156 refresh_us=27897
+I (104812) bench: tick=103 design=0 mode=0 us=105182558 rtc=0 layout=0 free=93623 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|°C|110|°C|32|V|14.1|1:42|--:--
+I (104832) lvp: lvp=heap us=105201786 free=83447 min=41648 largest=31744 dfree=75659 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (104852) lvp: lvp=refresh mode=0 page=0 pixels=217156 us=21459
+I (104859) example: refresh_ms=22 pixels=217156 refresh_us=27510
+I (105813) bench: tick=104 design=0 mode=0 us=106183019 rtc=0 layout=0 free=93623 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|°C|111|°C|32|V|14.1|1:43|--:--
+I (105835) lvp: lvp=heap us=106204690 free=93623 min=41648 largest=31744 dfree=85835 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (105855) lvp: lvp=refresh mode=0 page=0 pixels=217156 us=20342
+I (105861) example: refresh_ms=20 pixels=217156 refresh_us=25738
+I (106812) bench: tick=105 design=0 mode=0 us=107182207 rtc=0 layout=0 free=93491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|°C|—|°C|—|V|—|1:44|--:--
+I (106834) lvp: lvp=heap us=107203815 free=83315 min=41648 largest=31744 dfree=75527 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (106853) lvp: lvp=refresh mode=0 page=0 pixels=217156 us=20818
+I (106860) example: refresh_ms=20 pixels=217156 refresh_us=26786
+I (107811) bench: tick=106 design=0 mode=0 us=108181118 rtc=0 layout=0 free=93491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|°C|—|°C|—|V|—|1:45|--:--
+I (107829) lvp: lvp=heap us=108199054 free=93491 min=41648 largest=31744 dfree=85703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (107850) lvp: lvp=refresh mode=0 page=0 pixels=217156 us=20565
+I (107856) example: refresh_ms=20 pixels=217156 refresh_us=26561
+I (108811) bench: tick=107 design=0 mode=0 us=109180893 rtc=0 layout=0 free=93955 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|rpm|2750|km/h|—|LOAD %|22|TPS %|16|--:--
+I (108831) lvp: lvp=heap us=109200508 free=83779 min=41648 largest=31744 dfree=75991 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (108850) lvp: lvp=refresh mode=0 page=1 pixels=217156 us=20089
+I (108856) example: refresh_ms=20 pixels=217156 refresh_us=25924
+I (109808) bench: tick=108 design=0 mode=0 us=110179333 rtc=0 layout=0 free=93819 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|rpm|—|km/h|—|LOAD %|—|TPS %|—|--:--
+I (109830) lvp: lvp=heap us=110200444 free=83643 min=41648 largest=31744 dfree=75855 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (109851) lvp: lvp=refresh mode=0 page=1 pixels=217156 us=22274
+I (109857) example: refresh_ms=22 pixels=217156 refresh_us=28349
+I (110809) bench: tick=109 design=0 mode=0 us=111180021 rtc=0 layout=0 free=93955 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|rpm|2750|km/h|—|LOAD %|22|TPS %|16|--:--
+I (110830) lvp: lvp=heap us=111200418 free=94023 min=41648 largest=31744 dfree=86235 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (110849) lvp: lvp=refresh mode=0 page=1 pixels=217156 us=20022
+I (110858) example: refresh_ms=20 pixels=217156 refresh_us=28312
+I (111824) bench: tick=110 design=0 mode=1 us=112195211 rtc=0 layout=0 free=86523 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|0|RPM|--:--
+I (111831) lvp: lvp=heap us=112206841 free=86523 min=41648 largest=31744 dfree=78735 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (111874) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=31061
+I (111880) example: refresh_ms=32 pixels=217156 refresh_us=36563
+I (112828) bench: tick=111 design=0 mode=1 us=113198811 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|1200|RPM|--:--
+I (112837) lvp: lvp=heap us=113207017 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (112895) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=37785
+I (112905) example: refresh_ms=38 pixels=217156 refresh_us=48023
+I (113825) bench: tick=112 design=0 mode=1 us=114195193 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (113842) lvp: lvp=heap us=114212771 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (113872) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=30076
+I (113878) example: refresh_ms=30 pixels=217156 refresh_us=36008
+I (114826) bench: tick=113 design=0 mode=1 us=115196591 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (114838) lvp: lvp=heap us=115208305 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (114875) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=30519
+I (114881) example: refresh_ms=30 pixels=217156 refresh_us=36249
+I (115826) bench: tick=114 design=0 mode=1 us=116196715 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (115837) lvp: lvp=heap us=116207889 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (115875) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=12309
+I (115881) example: refresh_ms=12 pixels=217156 refresh_us=18530
+I (116826) bench: tick=115 design=0 mode=1 us=117196020 rtc=0 layout=0 free=86523 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|0|RPM|--:--
+I (116837) lvp: lvp=heap us=117207167 free=86523 min=41648 largest=31744 dfree=78735 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (116876) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=32551
+I (116883) example: refresh_ms=34 pixels=217156 refresh_us=39209
+I (117825) bench: tick=116 design=0 mode=1 us=118196518 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (117839) lvp: lvp=heap us=118209783 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (117876) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=31104
+I (117884) example: refresh_ms=30 pixels=217156 refresh_us=37455
+I (118824) bench: tick=117 design=0 mode=1 us=119195486 rtc=0 layout=0 free=86523 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|—|RPM|--:--
+I (118836) lvp: lvp=heap us=119207355 free=86523 min=41648 largest=31744 dfree=78735 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (118875) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=31852
+I (118884) example: refresh_ms=32 pixels=217156 refresh_us=40367
+I (119827) bench: tick=118 design=0 mode=1 us=120197893 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (119840) lvp: lvp=heap us=120210883 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (119879) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=32803
+I (119887) example: refresh_ms=32 pixels=217156 refresh_us=39836
+I (120825) bench: tick=119 design=0 mode=1 us=121196589 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (120837) lvp: lvp=heap us=121208286 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (120872) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=29418
+I (120879) example: refresh_ms=30 pixels=217156 refresh_us=36342
+I (121825) bench: tick=120 design=0 mode=1 us=122195973 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (121837) lvp: lvp=heap us=122207769 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (121872) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=29411
+I (121879) example: refresh_ms=30 pixels=217156 refresh_us=35501
+I (122826) bench: tick=121 design=0 mode=1 us=123196683 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (122837) lvp: lvp=heap us=123207759 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (122873) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=30266
+I (122880) example: refresh_ms=30 pixels=217156 refresh_us=37311
+I (123827) bench: tick=122 design=0 mode=1 us=124198110 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (123840) lvp: lvp=heap us=124210980 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (123876) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=30101
+I (123882) example: refresh_ms=30 pixels=217156 refresh_us=35912
+I (124826) bench: tick=123 design=0 mode=1 us=125196578 rtc=0 layout=0 free=86523 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|0|RPM|--:--
+I (124840) lvp: lvp=heap us=125210789 free=86523 min=41648 largest=31744 dfree=78735 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (124881) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=33253
+I (124888) example: refresh_ms=32 pixels=217156 refresh_us=40367
+I (125829) lvp: lvp=heap us=126200540 free=86523 min=41648 largest=31744 dfree=78735 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (125867) bench: tick=124 design=0 mode=1 us=126237773 rtc=0 layout=0 free=86523 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|—|RPM|--:--
+I (125912) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=15761
+I (125921) example: refresh_ms=16 pixels=217156 refresh_us=24202
+I (126828) lvp: lvp=heap us=127199566 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (126857) bench: tick=125 design=0 mode=1 us=127228849 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (126896) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=12718
+I (126906) example: refresh_ms=12 pixels=217156 refresh_us=21251
+I (127827) bench: tick=126 design=0 mode=1 us=128198481 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (127838) lvp: lvp=heap us=128209374 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (127882) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=12358
+I (127889) example: refresh_ms=12 pixels=217156 refresh_us=18904
+I (128827) bench: tick=127 design=0 mode=1 us=129198490 rtc=0 layout=0 free=86523 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|—|RPM|--:--
+I (128839) lvp: lvp=heap us=129210732 free=86523 min=41648 largest=31744 dfree=78735 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (128875) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=30028
+I (128881) example: refresh_ms=30 pixels=217156 refresh_us=35520
+I (129823) bench: tick=128 design=0 mode=1 us=130194883 rtc=0 layout=0 free=86523 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|—|RPM|--:--
+I (129836) lvp: lvp=heap us=130207111 free=86523 min=41648 largest=31744 dfree=78735 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (129878) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=36813
+I (129889) example: refresh_ms=36 pixels=217156 refresh_us=46814
+I (130826) bench: tick=129 design=0 mode=1 us=131197362 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2750|RPM|--:--
+I (130841) lvp: lvp=heap us=131212238 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (130884) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=35396
+I (130892) example: refresh_ms=34 pixels=217156 refresh_us=42815
+I (131827) bench: tick=130 design=0 mode=1 us=132198457 rtc=0 layout=0 free=86523 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|—|RPM|--:--
+I (131835) lvp: lvp=heap us=132206917 free=86523 min=41648 largest=31744 dfree=78735 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (131875) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=29639
+I (131880) example: refresh_ms=28 pixels=217156 refresh_us=35326
+I (132826) bench: tick=131 design=0 mode=1 us=133197266 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2750|RPM|--:--
+I (132837) lvp: lvp=heap us=133208002 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (132872) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=29408
+I (132878) example: refresh_ms=28 pixels=217156 refresh_us=35034
+I (133812) bench: tick=132 design=0 mode=2 us=134183592 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|2.4|km|°C|95|V|12.6|Reconnecting|--:--
+I (133832) lvp: lvp=heap us=134207393 free=92099 min=41648 largest=31744 dfree=84311 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (133868) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=32315
+I (133878) example: refresh_ms=34 pixels=217156 refresh_us=40879
+I (134811) bench: tick=133 design=0 mode=2 us=135183648 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|2.4|km|°C|96|V|14.1|Reconnecting|--:--
+I (134831) lvp: lvp=heap us=135202698 free=92099 min=41648 largest=31744 dfree=84311 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (134857) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=26496
+I (134863) example: refresh_ms=26 pixels=217156 refresh_us=32276
+I (135811) bench: tick=134 design=0 mode=2 us=136183411 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|2.4|km|°C|97|V|14.1|Reconnecting|--:--
+I (135836) lvp: lvp=heap us=136207313 free=92099 min=41648 largest=31744 dfree=84311 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (135859) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=23811
+I (135865) example: refresh_ms=24 pixels=217156 refresh_us=29772
+I (136810) bench: tick=135 design=0 mode=2 us=137182565 rtc=0 layout=0 free=92863 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|400|m|°C|98|V|14.1|--:--
+I (136831) lvp: lvp=heap us=137202813 free=88047 min=41648 largest=31744 dfree=80259 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (136857) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=28252
+I (136863) example: refresh_ms=28 pixels=217156 refresh_us=33726
+I (137810) bench: tick=136 design=0 mode=2 us=138182493 rtc=0 layout=0 free=92443 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|99|V|14.1|--:--
+I (137831) lvp: lvp=heap us=138202781 free=88147 min=41648 largest=31744 dfree=80359 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (137854) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=24520
+I (137860) example: refresh_ms=24 pixels=217156 refresh_us=30175
+I (138811) bench: tick=137 design=0 mode=2 us=139183041 rtc=0 layout=0 free=92443 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|100|V|12.6|--:--
+I (138830) lvp: lvp=heap us=139201713 free=88147 min=41648 largest=31744 dfree=80359 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (138854) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=25463
+I (138860) example: refresh_ms=26 pixels=217156 refresh_us=30962
+I (139811) bench: tick=138 design=0 mode=2 us=140183550 rtc=0 layout=0 free=92443 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|101|V|14.1|--:--
+I (139832) lvp: lvp=heap us=140203685 free=88147 min=41648 largest=31744 dfree=80359 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (139854) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=22928
+I (139860) example: refresh_ms=22 pixels=217156 refresh_us=28635
+I (140812) bench: tick=139 design=0 mode=2 us=141183973 rtc=0 layout=0 free=92443 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|—|V|12.6|--:--
+I (140831) lvp: lvp=heap us=141203078 free=92443 min=41648 largest=31744 dfree=84655 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (140855) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=24152
+I (140861) example: refresh_ms=24 pixels=217156 refresh_us=29726
+I (141814) bench: tick=140 design=0 mode=2 us=142185632 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|103|V|14.1|Reconnecting|--:--
+I (141836) lvp: lvp=heap us=142208524 free=87435 min=41648 largest=31744 dfree=79647 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (141864) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=28395
+I (141869) example: refresh_ms=28 pixels=217156 refresh_us=33953
+I (142813) bench: tick=141 design=0 mode=2 us=143185644 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|104|V|14.1|Reconnecting|--:--
+I (142833) lvp: lvp=heap us=143205639 free=92099 min=41648 largest=31744 dfree=84311 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (142863) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=27461
+I (142870) example: refresh_ms=28 pixels=217156 refresh_us=34276
+I (143812) bench: tick=142 design=0 mode=2 us=144185054 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|105|V|14.1|Reconnecting|--:--
+I (143833) lvp: lvp=heap us=144205485 free=87435 min=41648 largest=31744 dfree=79647 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (143855) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=23612
+I (143864) example: refresh_ms=24 pixels=217156 refresh_us=31811
+I (144812) bench: tick=143 design=0 mode=2 us=145185257 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|106|V|14.1|Reconnecting|--:--
+I (144835) lvp: lvp=heap us=145207614 free=92099 min=41648 largest=31744 dfree=84311 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (144861) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=25809
+I (144867) example: refresh_ms=26 pixels=217156 refresh_us=31862
+I (145811) bench: tick=144 design=0 mode=2 us=146184082 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|107|V|14.1|Reconnecting|--:--
+I (145833) lvp: lvp=heap us=146205246 free=92099 min=41648 largest=31744 dfree=84311 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (145859) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=26763
+I (145866) example: refresh_ms=26 pixels=217156 refresh_us=32986
+I (146813) bench: tick=145 design=0 mode=2 us=147185575 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|108|V|12.6|Reconnecting|--:--
+I (146832) lvp: lvp=heap us=147204285 free=92099 min=41648 largest=31744 dfree=84311 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (146863) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=26454
+I (146870) example: refresh_ms=26 pixels=217156 refresh_us=33464
+I (147813) bench: tick=146 design=0 mode=2 us=148185791 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|—|V|12.6|Reconnecting|--:--
+I (147836) lvp: lvp=heap us=148208874 free=92099 min=41648 largest=31744 dfree=84311 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (147864) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=27561
+I (147871) example: refresh_ms=28 pixels=217156 refresh_us=34740
+I (148813) bench: tick=147 design=0 mode=2 us=149185932 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|110|V|14.1|Reconnecting|--:--
+I (148833) lvp: lvp=heap us=149205672 free=92099 min=41648 largest=31744 dfree=84311 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (148861) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=28083
+I (148869) example: refresh_ms=28 pixels=217156 refresh_us=35521
+I (149815) bench: tick=148 design=0 mode=2 us=150187088 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|111|V|14.1|Reconnecting|--:--
+I (149835) lvp: lvp=heap us=150207318 free=92099 min=41648 largest=31744 dfree=84311 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (149860) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=24711
+I (149867) example: refresh_ms=24 pixels=217156 refresh_us=31622
+I (150812) bench: tick=149 design=0 mode=2 us=151185866 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|—|V|—|Reconnecting|--:--
+I (150835) lvp: lvp=heap us=151207443 free=92099 min=41648 largest=31744 dfree=84311 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (150859) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=24798
+I (150866) example: refresh_ms=26 pixels=217156 refresh_us=31508
+I (151811) bench: tick=150 design=0 mode=2 us=152184809 rtc=0 layout=0 free=92443 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|2.4|km|°C|—|V|—|--:--
+I (151833) lvp: lvp=heap us=152205671 free=92443 min=41648 largest=31744 dfree=84655 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (151860) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=27225
+I (151866) example: refresh_ms=28 pixels=217156 refresh_us=33072
+I (152811) bench: tick=151 design=0 mode=2 us=153184170 rtc=0 layout=0 free=92443 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|2.4|km|°C|—|V|14.2|--:--
+I (152834) lvp: lvp=heap us=153206934 free=88127 min=41648 largest=31744 dfree=79991 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (152860) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=27582
+I (152868) example: refresh_ms=28 pixels=217156 refresh_us=34563
+I (153810) bench: tick=152 design=0 mode=2 us=154183140 rtc=0 layout=0 free=92443 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|2.4|km|°C|—|V|—|--:--
+I (153830) lvp: lvp=heap us=154203012 free=92443 min=41648 largest=31744 dfree=84655 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (153862) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=30598
+I (153871) example: refresh_ms=30 pixels=217156 refresh_us=38894
+I (154813) bench: tick=153 design=0 mode=2 us=155185755 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|2.4|km|°C|108|V|14.2|Reconnecting|--:--
+I (154836) lvp: lvp=heap us=155208713 free=92099 min=41648 largest=31744 dfree=84311 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (154886) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=46100
+I (154920) example: refresh_ms=46 pixels=217156 refresh_us=80288
+I (155807) bench: tick=154 design=0 mode=3 us=156180039 rtc=0 layout=0 free=93315 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1.5|mi|Reconnecting|--:--
+I (155830) lvp: lvp=heap us=156202666 free=89019 min=41648 largest=31744 dfree=81231 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (155859) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=29846
+I (155867) example: refresh_ms=30 pixels=217156 refresh_us=37521
+I (156808) bench: tick=155 design=0 mode=3 us=157181351 rtc=0 layout=0 free=93315 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1.5|mi|Reconnecting|--:--
+I (156830) lvp: lvp=heap us=157204015 free=93315 min=41648 largest=31744 dfree=85527 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (156892) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=46488
+I (156906) example: refresh_ms=46 pixels=217156 refresh_us=60080
+I (157809) bench: tick=156 design=0 mode=3 us=158181584 rtc=0 layout=0 free=93315 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1.5|mi|Reconnecting|--:--
+I (157833) lvp: lvp=heap us=158206143 free=93315 min=41648 largest=31744 dfree=85527 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (157870) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=36757
+I (157878) example: refresh_ms=38 pixels=217156 refresh_us=45347
+I (158804) bench: tick=157 design=0 mode=3 us=159178400 rtc=0 layout=0 free=94139 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|1310|ft|--:--
+I (158828) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=5248
+I (158835) lvp: lvp=heap us=159207740 free=80899 min=41648 largest=31744 dfree=73111 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (158835) example: refresh_ms=4 pixels=217156 refresh_us=11341
+I (159811) bench: tick=158 design=0 mode=3 us=160184990 rtc=0 layout=0 free=93683 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1310|ft|--:--
+I (159831) lvp: lvp=heap us=160204577 free=93683 min=41648 largest=31744 dfree=85895 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (159901) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=52320
+I (159917) example: refresh_ms=52 pixels=217156 refresh_us=67576
+I (160806) bench: tick=159 design=0 mode=3 us=161180198 rtc=0 layout=0 free=93683 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1310|ft|--:--
+I (160830) lvp: lvp=heap us=161202974 free=93683 min=41648 largest=31744 dfree=85895 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (160861) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=31860
+I (160870) example: refresh_ms=32 pixels=217156 refresh_us=40470
+I (161807) bench: tick=160 design=0 mode=3 us=162180987 rtc=0 layout=0 free=93683 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1310|ft|--:--
+I (161829) lvp: lvp=heap us=162202169 free=93719 min=41648 largest=31744 dfree=85931 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (161857) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=28810
+I (161865) example: refresh_ms=30 pixels=217156 refresh_us=36314
+I (162806) bench: tick=161 design=0 mode=3 us=163179951 rtc=0 layout=0 free=93683 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1310|ft|--:--
+I (162828) lvp: lvp=heap us=163201321 free=80467 min=41648 largest=31744 dfree=72679 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (162852) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=26766
+I (162858) example: refresh_ms=26 pixels=217156 refresh_us=32625
+I (163809) bench: tick=162 design=0 mode=3 us=164182327 rtc=0 layout=0 free=93315 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (163830) lvp: lvp=heap us=164203242 free=89019 min=41648 largest=31744 dfree=81231 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (163854) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=25693
+I (163861) example: refresh_ms=24 pixels=217156 refresh_us=31976
+I (164809) bench: tick=163 design=0 mode=3 us=165182387 rtc=0 layout=0 free=93315 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (164830) lvp: lvp=heap us=165203129 free=89019 min=41648 largest=31744 dfree=81231 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (164855) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=25777
+I (164862) example: refresh_ms=26 pixels=217156 refresh_us=33228
+I (165808) bench: tick=164 design=0 mode=3 us=166181811 rtc=0 layout=0 free=93315 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (165829) lvp: lvp=heap us=166202129 free=88579 min=41648 largest=31744 dfree=80791 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (165852) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=25076
+I (165860) example: refresh_ms=24 pixels=217156 refresh_us=32320
+I (166809) bench: tick=165 design=0 mode=3 us=167183002 rtc=0 layout=0 free=93315 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (166830) lvp: lvp=heap us=167204060 free=88579 min=41648 largest=31744 dfree=80791 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (166855) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=26564
+I (166861) example: refresh_ms=26 pixels=217156 refresh_us=32166
+I (167809) bench: tick=166 design=0 mode=3 us=168183437 rtc=0 layout=0 free=93315 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (167830) lvp: lvp=heap us=168203991 free=88579 min=41648 largest=31744 dfree=80791 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (167853) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=25056
+I (167860) example: refresh_ms=24 pixels=217156 refresh_us=31426
+I (168808) bench: tick=167 design=0 mode=3 us=169182200 rtc=0 layout=0 free=93315 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (168829) lvp: lvp=heap us=169202886 free=80131 min=41648 largest=31744 dfree=72343 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (168853) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=26151
+I (168860) example: refresh_ms=26 pixels=217156 refresh_us=33007
+I (169809) bench: tick=168 design=0 mode=3 us=170183613 rtc=0 layout=0 free=93315 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (169829) lvp: lvp=heap us=170202930 free=93383 min=41648 largest=31744 dfree=85595 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (169856) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=27245
+I (169862) example: refresh_ms=26 pixels=217156 refresh_us=33179
+I (170809) bench: tick=169 design=0 mode=3 us=171182947 rtc=0 layout=0 free=93315 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (170831) lvp: lvp=heap us=171204740 free=93315 min=41648 largest=31744 dfree=85527 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (170862) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=29008
+I (170870) example: refresh_ms=30 pixels=217156 refresh_us=36446
+I (171809) bench: tick=170 design=0 mode=3 us=172183556 rtc=0 layout=0 free=93315 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (171832) lvp: lvp=heap us=172205753 free=89019 min=41648 largest=31744 dfree=81231 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (171858) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=27227
+I (171865) example: refresh_ms=26 pixels=217156 refresh_us=34544
+I (172811) bench: tick=171 design=0 mode=3 us=173185061 rtc=0 layout=0 free=93315 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (172831) lvp: lvp=heap us=173206143 free=93315 min=41648 largest=31744 dfree=85527 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (172861) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=28067
+I (172868) example: refresh_ms=28 pixels=217156 refresh_us=35277
+I (173807) bench: tick=172 design=0 mode=3 us=174181220 rtc=0 layout=0 free=93683 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1.5|mi|--:--
+I (173829) lvp: lvp=heap us=174202591 free=88915 min=41648 largest=31744 dfree=81127 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (173854) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=26847
+I (173861) example: refresh_ms=26 pixels=217156 refresh_us=33863
+I (174805) bench: tick=173 design=0 mode=3 us=175179843 rtc=0 layout=0 free=93683 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1.5|mi|--:--
+I (174829) lvp: lvp=heap us=175203572 free=80467 min=41648 largest=31744 dfree=72679 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (174851) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=26922
+I (174857) example: refresh_ms=26 pixels=217156 refresh_us=33023
+I (175805) bench: tick=174 design=0 mode=3 us=176180196 rtc=0 layout=0 free=93683 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1.5|mi|--:--
+I (175829) lvp: lvp=heap us=176203523 free=80467 min=41648 largest=31744 dfree=72679 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (175852) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=26722
+I (175860) example: refresh_ms=26 pixels=217156 refresh_us=33536
+I (176806) bench: tick=175 design=0 mode=3 us=177181016 rtc=0 layout=0 free=93315 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1.5|mi|Reconnecting|--:--
+I (176830) lvp: lvp=heap us=177204391 free=89019 min=41648 largest=31744 dfree=81231 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (176856) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=27365
+I (176864) example: refresh_ms=28 pixels=217156 refresh_us=34898
+I (177804) bench: tick=176 design=0 mode=0 us=178178466 rtc=0 layout=0 free=93623 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|°C|95|°C|32|V|12.6|2:55|--:--
+I (177829) lvp: lvp=heap us=178203348 free=83447 min=41648 largest=31744 dfree=75659 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (177853) lvp: lvp=refresh mode=0 page=0 pixels=217156 us=26483
+I (177861) example: refresh_ms=26 pixels=217156 refresh_us=33202
+I (178805) bench: tick=177 design=0 mode=0 us=179179626 rtc=0 layout=0 free=93623 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|°C|96|°C|32|V|14.1|2:56|--:--
+I (178828) lvp: lvp=heap us=179202430 free=83447 min=41648 largest=31744 dfree=75659 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (178852) lvp: lvp=refresh mode=0 page=0 pixels=217156 us=25912
+I (178859) example: refresh_ms=26 pixels=217156 refresh_us=33005
+I (179806) bench: tick=178 design=0 mode=0 us=180180422 rtc=0 layout=0 free=93623 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|°C|97|°C|32|V|14.1|2:57|--:--
+I (179828) lvp: lvp=refresh mode=0 page=0 pixels=217156 us=2582
+I (179834) lvp: lvp=heap us=180208695 free=83447 min=41648 largest=31744 dfree=75659 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (179834) example: refresh_ms=4 pixels=217156 refresh_us=9032
+I (180805) bench: tick=179 design=0 mode=0 us=181179536 rtc=0 layout=0 free=93623 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|°C|98|°C|32|V|14.1|2:58|--:--
+I (180826) lvp: lvp=refresh mode=0 page=0 pixels=217156 us=2561
+I (180833) lvp: lvp=heap us=181206986 free=83447 min=41648 largest=31744 dfree=75659 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (180833) example: refresh_ms=2 pixels=217156 refresh_us=8579
+I (181806) bench: tick=180 design=0 mode=0 us=182180790 rtc=0 layout=0 free=93955 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|rpm|2600|km/h|—|LOAD %|22|TPS %|16|--:--
+I (181828) lvp: lvp=heap us=182202158 free=94023 min=41648 largest=31744 dfree=86235 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (181850) lvp: lvp=refresh mode=0 page=1 pixels=217156 us=23072
+I (181856) example: refresh_ms=24 pixels=217156 refresh_us=28517
+I (182805) bench: tick=181 design=0 mode=0 us=183180090 rtc=0 layout=0 free=93955 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|rpm|0|km/h|—|LOAD %|22|TPS %|16|--:--
+I (182829) lvp: lvp=heap us=183204033 free=83779 min=41648 largest=31744 dfree=75991 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (182851) lvp: lvp=refresh mode=0 page=1 pixels=217156 us=23284
+I (182859) example: refresh_ms=22 pixels=217156 refresh_us=30892
+I (183805) bench: tick=182 design=0 mode=0 us=184180106 rtc=0 layout=0 free=93955 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|rpm|2600|km/h|—|LOAD %|22|TPS %|16|--:--
+I (183829) lvp: lvp=heap us=184203972 free=83779 min=41648 largest=31744 dfree=75991 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (183847) lvp: lvp=refresh mode=0 page=1 pixels=217156 us=20225
+I (183853) example: refresh_ms=20 pixels=217156 refresh_us=25674
+I (184806) bench: tick=183 design=0 mode=0 us=185181506 rtc=0 layout=0 free=93819 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|rpm|—|km/h|—|LOAD %|—|TPS %|—|--:--
+I (184827) lvp: lvp=refresh mode=0 page=1 pixels=217156 us=2074
+I (184833) example: refresh_ms=2 pixels=217156 refresh_us=7714
+I (184839) lvp: lvp=heap us=185213544 free=83643 min=41648 largest=31744 dfree=75855 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (185805) bench: tick=184 design=0 mode=0 us=186180555 rtc=0 layout=0 free=93955 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|rpm|2600|km/h|—|LOAD %|22|TPS %|16|--:--
+I (185829) lvp: lvp=heap us=186203878 free=83779 min=41648 largest=31744 dfree=75991 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (185851) lvp: lvp=refresh mode=0 page=1 pixels=217156 us=23967
+I (185858) example: refresh_ms=24 pixels=217156 refresh_us=30240
+I (186805) bench: tick=185 design=0 mode=0 us=187180469 rtc=0 layout=0 free=93955 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|rpm|2600|km/h|—|LOAD %|22|TPS %|16|--:--
+I (186825) lvp: lvp=refresh mode=0 page=1 pixels=217156 us=2277
+I (186831) lvp: lvp=heap us=187205933 free=83779 min=41648 largest=31744 dfree=75991 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (186831) example: refresh_ms=2 pixels=217156 refresh_us=8191
+I (187805) bench: tick=186 design=0 mode=4 us=188179896 rtc=0 layout=0 free=94551 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|--:--|TROUBLE CODES|STORED|P0113|PENDING|P0135
+I (187826) lvp: lvp=refresh mode=4 page=0 pixels=217156 us=2022
+I (187833) lvp: lvp=heap us=188207753 free=84375 min=41648 largest=31744 dfree=76587 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (187833) example: refresh_ms=2 pixels=217156 refresh_us=8463
+I (188804) bench: tick=187 design=0 mode=4 us=189179475 rtc=0 layout=0 free=94339 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|--:--|TROUBLE CODES|STORED|P0113|STORED|P0135|AND 3 MORE
+I (188829) lvp: lvp=heap us=189203712 free=84163 min=41648 largest=31744 dfree=76375 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (188848) lvp: lvp=refresh mode=4 page=0 pixels=217156 us=20858
+I (188855) example: refresh_ms=20 pixels=217156 refresh_us=27036
+I (189805) bench: tick=188 design=0 mode=4 us=190180358 rtc=0 layout=0 free=94339 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|--:--|TROUBLE CODES|STORED|P0113|STORED|P0135|AND 3 MORE
+I (189827) lvp: lvp=refresh mode=4 page=0 pixels=217156 us=2183
+I (189833) lvp: lvp=heap us=190208475 free=84163 min=41648 largest=31744 dfree=76375 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (189833) example: refresh_ms=2 pixels=217156 refresh_us=8158
+I (190804) bench: tick=189 design=0 mode=0 us=191180377 rtc=0 layout=0 free=93623 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|°C|108|°C|32|V|12.6|3:08|--:--
+I (190827) lvp: lvp=refresh mode=0 page=0 pixels=217156 us=2587
+I (190834) example: refresh_ms=4 pixels=217156 refresh_us=9092
+I (190840) lvp: lvp=heap us=191214788 free=83447 min=41648 largest=31744 dfree=75659 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (191807) bench: tick=190 design=0 mode=0 us=192182562 rtc=0 layout=0 free=93491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|°C|—|°C|—|V|12.6|3:09|--:--
+I (191829) lvp: lvp=heap us=192204473 free=83315 min=41648 largest=31744 dfree=75527 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (191851) lvp: lvp=refresh mode=0 page=0 pixels=217156 us=23302
+I (191858) example: refresh_ms=24 pixels=217156 refresh_us=29508
+I (192805) bench: tick=191 design=0 mode=0 us=193181088 rtc=0 layout=0 free=93623 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|°C|110|°C|32|V|14.1|3:10|--:--
+I (192826) lvp: lvp=refresh mode=0 page=0 pixels=217156 us=2644
+I (192833) lvp: lvp=heap us=193208523 free=83447 min=41648 largest=31744 dfree=75659 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (192833) example: refresh_ms=2 pixels=217156 refresh_us=9142
+I (193807) bench: tick=192 design=0 mode=0 us=194182643 rtc=0 layout=0 free=93623 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|°C|111|°C|32|V|14.1|3:11|--:--
+I (193828) lvp: lvp=heap us=194203400 free=93691 min=41648 largest=31744 dfree=85903 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (193848) lvp: lvp=refresh mode=0 page=0 pixels=217156 us=20663
+I (193854) example: refresh_ms=20 pixels=217156 refresh_us=26155
+I (194806) bench: tick=193 design=0 mode=0 us=195181722 rtc=0 layout=0 free=93491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|°C|—|°C|—|V|—|3:12|--:--
+I (194827) lvp: lvp=refresh mode=0 page=0 pixels=217156 us=2369
+I (194834) lvp: lvp=heap us=195209262 free=83315 min=41648 largest=31744 dfree=75527 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (194834) example: refresh_ms=2 pixels=217156 refresh_us=8837
+I (195804) bench: tick=194 design=0 mode=0 us=196179573 rtc=0 layout=0 free=93491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|°C|—|°C|—|V|—|3:13|--:--
+I (195825) lvp: lvp=refresh mode=0 page=0 pixels=217156 us=2555
+I (195831) example: refresh_ms=4 pixels=217156 refresh_us=8456
+I (195836) lvp: lvp=heap us=196211942 free=83315 min=41648 largest=31744 dfree=75527 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (196805) bench: tick=195 design=0 mode=0 us=197180537 rtc=0 layout=0 free=93955 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|rpm|2750|km/h|—|LOAD %|22|TPS %|16|--:--
+I (196828) lvp: lvp=heap us=197203196 free=83779 min=41648 largest=31744 dfree=75991 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (196848) lvp: lvp=refresh mode=0 page=1 pixels=217156 us=22568
+I (196854) example: refresh_ms=22 pixels=217156 refresh_us=28268
+I (197806) bench: tick=196 design=0 mode=0 us=198181651 rtc=0 layout=0 free=93819 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|rpm|—|km/h|—|LOAD %|—|TPS %|—|--:--
+I (197828) lvp: lvp=refresh mode=0 page=1 pixels=217156 us=2313
+I (197835) lvp: lvp=heap us=198210513 free=83643 min=41648 largest=31744 dfree=75855 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (197835) example: refresh_ms=2 pixels=217156 refresh_us=8972
+I (198807) bench: tick=197 design=0 mode=0 us=199182177 rtc=0 layout=0 free=93955 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|rpm|2750|km/h|—|LOAD %|22|TPS %|16|--:--
+I (198830) lvp: lvp=heap us=199205075 free=83779 min=41648 largest=31744 dfree=75991 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (198850) lvp: lvp=refresh mode=0 page=1 pixels=217156 us=21690
+I (198857) example: refresh_ms=22 pixels=217156 refresh_us=28874
+I (199819) bench: tick=198 design=0 mode=1 us=200195216 rtc=0 layout=0 free=86523 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|0|RPM|--:--
+I (199833) lvp: lvp=heap us=200208643 free=86523 min=41648 largest=31744 dfree=78735 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (199870) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=32521
+I (199877) example: refresh_ms=32 pixels=217156 refresh_us=38784
+I (200821) bench: tick=199 design=0 mode=1 us=201197328 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|1200|RPM|--:--
+I (200834) lvp: lvp=heap us=201209453 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (200872) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=31925
+I (200879) example: refresh_ms=30 pixels=217156 refresh_us=38612
+I (201822) bench: tick=200 design=0 mode=1 us=202198006 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (201833) lvp: lvp=heap us=202208544 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (201876) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=31998
+I (201883) example: refresh_ms=32 pixels=217156 refresh_us=38793
+I (202821) bench: tick=201 design=0 mode=1 us=203196912 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (202830) lvp: lvp=heap us=203206091 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (202893) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=37996
+I (202902) example: refresh_ms=38 pixels=217156 refresh_us=46205
+I (203821) bench: tick=202 design=0 mode=1 us=204197641 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (203835) lvp: lvp=heap us=204210979 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (203874) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=32243
+I (203880) example: refresh_ms=32 pixels=217156 refresh_us=38499
+I (204821) bench: tick=203 design=0 mode=1 us=205196694 rtc=0 layout=0 free=86523 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|0|RPM|--:--
+I (204834) lvp: lvp=heap us=205210066 free=86523 min=41648 largest=31744 dfree=78735 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (204871) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=12232
+I (204878) example: refresh_ms=12 pixels=217156 refresh_us=19058
+I (205820) bench: tick=204 design=0 mode=1 us=206196310 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (205838) lvp: lvp=heap us=206213778 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (205870) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=31357
+I (205876) example: refresh_ms=30 pixels=217156 refresh_us=37300
+I (206822) bench: tick=205 design=0 mode=1 us=207197909 rtc=0 layout=0 free=86523 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|—|RPM|--:--
+I (206834) lvp: lvp=heap us=207209924 free=86523 min=41648 largest=31744 dfree=78735 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (206872) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=31463
+I (206879) example: refresh_ms=30 pixels=217156 refresh_us=38204
+I (207822) bench: tick=206 design=0 mode=1 us=208199076 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (207833) lvp: lvp=heap us=208209959 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (207882) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=34068
+I (207890) example: refresh_ms=34 pixels=217156 refresh_us=41652
+I (208819) bench: tick=207 design=0 mode=1 us=209195578 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (208846) lvp: lvp=heap us=209222223 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (208878) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=32234
+I (208885) example: refresh_ms=32 pixels=217156 refresh_us=39723
+I (209821) bench: tick=208 design=0 mode=1 us=210198210 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (209834) lvp: lvp=heap us=210210046 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (209874) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=33103
+I (209880) example: refresh_ms=34 pixels=217156 refresh_us=39492
+I (210820) bench: tick=209 design=0 mode=1 us=211196512 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (210832) lvp: lvp=heap us=211208346 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (210868) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=30246
+I (210874) example: refresh_ms=30 pixels=217156 refresh_us=36382
+I (211820) bench: tick=210 design=0 mode=1 us=212196389 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (211833) lvp: lvp=heap us=212209810 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (211869) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=31260
+I (211875) example: refresh_ms=30 pixels=217156 refresh_us=37193
+I (212820) bench: tick=211 design=0 mode=1 us=213196942 rtc=0 layout=0 free=86523 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|0|RPM|--:--
+I (212832) lvp: lvp=heap us=213208602 free=86523 min=41648 largest=31744 dfree=78735 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (212870) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=30760
+I (212876) example: refresh_ms=32 pixels=217156 refresh_us=36603
+I (213821) bench: tick=212 design=0 mode=1 us=214197242 rtc=0 layout=0 free=86523 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|—|RPM|--:--
+I (213838) lvp: lvp=heap us=214214980 free=86523 min=41648 largest=31744 dfree=78735 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (213869) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=30536
+I (213878) example: refresh_ms=30 pixels=217156 refresh_us=39191
+I (214821) bench: tick=213 design=0 mode=1 us=215197927 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (214836) lvp: lvp=heap us=215213033 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (214884) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=38782
+I (214893) example: refresh_ms=38 pixels=217156 refresh_us=47649
+I (215823) bench: tick=214 design=0 mode=1 us=216200165 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (215840) lvp: lvp=heap us=216216203 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (215897) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=47402
+I (215907) example: refresh_ms=48 pixels=217156 refresh_us=56459
+I (216821) bench: tick=215 design=0 mode=1 us=217198017 rtc=0 layout=0 free=86523 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|—|RPM|--:--
+I (216832) lvp: lvp=heap us=217212750 free=86523 min=41648 largest=31744 dfree=78735 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (216877) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=34671
+I (216884) example: refresh_ms=36 pixels=217156 refresh_us=40851
+I (217820) bench: tick=216 design=0 mode=1 us=218197306 rtc=0 layout=0 free=86523 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|—|RPM|--:--
+I (217837) lvp: lvp=heap us=218214118 free=86523 min=41648 largest=31744 dfree=78735 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (217886) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=41069
+I (217895) example: refresh_ms=40 pixels=217156 refresh_us=49193
+I (218821) bench: tick=217 design=0 mode=1 us=219198149 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2750|RPM|--:--
+I (218836) lvp: lvp=heap us=219212846 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (218881) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=35242
+I (218889) example: refresh_ms=34 pixels=217156 refresh_us=43048
+I (219822) bench: tick=218 design=0 mode=1 us=220199065 rtc=0 layout=0 free=86523 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|—|RPM|--:--
+I (219836) lvp: lvp=heap us=220212559 free=86523 min=41648 largest=31744 dfree=78735 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (219889) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=40609
+I (219899) example: refresh_ms=42 pixels=217156 refresh_us=49804
+I (220822) bench: tick=219 design=0 mode=1 us=221198949 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2750|RPM|--:--
+I (220834) lvp: lvp=heap us=221211687 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (220881) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=37653
+I (220889) example: refresh_ms=38 pixels=217156 refresh_us=45479
+I (221806) bench: tick=220 design=0 mode=2 us=222183287 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|2.4|km|°C|95|V|12.6|Reconnecting|--:--
+I (221829) lvp: lvp=heap us=222205710 free=78987 min=41648 largest=31744 dfree=71199 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (221850) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=23567
+I (221856) example: refresh_ms=24 pixels=217156 refresh_us=29758
+I (222808) bench: tick=221 design=0 mode=2 us=223184988 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|2.4|km|°C|96|V|14.1|Reconnecting|--:--
+I (222829) lvp: lvp=heap us=223205619 free=87803 min=41648 largest=31744 dfree=80015 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (222853) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=24628
+I (222859) example: refresh_ms=24 pixels=217156 refresh_us=30693
+I (223806) bench: tick=222 design=0 mode=2 us=224184360 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|2.4|km|°C|97|V|14.1|Reconnecting|--:--
+I (223829) lvp: lvp=heap us=224206560 free=87803 min=41648 largest=31744 dfree=80015 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (223853) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=25123
+I (223858) example: refresh_ms=26 pixels=217156 refresh_us=29873
+I (224805) bench: tick=223 design=0 mode=2 us=225182590 rtc=0 layout=0 free=92863 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|400|m|°C|98|V|14.1|--:--
+I (224828) lvp: lvp=heap us=225205506 free=79599 min=41648 largest=31744 dfree=71811 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (224847) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=24647
+I (224855) example: refresh_ms=24 pixels=217156 refresh_us=31345
+I (225806) bench: tick=224 design=0 mode=2 us=226183972 rtc=0 layout=0 free=92443 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|99|V|14.1|--:--
+I (225829) lvp: lvp=heap us=226206458 free=79331 min=41648 largest=31744 dfree=71543 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (225851) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=24967
+I (225858) example: refresh_ms=26 pixels=217156 refresh_us=31277
+I (226805) bench: tick=225 design=0 mode=2 us=227182499 rtc=0 layout=0 free=92443 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|100|V|12.6|--:--
+I (226829) lvp: lvp=heap us=227206413 free=79331 min=41648 largest=31744 dfree=71543 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (226848) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=24814
+I (226853) example: refresh_ms=26 pixels=217156 refresh_us=30294
+I (227806) bench: tick=226 design=0 mode=2 us=228183668 rtc=0 layout=0 free=92443 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|101|V|14.1|--:--
+I (227829) lvp: lvp=heap us=228206336 free=79331 min=41648 largest=31744 dfree=71543 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (227848) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=23148
+I (227855) example: refresh_ms=22 pixels=217156 refresh_us=29795
+I (228806) bench: tick=227 design=0 mode=2 us=229183625 rtc=0 layout=0 free=92443 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|—|V|12.6|--:--
+I (228833) lvp: lvp=heap us=229210313 free=88147 min=41648 largest=31744 dfree=80359 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (228862) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=30079
+I (228870) example: refresh_ms=30 pixels=217156 refresh_us=37588
+I (229808) bench: tick=228 design=0 mode=2 us=230185705 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|103|V|14.1|Reconnecting|--:--
+I (229830) lvp: lvp=heap us=230207688 free=92099 min=41648 largest=31744 dfree=84311 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (229872) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=33196
+I (229880) example: refresh_ms=32 pixels=217156 refresh_us=41343
+I (230810) bench: tick=229 design=0 mode=2 us=231187176 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|104|V|14.1|Reconnecting|--:--
+I (230835) lvp: lvp=heap us=231212316 free=92099 min=41648 largest=31744 dfree=84311 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (230866) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=30874
+I (230873) example: refresh_ms=30 pixels=217156 refresh_us=37976
+I (231806) bench: tick=230 design=0 mode=2 us=232184904 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|105|V|14.1|Reconnecting|--:--
+I (231829) lvp: lvp=heap us=232207102 free=78987 min=41648 largest=31744 dfree=71199 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (231851) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=24916
+I (231858) example: refresh_ms=24 pixels=217156 refresh_us=30526
+I (232806) bench: tick=231 design=0 mode=2 us=233184633 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|106|V|14.1|Reconnecting|--:--
+I (232829) lvp: lvp=heap us=233207022 free=78987 min=41648 largest=31744 dfree=71199 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (232850) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=24073
+I (232856) example: refresh_ms=24 pixels=217156 refresh_us=29951
+I (233806) bench: tick=232 design=0 mode=2 us=234184732 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|107|V|14.1|Reconnecting|--:--
+I (233829) lvp: lvp=heap us=234206952 free=78987 min=41648 largest=31744 dfree=71199 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (233853) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=26082
+I (233859) example: refresh_ms=26 pixels=217156 refresh_us=31984
+I (234807) bench: tick=233 design=0 mode=2 us=235185046 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|108|V|12.6|Reconnecting|--:--
+I (234830) lvp: lvp=heap us=235207949 free=87803 min=41648 largest=31744 dfree=80015 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (234854) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=24949
+I (234860) example: refresh_ms=24 pixels=217156 refresh_us=31196
+I (235808) bench: tick=234 design=0 mode=2 us=236186681 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|—|V|12.6|Reconnecting|--:--
+I (235830) lvp: lvp=heap us=236207652 free=92099 min=41648 largest=31744 dfree=84311 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (235854) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=25014
+I (235861) example: refresh_ms=26 pixels=217156 refresh_us=30883
+I (236807) bench: tick=235 design=0 mode=2 us=237185390 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|110|V|14.1|Reconnecting|--:--
+I (236829) lvp: lvp=heap us=237206812 free=78987 min=41648 largest=31744 dfree=71199 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (236852) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=25322
+I (236859) example: refresh_ms=26 pixels=217156 refresh_us=31759
+I (237809) bench: tick=236 design=0 mode=2 us=238187038 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|111|V|14.1|Reconnecting|--:--
+I (237831) lvp: lvp=heap us=238209237 free=92167 min=41648 largest=31744 dfree=84379 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (237858) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=26674
+I (237863) example: refresh_ms=28 pixels=217156 refresh_us=31895
+I (238809) bench: tick=237 design=0 mode=2 us=239186700 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|—|V|—|Reconnecting|--:--
+I (238828) lvp: lvp=heap us=239206475 free=92099 min=41648 largest=31744 dfree=84311 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (238870) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=30324
+I (238878) example: refresh_ms=30 pixels=217156 refresh_us=38337
+I (239806) bench: tick=238 design=0 mode=2 us=240184625 rtc=0 layout=0 free=92443 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|2.4|km|°C|—|V|—|--:--
+I (239830) lvp: lvp=heap us=240207664 free=79331 min=41648 largest=31744 dfree=71543 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (239850) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=25430
+I (239857) example: refresh_ms=26 pixels=217156 refresh_us=30759
+I (240804) bench: tick=239 design=0 mode=2 us=241183474 rtc=0 layout=0 free=92443 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|2.4|km|°C|—|V|14.2|--:--
+I (240829) lvp: lvp=heap us=241207545 free=79331 min=41648 largest=31744 dfree=71543 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (240850) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=24636
+I (240855) example: refresh_ms=26 pixels=217156 refresh_us=29625
+I (241804) bench: tick=240 design=0 mode=2 us=242182676 rtc=0 layout=0 free=92443 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|2.4|km|°C|—|V|—|--:--
+I (241829) lvp: lvp=heap us=242207510 free=79331 min=41648 largest=31744 dfree=71543 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (241855) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=29066
+I (241862) example: refresh_ms=28 pixels=217156 refresh_us=36090
+I (242806) bench: tick=241 design=0 mode=2 us=243184919 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|2.4|km|°C|108|V|14.2|Reconnecting|--:--
+I (242829) lvp: lvp=heap us=243207392 free=78987 min=41648 largest=31744 dfree=71199 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (242851) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=25172
+I (242857) example: refresh_ms=24 pixels=217156 refresh_us=31208
+I (243801) bench: tick=242 design=0 mode=3 us=244179544 rtc=0 layout=0 free=93315 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1.5|mi|Reconnecting|--:--
+I (243825) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=5911
+I (243831) lvp: lvp=heap us=244209982 free=80131 min=41648 largest=31744 dfree=72343 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (243831) example: refresh_ms=6 pixels=217156 refresh_us=12219
+I (244802) bench: tick=243 design=0 mode=3 us=245180616 rtc=0 layout=0 free=93315 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1.5|mi|Reconnecting|--:--
+I (244826) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=5537
+I (244832) lvp: lvp=heap us=245210294 free=80131 min=41648 largest=31744 dfree=72343 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (244832) example: refresh_ms=8 pixels=217156 refresh_us=11121
+I (245802) bench: tick=244 design=0 mode=3 us=246180906 rtc=0 layout=0 free=93315 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1.5|mi|Reconnecting|--:--
+I (245826) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=5674
+I (245831) example: refresh_ms=6 pixels=217156 refresh_us=10513
+I (245837) lvp: lvp=heap us=246215682 free=80131 min=41648 largest=31744 dfree=72343 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (246802) bench: tick=245 design=0 mode=3 us=247180158 rtc=0 layout=0 free=94139 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|1310|ft|--:--
+I (246823) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=5253
+I (246830) example: refresh_ms=4 pixels=217156 refresh_us=11744
+I (246836) lvp: lvp=heap us=247214461 free=80899 min=41648 largest=31744 dfree=73111 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (247801) bench: tick=246 design=0 mode=3 us=248180512 rtc=0 layout=0 free=93683 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1310|ft|--:--
+I (247823) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=5454
+I (247830) lvp: lvp=heap us=248209025 free=80467 min=41648 largest=31744 dfree=72679 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (247830) example: refresh_ms=6 pixels=217156 refresh_us=12137
+I (248802) bench: tick=247 design=0 mode=3 us=249181225 rtc=0 layout=0 free=93683 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1310|ft|--:--
+I (248829) lvp: lvp=heap us=249208087 free=80467 min=41648 largest=31744 dfree=72679 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (248853) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=29265
+I (248861) example: refresh_ms=30 pixels=217156 refresh_us=37114
+I (249801) bench: tick=248 design=0 mode=3 us=250180534 rtc=0 layout=0 free=93683 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1310|ft|--:--
+I (249823) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=5607
+I (249830) example: refresh_ms=6 pixels=217156 refresh_us=11862
+I (249836) lvp: lvp=heap us=250215010 free=80467 min=41648 largest=31744 dfree=72679 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (250801) bench: tick=249 design=0 mode=3 us=251180500 rtc=0 layout=0 free=93683 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1310|ft|--:--
+I (250827) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=5544
+I (250833) lvp: lvp=heap us=251211919 free=80467 min=41648 largest=31744 dfree=72679 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (250833) example: refresh_ms=6 pixels=217156 refresh_us=29561
+I (251803) bench: tick=250 design=0 mode=3 us=252182753 rtc=0 layout=0 free=93315 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (251829) lvp: lvp=heap us=252207928 free=80131 min=41648 largest=31744 dfree=72343 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (251847) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=23819
+I (251854) example: refresh_ms=24 pixels=217156 refresh_us=30059
+I (252803) bench: tick=251 design=0 mode=3 us=253181857 rtc=0 layout=0 free=93315 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (252827) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=6125
+I (252833) lvp: lvp=heap us=253212283 free=80131 min=41648 largest=31744 dfree=72343 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (252834) example: refresh_ms=6 pixels=217156 refresh_us=12624
+I (253804) bench: tick=252 design=0 mode=3 us=254183169 rtc=0 layout=0 free=93315 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (253827) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=5717
+I (253834) lvp: lvp=heap us=254213068 free=80131 min=41648 largest=31744 dfree=72343 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (253834) example: refresh_ms=6 pixels=217156 refresh_us=12137
+I (254803) bench: tick=253 design=0 mode=3 us=255182067 rtc=0 layout=0 free=93315 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (254832) lvp: lvp=heap us=255210671 free=90559 min=41648 largest=31744 dfree=81231 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (254857) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=25256
+I (254863) example: refresh_ms=24 pixels=217156 refresh_us=31389
+I (255803) bench: tick=254 design=0 mode=3 us=256182732 rtc=0 layout=0 free=93315 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (255829) lvp: lvp=heap us=256207657 free=88579 min=41648 largest=31744 dfree=80791 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (255859) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=31797
+I (255866) example: refresh_ms=32 pixels=217156 refresh_us=38762
+I (256801) bench: tick=255 design=0 mode=3 us=257181534 rtc=0 layout=0 free=93315 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (256827) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=5846
+I (256833) example: refresh_ms=6 pixels=217156 refresh_us=10992
+I (256833) lvp: lvp=heap us=257211777 free=80131 min=41648 largest=31744 dfree=72343 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (257803) bench: tick=256 design=0 mode=3 us=258183288 rtc=0 layout=0 free=93315 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (257829) lvp: lvp=heap us=258208487 free=80131 min=41648 largest=31744 dfree=72343 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (257847) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=24015
+I (257854) example: refresh_ms=24 pixels=217156 refresh_us=29847
+I (258804) bench: tick=257 design=0 mode=3 us=259183536 rtc=0 layout=0 free=93315 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (258830) lvp: lvp=heap us=259209228 free=93315 min=41648 largest=31744 dfree=85527 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (258871) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=33909
+I (258880) example: refresh_ms=34 pixels=217156 refresh_us=42313
+I (259804) bench: tick=258 design=0 mode=3 us=260183726 rtc=0 layout=0 free=93315 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (259829) lvp: lvp=heap us=260208372 free=80131 min=41648 largest=31744 dfree=72343 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (259855) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=28368
+I (259862) example: refresh_ms=30 pixels=217156 refresh_us=35372
+I (260804) bench: tick=259 design=0 mode=3 us=261184135 rtc=0 layout=0 free=93315 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (260829) lvp: lvp=heap us=261208330 free=89019 min=41648 largest=31744 dfree=81231 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (260857) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=29378
+I (260865) example: refresh_ms=30 pixels=217156 refresh_us=36779
+I (261800) bench: tick=260 design=0 mode=3 us=262179664 rtc=0 layout=0 free=93683 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1.5|mi|--:--
+I (261828) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=5691
+I (261829) lvp: lvp=heap us=262208312 free=80467 min=41648 largest=31744 dfree=72679 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (261835) example: refresh_ms=4 pixels=217156 refresh_us=12100
+I (262801) bench: tick=261 design=0 mode=3 us=263180823 rtc=0 layout=0 free=93683 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1.5|mi|--:--
+I (262825) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=6109
+I (262832) example: refresh_ms=6 pixels=217156 refresh_us=12370
+I (262832) lvp: lvp=heap us=263211343 free=80467 min=41648 largest=31744 dfree=72679 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (263802) bench: tick=262 design=0 mode=3 us=264181774 rtc=0 layout=0 free=93683 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1.5|mi|--:--
+I (263826) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=5722
+I (263831) lvp: lvp=heap us=264210607 free=80467 min=41648 largest=31744 dfree=72679 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (263831) example: refresh_ms=6 pixels=217156 refresh_us=11105
+I (264802) bench: tick=263 design=0 mode=3 us=265182663 rtc=0 layout=0 free=93315 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|1.5|mi|Reconnecting|--:--
+I (264827) lvp: lvp=refresh mode=3 page=0 pixels=217156 us=6033
+I (264833) lvp: lvp=heap us=265213133 free=80131 min=41648 largest=31744 dfree=72343 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (264833) example: refresh_ms=6 pixels=217156 refresh_us=11435
+I (265799) bench: tick=264 design=0 mode=0 us=266179137 rtc=0 layout=0 free=93623 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|°C|95|°C|32|V|12.6|4:23|--:--
+I (265824) lvp: lvp=refresh mode=0 page=0 pixels=217156 us=2528
+I (265830) example: refresh_ms=2 pixels=217156 refresh_us=8145
+I (265837) lvp: lvp=heap us=266216314 free=83447 min=41648 largest=31744 dfree=75659 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (266800) bench: tick=265 design=0 mode=0 us=267180305 rtc=0 layout=0 free=93623 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|°C|96|°C|32|V|14.1|4:24|--:--
+I (266825) lvp: lvp=refresh mode=0 page=0 pixels=217156 us=2556
+I (266835) lvp: lvp=heap us=267214615 free=83447 min=41648 largest=31744 dfree=75659 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (266835) example: refresh_ms=2 pixels=217156 refresh_us=11590
+I (267800) bench: tick=266 design=0 mode=0 us=268180617 rtc=0 layout=0 free=93623 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|°C|97|°C|32|V|14.1|4:25|--:--
+I (267829) lvp: lvp=heap us=268209301 free=93623 min=41648 largest=31744 dfree=85835 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (267863) lvp: lvp=refresh mode=0 page=0 pixels=217156 us=34328
+I (267875) example: refresh_ms=34 pixels=217156 refresh_us=45328
+I (268799) bench: tick=267 design=0 mode=0 us=269179567 rtc=0 layout=0 free=93623 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|°C|98|°C|32|V|14.1|4:26|--:--
+I (268824) lvp: lvp=refresh mode=0 page=0 pixels=217156 us=2624
+I (268832) example: refresh_ms=4 pixels=217156 refresh_us=9775
+I (268835) lvp: lvp=heap us=269218855 free=83447 min=41648 largest=31744 dfree=75659 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (269800) bench: tick=268 design=0 mode=0 us=270179821 rtc=0 layout=0 free=93955 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|rpm|2600|km/h|—|LOAD %|22|TPS %|16|--:--
+I (269827) lvp: lvp=refresh mode=0 page=1 pixels=217156 us=2381
+I (269833) lvp: lvp=heap us=270213423 free=83779 min=41648 largest=31744 dfree=75991 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (269833) example: refresh_ms=2 pixels=217156 refresh_us=8624
+I (270801) bench: tick=269 design=0 mode=0 us=271180783 rtc=0 layout=0 free=93955 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|rpm|0|km/h|—|LOAD %|22|TPS %|16|--:--
+I (270825) lvp: lvp=refresh mode=0 page=1 pixels=217156 us=2517
+I (270830) example: refresh_ms=2 pixels=217156 refresh_us=8124
+I (270837) lvp: lvp=heap us=271217274 free=83779 min=41648 largest=31744 dfree=75991 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (271800) bench: tick=270 design=0 mode=0 us=272179673 rtc=0 layout=0 free=93955 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|rpm|2600|km/h|—|LOAD %|22|TPS %|16|--:--
+I (271823) lvp: lvp=refresh mode=0 page=1 pixels=217156 us=2295
+I (271828) example: refresh_ms=2 pixels=217156 refresh_us=7991
+I (271831) lvp: lvp=heap us=272215028 free=83779 min=41648 largest=31744 dfree=75991 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (272798) bench: tick=271 design=0 mode=0 us=273179520 rtc=0 layout=0 free=93819 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|rpm|—|km/h|—|LOAD %|—|TPS %|—|--:--
+I (272819) lvp: lvp=refresh mode=0 page=1 pixels=217156 us=2211
+I (272826) example: refresh_ms=4 pixels=217156 refresh_us=7987
+I (272832) lvp: lvp=heap us=273212011 free=83643 min=41648 largest=31744 dfree=75855 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (273800) bench: tick=272 design=0 mode=0 us=274181156 rtc=0 layout=0 free=93955 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|rpm|2600|km/h|—|LOAD %|22|TPS %|16|--:--
+I (273820) lvp: lvp=refresh mode=0 page=1 pixels=217156 us=2158
+I (273826) example: refresh_ms=2 pixels=217156 refresh_us=7255
+I (273832) lvp: lvp=heap us=274212197 free=83779 min=41648 largest=31744 dfree=75991 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (274799) bench: tick=273 design=0 mode=0 us=275179913 rtc=0 layout=0 free=93955 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|rpm|2600|km/h|—|LOAD %|22|TPS %|16|--:--
+I (274825) lvp: lvp=refresh mode=0 page=1 pixels=217156 us=2940
+I (274830) lvp: lvp=heap us=275210588 free=83779 min=41648 largest=31744 dfree=75991 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (274832) example: refresh_ms=2 pixels=217156 refresh_us=9285
+I (275798) bench: tick=274 design=0 mode=4 us=276179207 rtc=0 layout=0 free=94551 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|--:--|TROUBLE CODES|STORED|P0113|PENDING|P0135
+I (275819) lvp: lvp=refresh mode=4 page=0 pixels=217156 us=1982
+I (275825) example: refresh_ms=2 pixels=217156 refresh_us=7066
+I (275831) lvp: lvp=heap us=276211401 free=94619 min=41648 largest=31744 dfree=86831 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (276799) bench: tick=275 design=0 mode=4 us=277179865 rtc=0 layout=0 free=94339 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|--:--|TROUBLE CODES|STORED|P0113|STORED|P0135|AND 3 MORE
+I (276823) lvp: lvp=refresh mode=4 page=0 pixels=217156 us=2442
+I (276829) example: refresh_ms=2 pixels=217156 refresh_us=7989
+I (276836) lvp: lvp=heap us=277215952 free=84163 min=41648 largest=31744 dfree=76375 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (277800) bench: tick=276 design=0 mode=4 us=278180536 rtc=0 layout=0 free=94339 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|--:--|TROUBLE CODES|STORED|P0113|STORED|P0135|AND 3 MORE
+I (277821) lvp: lvp=refresh mode=4 page=0 pixels=217156 us=2180
+I (277827) example: refresh_ms=2 pixels=217156 refresh_us=7138
+I (277833) lvp: lvp=heap us=278213314 free=94407 min=41648 largest=31744 dfree=86619 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (278800) bench: tick=277 design=0 mode=0 us=279181061 rtc=0 layout=0 free=93623 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|°C|108|°C|32|V|12.6|4:36|--:--
+I (278826) lvp: lvp=refresh mode=0 page=0 pixels=217156 us=2665
+I (278833) lvp: lvp=heap us=279213925 free=83447 min=41648 largest=31744 dfree=75659 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (278833) example: refresh_ms=4 pixels=217156 refresh_us=10245
+I (279802) bench: tick=278 design=0 mode=0 us=280182668 rtc=0 layout=0 free=93491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|°C|—|°C|—|V|12.6|4:37|--:--
+I (279823) lvp: lvp=refresh mode=0 page=0 pixels=217156 us=2450
+I (279829) lvp: lvp=heap us=280209127 free=83315 min=41648 largest=31744 dfree=75527 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (279829) example: refresh_ms=2 pixels=217156 refresh_us=7935
+I (280800) bench: tick=279 design=0 mode=0 us=281181843 rtc=0 layout=0 free=93623 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|°C|110|°C|32|V|14.1|4:38|--:--
+I (280829) lvp: lvp=heap us=281210112 free=83447 min=41648 largest=31744 dfree=75659 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (280853) lvp: lvp=refresh mode=0 page=0 pixels=217156 us=26737
+I (280862) example: refresh_ms=28 pixels=217156 refresh_us=33988
+I (281800) bench: tick=280 design=0 mode=0 us=282181750 rtc=0 layout=0 free=93623 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|°C|111|°C|32|V|14.1|4:39|--:--
+I (281822) lvp: lvp=refresh mode=0 page=0 pixels=217156 us=2830
+I (281828) example: refresh_ms=2 pixels=217156 refresh_us=8340
+I (281834) lvp: lvp=heap us=282214895 free=83447 min=41648 largest=31744 dfree=75659 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (282802) bench: tick=281 design=0 mode=0 us=283183495 rtc=0 layout=0 free=93491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|°C|—|°C|—|V|—|4:40|--:--
+I (282823) lvp: lvp=refresh mode=0 page=0 pixels=217156 us=2470
+I (282831) example: refresh_ms=4 pixels=217156 refresh_us=9685
+I (282831) lvp: lvp=heap us=283211920 free=83315 min=41648 largest=31744 dfree=75527 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (283800) bench: tick=282 design=0 mode=0 us=284181426 rtc=0 layout=0 free=93819 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|rpm|—|km/h|—|LOAD %|—|TPS %|—|--:--
+I (283824) lvp: lvp=refresh mode=0 page=1 pixels=217156 us=2297
+I (283830) example: refresh_ms=2 pixels=217156 refresh_us=8280
+I (283836) lvp: lvp=heap us=284216487 free=83643 min=41648 largest=31744 dfree=75855 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (284800) bench: tick=283 design=0 mode=0 us=285180847 rtc=0 layout=0 free=93955 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|rpm|2750|km/h|—|LOAD %|22|TPS %|16|--:--
+I (284821) lvp: lvp=refresh mode=0 page=1 pixels=217156 us=2267
+I (284826) example: refresh_ms=2 pixels=217156 refresh_us=7480
+I (284833) lvp: lvp=heap us=285213878 free=94023 min=41648 largest=31744 dfree=86235 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (285799) bench: tick=284 design=0 mode=0 us=286179852 rtc=0 layout=0 free=93819 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|rpm|—|km/h|—|LOAD %|—|TPS %|—|--:--
+I (285821) lvp: lvp=refresh mode=0 page=1 pixels=217156 us=2205
+I (285827) example: refresh_ms=2 pixels=217156 refresh_us=8452
+I (285835) lvp: lvp=heap us=286216014 free=83643 min=41648 largest=31744 dfree=75855 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (286800) bench: tick=285 design=0 mode=0 us=287181072 rtc=0 layout=0 free=93955 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|rpm|2750|km/h|—|LOAD %|22|TPS %|16|--:--
+I (286821) lvp: lvp=refresh mode=0 page=1 pixels=217156 us=2321
+I (286827) example: refresh_ms=2 pixels=217156 refresh_us=8137
+I (286833) lvp: lvp=heap us=287213821 free=83779 min=41648 largest=31744 dfree=75991 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (287814) bench: tick=286 design=0 mode=1 us=288195330 rtc=0 layout=0 free=86523 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|0|RPM|--:--
+I (287833) lvp: lvp=heap us=288214360 free=86523 min=41648 largest=31744 dfree=78735 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (287864) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=31094
+I (287871) example: refresh_ms=30 pixels=217156 refresh_us=37778
+I (288814) bench: tick=287 design=0 mode=1 us=289195765 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|1200|RPM|--:--
+I (288839) lvp: lvp=heap us=289220608 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (288875) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=36698
+I (288883) example: refresh_ms=36 pixels=217156 refresh_us=43747
+I (289813) bench: tick=288 design=0 mode=1 us=290194765 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (289831) lvp: lvp=heap us=290212569 free=82195 min=41648 largest=31744 dfree=74407 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (289862) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=31948
+I (289868) example: refresh_ms=32 pixels=217156 refresh_us=38338
+I (290815) bench: tick=289 design=0 mode=1 us=291196827 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (290835) lvp: lvp=heap us=291216313 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (290871) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=34875
+I (290878) example: refresh_ms=36 pixels=217156 refresh_us=41527
+I (291814) bench: tick=290 design=0 mode=1 us=292195727 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (291832) lvp: lvp=heap us=292213450 free=86559 min=41648 largest=31744 dfree=78771 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (291862) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=30514
+I (291867) example: refresh_ms=30 pixels=217156 refresh_us=35948
+I (292815) bench: tick=291 design=0 mode=1 us=293196820 rtc=0 layout=0 free=86523 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|0|RPM|--:--
+I (292837) lvp: lvp=heap us=293218732 free=86523 min=41648 largest=31744 dfree=78735 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (292872) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=35266
+I (292880) example: refresh_ms=34 pixels=217156 refresh_us=42428
+I (293815) bench: tick=292 design=0 mode=1 us=294196810 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (293833) lvp: lvp=heap us=294214321 free=82195 min=41648 largest=31744 dfree=74407 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (293863) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=31128
+I (293869) example: refresh_ms=32 pixels=217156 refresh_us=36375
+I (294815) bench: tick=293 design=0 mode=1 us=295197002 rtc=0 layout=0 free=86523 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|—|RPM|--:--
+I (294831) lvp: lvp=heap us=295216742 free=86523 min=41648 largest=31744 dfree=78735 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (294869) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=33835
+I (294876) example: refresh_ms=34 pixels=217156 refresh_us=40517
+I (295816) bench: tick=294 design=0 mode=1 us=296197458 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (295834) lvp: lvp=heap us=296215344 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (295865) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=31631
+I (295871) example: refresh_ms=32 pixels=217156 refresh_us=37162
+I (296817) bench: tick=295 design=0 mode=1 us=297198803 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (296835) lvp: lvp=heap us=297216637 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (296865) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=30484
+I (296872) example: refresh_ms=30 pixels=217156 refresh_us=36933
+I (297816) bench: tick=296 design=0 mode=1 us=298198923 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (297831) lvp: lvp=heap us=298212452 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (297866) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=32130
+I (297874) example: refresh_ms=32 pixels=217156 refresh_us=38567
+I (298817) bench: tick=297 design=0 mode=1 us=299199879 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (298833) lvp: lvp=heap us=299215081 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (298887) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=36546
+I (298897) example: refresh_ms=36 pixels=217156 refresh_us=45886
+I (299818) bench: tick=298 design=0 mode=1 us=300200445 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (299839) lvp: lvp=heap us=300220563 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (299871) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=32274
+I (299877) example: refresh_ms=32 pixels=217156 refresh_us=38346
+I (300817) bench: tick=299 design=0 mode=1 us=301199102 rtc=0 layout=0 free=86523 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|0|RPM|--:--
+I (300839) lvp: lvp=heap us=301221035 free=86523 min=41648 largest=31744 dfree=78735 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (300872) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=33408
+I (300880) example: refresh_ms=34 pixels=217156 refresh_us=40975
+I (301816) bench: tick=300 design=0 mode=1 us=302198536 rtc=0 layout=0 free=86523 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|—|RPM|--:--
+I (301838) lvp: lvp=heap us=302219875 free=86523 min=41648 largest=31744 dfree=78735 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (301869) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=31044
+I (301875) example: refresh_ms=32 pixels=217156 refresh_us=37114
+I (302818) bench: tick=301 design=0 mode=1 us=303200530 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (302842) lvp: lvp=heap us=303223747 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (302877) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=35577
+I (302886) example: refresh_ms=36 pixels=217156 refresh_us=43658
+I (303818) bench: tick=302 design=0 mode=1 us=304200327 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (303832) lvp: lvp=heap us=304213741 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (303869) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=31268
+I (303875) example: refresh_ms=32 pixels=217156 refresh_us=36692
+I (304828) lvp: lvp=heap us=305209831 free=86523 min=41648 largest=31744 dfree=78735 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (304874) bench: tick=303 design=0 mode=1 us=305257012 rtc=0 layout=0 free=86523 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|—|RPM|--:--
+I (304911) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=12207
+I (304920) example: refresh_ms=12 pixels=217156 refresh_us=20098
+I (305814) bench: tick=304 design=0 mode=1 us=306197226 rtc=0 layout=0 free=86523 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|—|RPM|--:--
+I (305834) lvp: lvp=heap us=306216313 free=86523 min=41648 largest=31744 dfree=78735 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (305874) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=35758
+I (305882) example: refresh_ms=36 pixels=217156 refresh_us=43390
+I (306816) bench: tick=305 design=0 mode=1 us=307198822 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2750|RPM|--:--
+I (306834) lvp: lvp=heap us=307216366 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (306864) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=30578
+I (306871) example: refresh_ms=30 pixels=217156 refresh_us=36537
+I (307815) bench: tick=306 design=0 mode=1 us=308198115 rtc=0 layout=0 free=86523 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|—|RPM|--:--
+I (307836) lvp: lvp=heap us=308218002 free=86523 min=41648 largest=31744 dfree=78735 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (307866) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=31168
+I (307872) example: refresh_ms=32 pixels=217156 refresh_us=36808
+I (308818) bench: tick=307 design=0 mode=1 us=309201175 rtc=0 layout=0 free=86491 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2750|RPM|--:--
+I (308835) lvp: lvp=heap us=309216929 free=86491 min=41648 largest=31744 dfree=78703 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (308878) lvp: lvp=refresh mode=1 page=0 pixels=217156 us=29200
+I (308886) example: refresh_ms=36 pixels=217156 refresh_us=42686
+I (309802) bench: tick=308 design=0 mode=2 us=310184543 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|2.4|km|°C|95|V|12.6|Reconnecting|--:--
+I (309829) lvp: lvp=heap us=310211374 free=78987 min=41648 largest=31744 dfree=71199 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (309851) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=26680
+I (309858) example: refresh_ms=26 pixels=217156 refresh_us=33660
+I (310802) bench: tick=309 design=0 mode=2 us=311184439 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|2.4|km|°C|96|V|14.1|Reconnecting|--:--
+I (310829) lvp: lvp=heap us=311211269 free=78987 min=41648 largest=31744 dfree=71199 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (310849) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=26142
+I (310857) example: refresh_ms=26 pixels=217156 refresh_us=34308
+I (311803) bench: tick=310 design=0 mode=2 us=312185700 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|2.4|km|°C|97|V|14.1|Reconnecting|--:--
+I (311829) lvp: lvp=heap us=312211310 free=78987 min=41648 largest=31744 dfree=71199 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (311849) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=26475
+I (311855) example: refresh_ms=26 pixels=217156 refresh_us=32382
+I (312803) bench: tick=311 design=0 mode=2 us=313185384 rtc=0 layout=0 free=92863 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|400|m|°C|98|V|14.1|--:--
+I (312828) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=6015
+I (312832) lvp: lvp=heap us=313215234 free=79599 min=41648 largest=31744 dfree=71811 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (312834) example: refresh_ms=6 pixels=217156 refresh_us=12188
+I (313802) bench: tick=312 design=0 mode=2 us=314185350 rtc=0 layout=0 free=92443 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|99|V|14.1|--:--
+I (313826) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=6107
+I (313832) lvp: lvp=heap us=314214321 free=79331 min=41648 largest=31744 dfree=71543 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (313832) example: refresh_ms=6 pixels=217156 refresh_us=11184
+I (314802) bench: tick=313 design=0 mode=2 us=315185128 rtc=0 layout=0 free=92443 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|100|V|12.6|--:--
+I (314826) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=6007
+I (314833) lvp: lvp=heap us=315215310 free=79331 min=41648 largest=31744 dfree=71543 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (314833) example: refresh_ms=6 pixels=217156 refresh_us=11712
+I (315803) bench: tick=314 design=0 mode=2 us=316186722 rtc=0 layout=0 free=92443 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|101|V|14.1|--:--
+I (315829) lvp: lvp=heap us=316211992 free=79331 min=41648 largest=31744 dfree=71543 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (315848) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=24716
+I (315854) example: refresh_ms=26 pixels=217156 refresh_us=31206
+I (316803) bench: tick=315 design=0 mode=2 us=317186324 rtc=0 layout=0 free=92443 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|—|V|12.6|--:--
+I (316829) lvp: lvp=heap us=317211921 free=79331 min=41648 largest=31744 dfree=71543 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (316854) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=28271
+I (316861) example: refresh_ms=28 pixels=217156 refresh_us=35419
+I (317805) bench: tick=316 design=0 mode=2 us=318188431 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|103|V|14.1|Reconnecting|--:--
+I (317829) lvp: lvp=heap us=318211862 free=78987 min=41648 largest=31744 dfree=71199 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (317856) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=29459
+I (317863) example: refresh_ms=30 pixels=217156 refresh_us=36009
+I (318804) bench: tick=317 design=0 mode=2 us=319187143 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|104|V|14.1|Reconnecting|--:--
+I (318831) lvp: lvp=heap us=319214479 free=92099 min=41648 largest=31744 dfree=84311 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (318867) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=34097
+I (318876) example: refresh_ms=34 pixels=217156 refresh_us=42123
+I (319803) bench: tick=318 design=0 mode=2 us=320186470 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|105|V|14.1|Reconnecting|--:--
+I (319829) lvp: lvp=heap us=320211756 free=78987 min=41648 largest=31744 dfree=71199 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (319849) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=26430
+I (319855) example: refresh_ms=26 pixels=217156 refresh_us=32489
+I (320805) bench: tick=319 design=0 mode=2 us=321187975 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|106|V|14.1|Reconnecting|--:--
+I (320829) lvp: lvp=heap us=321211669 free=87803 min=41648 largest=31744 dfree=80015 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (320858) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=29743
+I (320863) example: refresh_ms=30 pixels=217156 refresh_us=35228
+I (321803) bench: tick=320 design=0 mode=2 us=322186731 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|107|V|14.1|Reconnecting|--:--
+I (321829) lvp: lvp=heap us=322212613 free=78987 min=41648 largest=31744 dfree=71199 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (321849) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=26090
+I (321855) example: refresh_ms=26 pixels=217156 refresh_us=32132
+I (322804) bench: tick=321 design=0 mode=2 us=323187821 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|108|V|12.6|Reconnecting|--:--
+I (322834) lvp: lvp=heap us=323218748 free=92099 min=41648 largest=31744 dfree=84311 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (322877) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=41843
+I (322888) example: refresh_ms=42 pixels=217156 refresh_us=52823
+I (323803) bench: tick=322 design=0 mode=2 us=324186451 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|—|V|12.6|Reconnecting|--:--
+I (323829) lvp: lvp=heap us=324212498 free=78987 min=41648 largest=31744 dfree=71199 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (323847) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=25000
+I (323854) example: refresh_ms=26 pixels=217156 refresh_us=31204
+I (324805) bench: tick=323 design=0 mode=2 us=325188533 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|110|V|14.1|Reconnecting|--:--
+I (324829) lvp: lvp=heap us=325212432 free=78987 min=41648 largest=31744 dfree=71199 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (324852) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=26101
+I (324859) example: refresh_ms=26 pixels=217156 refresh_us=32630
+I (325805) bench: tick=324 design=0 mode=2 us=326188377 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|111|V|14.1|Reconnecting|--:--
+I (325829) lvp: lvp=heap us=326212353 free=78987 min=41648 largest=31744 dfree=71199 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (325850) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=26320
+I (325855) example: refresh_ms=26 pixels=217156 refresh_us=31556
+I (326803) bench: tick=325 design=0 mode=2 us=327187160 rtc=0 layout=0 free=92099 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|—|V|—|Reconnecting|--:--
+I (326829) lvp: lvp=heap us=327212327 free=78987 min=41648 largest=31744 dfree=71199 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (326850) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=27211
+I (326856) example: refresh_ms=28 pixels=217156 refresh_us=33305
+I (327802) bench: tick=326 design=0 mode=2 us=328186057 rtc=0 layout=0 free=92443 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|2.4|km|°C|—|V|—|--:--
+I (327829) lvp: lvp=heap us=328212322 free=79331 min=41648 largest=31744 dfree=71543 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (327848) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=25387
+I (327854) example: refresh_ms=24 pixels=217156 refresh_us=31259
+I (328803) bench: tick=327 design=0 mode=2 us=329187026 rtc=0 layout=0 free=92443 min=41648 largest=31744 psram=7475792 psmin=7475792 pslargest=7340032 reset=1 labels=|2|EXIT|2.4|km|°C|—|V|14.2|--:--
+I (328829) lvp: lvp=heap us=329212199 free=79331 min=41648 largest=31744 dfree=71543 dmin=33860 dlargest=31744 psfree=7475792 psmin=7475792 pslargest=7340032 ps_alloc=0 fb_alloc=0 ps_realloc=0 fb_realloc=0
+I (328856) lvp: lvp=refresh mode=2 page=0 pixels=217156 us=29075
+I (328864) example: refresh_ms=28 pixels=217156 refresh_us=36851

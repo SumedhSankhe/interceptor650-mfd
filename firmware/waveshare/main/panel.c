@@ -47,6 +47,10 @@ extern void obd_bench_start(void);
 #if defined(MFD_RESOURCE_MONITOR) || defined(MFD_NVS_STRESS)
 #include "resource_monitor.h"
 #endif
+#ifdef MFD_HEAP_REFRESH_LOG
+#include "lvgl_psram.h"
+#include "gen3_mode.h"
+#endif
 extern void dashboard_start(void);
 #ifdef MFD_STARTUP_ANIMATION
 #include "startup_animation.h"
@@ -349,6 +353,9 @@ static int64_t render_start_us;
 static void render_started(lv_disp_drv_t *driver)
 {
     render_start_us = esp_timer_get_time();
+#ifdef MFD_HEAP_REFRESH_LOG
+    mfd_lvp_render_started();
+#endif
 }
 static uint32_t first_dashboard_ms;
 
@@ -358,6 +365,9 @@ uint32_t dashboard_boot_ms(void)
 }
 static void monitor_refresh(lv_disp_drv_t *driver, uint32_t elapsed_ms, uint32_t pixels)
 {
+#ifdef MFD_HEAP_REFRESH_LOG
+    mfd_lvp_refresh_done(mfd_gen3_mode(), mfd_gen3_page(), pixels);
+#endif
 #ifdef MFD_FLUSH_TRACE
     flush_trace_report();
 #endif
@@ -566,6 +576,9 @@ void app_main(void)
     }
 #if defined(MFD_RESOURCE_MONITOR) || defined(MFD_NVS_STRESS)
     resource_monitor_start();
+#endif
+#ifdef MFD_HEAP_REFRESH_LOG
+    mfd_lvp_start();
 #endif
 #ifdef MFD_WIFI_BENCH
 

@@ -1,0 +1,7 @@
+log,group,refreshes,full_refreshes,heap_lines,internal_free_min,internal_free_max,internal_min,internal_largest_min,dma_min,psram_free_min,psram_min,full_us_median,full_us_p95,full_us_max,all_us_median,all_us_max
+C:/Users/Sumedh/mfd-private/lvgl-psram-2026-12-04/cand-noapp.log,Telemetry:Health,358,227,112,95635,96039,49748,31744,41960,6026140,5497592,47675,48953,53148,47416,53148
+C:/Users/Sumedh/mfd-private/lvgl-psram-2026-12-04/cand-noapp.log,Telemetry:Riding,224,224,112,95255,96039,49748,31744,41960,6026608,5497592,46694,47787,48324,46694,48324
+C:/Users/Sumedh/mfd-private/lvgl-psram-2026-12-04/cand-noapp.log,Telemetry:Tuning,210,210,105,95135,95771,49748,31744,41960,6026608,5497592,47474,48809,49302,47474,49302
+C:/Users/Sumedh/mfd-private/lvgl-psram-2026-12-04/cand-noapp.log,SpeedRpm,208,208,103,95635,95651,49748,31744,41960,6021704,5497592,82446,84172,85261,82446,85261
+C:/Users/Sumedh/mfd-private/lvgl-psram-2026-12-04/cand-noapp.log,Hybrid,157,157,79,87843,95651,49748,31744,41960,6013884,5497592,59272,60332,61499,59272,61499
+C:/Users/Sumedh/mfd-private/lvgl-psram-2026-12-04/cand-noapp.log,Navigation,187,187,92,95635,95651,49748,31744,41960,6026696,5497592,55305,56686,57028,55305,57028
