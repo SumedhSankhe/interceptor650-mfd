@@ -4,7 +4,7 @@ Last updated: 2026-12-03 Pacific, night (repository licensed Apache-2.0, [Licenc
 
 ## Licence (owner decision, 2026-12-03)
 
-The repository is Apache-2.0 as a whole, with `NOTICE` crediting the author and listing the third-party files that keep their own licences (the Liberation-derived firmware fonts and the site fonts, SIL OFL 1.1). `CITATION.cff` gives a citation. Fonts added later, such as an Orbitron-derived gen3 face, get a `NOTICE` entry and their licence text in the PR that commits them. For binaries, `firmware/build.sh` writes `THIRD_PARTY_NOTICES.txt` for ordinary images from what the linker placed, and fails on linked code that no reviewed package covers ([build README](../firmware/docker/README.md#third-party-notices)). Still open for public releases of `live` (#57): the version from the tag and the tag-triggered draft-release workflow.
+The repository is Apache-2.0 as a whole, with `NOTICE` crediting the author and listing the third-party files that keep their own licences (the Liberation-derived firmware fonts and the site fonts, SIL OFL 1.1). `CITATION.cff` gives a citation. Fonts added later, such as an Orbitron-derived gen3 face, get a `NOTICE` entry and their licence text in the PR that commits them. For binaries, `firmware/build.sh` writes `THIRD_PARTY_NOTICES.txt` for ordinary images from what the linker placed, and fails on linked code that no reviewed package covers ([build README](../firmware/docker/README.md#third-party-notices)). Releases (owner, 2026-12-03): every GitHub release of `live` is a pre-release for now, versions stay `0.x`, and the first tag is `v0.1.0`. `build.sh` takes the app version from the `vX.Y.Z` tags ([build README](../firmware/docker/README.md#app-version)); this changed every image's `sha256_excluding_build_time` once. Still open (#57): the tag-triggered draft-release workflow and the release checklist.
 
 ## Backlog organization
 
@@ -19,8 +19,8 @@ PR #61 (merged 2026-12-02 as `7dac69e`) gives every firmware image one entry poi
 - **CI builds only bike images (owner decision, 2026-12-02).** `build.sh all` and CI build `live` alone. The mock dashboard, the endurance and OBD benches and the QEMU image (`dashboard`, `endurance`, `endurance-58`, `obd`, `qemu-endurance`) are local only: they build when named, but nothing checks that they compile.
 - **Unchanged against main.** For the dashboard and vgate-cts images, the new path matches main's documented `idf.py` flow except for compile-time fields.
 - **Rebuilds are not byte-identical.** ESP-IDF embeds the compile time. Every image's build-time-masked app hash reproduced across rebuilds, commits, Windows and Linux.
-- **The app version depends on the checkout.** It reads `1` wherever Git cannot read the checkout inside the container.
-- **Owner decision, 2026-12-02: keep the timestamps.** `CONFIG_APP_REPRODUCIBLE_BUILD=y` gave byte-identical rebuilds in a scratch test but changes images; it stays off, and rebuilds are compared by the masked hash. Fixing `PROJECT_VER` is still open.
+- **The app version depended on the checkout.** It read `1` wherever Git could not read the checkout inside the container. Superseded 2026-12-03: the version now comes from the release tags (see [Licence and releases](#licence-owner-decision-2026-12-03)).
+- **Owner decision, 2026-12-02: keep the timestamps.** `CONFIG_APP_REPRODUCIBLE_BUILD=y` gave byte-identical rebuilds in a scratch test but changes images; it stays off, and rebuilds are compared by the masked hash.
 
 New records cite the full digest. See the [reproducible-build record](verification-reproducible-builds.md).
 

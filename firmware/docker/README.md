@@ -81,7 +81,7 @@ and the [emulator README](../virtual/README.md), and satisfy the guards in
 | Field | Content |
 |---|---|
 | `variant`, `kind`, `description` | the table row |
-| `source.commit`, `source.dirty` | `git rev-parse HEAD` and whether `git status --porcelain` was non-empty on the host |
+| `source.commit`, `source.dirty`, `source.version` | `git rev-parse HEAD`, whether `git status --porcelain` was non-empty on the host, and the app version derived from the release tags ([App version](#app-version)) |
 | `container` | base digest, project image tag and ID, `image_source` (`firmware/docker` or `override`), context SHA-256 |
 | `vendor` | repository, commit, subtree and its Git tree hash, from `/vendor/VENDOR` |
 | `toolchain` | ESP-IDF version, compiler and CMake version lines, ccache use |
@@ -130,16 +130,32 @@ Rebuilds are **not** byte-identical:
 - ESP-IDF's default `CONFIG_APP_COMPILE_TIME_DATE=y` embeds the compile time and date in the app descriptor,
   which also changes the ELF hash. `CONFIG_BOOTLOADER_COMPILE_TIME_DATE=y` does the same to `bootloader.bin`,
   which the manifest hashes but does not mask.
-- The app version string is the result of `git describe` inside the container. It reads `1` wherever Git cannot
-  read the checkout there (a Git worktree, whose `.git` file points at a host path, a tree without `.git`, or
-  a checkout Git refuses as owned by another user), and otherwise a describe string with `-dirty` when
-  modified. So the version, and with it `sha256_excluding_build_time`, depends on how the checkout was made;
-  compare builds made the same way.
-
 The owner decided on 2026-12-02 to keep the timestamps: `CONFIG_APP_REPRODUCIBLE_BUILD` stays off, although
-two clean builds with it were byte-identical. Compare rebuilds by `sha256_excluding_build_time`. Fixing
-`PROJECT_VER` would change every image and is still open. The
+two clean builds with it were byte-identical. Compare rebuilds by `sha256_excluding_build_time`. The
 [record](../../docs/verification-reproducible-builds.md) has the measurements.
+
+## App version
+
+Since 2026-12-03 (#57; owner decision: releases are pre-releases, starting at `v0.1.0`), `build.sh` sets the
+app version (`PROJECT_VER`, shown in the boot log and the app descriptor) from the release tags, computed on
+the host, where Git can read every kind of checkout:
+
+| Checkout | Version |
+|---|---|
+| clean, at tag `v0.1.0` | `v0.1.0` |
+| clean, 3 commits after it | `v0.1.0-3-g<12-hex commit>` |
+| no `vX.Y.Z` tag in its history (today, and CI pull-request builds, whose shallow checkout has no tags) | `v0.0.0-g<12-hex commit>` |
+| any of these with `git status --porcelain` non-empty | the same with `-dirty` |
+
+Only tags of the form `vX.Y.Z` count; tags with a suffix (`v0.2.0-rc1`) are ignored. A version longer than
+the descriptor's 31 characters fails the build. `firmware/build.sh --version` prints the version a build
+would get. The manifest records it as `source.version`, and the build fails if the image holds another one;
+the emulator image keeps its `emulator-only-do-not-flash` marker.
+
+Before this, the version came from `git describe` inside the container and read `1` wherever Git could not
+read the checkout there (a Git worktree, a tree without `.git`, or a checkout owned by another user). The
+version is part of `sha256_excluding_build_time`, so that hash changed once for every image with this
+change; compare only builds made after it.
 
 ## Tests
 
