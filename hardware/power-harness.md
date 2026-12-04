@@ -1,6 +1,6 @@
 # Display power harness (#5)
 
-Proposal dated 2026-12-01 (Pacific time). Nothing in this document has been built, bench-tested or fitted to the motorcycle. Purchase lines and totals are in the [hardware BOM](README.md#display-power-harness-shopping-list). Firmware and the OBD/telemetry harness (#2) are out of scope.
+Proposal dated 2026-12-01 (Pacific time). A first owner bench check on 2026-12-03 (section 10) powered the board through J1 with a temporary connection; no harness has been built and nothing has been fitted to the motorcycle. Purchase lines and totals are in the [hardware BOM](README.md#display-power-harness-shopping-list). Firmware and the OBD/telemetry harness (#2) are out of scope.
 
 ## 1. Recommended build
 
@@ -32,7 +32,7 @@ Each identification and its source. "Visible label" means printed text seen in a
 | J1 silkscreen, inner row | IO1, IO2, IO3, IO5, IO6, DN, DP | [board-component-side-closeup.jpg](../docs/evidence/waveshare-board/board-component-side-closeup.jpg) | Visible label |
 | J1 pin numbers and nets | Pin 1 U_P, 2 VBAT, 3 U_N, **4 USB_5V**, 5 IO6, **6 GND**, 7 IO5, 8 IO16, 9 IO3, 10 IO17, 11 IO2, 12 IO7, 13 IO1, 14 IO0 | [Waveshare schematic](https://files.waveshare.com/wiki/ESP32-S3-Touch-AMOLED-1.43/ESP32-S3-Touch-AMOLED-1.43-Schematic.pdf), "OUTPUT" block, J1. Downloaded 2026-12-01, SHA-256 `3c0f6c55e586b91048b6ab54298928f0dae73c3dd95404edac861e3309f6ffe4`, one page, no version string | Documented function. It agrees with the silkscreen at all 14 positions, which places pin 1 at the DP/BAT end beside RTC connector J2. Not measured yet (checklist step 1) |
 | USB_5V net | USB-C J4 VBUS (A4/B9, A9/B4) connects straight to USB_5V. USB_5V feeds D2 MBR230LSFT1G (Schottky) to VCC, then U3 MP1605GTF-Z buck (VIN 2.3–5.5 V, 3.314 V out, 2 A max). USB_5V also feeds U6 ETA6098 charger VIN, with ISET 82 kΩ = 2 A. Q1 AO3401 switches VBAT to VCC only when USB_5V is absent | Same schematic: "Type-C Interface", "POWER" and "BAT" blocks | Documented function |
-| Header as a power input | J1 pin 4 sits on the same net as USB-C VBUS, upstream of D2, the buck and the charger. 5 V applied there is electrically the same as USB power | Inferred from the schematic. The Waveshare guide and product page neither document nor prohibit header power input | Documented by schematic, not by vendor statement |
+| Header as a power input | J1 pin 4 sits on the same net as USB-C VBUS, upstream of D2, the buck and the charger. 5 V applied there is electrically the same as USB power | Inferred from the schematic. The Waveshare guide and product page neither document nor prohibit header power input. Owner bench check 2026-12-03 (section 10): 5 V at J1 pin 4/6, USB-C unused, board booted and rendered | Schematic plus an owner-reported functional check. No voltage or current reading |
 | Leads supplied with the board | 2 × "SH1.0 4PIN cable ~100mm" | [Waveshare product page](https://www.waveshare.com/esp32-s3-touch-amoled-1.43.htm), package contents (read 2026-12-01). Not photographed in the repository | Vendor listing |
 | SH1.0 connectors they mate | J10 UART: UART_RXD, UART_TXD, GND, 3V3. J8 I²C: 3V3, GND, SDA, SCL | Schematic "OUTPUT" block; silkscreen in [board-component-side-closeup.jpg](../docs/evidence/waveshare-board/board-component-side-closeup.jpg) | Documented and visible |
 | Yellow two-way housing | Inline two-way housing with an external cantilever latch, a wide latch-side body and a narrow stepped wire-entry body. Red and black wires run to the black Tripper cable | [tripper-harness-bench.jpg](../docs/evidence/2026-11-28/tripper-harness-bench.jpg), side view only, annotated in [yellow-housing-annotated.jpg](power-harness/yellow-housing-annotated.jpg) | Visible. Maker, series, terminal size, gender and cavity numbering are not identifiable: the mating face is not photographed and no part marking is legible |
@@ -40,9 +40,9 @@ Each identification and its source. "Visible label" means printed text seen in a
 | Tripper harness ground | The yellow harness ground runs to Tripper MICRO GND (E). The other terminal runs to D and F | [diagnostics.md](../docs/diagnostics.md) (2026-11-26 table) | Measured, continuity only |
 | Upstream protection | Legend reads F5 "ACCESSORY 10A", and a 10 A mini-blade fuse is installed | [fuse-box-legend.jpg](../docs/evidence/2026-11-28/fuse-box-legend.jpg); F5 continuity passed and 11.8 V at F5 ([diagnostics.md](../docs/diagnostics.md)) | F5 to yellow-socket routing is **not verified** (#14). The owner identifies a shared 15 A feed. Reconcile the fuse positions during #14 |
 | Owner's yellow-compatible plug | Owner reports it physically fits the yellow Tripper connector | [PROJECT_STATE](../docs/PROJECT_STATE.md) (2026-11-29 checkpoint); BOM | Not photographed. Mating half, terminals, wires and seals are unknown |
-| Enclosure | Opening about 46–47 mm, depth about 25 mm, central stud and screw bosses, rear cable exit | Photo-based estimates in the [hardware README](README.md#enclosure); the OEM cable leaves the rear of the pod in [tripper-navigation-bench.jpg](../docs/evidence/2026-11-28/tripper-navigation-bench.jpg) | Estimated. No interior photographs and no caliper readings |
+| Enclosure | Opening about 46–47 mm, depth about 25 mm, central stud and screw bosses, rear cable exit | Photo-based estimates in the [hardware README](README.md#enclosure); the OEM cable leaves the rear of the pod in [tripper-navigation-bench.jpg](../docs/evidence/2026-11-28/tripper-navigation-bench.jpg). Owner trial fit 2026-12-03 (section 10) | Estimated. No interior photographs and no caliper readings. Trial fit: the board seats and runs in the housing; no room for vertical header pins at J1; a fitted microSD card's overhang conflicts with the housing |
 | Regulator | DORHEA C120503, 6.3–22 V input, 5 V / 3 A maximum output, 15 W | Owner-supplied listing and case label | Owned. Waterproof per listing. Vehicle transient and fault ratings unverified. |
-| Harness plug P1 | Samtec FTSH-107-01-L-DV-K: 2 × 7 male terminal strip, 1.27 mm pitch | [Digi-Key SAM9449-ND](https://www.digikey.com/en/products/detail/samtec-inc/FTSH-107-01-L-DV-K/6678186) and the Samtec FTSH drawing | Vendor drawing. Fit in the board's unbranded female header is checked by trial (step 3) |
+| Harness plug P1 | **Revised 2026-12-03:** 2 × 7 male, 1.27 mm pitch, **right-angle** through-hole, e.g. Samtec FTSH-107-01-L-D-RA (RS 179-8994 lists 3.05 mm mating pins, 2.29 mm tails) or a generic equivalent. The vertical FTSH-107-01-L-DV-K is dropped: the owner's trial fit found no room for vertical pins | Distributor listings ([RS 179-8994](https://uk.rs-online.com/web/p/pcb-headers/1798994), [LCSC C6620882](https://www.lcsc.com/product-image/C6620882.html)); no Samtec drawing reviewed for the -RA variant | Candidate only. Not purchased; height under the housing and seating in the board's unbranded female header are checked by trial (step 3) |
 
 ## 3. What the owner already has, and what can be reused
 
@@ -83,7 +83,7 @@ Cavity names P/G (bike socket) and P′/G′ (owner's plug) are **our functional
 | A3 | Whether the owner's plug is the bike-mating half and fully populated | Offer it to the bike socket, look into the wire-entry end and tug each wire (section 3). No photograph of it exists in the repository, so this is the first inspection to do |
 | A4 | Yellow connector family, only if A3 fails | Calipers on a terminal of the *OEM Tripper cable plug*: blade or pin width and thickness, plus whether the rear has individual wire seals. 0.64 mm square, 2.3 mm (090) and 2.8 mm (110) blades point to different families, and only that reading selects a terminal SKU. Photograph the mating face, latch up, with any moulded marks |
 | A5 | J1 header function | Checklist step 1 |
-| A6 | Header plug fit and depth | M3 clearance and a trial insertion (section 6) |
+| A6 | Header plug fit and depth | 2026-12-03: vertical pins do not fit (owner trial, no reading). Remaining: M3 against the right-angle P1 height, and a trial insertion (section 6) |
 
 ## 6. Assembly and routing
 
@@ -92,7 +92,7 @@ See [routing.svg](power-harness/routing.svg).
 **Bike side.**
 1. Resolve the vehicle protection questions in section 7 before bike installation.
 2. Identify each input and output pair by its case label. Insulate and strain-relieve the splices.
-3. Secure the converter away from heat and steering movement using the mounting tabs and existing cable ties.
+3. Secure the converter away from heat and steering movement using the mounting tabs and existing cable ties. Owner plan (2026-12-03): outside the pod, on the underside of the gauges, with sheathing over the wiring. Point wire exits down with a drip loop, keep the case itself unwrapped so it can shed heat, strap it by its tabs rather than hanging it on its leads, and check slack at full left and full right lock.
 
 **Detachable joint.** Joint A, the latched yellow socket and plug, is the only routine disconnection. To remove the display: unplug Joint A, cut the route ties, and unbolt the pod. The module and cable leave with the pod. The P1 plug on the header is a service joint only.
 
@@ -105,6 +105,8 @@ See [routing.svg](power-harness/routing.svg).
 Inside, anchor the *jacket* with a cable tie to a boss or adhesive tie mount, so a pull on the cable stops at the anchor. Make splices S3/S4 just past the anchor.
 
 **To the header.** Run the 26 AWG pair 80–120 mm from S3/S4, flat along the rear of the PCB and away from the antenna connector and the BOOT/RST keys. Leave one slack S-loop, then seat P1 in J1 at the lower edge beside RTC connector J2.
+- P1 is right-angle (revised 2026-12-03). Choose the tail direction (off the board edge or back across the board) so the tails and solder joints clear J2 and the housing. VBUS and GND are both in the outer row; solder only those two tails.
+- Before buying, a straight 2 × 7 header with its tails bent 90° by hand is an acceptable fit mock-up. It is not the installed part.
 - Paint-stripe P1 and the board at the J2 end.
 - After checklist step 3, pot the P1 tails and the first 10 mm of wire with epoxy. Do not let epoxy touch the board.
 - Nothing crosses the front of the display, and the touchscreen stays clear.
@@ -121,7 +123,7 @@ They do **not** show the socket's location on this bike, how the pod mounts, the
 |---|---|---|
 | M1 | Where the yellow socket sits (frame or fork side). Photograph it in place | Whether the loop must absorb steering, and module placement |
 | M2 | Route length from socket to pod rear exit, at full left **and** full right lock | Cut length of W2 = the longer reading + 100 mm |
-| M3 | Clearance from the PCB component side at J1 to the housing rear wall, with the board seated | ≥ 8 mm: the vertical P1 with wires bent flat fits. < 8 mm: stop. No 1.27 mm plug fits, and the packaging needs review |
+| M3 | Clearance from the PCB component side at J1 to the housing rear wall, with the board seated | 2026-12-03 owner trial: no room for vertical pins (the ≥ 8 mm case fails; no reading taken). Measure the clearance and compare it with the right-angle P1 body plus the soldered wire. If even that does not fit, solder directly to the J1 pins and strain-relieve with epoxy |
 | M4 | Diameter of the OEM rear-exit hole | Gland (hole of about 12–12.5 mm or more) versus a sealed heat-shrink build-up |
 | M5 | OEM cable OD at the exit | The build-up thickness needed for an interference fit |
 | M6, M7 | Stud and boss clearance to the S-loop and to P1 | Plug orientation and loop path |
@@ -177,3 +179,16 @@ A positive reading confirms polarity. Loaded voltage within 0.5 V shows the feed
 | 6 | After 3–5 pass | Pot the P1 tails, then repeat step 3 | Same as step 3 | — |
 
 Record the results in a dated verification record before any road use. Mounting, sealing, vibration and heat remain V10/#5 gates.
+
+## 10. Bench record
+
+### 2026-12-03 — first header-power check (owner-reported)
+
+| Item | Result |
+|---|---|
+| Setup | Bench 12 V supply → the owned 12 V → 5 V step-down module → temporary connection to J1 pin 4 (VBUS) and pin 6 (GND). USB-C not connected. Board seated in the original Tripper housing |
+| Outcome | Board booted and rendered the gen3 face |
+| Readings | None. Header voltage, input and load current, ripple, run time and temperature were not recorded |
+| Fit findings | No room for vertical header pins at J1 (P1 revised to right-angle; M3 above). A fitted microSD card's overhang conflicts with the housing, so a card cannot stay in the closed unit (ride-log storage, #56) |
+
+This is a functional check only. It does not pass any first-power step in section 9: steps 1–4 still need their readings, and steps 5–6 wait for #14 and the section 7 review.
