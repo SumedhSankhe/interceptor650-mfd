@@ -200,3 +200,25 @@ Consequences, recorded here:
 - `firmware/build.sh`: the `live` row now carries `-DMFD_LVGL_PSRAM=ON`. It does **not** carry `-DMFD_HEAP_REFRESH_LOG=ON`, so the `lvp` diagnostic task and log lines stay out of the ordinary image. `live-lvpsram-base` and `live-lvpsram` stay as local-only variants.
 - The image has not been flashed with this change: the board is back on its original image, and the owner decides when to flash. See the build record below.
 - Open risks: the two candidate runs that did not link to the simulator are unexplained (not shown to be caused by the change); Codes mode was never exercised on the board with the option on; one run per condition. The first rides on the new `live` should watch the OBD link (`OBD status` lines: `link`, `timeouts`, `ble_drops`, `conn_fail`).
+
+### `live` with the option, built and flashed (2026-12-04)
+
+The first `live` build with `-DMFD_LVGL_PSRAM=ON` (from `3732063`) **failed to link**: `undefined reference to mfd_lvgl_malloc`. Cause: with `MFD_HEAP_REFRESH_LOG` off, nothing in the `main` component references `lvgl_psram.c`, so the linker did not extract its object from `libmain.a`, and the LVGL archive that needs it is linked after. `live-lvpsram` had only linked because the diagnostics reference that file. Fixed in `5d7deee` (`-u mfd_lvgl_malloc` in `firmware/waveshare/main/CMakeLists.txt`, plus an unused-variable warning).
+
+Builds from the clean, pushed commit `5d7deee05489` (`firmware/build.sh live live-lvpsram`, pinned container, dirty false, app version `v0.0.0-g5d7deee05489`):
+
+| Image | App SHA-256 | `sha256_excluding_build_time` | Notes |
+|---|---|---|---|
+| `live` | `8ad3621dd847f8de3e498e77f435a4c616fd36b39ceb9ea1b60d963330879b30` (2,312,704 B) | `08c8bf4033d923e096b1554c15fb293e8a91ec79a7c8d0cb050c528dc9bcc697` | options: the `live` flags + `-DMFD_LVGL_PSRAM=ON`; `mfd_lvgl_malloc` is in the map (`.text.mfd_lvgl_malloc`); no `mfd_lvp_` symbol; manifest and `THIRD_PARTY_NOTICES.txt` (194,252 B) generated |
+| `live-lvpsram` | `a31dc8a581a26e27efc4d5b0d86fb2ad772e0f6083c01b8a3b24eb96595cf489` (2,313,632 B) | `737768030db8842ed5305aa54b88bd6b22819f8f8e88dad3fc33e8972e69c2ac` | build check only; not left on the board |
+
+The board comparison above ran on `d649b99` images; `5d7deee` adds only the link flag and a warning fix to the candidate.
+
+**Flashed:** `live` (commit `5d7deee05489`, app SHA-256 `8ad3621dd847f8de3e498e77f435a4c616fd36b39ceb9ea1b60d963330879b30`), app only at `0x10000` ("Hash of data verified"); bootloader, partition table and NVS untouched. Authorized by the owner via the coordinating session ("once the live and test images have been correctly verified, you can flash them to the board").
+
+**Check on the board** (`tools/cts/bench.py COM3 --verbose`, no reset, the Vgate simulator (one instance, seed 42), phone Bluetooth off until the end; SD logger on, card fitted; about 240 s):
+- One boot (one `app_init: App version v0.0.0-g5d7deee05489`), first dashboard refresh 4.3 s after boot, `OBD link up` at 6.5 s, no fault line (no `Backtrace`, `Guru Meditation`, `abort()`, `rst:0x`, stack overflow or watchdog), no `lvp=` line (diagnostics are out).
+- Last `OBD status`: `acq=polling link=1 ecu=1 timeouts=0 desyncs=0 ble_drops=0 conn_fail=0 failed_links=0`.
+- Free internal heap (the `mfd:` line, `MALLOC_CAP_INTERNAL`, 362 samples after 60 s): 100,475 to 104,591 B, median 104,591; lifetime minimum 57,704 B. These are not comparable with the `lvp` figures above, which use the 8-bit capability and include the diagnostics task and its logging.
+- PSRAM: `psram_free=6026556 psram_min=5497592`, as in the candidate captures.
+- The owner switched the phone's Bluetooth on afterwards and confirmed the phone/RE app reconnects and the screen looks right.
