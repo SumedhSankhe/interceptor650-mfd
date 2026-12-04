@@ -1,0 +1,625 @@
+I (1664) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=8171 crc=ca02d5fc
+I (1741) bench: tick=0 design=0 mode=0 us=2047684 rtc=0 layout=0 reset=1 labels=|°C|95|°C|32|V|12.6|—|--:--
+I (1766) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9289 crc=f0a1474a
+I (2764) bench: tick=1 design=0 mode=0 us=3070583 rtc=0 layout=0 reset=1 labels=|°C|96|°C|32|V|14.1|0:00|--:--
+I (2785) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6409 crc=9a3fbc7c
+I (3762) bench: tick=2 design=0 mode=0 us=4068766 rtc=0 layout=0 reset=1 labels=|°C|97|°C|32|V|14.1|0:00|--:--
+I (3794) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=15223 crc=8bfa08ea
+I (4764) bench: tick=3 design=0 mode=0 us=5070594 rtc=0 layout=0 reset=1 labels=|°C|98|°C|32|V|14.1|0:02|--:--
+I (4790) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6307 crc=4174576e
+I (5763) bench: tick=4 design=0 mode=0 us=6070161 rtc=0 layout=0 reset=1 labels=|rpm|2600|km/h|—|LOAD %|22|TPS %|16|--:--
+I (5787) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6128 crc=858559e2
+I (6762) bench: tick=5 design=0 mode=0 us=7069033 rtc=0 layout=0 reset=1 labels=|rpm|0|km/h|—|LOAD %|22|TPS %|16|--:--
+I (6785) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6382 crc=ed16ec52
+I (7762) bench: tick=6 design=0 mode=0 us=8068897 rtc=0 layout=0 reset=1 labels=|rpm|2600|km/h|—|LOAD %|22|TPS %|16|--:--
+I (7785) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6111 crc=858559e2
+I (8762) bench: tick=7 design=0 mode=0 us=9069396 rtc=0 layout=0 reset=1 labels=|rpm|—|km/h|—|LOAD %|—|TPS %|—|--:--
+I (8783) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=5947 crc=8f729364
+I (9762) bench: tick=8 design=0 mode=0 us=10069885 rtc=0 layout=0 reset=1 labels=|rpm|2600|km/h|—|LOAD %|22|TPS %|16|--:--
+I (9785) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6007 crc=858559e2
+I (10763) bench: tick=9 design=0 mode=0 us=11070536 rtc=0 layout=0 reset=1 labels=|rpm|2600|km/h|—|LOAD %|22|TPS %|16|--:--
+I (10786) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6144 crc=858559e2
+I (11777) bench: tick=10 design=0 mode=4 us=12084431 rtc=0 layout=0 reset=1 labels=|--:--|TROUBLE CODES|STORED|P0113|PENDING|P0135
+I (11799) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=5843 crc=06017424
+I (12763) bench: tick=11 design=0 mode=4 us=13070656 rtc=0 layout=0 reset=1 labels=|--:--|TROUBLE CODES|STORED|P0113|STORED|P0135|AND 3 MORE
+I (12786) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=5979 crc=2c4ac116
+I (13762) bench: tick=12 design=0 mode=4 us=14069515 rtc=0 layout=0 reset=1 labels=|--:--|TROUBLE CODES|STORED|P0113|STORED|P0135|AND 3 MORE
+I (13791) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6826 crc=2c4ac116
+I (14764) bench: tick=13 design=0 mode=0 us=15071232 rtc=0 layout=0 reset=1 labels=|°C|108|°C|32|V|12.6|0:12|--:--
+I (14786) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6384 crc=87b80073
+I (15764) bench: tick=14 design=0 mode=0 us=16071422 rtc=0 layout=0 reset=1 labels=|°C|—|°C|—|V|12.6|0:13|--:--
+I (15786) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6162 crc=ad6ce272
+I (16763) bench: tick=15 design=0 mode=0 us=17071157 rtc=0 layout=0 reset=1 labels=|°C|110|°C|32|V|14.1|0:14|--:--
+I (16787) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6620 crc=c7be3a56
+I (17764) bench: tick=16 design=0 mode=0 us=18072288 rtc=0 layout=0 reset=1 labels=|°C|111|°C|32|V|14.1|0:15|--:--
+I (17789) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6673 crc=d499ad2c
+I (18793) bench: tick=17 design=0 mode=0 us=19101393 rtc=0 layout=0 reset=1 labels=|°C|—|°C|—|V|—|0:16|--:--
+I (18824) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=11703 crc=7bd9be38
+I (19771) bench: tick=18 design=0 mode=0 us=20078518 rtc=0 layout=0 reset=1 labels=|rpm|—|km/h|—|LOAD %|—|TPS %|—|--:--
+I (19795) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=7222 crc=8f729364
+I (20768) bench: tick=19 design=0 mode=0 us=21075424 rtc=0 layout=0 reset=1 labels=|rpm|2750|km/h|—|LOAD %|22|TPS %|16|--:--
+I (20791) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6510 crc=539e8632
+I (21766) bench: tick=20 design=0 mode=0 us=22073644 rtc=0 layout=0 reset=1 labels=|rpm|—|km/h|—|LOAD %|—|TPS %|—|--:--
+I (21790) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6353 crc=8f729364
+I (22767) bench: tick=21 design=0 mode=0 us=23074620 rtc=0 layout=0 reset=1 labels=|rpm|2750|km/h|—|LOAD %|22|TPS %|16|--:--
+I (22791) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6396 crc=539e8632
+I (23775) bench: tick=22 design=0 mode=1 us=24082289 rtc=0 layout=0 reset=1 labels=|D|C|13.8 V|—|MPH|0|RPM|--:--
+I (23813) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=20874 crc=9e4d9648
+I (24761) bench: tick=23 design=0 mode=1 us=25069826 rtc=0 layout=0 reset=1 labels=|D|C|13.8 V|—|MPH|1200|RPM|--:--
+I (24787) example: refresh_log pixels=19372 flushes=10 box=70,8,217,323 refresh_us=9209 crc=057f5151
+I (25761) bench: tick=24 design=0 mode=1 us=26069657 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (25788) example: refresh_log pixels=31140 flushes=12 box=0,4,367,333 refresh_us=10105 crc=e06f835a
+I (26761) bench: tick=25 design=0 mode=1 us=27069283 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (27759) bench: tick=26 design=0 mode=1 us=28067558 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (28761) bench: tick=27 design=0 mode=1 us=29069595 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|0|RPM|--:--
+I (28789) example: refresh_log pixels=29336 flushes=14 box=70,4,367,333 refresh_us=12969 crc=6e0d18f8
+I (29762) bench: tick=28 design=0 mode=1 us=30069820 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (29791) example: refresh_log pixels=30236 flushes=14 box=70,4,367,335 refresh_us=11892 crc=e06f835a
+I (30764) bench: tick=29 design=0 mode=1 us=31072048 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|—|RPM|--:--
+I (30795) example: refresh_log pixels=29336 flushes=14 box=70,4,367,333 refresh_us=13159 crc=71a9c1d6
+I (31766) bench: tick=30 design=0 mode=1 us=32073736 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (31794) example: refresh_log pixels=30236 flushes=14 box=70,4,367,335 refresh_us=11961 crc=e06f835a
+I (32764) bench: tick=31 design=0 mode=1 us=33073332 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (33765) bench: tick=32 design=0 mode=1 us=34074129 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (34764) bench: tick=33 design=0 mode=1 us=35073312 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (35764) bench: tick=34 design=0 mode=1 us=36073092 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (36766) bench: tick=35 design=0 mode=1 us=37074772 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|0|RPM|--:--
+I (36795) example: refresh_log pixels=29336 flushes=14 box=70,4,367,333 refresh_us=13421 crc=6e0d18f8
+I (37766) bench: tick=36 design=0 mode=1 us=38074833 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|—|RPM|--:--
+I (37786) example: refresh_log pixels=4932 flushes=2 box=164,178,217,283 refresh_us=4377 crc=71a9c1d6
+I (38768) bench: tick=37 design=0 mode=1 us=39076572 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (38797) example: refresh_log pixels=30236 flushes=14 box=70,4,367,335 refresh_us=11746 crc=e06f835a
+I (39768) bench: tick=38 design=0 mode=1 us=40076962 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (40769) bench: tick=39 design=0 mode=1 us=41078609 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|—|RPM|--:--
+I (40802) example: refresh_log pixels=29336 flushes=14 box=70,4,367,333 refresh_us=12739 crc=71a9c1d6
+I (41766) bench: tick=40 design=0 mode=1 us=42075223 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|—|RPM|--:--
+I (42766) bench: tick=41 design=0 mode=1 us=43075896 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2750|RPM|--:--
+I (42797) example: refresh_log pixels=29804 flushes=14 box=70,4,367,329 refresh_us=11985 crc=8e2d90c4
+I (43766) bench: tick=42 design=0 mode=1 us=44075613 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|—|RPM|--:--
+I (43795) example: refresh_log pixels=29120 flushes=14 box=70,4,367,329 refresh_us=13368 crc=71a9c1d6
+I (44767) bench: tick=43 design=0 mode=1 us=45076722 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2750|RPM|--:--
+I (44794) example: refresh_log pixels=29804 flushes=14 box=70,4,367,329 refresh_us=11808 crc=8e2d90c4
+I (45776) bench: tick=44 design=0 mode=2 us=46085658 rtc=0 layout=0 reset=1 labels=|2|EXIT|2.4|km|°C|95|V|12.6|Reconnecting|--:--
+I (45805) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=12282 crc=154c7ce0
+I (46775) bench: tick=45 design=0 mode=2 us=47084278 rtc=0 layout=0 reset=1 labels=|2|EXIT|2.4|km|°C|96|V|14.1|Reconnecting|--:--
+I (46805) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=11133 crc=f0d1e434
+I (47777) bench: tick=46 design=0 mode=2 us=48086650 rtc=0 layout=0 reset=1 labels=|2|EXIT|2.4|km|°C|97|V|14.1|Reconnecting|--:--
+I (47808) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10821 crc=a94ec380
+I (48778) bench: tick=47 design=0 mode=2 us=49087744 rtc=0 layout=0 reset=1 labels=|400|m|°C|98|V|14.1|--:--
+I (48805) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10595 crc=f1ad32e6
+I (49780) bench: tick=48 design=0 mode=2 us=50089873 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|99|V|14.1|--:--
+I (49807) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10689 crc=d592beea
+I (50780) bench: tick=49 design=0 mode=2 us=51090414 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|100|V|12.6|--:--
+I (50807) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10207 crc=8faecebb
+I (51783) bench: tick=50 design=0 mode=2 us=52092719 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|101|V|14.1|--:--
+I (51811) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10519 crc=0639c3d3
+I (52784) bench: tick=51 design=0 mode=2 us=53093883 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|—|V|12.6|--:--
+I (52811) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10372 crc=1cdd6723
+I (53785) bench: tick=52 design=0 mode=2 us=54095049 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|103|V|14.1|Reconnecting|--:--
+I (53815) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10583 crc=7bf21b5f
+I (54785) bench: tick=53 design=0 mode=2 us=55095029 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|104|V|14.1|Reconnecting|--:--
+I (54813) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10569 crc=19e5d6c8
+I (55786) bench: tick=54 design=0 mode=2 us=56095279 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|105|V|14.1|Reconnecting|--:--
+I (55812) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10305 crc=068baccc
+I (56788) bench: tick=55 design=0 mode=2 us=57097333 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|106|V|14.1|Reconnecting|--:--
+I (56815) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10697 crc=e21da68f
+I (57787) bench: tick=56 design=0 mode=2 us=58097338 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|107|V|14.1|Reconnecting|--:--
+I (57819) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10766 crc=11982669
+I (58786) bench: tick=57 design=0 mode=2 us=59096758 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|108|V|12.6|Reconnecting|--:--
+I (58813) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10374 crc=5290f2a5
+I (59788) bench: tick=58 design=0 mode=2 us=60098305 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|—|V|12.6|Reconnecting|--:--
+I (59818) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10489 crc=537d39a0
+I (60787) bench: tick=59 design=0 mode=2 us=61097563 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|110|V|14.1|Reconnecting|--:--
+I (60815) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10501 crc=ddda3aec
+I (61786) bench: tick=60 design=0 mode=2 us=62096447 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|111|V|14.1|Reconnecting|--:--
+I (61814) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=11136 crc=3365065c
+I (62788) bench: tick=61 design=0 mode=2 us=63098090 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|—|V|—|Reconnecting|--:--
+I (62820) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10786 crc=773dfa1b
+I (63786) bench: tick=62 design=0 mode=2 us=64095790 rtc=0 layout=0 reset=1 labels=|2|EXIT|2.4|km|°C|—|V|—|--:--
+I (63812) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10716 crc=405b20be
+I (64786) bench: tick=63 design=0 mode=2 us=65096056 rtc=0 layout=0 reset=1 labels=|2|EXIT|2.4|km|°C|—|V|14.2|--:--
+I (64814) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10179 crc=0ddc7bd9
+I (65785) bench: tick=64 design=0 mode=2 us=66096119 rtc=0 layout=0 reset=1 labels=|2|EXIT|2.4|km|°C|—|V|—|--:--
+I (65810) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9910 crc=405b20be
+I (66786) bench: tick=65 design=0 mode=2 us=67096980 rtc=0 layout=0 reset=1 labels=|2|EXIT|2.4|km|°C|108|V|14.2|Reconnecting|--:--
+I (66813) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10457 crc=46c85883
+I (67783) bench: tick=66 design=0 mode=3 us=68093526 rtc=0 layout=0 reset=1 labels=|2|EXIT|1.5|mi|Reconnecting|--:--
+I (67811) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9740 crc=8ca3108c
+I (68782) bench: tick=67 design=0 mode=3 us=69092843 rtc=0 layout=0 reset=1 labels=|2|EXIT|1.5|mi|Reconnecting|--:--
+I (68808) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9703 crc=8ca3108c
+I (69781) bench: tick=68 design=0 mode=3 us=70091668 rtc=0 layout=0 reset=1 labels=|2|EXIT|1.5|mi|Reconnecting|--:--
+I (69806) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9608 crc=8ca3108c
+I (70781) bench: tick=69 design=0 mode=3 us=71092206 rtc=0 layout=0 reset=1 labels=|1310|ft|--:--
+I (70806) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9163 crc=72e3565b
+I (71783) bench: tick=70 design=0 mode=3 us=72093722 rtc=0 layout=0 reset=1 labels=|2|EXIT|1310|ft|--:--
+I (71807) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9347 crc=eef4f6e8
+I (72786) bench: tick=71 design=0 mode=3 us=73096737 rtc=0 layout=0 reset=1 labels=|2|EXIT|1310|ft|--:--
+I (72810) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9487 crc=eef4f6e8
+I (73785) bench: tick=72 design=0 mode=3 us=74097004 rtc=0 layout=0 reset=1 labels=|2|EXIT|1310|ft|--:--
+I (73811) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9706 crc=eef4f6e8
+I (74784) bench: tick=73 design=0 mode=3 us=75095551 rtc=0 layout=0 reset=1 labels=|2|EXIT|1310|ft|--:--
+I (74812) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9945 crc=eef4f6e8
+I (75787) bench: tick=74 design=0 mode=3 us=76098882 rtc=0 layout=0 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (75814) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10159 crc=69fc561d
+I (76790) bench: tick=75 design=0 mode=3 us=77101213 rtc=0 layout=0 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (76816) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9900 crc=69fc561d
+I (77790) bench: tick=76 design=0 mode=3 us=78101776 rtc=0 layout=0 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (77816) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9759 crc=69fc561d
+I (78793) bench: tick=77 design=0 mode=3 us=79103945 rtc=0 layout=0 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (78819) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9873 crc=69fc561d
+I (79792) bench: tick=78 design=0 mode=3 us=80103634 rtc=0 layout=0 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (79819) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10011 crc=69fc561d
+I (80792) bench: tick=79 design=0 mode=3 us=81104397 rtc=0 layout=0 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (80818) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9784 crc=69fc561d
+I (81795) bench: tick=80 design=0 mode=3 us=82106686 rtc=0 layout=0 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (81821) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9688 crc=69fc561d
+I (82796) bench: tick=81 design=0 mode=3 us=83107561 rtc=0 layout=0 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (82822) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9808 crc=69fc561d
+I (83797) bench: tick=82 design=0 mode=3 us=84108784 rtc=0 layout=0 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (83823) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10134 crc=69fc561d
+I (84797) bench: tick=83 design=0 mode=3 us=85108438 rtc=0 layout=0 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (84823) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10030 crc=69fc561d
+I (85795) bench: tick=84 design=0 mode=3 us=86106767 rtc=0 layout=0 reset=1 labels=|2|EXIT|1.5|mi|--:--
+I (85822) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9545 crc=0e8cd108
+I (86795) bench: tick=85 design=0 mode=3 us=87107203 rtc=0 layout=0 reset=1 labels=|2|EXIT|1.5|mi|--:--
+I (86821) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9465 crc=0e8cd108
+I (87796) bench: tick=86 design=0 mode=3 us=88107450 rtc=0 layout=0 reset=1 labels=|2|EXIT|1.5|mi|--:--
+I (87821) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9475 crc=0e8cd108
+I (88799) bench: tick=87 design=0 mode=3 us=89110338 rtc=0 layout=0 reset=1 labels=|2|EXIT|1.5|mi|Reconnecting|--:--
+I (88825) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9856 crc=8ca3108c
+I (89795) bench: tick=88 design=0 mode=0 us=90107676 rtc=0 layout=0 reset=1 labels=|°C|95|°C|32|V|12.6|1:27|--:--
+I (89818) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6729 crc=cc5133bf
+I (90795) bench: tick=89 design=0 mode=0 us=91107408 rtc=0 layout=0 reset=1 labels=|°C|96|°C|32|V|14.1|1:28|--:--
+I (90816) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6627 crc=70490e22
+I (91794) bench: tick=90 design=0 mode=0 us=92106601 rtc=0 layout=0 reset=1 labels=|°C|97|°C|32|V|14.1|1:29|--:--
+I (91816) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6660 crc=ebfe5673
+I (92794) bench: tick=91 design=0 mode=0 us=93106822 rtc=0 layout=0 reset=1 labels=|°C|98|°C|32|V|14.1|1:30|--:--
+I (92818) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6920 crc=61e38648
+I (93796) bench: tick=92 design=0 mode=0 us=94108022 rtc=0 layout=0 reset=1 labels=|rpm|2600|km/h|—|LOAD %|22|TPS %|16|--:--
+I (93819) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6431 crc=858559e2
+I (94796) bench: tick=93 design=0 mode=0 us=95107901 rtc=0 layout=0 reset=1 labels=|rpm|0|km/h|—|LOAD %|22|TPS %|16|--:--
+I (94817) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6131 crc=ed16ec52
+I (95797) bench: tick=94 design=0 mode=0 us=96109135 rtc=0 layout=0 reset=1 labels=|rpm|2600|km/h|—|LOAD %|22|TPS %|16|--:--
+I (95819) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6469 crc=858559e2
+I (96798) bench: tick=95 design=0 mode=0 us=97109906 rtc=0 layout=0 reset=1 labels=|rpm|—|km/h|—|LOAD %|—|TPS %|—|--:--
+I (96823) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6242 crc=8f729364
+I (97800) bench: tick=96 design=0 mode=0 us=98112474 rtc=0 layout=0 reset=1 labels=|rpm|2600|km/h|—|LOAD %|22|TPS %|16|--:--
+I (97834) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6030 crc=858559e2
+I (98798) bench: tick=97 design=0 mode=0 us=99110901 rtc=0 layout=0 reset=1 labels=|rpm|2600|km/h|—|LOAD %|22|TPS %|16|--:--
+I (98823) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6469 crc=858559e2
+I (99799) bench: tick=98 design=0 mode=4 us=100111842 rtc=0 layout=0 reset=1 labels=|--:--|TROUBLE CODES|STORED|P0113|PENDING|P0135
+I (99822) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=5972 crc=06017424
+I (100796) bench: tick=99 design=0 mode=4 us=101109211 rtc=0 layout=0 reset=1 labels=|--:--|TROUBLE CODES|STORED|P0113|STORED|P0135|AND 3 MORE
+I (100823) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6222 crc=2c4ac116
+I (101798) bench: tick=100 design=0 mode=4 us=102111011 rtc=0 layout=0 reset=1 labels=|--:--|TROUBLE CODES|STORED|P0113|STORED|P0135|AND 3 MORE
+I (101822) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6248 crc=2c4ac116
+I (102801) bench: tick=101 design=0 mode=0 us=103113364 rtc=0 layout=0 reset=1 labels=|°C|108|°C|32|V|12.6|1:40|--:--
+I (102825) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6851 crc=17943253
+I (103801) bench: tick=102 design=0 mode=0 us=104114211 rtc=0 layout=0 reset=1 labels=|°C|—|°C|—|V|12.6|1:41|--:--
+I (103827) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6682 crc=6a74bc8f
+I (104802) bench: tick=103 design=0 mode=0 us=105114779 rtc=0 layout=0 reset=1 labels=|°C|110|°C|32|V|14.1|1:42|--:--
+I (104826) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6787 crc=c9e5573f
+I (105802) bench: tick=104 design=0 mode=0 us=106115827 rtc=0 layout=0 reset=1 labels=|°C|111|°C|32|V|14.1|1:43|--:--
+I (105824) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6597 crc=57948af3
+I (106804) bench: tick=105 design=0 mode=0 us=107117437 rtc=0 layout=0 reset=1 labels=|°C|—|°C|—|V|—|1:44|--:--
+I (106826) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6427 crc=21d46368
+I (107804) bench: tick=106 design=0 mode=0 us=108117442 rtc=0 layout=0 reset=1 labels=|rpm|—|km/h|—|LOAD %|—|TPS %|—|--:--
+I (107835) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6478 crc=8f729364
+I (108805) bench: tick=107 design=0 mode=0 us=109118313 rtc=0 layout=0 reset=1 labels=|rpm|2750|km/h|—|LOAD %|22|TPS %|16|--:--
+I (108832) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6681 crc=539e8632
+I (109803) bench: tick=108 design=0 mode=0 us=110116913 rtc=0 layout=0 reset=1 labels=|rpm|—|km/h|—|LOAD %|—|TPS %|—|--:--
+I (109829) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6198 crc=8f729364
+I (110804) bench: tick=109 design=0 mode=0 us=111117515 rtc=0 layout=0 reset=1 labels=|rpm|2750|km/h|—|LOAD %|22|TPS %|16|--:--
+I (110830) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6379 crc=539e8632
+I (111809) bench: tick=110 design=0 mode=1 us=112122071 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|0|RPM|--:--
+I (111846) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=14661 crc=6e0d18f8
+I (112800) bench: tick=111 design=0 mode=1 us=113112794 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|1200|RPM|--:--
+I (112827) example: refresh_log pixels=19372 flushes=10 box=70,8,217,323 refresh_us=8919 crc=f53fdfe1
+I (113800) bench: tick=112 design=0 mode=1 us=114113780 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (113826) example: refresh_log pixels=21016 flushes=9 box=164,4,367,333 refresh_us=7652 crc=e06f835a
+I (114799) bench: tick=113 design=0 mode=1 us=115113229 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (115798) bench: tick=114 design=0 mode=1 us=116112058 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (116800) bench: tick=115 design=0 mode=1 us=117114083 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|0|RPM|--:--
+I (116828) example: refresh_log pixels=29336 flushes=14 box=70,4,367,333 refresh_us=12696 crc=6e0d18f8
+I (117799) bench: tick=116 design=0 mode=1 us=118113313 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (117832) example: refresh_log pixels=30236 flushes=14 box=70,4,367,335 refresh_us=11856 crc=e06f835a
+I (118801) bench: tick=117 design=0 mode=1 us=119115341 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|—|RPM|--:--
+I (118830) example: refresh_log pixels=29336 flushes=14 box=70,4,367,333 refresh_us=12866 crc=71a9c1d6
+I (119803) bench: tick=118 design=0 mode=1 us=120116727 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (119830) example: refresh_log pixels=30236 flushes=14 box=70,4,367,335 refresh_us=11945 crc=e06f835a
+I (120801) bench: tick=119 design=0 mode=1 us=121114774 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (121802) bench: tick=120 design=0 mode=1 us=122116604 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (122803) bench: tick=121 design=0 mode=1 us=123117662 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (123802) bench: tick=122 design=0 mode=1 us=124116331 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (124805) bench: tick=123 design=0 mode=1 us=125119403 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|0|RPM|--:--
+I (124835) example: refresh_log pixels=29336 flushes=14 box=70,4,367,333 refresh_us=13063 crc=6e0d18f8
+I (125807) bench: tick=124 design=0 mode=1 us=126121137 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|—|RPM|--:--
+I (125826) example: refresh_log pixels=4932 flushes=2 box=164,178,217,283 refresh_us=4342 crc=71a9c1d6
+I (126809) bench: tick=125 design=0 mode=1 us=127123205 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (126838) example: refresh_log pixels=30236 flushes=14 box=70,4,367,335 refresh_us=11809 crc=e06f835a
+I (127807) bench: tick=126 design=0 mode=1 us=128121738 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (128810) bench: tick=127 design=0 mode=1 us=129124611 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|—|RPM|--:--
+I (128842) example: refresh_log pixels=29336 flushes=14 box=70,4,367,333 refresh_us=13669 crc=71a9c1d6
+I (129809) bench: tick=128 design=0 mode=1 us=130122808 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|—|RPM|--:--
+I (130809) bench: tick=129 design=0 mode=1 us=131124541 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2750|RPM|--:--
+I (130838) example: refresh_log pixels=29804 flushes=14 box=70,4,367,329 refresh_us=11804 crc=8e2d90c4
+I (131809) bench: tick=130 design=0 mode=1 us=132124289 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|—|RPM|--:--
+I (131838) example: refresh_log pixels=29120 flushes=14 box=70,4,367,329 refresh_us=12930 crc=71a9c1d6
+I (132810) bench: tick=131 design=0 mode=1 us=133124634 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2750|RPM|--:--
+I (132839) example: refresh_log pixels=29804 flushes=14 box=70,4,367,329 refresh_us=11904 crc=8e2d90c4
+I (133816) bench: tick=132 design=0 mode=2 us=134130566 rtc=0 layout=0 reset=1 labels=|2|EXIT|2.4|km|°C|95|V|12.6|Reconnecting|--:--
+I (133845) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10480 crc=154c7ce0
+I (134818) bench: tick=133 design=0 mode=2 us=135132478 rtc=0 layout=0 reset=1 labels=|2|EXIT|2.4|km|°C|96|V|14.1|Reconnecting|--:--
+I (134846) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10488 crc=f0d1e434
+I (135820) bench: tick=134 design=0 mode=2 us=136134575 rtc=0 layout=0 reset=1 labels=|2|EXIT|2.4|km|°C|97|V|14.1|Reconnecting|--:--
+I (135848) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10498 crc=a94ec380
+I (136820) bench: tick=135 design=0 mode=2 us=137134924 rtc=0 layout=0 reset=1 labels=|400|m|°C|98|V|14.1|--:--
+I (136846) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10248 crc=f1ad32e6
+I (137825) bench: tick=136 design=0 mode=2 us=138139321 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|99|V|14.1|--:--
+I (137853) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10088 crc=d592beea
+I (138824) bench: tick=137 design=0 mode=2 us=139139327 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|100|V|12.6|--:--
+I (138851) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10379 crc=8faecebb
+I (139825) bench: tick=138 design=0 mode=2 us=140140594 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|101|V|14.1|--:--
+I (139854) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10363 crc=0639c3d3
+I (140827) bench: tick=139 design=0 mode=2 us=141142341 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|—|V|12.6|--:--
+I (140853) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10119 crc=1cdd6723
+I (141828) bench: tick=140 design=0 mode=2 us=142143039 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|103|V|14.1|Reconnecting|--:--
+I (141856) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10431 crc=7bf21b5f
+I (142828) bench: tick=141 design=0 mode=2 us=143143255 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|104|V|14.1|Reconnecting|--:--
+I (142855) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10310 crc=19e5d6c8
+I (143829) bench: tick=142 design=0 mode=2 us=144144123 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|105|V|14.1|Reconnecting|--:--
+I (143857) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10400 crc=068baccc
+I (144830) bench: tick=143 design=0 mode=2 us=145145629 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|106|V|14.1|Reconnecting|--:--
+I (144860) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10799 crc=e21da68f
+I (145831) bench: tick=144 design=0 mode=2 us=146146134 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|107|V|14.1|Reconnecting|--:--
+I (145860) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10889 crc=11982669
+I (146832) bench: tick=145 design=0 mode=2 us=147148482 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|108|V|12.6|Reconnecting|--:--
+I (146862) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10510 crc=5290f2a5
+I (147834) bench: tick=146 design=0 mode=2 us=148150480 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|—|V|12.6|Reconnecting|--:--
+I (147863) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10589 crc=537d39a0
+I (148836) bench: tick=147 design=0 mode=2 us=149152243 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|110|V|14.1|Reconnecting|--:--
+I (148864) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10482 crc=ddda3aec
+I (149837) bench: tick=148 design=0 mode=2 us=150153455 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|111|V|14.1|Reconnecting|--:--
+I (149865) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10429 crc=3365065c
+I (150838) bench: tick=149 design=0 mode=2 us=151153438 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|—|V|—|Reconnecting|--:--
+I (150866) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10415 crc=773dfa1b
+I (151837) bench: tick=150 design=0 mode=2 us=152152888 rtc=0 layout=0 reset=1 labels=|2|EXIT|2.4|km|°C|—|V|—|--:--
+I (151864) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10077 crc=405b20be
+I (152839) bench: tick=151 design=0 mode=2 us=153154891 rtc=0 layout=0 reset=1 labels=|2|EXIT|2.4|km|°C|—|V|14.2|--:--
+I (152867) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10173 crc=0ddc7bd9
+I (153842) bench: tick=152 design=0 mode=2 us=154157575 rtc=0 layout=0 reset=1 labels=|2|EXIT|2.4|km|°C|—|V|—|--:--
+I (153870) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10280 crc=405b20be
+I (154842) bench: tick=153 design=0 mode=2 us=155158884 rtc=0 layout=0 reset=1 labels=|2|EXIT|2.4|km|°C|108|V|14.2|Reconnecting|--:--
+I (154871) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10454 crc=46c85883
+I (155838) bench: tick=154 design=0 mode=3 us=156154349 rtc=0 layout=0 reset=1 labels=|2|EXIT|1.5|mi|Reconnecting|--:--
+I (155864) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9690 crc=8ca3108c
+I (156838) bench: tick=155 design=0 mode=3 us=157154432 rtc=0 layout=0 reset=1 labels=|2|EXIT|1.5|mi|Reconnecting|--:--
+I (156865) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9401 crc=8ca3108c
+I (157838) bench: tick=156 design=0 mode=3 us=158154925 rtc=0 layout=0 reset=1 labels=|2|EXIT|1.5|mi|Reconnecting|--:--
+I (157867) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9815 crc=8ca3108c
+I (158837) bench: tick=157 design=0 mode=3 us=159153469 rtc=0 layout=0 reset=1 labels=|1310|ft|--:--
+I (158859) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9037 crc=72e3565b
+I (159838) bench: tick=158 design=0 mode=3 us=160154482 rtc=0 layout=0 reset=1 labels=|2|EXIT|1310|ft|--:--
+I (159861) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9567 crc=eef4f6e8
+I (160842) bench: tick=159 design=0 mode=3 us=161158013 rtc=0 layout=0 reset=1 labels=|2|EXIT|1310|ft|--:--
+I (160868) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9643 crc=eef4f6e8
+I (161842) bench: tick=160 design=0 mode=3 us=162158367 rtc=0 layout=0 reset=1 labels=|2|EXIT|1310|ft|--:--
+I (161870) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9817 crc=eef4f6e8
+I (162843) bench: tick=161 design=0 mode=3 us=163160219 rtc=0 layout=0 reset=1 labels=|2|EXIT|1310|ft|--:--
+I (162869) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9472 crc=eef4f6e8
+I (163845) bench: tick=162 design=0 mode=3 us=164161783 rtc=0 layout=0 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (163872) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9860 crc=69fc561d
+I (164845) bench: tick=163 design=0 mode=3 us=165162053 rtc=0 layout=0 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (164871) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9906 crc=69fc561d
+I (165845) bench: tick=164 design=0 mode=3 us=166162018 rtc=0 layout=0 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (165873) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10223 crc=69fc561d
+I (166845) bench: tick=165 design=0 mode=3 us=167162204 rtc=0 layout=0 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (166878) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9704 crc=69fc561d
+I (167845) bench: tick=166 design=0 mode=3 us=168162188 rtc=0 layout=0 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (167874) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10255 crc=69fc561d
+I (168845) bench: tick=167 design=0 mode=3 us=169162126 rtc=0 layout=0 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (168873) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10001 crc=69fc561d
+I (169847) bench: tick=168 design=0 mode=3 us=170163868 rtc=0 layout=0 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (169875) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10041 crc=69fc561d
+I (170847) bench: tick=169 design=0 mode=3 us=171165187 rtc=0 layout=0 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (170875) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9980 crc=69fc561d
+I (171846) bench: tick=170 design=0 mode=3 us=172163684 rtc=0 layout=0 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (171875) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10194 crc=69fc561d
+I (172849) bench: tick=171 design=0 mode=3 us=173166399 rtc=0 layout=0 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (172877) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9876 crc=69fc561d
+I (173846) bench: tick=172 design=0 mode=3 us=174163526 rtc=0 layout=0 reset=1 labels=|2|EXIT|1.5|mi|--:--
+I (173873) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9920 crc=0e8cd108
+I (174849) bench: tick=173 design=0 mode=3 us=175166478 rtc=0 layout=0 reset=1 labels=|2|EXIT|1.5|mi|--:--
+I (174875) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9502 crc=0e8cd108
+I (175851) bench: tick=174 design=0 mode=3 us=176168424 rtc=0 layout=0 reset=1 labels=|2|EXIT|1.5|mi|--:--
+I (175877) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9818 crc=0e8cd108
+I (176853) bench: tick=175 design=0 mode=3 us=177170405 rtc=0 layout=0 reset=1 labels=|2|EXIT|1.5|mi|Reconnecting|--:--
+I (176879) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9915 crc=8ca3108c
+I (177853) bench: tick=176 design=0 mode=0 us=178170026 rtc=0 layout=0 reset=1 labels=|°C|95|°C|32|V|12.6|2:55|--:--
+I (177877) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6423 crc=be0b87dc
+I (178852) bench: tick=177 design=0 mode=0 us=179170220 rtc=0 layout=0 reset=1 labels=|°C|96|°C|32|V|14.1|2:56|--:--
+I (178876) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6558 crc=b19820fd
+I (179852) bench: tick=178 design=0 mode=0 us=180170328 rtc=0 layout=0 reset=1 labels=|°C|97|°C|32|V|14.1|2:57|--:--
+I (179877) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6624 crc=1cb1234e
+I (180854) bench: tick=179 design=0 mode=0 us=181171605 rtc=0 layout=0 reset=1 labels=|°C|98|°C|32|V|14.1|2:58|--:--
+I (180877) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6937 crc=c991e12c
+I (181855) bench: tick=180 design=0 mode=0 us=182173119 rtc=0 layout=0 reset=1 labels=|rpm|2600|km/h|—|LOAD %|22|TPS %|16|--:--
+I (181878) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6485 crc=858559e2
+I (182857) bench: tick=181 design=0 mode=0 us=183175473 rtc=0 layout=0 reset=1 labels=|rpm|0|km/h|—|LOAD %|22|TPS %|16|--:--
+I (182885) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6418 crc=ed16ec52
+I (183858) bench: tick=182 design=0 mode=0 us=184176206 rtc=0 layout=0 reset=1 labels=|rpm|2600|km/h|—|LOAD %|22|TPS %|16|--:--
+I (183882) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6431 crc=858559e2
+I (184859) bench: tick=183 design=0 mode=0 us=185176593 rtc=0 layout=0 reset=1 labels=|rpm|—|km/h|—|LOAD %|—|TPS %|—|--:--
+I (184884) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6463 crc=8f729364
+I (185860) bench: tick=184 design=0 mode=0 us=186177391 rtc=0 layout=0 reset=1 labels=|rpm|2600|km/h|—|LOAD %|22|TPS %|16|--:--
+I (185884) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6674 crc=858559e2
+I (186859) bench: tick=185 design=0 mode=0 us=187177494 rtc=0 layout=0 reset=1 labels=|rpm|2600|km/h|—|LOAD %|22|TPS %|16|--:--
+I (186882) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6358 crc=858559e2
+I (187859) bench: tick=186 design=0 mode=4 us=188177268 rtc=0 layout=0 reset=1 labels=|--:--|TROUBLE CODES|STORED|P0113|PENDING|P0135
+I (187885) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6053 crc=06017424
+I (188859) bench: tick=187 design=0 mode=4 us=189177411 rtc=0 layout=0 reset=1 labels=|--:--|TROUBLE CODES|STORED|P0113|STORED|P0135|AND 3 MORE
+I (188884) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6105 crc=2c4ac116
+I (189859) bench: tick=188 design=0 mode=4 us=190178007 rtc=0 layout=0 reset=1 labels=|--:--|TROUBLE CODES|STORED|P0113|STORED|P0135|AND 3 MORE
+I (189884) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6082 crc=2c4ac116
+I (190860) bench: tick=189 design=0 mode=0 us=191178708 rtc=0 layout=0 reset=1 labels=|°C|108|°C|32|V|12.6|3:08|--:--
+I (190883) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6581 crc=f1ea3680
+I (191860) bench: tick=190 design=0 mode=0 us=192178779 rtc=0 layout=0 reset=1 labels=|°C|—|°C|—|V|12.6|3:09|--:--
+I (191884) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6617 crc=ba1e9ada
+I (192862) bench: tick=191 design=0 mode=0 us=193180395 rtc=0 layout=0 reset=1 labels=|°C|110|°C|32|V|14.1|3:10|--:--
+I (192885) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6638 crc=5df3ed6a
+I (193864) bench: tick=192 design=0 mode=0 us=194181894 rtc=0 layout=0 reset=1 labels=|°C|111|°C|32|V|14.1|3:11|--:--
+I (193888) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6903 crc=94b65c7b
+I (194866) bench: tick=193 design=0 mode=0 us=195184252 rtc=0 layout=0 reset=1 labels=|°C|—|°C|—|V|—|3:12|--:--
+I (194888) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6588 crc=2bb58674
+I (195865) bench: tick=194 design=0 mode=0 us=196183889 rtc=0 layout=0 reset=1 labels=|rpm|—|km/h|—|LOAD %|—|TPS %|—|--:--
+I (195890) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6282 crc=8f729364
+I (196864) bench: tick=195 design=0 mode=0 us=197183465 rtc=0 layout=0 reset=1 labels=|rpm|2750|km/h|—|LOAD %|22|TPS %|16|--:--
+I (196888) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6368 crc=539e8632
+I (197865) bench: tick=196 design=0 mode=0 us=198183980 rtc=0 layout=0 reset=1 labels=|rpm|—|km/h|—|LOAD %|—|TPS %|—|--:--
+I (197890) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6153 crc=8f729364
+I (198867) bench: tick=197 design=0 mode=0 us=199185893 rtc=0 layout=0 reset=1 labels=|rpm|2750|km/h|—|LOAD %|22|TPS %|16|--:--
+I (198891) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6321 crc=539e8632
+I (199869) bench: tick=198 design=0 mode=1 us=200188153 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|0|RPM|--:--
+I (199900) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=14271 crc=6e0d18f8
+I (200862) bench: tick=199 design=0 mode=1 us=201181114 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|1200|RPM|--:--
+I (200889) example: refresh_log pixels=19372 flushes=10 box=70,8,217,323 refresh_us=9207 crc=f53fdfe1
+I (201863) bench: tick=200 design=0 mode=1 us=202181304 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (201887) example: refresh_log pixels=21016 flushes=9 box=164,4,367,333 refresh_us=7771 crc=e06f835a
+I (202861) bench: tick=201 design=0 mode=1 us=203180697 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (203862) bench: tick=202 design=0 mode=1 us=204181836 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (204865) bench: tick=203 design=0 mode=1 us=205184819 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|0|RPM|--:--
+I (204895) example: refresh_log pixels=29336 flushes=14 box=70,4,367,333 refresh_us=12957 crc=6e0d18f8
+I (205866) bench: tick=204 design=0 mode=1 us=206185941 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (205895) example: refresh_log pixels=30236 flushes=14 box=70,4,367,335 refresh_us=12109 crc=e06f835a
+I (206865) bench: tick=205 design=0 mode=1 us=207184923 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|—|RPM|--:--
+I (206896) example: refresh_log pixels=29336 flushes=14 box=70,4,367,333 refresh_us=13171 crc=71a9c1d6
+I (207868) bench: tick=206 design=0 mode=1 us=208187121 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (207896) example: refresh_log pixels=30236 flushes=14 box=70,4,367,335 refresh_us=12385 crc=e06f835a
+I (208868) bench: tick=207 design=0 mode=1 us=209187403 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (209870) bench: tick=208 design=0 mode=1 us=210189152 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (210869) bench: tick=209 design=0 mode=1 us=211189143 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (211870) bench: tick=210 design=0 mode=1 us=212190315 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (212870) bench: tick=211 design=0 mode=1 us=213189905 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|0|RPM|--:--
+I (212900) example: refresh_log pixels=29336 flushes=14 box=70,4,367,333 refresh_us=12992 crc=6e0d18f8
+I (213871) bench: tick=212 design=0 mode=1 us=214190907 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|—|RPM|--:--
+I (213891) example: refresh_log pixels=4932 flushes=2 box=164,178,217,283 refresh_us=4332 crc=71a9c1d6
+I (214873) bench: tick=213 design=0 mode=1 us=215192911 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (214901) example: refresh_log pixels=30236 flushes=14 box=70,4,367,335 refresh_us=11827 crc=e06f835a
+I (215873) bench: tick=214 design=0 mode=1 us=216193170 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (216876) bench: tick=215 design=0 mode=1 us=217195358 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|—|RPM|--:--
+I (216906) example: refresh_log pixels=29336 flushes=14 box=70,4,367,333 refresh_us=13318 crc=71a9c1d6
+I (217875) bench: tick=216 design=0 mode=1 us=218194312 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|—|RPM|--:--
+I (218878) bench: tick=217 design=0 mode=1 us=219198105 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2750|RPM|--:--
+I (218906) example: refresh_log pixels=29804 flushes=14 box=70,4,367,329 refresh_us=11718 crc=8e2d90c4
+I (219878) bench: tick=218 design=0 mode=1 us=220198826 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|—|RPM|--:--
+I (219911) example: refresh_log pixels=29120 flushes=14 box=70,4,367,329 refresh_us=13368 crc=71a9c1d6
+I (220879) bench: tick=219 design=0 mode=1 us=221199451 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2750|RPM|--:--
+I (220908) example: refresh_log pixels=29804 flushes=14 box=70,4,367,329 refresh_us=11985 crc=8e2d90c4
+I (221888) bench: tick=220 design=0 mode=2 us=222208208 rtc=0 layout=0 reset=1 labels=|2|EXIT|2.4|km|°C|95|V|12.6|Reconnecting|--:--
+I (221916) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10524 crc=154c7ce0
+I (222889) bench: tick=221 design=0 mode=2 us=223209450 rtc=0 layout=0 reset=1 labels=|2|EXIT|2.4|km|°C|96|V|14.1|Reconnecting|--:--
+I (222918) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10458 crc=f0d1e434
+I (223889) bench: tick=222 design=0 mode=2 us=224209216 rtc=0 layout=0 reset=1 labels=|2|EXIT|2.4|km|°C|97|V|14.1|Reconnecting|--:--
+I (223917) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10270 crc=a94ec380
+I (224887) bench: tick=223 design=0 mode=2 us=225207422 rtc=0 layout=0 reset=1 labels=|400|m|°C|98|V|14.1|--:--
+I (224914) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9874 crc=f1ad32e6
+I (225889) bench: tick=224 design=0 mode=2 us=226209392 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|99|V|14.1|--:--
+I (225916) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10129 crc=d592beea
+I (226890) bench: tick=225 design=0 mode=2 us=227210092 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|100|V|12.6|--:--
+I (226916) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10091 crc=8faecebb
+I (227889) bench: tick=226 design=0 mode=2 us=228210023 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|101|V|14.1|--:--
+I (227915) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10003 crc=0639c3d3
+I (228889) bench: tick=227 design=0 mode=2 us=229209728 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|—|V|12.6|--:--
+I (228916) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10601 crc=1cdd6723
+I (229890) bench: tick=228 design=0 mode=2 us=230211000 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|103|V|14.1|Reconnecting|--:--
+I (229918) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10705 crc=7bf21b5f
+I (230890) bench: tick=229 design=0 mode=2 us=231211156 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|104|V|14.1|Reconnecting|--:--
+I (230918) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10348 crc=19e5d6c8
+I (231891) bench: tick=230 design=0 mode=2 us=232211837 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|105|V|14.1|Reconnecting|--:--
+I (231918) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10601 crc=068baccc
+I (232892) bench: tick=231 design=0 mode=2 us=233212998 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|106|V|14.1|Reconnecting|--:--
+I (232919) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10391 crc=e21da68f
+I (233894) bench: tick=232 design=0 mode=2 us=234214347 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|107|V|14.1|Reconnecting|--:--
+I (233922) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10648 crc=11982669
+I (234895) bench: tick=233 design=0 mode=2 us=235215879 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|108|V|12.6|Reconnecting|--:--
+I (234925) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10725 crc=5290f2a5
+I (235896) bench: tick=234 design=0 mode=2 us=236217747 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|—|V|12.6|Reconnecting|--:--
+I (235925) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10794 crc=537d39a0
+I (236896) bench: tick=235 design=0 mode=2 us=237217381 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|110|V|14.1|Reconnecting|--:--
+I (236926) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=11067 crc=ddda3aec
+I (237895) bench: tick=236 design=0 mode=2 us=238216657 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|111|V|14.1|Reconnecting|--:--
+I (237927) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=11597 crc=3365065c
+I (238897) bench: tick=237 design=0 mode=2 us=239218865 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|—|V|—|Reconnecting|--:--
+I (238927) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10524 crc=773dfa1b
+I (239895) bench: tick=238 design=0 mode=2 us=240216436 rtc=0 layout=0 reset=1 labels=|2|EXIT|2.4|km|°C|—|V|—|--:--
+I (239923) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10194 crc=405b20be
+I (240895) bench: tick=239 design=0 mode=2 us=241216055 rtc=0 layout=0 reset=1 labels=|2|EXIT|2.4|km|°C|—|V|14.2|--:--
+I (240923) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9992 crc=0ddc7bd9
+I (241896) bench: tick=240 design=0 mode=2 us=242217100 rtc=0 layout=0 reset=1 labels=|2|EXIT|2.4|km|°C|—|V|—|--:--
+I (241922) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9930 crc=405b20be
+I (242899) bench: tick=241 design=0 mode=2 us=243220107 rtc=0 layout=0 reset=1 labels=|2|EXIT|2.4|km|°C|108|V|14.2|Reconnecting|--:--
+I (242928) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10420 crc=46c85883
+I (243894) bench: tick=242 design=0 mode=3 us=244216114 rtc=0 layout=0 reset=1 labels=|2|EXIT|1.5|mi|Reconnecting|--:--
+I (243920) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9718 crc=8ca3108c
+I (244896) bench: tick=243 design=0 mode=3 us=245217886 rtc=0 layout=0 reset=1 labels=|2|EXIT|1.5|mi|Reconnecting|--:--
+I (244923) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9658 crc=8ca3108c
+I (245897) bench: tick=244 design=0 mode=3 us=246219047 rtc=0 layout=0 reset=1 labels=|2|EXIT|1.5|mi|Reconnecting|--:--
+I (245924) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9887 crc=8ca3108c
+I (246896) bench: tick=245 design=0 mode=3 us=247218197 rtc=0 layout=0 reset=1 labels=|1310|ft|--:--
+I (246922) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9924 crc=72e3565b
+I (247899) bench: tick=246 design=0 mode=3 us=248220612 rtc=0 layout=0 reset=1 labels=|2|EXIT|1310|ft|--:--
+I (247924) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9651 crc=eef4f6e8
+I (248900) bench: tick=247 design=0 mode=3 us=249221394 rtc=0 layout=0 reset=1 labels=|2|EXIT|1310|ft|--:--
+I (248925) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9576 crc=eef4f6e8
+I (249900) bench: tick=248 design=0 mode=3 us=250221709 rtc=0 layout=0 reset=1 labels=|2|EXIT|1310|ft|--:--
+I (249927) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9905 crc=eef4f6e8
+I (250901) bench: tick=249 design=0 mode=3 us=251222889 rtc=0 layout=0 reset=1 labels=|2|EXIT|1310|ft|--:--
+I (250927) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9844 crc=eef4f6e8
+I (251902) bench: tick=250 design=0 mode=3 us=252225018 rtc=0 layout=0 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (251930) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9842 crc=69fc561d
+I (252902) bench: tick=251 design=0 mode=3 us=253224911 rtc=0 layout=0 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (252928) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9896 crc=69fc561d
+I (253904) bench: tick=252 design=0 mode=3 us=254226978 rtc=0 layout=0 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (253932) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10155 crc=69fc561d
+I (254904) bench: tick=253 design=0 mode=3 us=255226551 rtc=0 layout=0 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (254931) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9907 crc=69fc561d
+I (255906) bench: tick=254 design=0 mode=3 us=256228834 rtc=0 layout=0 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (255933) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9762 crc=69fc561d
+I (256908) bench: tick=255 design=0 mode=3 us=257230039 rtc=0 layout=0 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (256933) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9956 crc=69fc561d
+I (257908) bench: tick=256 design=0 mode=3 us=258230067 rtc=0 layout=0 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (257934) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9882 crc=69fc561d
+I (258908) bench: tick=257 design=0 mode=3 us=259230560 rtc=0 layout=0 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (258935) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9757 crc=69fc561d
+I (259907) bench: tick=258 design=0 mode=3 us=260230266 rtc=0 layout=0 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (259933) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9845 crc=69fc561d
+I (260909) bench: tick=259 design=0 mode=3 us=261232559 rtc=0 layout=0 reset=1 labels=|2|EXIT|1310|ft|Reconnecting|--:--
+I (260938) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9863 crc=69fc561d
+I (261906) bench: tick=260 design=0 mode=3 us=262229240 rtc=0 layout=0 reset=1 labels=|2|EXIT|1.5|mi|--:--
+I (261933) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9670 crc=0e8cd108
+I (262906) bench: tick=261 design=0 mode=3 us=263228951 rtc=0 layout=0 reset=1 labels=|2|EXIT|1.5|mi|--:--
+I (262931) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9646 crc=0e8cd108
+I (263906) bench: tick=262 design=0 mode=3 us=264229182 rtc=0 layout=0 reset=1 labels=|2|EXIT|1.5|mi|--:--
+I (263931) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9489 crc=0e8cd108
+I (264907) bench: tick=263 design=0 mode=3 us=265230039 rtc=0 layout=0 reset=1 labels=|2|EXIT|1.5|mi|Reconnecting|--:--
+I (264933) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=9873 crc=8ca3108c
+I (265905) bench: tick=264 design=0 mode=0 us=266227554 rtc=0 layout=0 reset=1 labels=|°C|95|°C|32|V|12.6|4:23|--:--
+I (265929) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6892 crc=06ef8e3d
+I (266904) bench: tick=265 design=0 mode=0 us=267226484 rtc=0 layout=0 reset=1 labels=|°C|96|°C|32|V|14.1|4:24|--:--
+I (266928) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6862 crc=d07cd393
+I (267905) bench: tick=266 design=0 mode=0 us=268228755 rtc=0 layout=0 reset=1 labels=|°C|97|°C|32|V|14.1|4:25|--:--
+I (267928) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6518 crc=a7bd8f2f
+I (268906) bench: tick=267 design=0 mode=0 us=269229606 rtc=0 layout=0 reset=1 labels=|°C|98|°C|32|V|14.1|4:26|--:--
+I (268928) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6469 crc=c116d7f1
+I (269906) bench: tick=268 design=0 mode=0 us=270229718 rtc=0 layout=0 reset=1 labels=|rpm|2600|km/h|—|LOAD %|22|TPS %|16|--:--
+I (269930) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6435 crc=858559e2
+I (270908) bench: tick=269 design=0 mode=0 us=271231337 rtc=0 layout=0 reset=1 labels=|rpm|0|km/h|—|LOAD %|22|TPS %|16|--:--
+I (270945) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6457 crc=ed16ec52
+I (271908) bench: tick=270 design=0 mode=0 us=272231256 rtc=0 layout=0 reset=1 labels=|rpm|2600|km/h|—|LOAD %|22|TPS %|16|--:--
+I (271930) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6416 crc=858559e2
+I (272910) bench: tick=271 design=0 mode=0 us=273233267 rtc=0 layout=0 reset=1 labels=|rpm|—|km/h|—|LOAD %|—|TPS %|—|--:--
+I (272934) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6230 crc=8f729364
+I (273911) bench: tick=272 design=0 mode=0 us=274234515 rtc=0 layout=0 reset=1 labels=|rpm|2600|km/h|—|LOAD %|22|TPS %|16|--:--
+I (273935) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6220 crc=858559e2
+I (274912) bench: tick=273 design=0 mode=0 us=275235319 rtc=0 layout=0 reset=1 labels=|rpm|2600|km/h|—|LOAD %|22|TPS %|16|--:--
+I (274936) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6292 crc=858559e2
+I (275909) bench: tick=274 design=0 mode=4 us=276233721 rtc=0 layout=0 reset=1 labels=|--:--|TROUBLE CODES|STORED|P0113|PENDING|P0135
+I (275935) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6098 crc=06017424
+I (276913) bench: tick=275 design=0 mode=4 us=277237029 rtc=0 layout=0 reset=1 labels=|--:--|TROUBLE CODES|STORED|P0113|STORED|P0135|AND 3 MORE
+I (276938) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6116 crc=2c4ac116
+I (277914) bench: tick=276 design=0 mode=4 us=278238255 rtc=0 layout=0 reset=1 labels=|--:--|TROUBLE CODES|STORED|P0113|STORED|P0135|AND 3 MORE
+I (277941) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6346 crc=2c4ac116
+I (278915) bench: tick=277 design=0 mode=0 us=279239141 rtc=0 layout=0 reset=1 labels=|°C|108|°C|32|V|12.6|4:36|--:--
+I (278939) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6655 crc=bf535d12
+I (279917) bench: tick=278 design=0 mode=0 us=280240698 rtc=0 layout=0 reset=1 labels=|°C|—|°C|—|V|12.6|4:37|--:--
+I (279939) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6217 crc=c239aaaa
+I (280920) bench: tick=279 design=0 mode=0 us=281243650 rtc=0 layout=0 reset=1 labels=|°C|110|°C|32|V|14.1|4:38|--:--
+I (280942) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6540 crc=c26012bd
+I (281921) bench: tick=280 design=0 mode=0 us=282244613 rtc=0 layout=0 reset=1 labels=|°C|111|°C|32|V|14.1|4:39|--:--
+I (281942) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6431 crc=3d31812a
+I (282921) bench: tick=281 design=0 mode=0 us=283244998 rtc=0 layout=0 reset=1 labels=|°C|—|°C|—|V|—|4:40|--:--
+I (282945) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6387 crc=76f52423
+I (283919) bench: tick=282 design=0 mode=0 us=284242802 rtc=0 layout=0 reset=1 labels=|rpm|—|km/h|—|LOAD %|—|TPS %|—|--:--
+I (283942) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6295 crc=8f729364
+I (284917) bench: tick=283 design=0 mode=0 us=285242087 rtc=0 layout=0 reset=1 labels=|rpm|2750|km/h|—|LOAD %|22|TPS %|16|--:--
+I (284940) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6445 crc=539e8632
+I (285918) bench: tick=284 design=0 mode=0 us=286242239 rtc=0 layout=0 reset=1 labels=|rpm|—|km/h|—|LOAD %|—|TPS %|—|--:--
+I (285942) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=5884 crc=8f729364
+I (286918) bench: tick=285 design=0 mode=0 us=287242343 rtc=0 layout=0 reset=1 labels=|rpm|2750|km/h|—|LOAD %|22|TPS %|16|--:--
+I (286943) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=6507 crc=539e8632
+I (287919) bench: tick=286 design=0 mode=1 us=288243572 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|0|RPM|--:--
+I (287949) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=14434 crc=6e0d18f8
+I (288911) bench: tick=287 design=0 mode=1 us=289235570 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|1200|RPM|--:--
+I (288937) example: refresh_log pixels=19372 flushes=10 box=70,8,217,323 refresh_us=8812 crc=f53fdfe1
+I (289913) bench: tick=288 design=0 mode=1 us=290237742 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (289936) example: refresh_log pixels=21016 flushes=9 box=164,4,367,333 refresh_us=7514 crc=e06f835a
+I (290913) bench: tick=289 design=0 mode=1 us=291237202 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (291915) bench: tick=290 design=0 mode=1 us=292239444 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (292915) bench: tick=291 design=0 mode=1 us=293240366 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|0|RPM|--:--
+I (292945) example: refresh_log pixels=29336 flushes=14 box=70,4,367,333 refresh_us=12920 crc=6e0d18f8
+I (293916) bench: tick=292 design=0 mode=1 us=294241430 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (293945) example: refresh_log pixels=30236 flushes=14 box=70,4,367,335 refresh_us=12372 crc=e06f835a
+I (294916) bench: tick=293 design=0 mode=1 us=295241484 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|—|RPM|--:--
+I (294944) example: refresh_log pixels=29336 flushes=14 box=70,4,367,333 refresh_us=12464 crc=71a9c1d6
+I (295918) bench: tick=294 design=0 mode=1 us=296242875 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (295946) example: refresh_log pixels=30236 flushes=14 box=70,4,367,335 refresh_us=11886 crc=e06f835a
+I (296916) bench: tick=295 design=0 mode=1 us=297241127 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (297917) bench: tick=296 design=0 mode=1 us=298241933 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (298917) bench: tick=297 design=0 mode=1 us=299241782 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (299916) bench: tick=298 design=0 mode=1 us=300240872 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (300920) bench: tick=299 design=0 mode=1 us=301244788 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|0|RPM|--:--
+I (300949) example: refresh_log pixels=29336 flushes=14 box=70,4,367,333 refresh_us=13334 crc=6e0d18f8
+I (301920) bench: tick=300 design=0 mode=1 us=302245635 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|—|RPM|--:--
+I (301942) example: refresh_log pixels=4932 flushes=2 box=164,178,217,283 refresh_us=4385 crc=71a9c1d6
+I (302921) bench: tick=301 design=0 mode=1 us=303246220 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (302949) example: refresh_log pixels=30236 flushes=14 box=70,4,367,335 refresh_us=12205 crc=e06f835a
+I (303921) bench: tick=302 design=0 mode=1 us=304246600 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (304923) bench: tick=303 design=0 mode=1 us=305248722 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|—|RPM|--:--
+I (304953) example: refresh_log pixels=29336 flushes=14 box=70,4,367,333 refresh_us=12659 crc=71a9c1d6
+I (305920) bench: tick=304 design=0 mode=1 us=306245882 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|—|RPM|--:--
+I (306921) bench: tick=305 design=0 mode=1 us=307246695 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2750|RPM|--:--
+I (306949) example: refresh_log pixels=29804 flushes=14 box=70,4,367,329 refresh_us=11603 crc=8e2d90c4
+I (307923) bench: tick=306 design=0 mode=1 us=308248403 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|—|RPM|--:--
+I (307952) example: refresh_log pixels=29120 flushes=14 box=70,4,367,329 refresh_us=12898 crc=71a9c1d6
+I (308924) bench: tick=307 design=0 mode=1 us=309249825 rtc=0 layout=0 reset=1 labels=|D|C|—|—|MPH|2750|RPM|--:--
+I (308955) example: refresh_log pixels=29804 flushes=14 box=70,4,367,329 refresh_us=11697 crc=8e2d90c4
+I (309931) bench: tick=308 design=0 mode=2 us=310257525 rtc=0 layout=0 reset=1 labels=|2|EXIT|2.4|km|°C|95|V|12.6|Reconnecting|--:--
+I (309955) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10284 crc=154c7ce0
+I (310932) bench: tick=309 design=0 mode=2 us=311258228 rtc=0 layout=0 reset=1 labels=|2|EXIT|2.4|km|°C|96|V|14.1|Reconnecting|--:--
+I (310960) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10529 crc=f0d1e434
+I (311932) bench: tick=310 design=0 mode=2 us=312258122 rtc=0 layout=0 reset=1 labels=|2|EXIT|2.4|km|°C|97|V|14.1|Reconnecting|--:--
+I (311959) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10271 crc=a94ec380
+I (312930) bench: tick=311 design=0 mode=2 us=313256303 rtc=0 layout=0 reset=1 labels=|400|m|°C|98|V|14.1|--:--
+I (312958) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10252 crc=f1ad32e6
+I (313933) bench: tick=312 design=0 mode=2 us=314258430 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|99|V|14.1|--:--
+I (313958) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10242 crc=d592beea
+I (314934) bench: tick=313 design=0 mode=2 us=315260195 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|100|V|12.6|--:--
+I (314961) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10363 crc=8faecebb
+I (315937) bench: tick=314 design=0 mode=2 us=316262602 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|101|V|14.1|--:--
+I (315964) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10435 crc=0639c3d3
+I (316937) bench: tick=315 design=0 mode=2 us=317263511 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|—|V|12.6|--:--
+I (316964) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10148 crc=1cdd6723
+I (317937) bench: tick=316 design=0 mode=2 us=318263606 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|103|V|14.1|Reconnecting|--:--
+I (317965) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10499 crc=7bf21b5f
+I (318938) bench: tick=317 design=0 mode=2 us=319264723 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|104|V|14.1|Reconnecting|--:--
+I (318969) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=12048 crc=19e5d6c8
+I (319938) bench: tick=318 design=0 mode=2 us=320264916 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|105|V|14.1|Reconnecting|--:--
+I (319968) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=11066 crc=068baccc
+I (320938) bench: tick=319 design=0 mode=2 us=321264576 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|106|V|14.1|Reconnecting|--:--
+I (320969) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10460 crc=e21da68f
+I (321939) bench: tick=320 design=0 mode=2 us=322265130 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|107|V|14.1|Reconnecting|--:--
+I (321970) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10843 crc=11982669
+I (322939) bench: tick=321 design=0 mode=2 us=323265075 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|108|V|12.6|Reconnecting|--:--
+I (322967) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10978 crc=5290f2a5
+I (323942) bench: tick=322 design=0 mode=2 us=324268714 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|—|V|12.6|Reconnecting|--:--
+I (323972) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10945 crc=537d39a0
+I (324945) bench: tick=323 design=0 mode=2 us=325271378 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|110|V|14.1|Reconnecting|--:--
+I (324973) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10754 crc=ddda3aec
+I (325944) bench: tick=324 design=0 mode=2 us=326271210 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|111|V|14.1|Reconnecting|--:--
+I (325972) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10596 crc=3365065c
+I (326945) bench: tick=325 design=0 mode=2 us=327272093 rtc=0 layout=0 reset=1 labels=|2|EXIT|400|m|°C|—|V|—|Reconnecting|--:--
+I (326973) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10171 crc=773dfa1b
+I (327943) bench: tick=326 design=0 mode=2 us=328270020 rtc=0 layout=0 reset=1 labels=|2|EXIT|2.4|km|°C|—|V|—|--:--
+I (327968) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10088 crc=405b20be
+I (328942) bench: tick=327 design=0 mode=2 us=329269240 rtc=0 layout=0 reset=1 labels=|2|EXIT|2.4|km|°C|—|V|14.2|--:--
+I (328969) example: refresh_log pixels=217156 flushes=49 box=0,0,465,465 refresh_us=10567 crc=0ddc7bd9

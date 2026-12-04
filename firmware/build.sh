@@ -51,6 +51,8 @@ ancs|bench|-DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_OBD_PHONE=ON -DMFD_STARTUP_ANIMAT
 obd|bench|-DMFD_ENDURANCE=ON -DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_OBD_BENCH=ON|sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.ble-central.defaults|Read-only OBD acquisition state machine on the Vgate (#15)
 coex|diagnostic|-DMFD_ENDURANCE=ON -DMFD_REDUCED_DRAW_BUFFERS=ON -DMFD_COEX_BENCH=ON|sdkconfig.defaults;sdkconfig.ble.defaults;sdkconfig.coex.defaults|Combined BLE and Wi-Fi diagnostic
 qemu-endurance|emulator|-DMFD_ENDURANCE=ON -DMFD_VIRTUAL_PANEL=ON|sdkconfig.defaults;../virtual/sdkconfig.qemu.defaults|Espressif QEMU endurance image; never flash
+qemu-refresh-log|emulator|-DMFD_ENDURANCE=ON -DMFD_VIRTUAL_PANEL=ON -DMFD_REFRESH_LOG=ON|sdkconfig.defaults;../virtual/sdkconfig.qemu.defaults|QEMU endurance image with the per-refresh log (Speed and RPM redraw study); never flash
+qemu-refresh-log-retained|emulator|-DMFD_ENDURANCE=ON -DMFD_VIRTUAL_PANEL=ON -DMFD_REFRESH_LOG=ON -DMFD_GEN3_RETAINED_SPEED=ON|sdkconfig.defaults;../virtual/sdkconfig.qemu.defaults|As qemu-refresh-log, with the retained Speed and RPM scene (default-off prototype); never flash
 '
 
 # Retired variants (owner decision, 2026-12-02): finished qualification benches whose results are recorded in
@@ -62,7 +64,7 @@ RETIRED='rtc wifi ble-central ble-peripheral ble-dual cts cts-persist vgate vgat
 # dashboard, the endurance and OBD benches and the emulator image are still in use on the bench, so they are
 # not retired, but `all`, and therefore CI, skips them too: build them by name, and nothing checks that they
 # still compile.
-LOCAL_ONLY='dashboard endurance endurance-58 obd qemu-endurance ancs'
+LOCAL_ONLY='dashboard endurance endurance-58 obd qemu-endurance qemu-refresh-log qemu-refresh-log-retained ancs'
 
 BASE_IMAGE='espressif/idf@sha256:bf72fe7a15c22849a9a94147301165a545fb8905d97c176cf748e3e4614cac84'
 PROJECT_DIR=firmware/waveshare

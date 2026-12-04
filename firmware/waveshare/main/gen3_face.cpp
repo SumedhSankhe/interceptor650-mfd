@@ -4,6 +4,7 @@
 #endif
 #include "mfd/gen2_format.hpp"
 #include "mfd/gen3.hpp"
+#include "mfd/gen3_speed_update.hpp"
 #include "mfd/gen3_text.hpp"
 #include "mfd/pod_navigation.hpp"
 #include "mfd/hmi.hpp"
@@ -77,12 +78,16 @@ g3::Navigator &nav_at(std::uint64_t now_ms) {
 }
 
 // One line of text centred on `x`, its line box starting at `top`.
+void place(lv_obj_t *obj, const lv_font_t *font, int x, int top, int lh) {
+    lv_obj_align(obj, LV_ALIGN_TOP_MID, x - centre, top + (lh - font->line_height) / 2);
+}
+
 lv_obj_t *text(const std::string &s, const lv_font_t *font, int x, int top, int lh, unsigned color) {
     auto *obj = lv_label_create(lv_scr_act());
     lv_label_set_text(obj, s.c_str());
     lv_obj_set_style_text_color(obj, lv_color_hex(color), 0);
     lv_obj_set_style_text_font(obj, font, 0);
-    lv_obj_align(obj, LV_ALIGN_TOP_MID, x - centre, top + (lh - font->line_height) / 2);
+    place(obj, font, x, top, lh);
     texts.push_back(obj);
     return obj;
 }
@@ -254,6 +259,222 @@ void draw_speed(const ApplicationSnapshot &s, const Palette &p) {
     text(rpm_text, &gen3_o40, left + w_rpm / 2, rpm_top, rpm_lh, p.primary);
     text(g3::text::speed_rpm, &gen3_l19, left + w_rpm + 8 + w_label / 2, rpm_top + 14, rpm_lh - 14, p.secondary);
 }
+
+#ifdef MFD_GEN3_RETAINED_SPEED
+// ---- Speed and RPM mode, retained objects (default-off option MFD_GEN3_RETAINED_SPEED) ---------------------------
+// The default path above deletes and recreates every object on each render, which invalidates the whole panel.
+// This path builds the scene once and then changes only what differs: label text, the RPM ring segments whose tone
+// changed and the charge needle. The ring and the needle are drawn by one transparent panel-sized object each, in
+// the same z-order and with the same LVGL arc and line calls the arc and line widgets use, so each change can
+// invalidate just its own box (an lv_arc widget would invalidate its whole 442 x 442 square on any colour change).
+struct SpeedScene {
+    bool built = false;
+    const Palette *palette = nullptr;
+    bool miles = false;
+    uint32_t child_count = 0;
+    lv_obj_t *ring = nullptr, *needle = nullptr, *volts = nullptr, *speed = nullptr, *rpm = nullptr, *rpm_unit = nullptr,
+             *clock = nullptr, *footer = nullptr;
+    int w_rpm_label = 0;
+    g3::RpmArc arc;
+    bool has_needle = false;
+    std::array<lv_point_t, 2> needle_points{};
+    std::string volts_text, speed_text, rpm_text, clock_text;
+};
+SpeedScene scene;
+
+void segment_angles(int i, int &from, int &to) {
+    constexpr double step = 270.0 / arc_segments;
+    from = int(std::lround(135 + i * step + 1.2)) % 360;
+    to = int(std::lround(135 + (i + 1) * step - 1.2)) % 360;
+}
+
+lv_area_t to_area(const g3::PixelBox &b) { return lv_area_t{lv_coord_t(b.x1), lv_coord_t(b.y1), lv_coord_t(b.x2), lv_coord_t(b.y2)}; }
+
+void ring_draw(lv_event_t *e) {
+    auto *obj = lv_event_get_target(e);
+    auto *ctx = lv_event_get_draw_ctx(e);
+    lv_draw_arc_dsc_t dsc;
+    lv_draw_arc_dsc_init(&dsc);
+    lv_obj_init_draw_arc_dsc(obj, LV_PART_MAIN, &dsc);
+    lv_area_t coords;
+    lv_obj_get_coords(obj, &coords);
+    const lv_point_t middle{lv_coord_t(coords.x1 + centre), lv_coord_t(coords.y1 + centre)};
+    const Palette &p = *scene.palette;
+    for (int i = 0; i < arc_segments; ++i) {
+        int from, to;
+        segment_angles(i, from, to);
+        const auto box = g3::sector_box(coords.x1 + centre, coords.y1 + centre, arc_r_outer, arc_width, from, to);
+        const lv_area_t area = to_area(box);
+        if (!_lv_area_is_on(&area, ctx->clip_area)) continue;  // another part of the ring is being redrawn
+        switch (g3::segment_tone(unsigned(i), scene.arc)) {
+        case g3::SegmentTone::Lit: dsc.color = lv_color_hex(p.primary); break;
+        case g3::SegmentTone::LitZone: dsc.color = lv_color_hex(p.alert); break;
+        case g3::SegmentTone::Unlit: dsc.color = lv_color_hex(p.off); break;
+        case g3::SegmentTone::UnlitZone: dsc.color = lv_color_hex(p.zone); break;
+        }
+        lv_draw_arc(ctx, &dsc, &middle, arc_r_outer, uint16_t(from), uint16_t(to));
+    }
+}
+
+void needle_draw(lv_event_t *e) {
+    if (!scene.has_needle) return;
+    auto *obj = lv_event_get_target(e);
+    lv_draw_line_dsc_t dsc;
+    lv_draw_line_dsc_init(&dsc);
+    lv_obj_init_draw_line_dsc(obj, LV_PART_MAIN, &dsc);
+    lv_area_t coords;
+    lv_obj_get_coords(obj, &coords);
+    const lv_point_t a{lv_coord_t(coords.x1 + scene.needle_points[0].x), lv_coord_t(coords.y1 + scene.needle_points[0].y)};
+    const lv_point_t b{lv_coord_t(coords.x1 + scene.needle_points[1].x), lv_coord_t(coords.y1 + scene.needle_points[1].y)};
+    lv_draw_line(lv_event_get_draw_ctx(e), &dsc, &a, &b);
+}
+
+lv_obj_t *overlay(lv_event_cb_t draw) {
+    auto *o = lv_obj_create(lv_scr_act());
+    lv_obj_remove_style_all(o);
+    lv_obj_clear_flag(o, lv_obj_flag_t(LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE));
+    lv_obj_set_size(o, 466, 466);
+    lv_obj_set_pos(o, 0, 0);
+    lv_obj_add_event_cb(o, draw, LV_EVENT_DRAW_MAIN, nullptr);
+    return o;
+}
+
+// The needle's tip and pivot in panel pixels for an averaged voltage; false when there is no voltage.
+bool needle_points_for(const std::optional<double> &averaged, std::array<lv_point_t, 2> &out) {
+    const auto needle = g3::charge_needle(averaged);
+    if (!needle) return false;
+    const double a = rad(270 + *needle * 30);
+    out = {lv_point_t{lv_coord_t(centre), lv_coord_t(meter_pivot_y)},
+           lv_point_t{lv_coord_t(std::lround(centre + (meter_r + 12) * std::cos(a))),
+                      lv_coord_t(std::lround(meter_pivot_y + (meter_r + 12) * std::sin(a)))}};
+    return true;
+}
+
+g3::PixelBox needle_box(const std::array<lv_point_t, 2> &pts) {
+    constexpr int pad = 6 / 2 + 3;  // half the width, the rounded caps and anti-aliasing
+    return {std::min(pts[0].x, pts[1].x) - pad, std::min(pts[0].y, pts[1].y) - pad, std::max(pts[0].x, pts[1].x) + pad,
+            std::max(pts[0].y, pts[1].y) + pad};
+}
+
+std::string volts_string(const std::optional<double> &averaged) {
+    if (!averaged) return gen2::dash;
+    char volts[16];
+    std::snprintf(volts, sizeof(volts), "%.1f V", *averaged);
+    return volts;
+}
+
+// Both RPM labels are centred as a pair, so the number's width moves them.
+void place_rpm(int w_rpm) {
+    const int left = centre - (w_rpm + 8 + scene.w_rpm_label) / 2;
+    place(scene.rpm, &gen3_o40, left + w_rpm / 2, rpm_top, rpm_lh);
+    place(scene.rpm_unit, &gen3_l19, left + w_rpm + 8 + scene.w_rpm_label / 2, rpm_top + 14, rpm_lh - 14);
+}
+
+void collect_texts() {
+    texts = {scene.volts, scene.speed, scene.rpm, scene.rpm_unit, scene.clock};
+    if (scene.footer) texts.push_back(scene.footer);
+}
+
+// Build the scene on a cleaned screen, in the z-order of draw_speed().
+void build_speed_scene(const ApplicationSnapshot &s, const Palette &p, const Gen2FaceOptions &options) {
+    scene = SpeedScene{};
+    scene.palette = &p;
+    scene.miles = s.preferences.distance == DistanceUnit::Imperial;
+    scene.arc = g3::rpm_arc(s.telemetry[unsigned(Metric::Rpm)]);
+    scene.ring = overlay(ring_draw);
+    lv_obj_set_style_arc_width(scene.ring, arc_width, LV_PART_MAIN);
+    lv_obj_set_style_arc_opa(scene.ring, LV_OPA_COVER, LV_PART_MAIN);
+    lv_obj_set_style_arc_rounded(scene.ring, false, LV_PART_MAIN);
+
+    arc(centre, meter_pivot_y, meter_r, meter_width, meter_start, 268.5, p.alert);
+    arc(centre, meter_pivot_y, meter_r, meter_width, 271.5, meter_end, p.in_range);
+    for (int k = 0; k <= 8; ++k) {
+        const double a = rad(meter_start + k * (meter_end - meter_start) / 8);
+        const int r2 = meter_r + (k == 4 ? 25 : 19);
+        line(centre + (meter_r + 8) * std::cos(a), meter_pivot_y + (meter_r + 8) * std::sin(a), centre + r2 * std::cos(a),
+             meter_pivot_y + r2 * std::sin(a), k == 4 ? 4 : 2, k == 4 ? p.primary : p.secondary, false);
+    }
+    const double d_a = rad(meter_start - 7), c_a = rad(meter_end + 7);
+    text(g3::text::meter_d, &gen3_o23, int(std::lround(centre + (meter_r + 16) * std::cos(d_a))),
+         int(std::lround(meter_pivot_y + (meter_r + 16) * std::sin(d_a))) - 12, 26, p.alert);
+    text(g3::text::meter_c, &gen3_o23, int(std::lround(centre + (meter_r + 16) * std::cos(c_a))),
+         int(std::lround(meter_pivot_y + (meter_r + 16) * std::sin(c_a))) - 12, 26, p.in_range);
+
+    const auto averaged = voltage_average.value();
+    scene.needle = overlay(needle_draw);
+    lv_obj_set_style_line_width(scene.needle, 6, LV_PART_MAIN);
+    lv_obj_set_style_line_color(scene.needle, lv_color_hex(p.primary), LV_PART_MAIN);
+    lv_obj_set_style_line_rounded(scene.needle, true, LV_PART_MAIN);
+    scene.has_needle = needle_points_for(averaged, scene.needle_points);
+    scene.volts_text = volts_string(averaged);
+    scene.volts = text(scene.volts_text, &gen3_l19, centre, volts_top, volts_lh, p.secondary);
+
+    scene.speed_text = g3::speed_value(s.obd.at(ParamSlotId::VehicleSpeed), s.preferences.distance);
+    scene.speed = text(scene.speed_text, &gen3_o121, centre, speed_top, speed_lh, p.primary);
+    text(scene.miles ? g3::text::speed_mph : g3::text::speed_kmh, &gen3_l19, centre, speed_label_top, speed_label_lh, p.secondary);
+    scene.rpm_text = g3::rpm_value(s.telemetry[unsigned(Metric::Rpm)]);
+    scene.w_rpm_label = text_width(g3::text::speed_rpm, &gen3_l19);
+    scene.rpm = text(scene.rpm_text, &gen3_o40, centre, rpm_top, rpm_lh, p.primary);
+    scene.rpm_unit = text(g3::text::speed_rpm, &gen3_l19, centre, rpm_top + 14, rpm_lh - 14, p.secondary);
+    place_rpm(text_width(scene.rpm_text, &gen3_o40));
+    scene.clock_text = gen2_face_clock_text(s);
+    scene.clock = text(scene.clock_text, &gen3_l30, centre, clock_top, clock_lh, p.primary);
+    if (options.bench_label) scene.footer = text(options.bench_label, &gen2_14, centre, footer_top, footer_lh, p.secondary);
+    scene.child_count = lv_obj_get_child_cnt(lv_scr_act());
+    scene.built = true;
+    collect_texts();
+}
+
+void set_if_changed(lv_obj_t *label, std::string &held, const std::string &next) {
+    if (held == next) return;
+    held = next;
+    lv_label_set_text(label, held.c_str());
+}
+
+// Change only what differs from the built scene. False when the scene cannot be reused (not built, other palette or
+// units, or the screen's children are not the ones it built): the caller rebuilds.
+bool update_speed_scene(const ApplicationSnapshot &s, const Palette &p) {
+    auto *scr = lv_scr_act();
+    if (!scene.built || scene.palette != &p || scene.miles != (s.preferences.distance == DistanceUnit::Imperial) ||
+        lv_obj_get_child_cnt(scr) != scene.child_count || lv_obj_get_child(scr, 0) != scene.ring)
+        return false;
+    const auto next = g3::rpm_arc(s.telemetry[unsigned(Metric::Rpm)]);
+    for (unsigned i : g3::changed_segments(scene.arc, next, arc_segments)) {
+        int from, to;
+        segment_angles(int(i), from, to);
+        const auto area = to_area(g3::sector_box(centre, centre, arc_r_outer, arc_width, from, to));
+        lv_obj_invalidate_area(scene.ring, &area);
+    }
+    scene.arc = next;
+
+    const auto averaged = voltage_average.value();
+    std::array<lv_point_t, 2> pts{};
+    const bool has = needle_points_for(averaged, pts);
+    const bool moved = has != scene.has_needle || (has && (pts[1].x != scene.needle_points[1].x || pts[1].y != scene.needle_points[1].y));
+    if (moved) {
+        if (scene.has_needle) {
+            const auto old_area = to_area(needle_box(scene.needle_points));
+            lv_obj_invalidate_area(scene.needle, &old_area);
+        }
+        if (has) {
+            const auto new_area = to_area(needle_box(pts));
+            lv_obj_invalidate_area(scene.needle, &new_area);
+        }
+        scene.has_needle = has;
+        scene.needle_points = pts;
+    }
+    set_if_changed(scene.volts, scene.volts_text, volts_string(averaged));
+    set_if_changed(scene.speed, scene.speed_text, g3::speed_value(s.obd.at(ParamSlotId::VehicleSpeed), s.preferences.distance));
+    const auto rpm_text = g3::rpm_value(s.telemetry[unsigned(Metric::Rpm)]);
+    if (rpm_text != scene.rpm_text) {
+        set_if_changed(scene.rpm, scene.rpm_text, rpm_text);
+        place_rpm(text_width(scene.rpm_text, &gen3_o40));
+    }
+    set_if_changed(scene.clock, scene.clock_text, gen2_face_clock_text(s));
+    collect_texts();
+    return true;
+}
+#endif
 
 // ---- Navigation and Hybrid ---------------------------------------------------------------------------------------
 constexpr std::uint64_t extras_fresh_ms = 5000;     // extras older than this are not used (the app resends ~1.3 s)
@@ -521,17 +742,30 @@ void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const 
         extras.e = *held_extras;
     }
     if (nav.mode() == g3::Mode::Codes) {
+#ifdef MFD_GEN3_RETAINED_SPEED
+        scene.built = false;
+#endif
         gen2_face_render_screen(s, hmi::Screen::Codes, hmi::Mode::Codes, options);
         return;
     }
 
     const Palette &p = gen2_face_is_day(s) ? day : night;
+#ifdef MFD_GEN3_RETAINED_SPEED
+    if (nav.mode() == g3::Mode::SpeedRpm && update_speed_scene(s, p)) return;
+    scene.built = false;
+#endif
     auto *scr = lv_scr_act();
     lv_obj_clean(scr);
     lv_obj_set_style_bg_color(scr, lv_color_hex(p.ground), 0);
     lv_obj_set_style_bg_opa(scr, LV_OPA_COVER, 0);
-    if (nav.mode() == g3::Mode::SpeedRpm) draw_speed(s, p);
-    else if (nav.mode() == g3::Mode::Navigation) draw_navigation(s, view, extras, p);
+    if (nav.mode() == g3::Mode::SpeedRpm) {
+#ifdef MFD_GEN3_RETAINED_SPEED
+        build_speed_scene(s, p, options);
+        return;  // the scene carries its own clock and footer
+#else
+        draw_speed(s, p);
+#endif
+    } else if (nav.mode() == g3::Mode::Navigation) draw_navigation(s, view, extras, p);
     else if (nav.mode() == g3::Mode::Hybrid) draw_hybrid(s, d, view, extras, p);
     else draw_telemetry(s, d, nav.page(), p);
     text(gen2_face_clock_text(s), &gen3_l30, centre, clock_top, clock_lh, p.primary);
