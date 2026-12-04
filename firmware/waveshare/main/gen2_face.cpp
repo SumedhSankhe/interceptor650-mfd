@@ -349,7 +349,8 @@ void draw_pill(const Frame &f, unsigned count) {
 }
 } // namespace
 
-void gen2_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const Gen2FaceOptions &options) {
+namespace {
+hmi::Derived derive_with_app_time(const ApplicationSnapshot &s) {
     auto d = hmi::derive(s, config);
 #ifdef MFD_POD_LISTEN
     // Without trusted time the clock shows the Royal Enfield app's local time (below), and the day/night theme
@@ -359,18 +360,10 @@ void gen2_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const 
         pod_local_time(&app_hour, &app_minute))
         d.theme = hmi::theme_for_minute(app_hour * 60u + app_minute, config.schedule);
 #endif
-    auto &nav = nav_at(now_ms);
-    nav.set_conditions(hmi::navigator_conditions(d), now_ms);
-    const auto screen = nav.screen();
-    const Frame f{s, d, d.theme == hmi::Theme::Day ? day : night, screen, hmi::exception_state(s, d, screen),
-                  s.preferences.temperature, options};
+    return d;
+}
 
-    auto *scr = lv_scr_act();
-    lv_obj_clean(scr);
-    std::fill(std::begin(checked), std::end(checked), nullptr);
-    lv_obj_set_style_bg_color(scr, lv_color_hex(f.p.ground), 0);
-    lv_obj_set_style_bg_opa(scr, LV_OPA_COVER, 0);
-
+std::string shown_clock_text(const ApplicationSnapshot &s) {
     // Hours and minutes; unknown, unverified or unzoned time is the placeholder `--:--` (ADR-014).
     auto clock = display_clock(s.timestamp, s.clock);
 #ifdef MFD_POD_LISTEN
@@ -388,7 +381,21 @@ void gen2_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const 
         clock.text = text;
     }
 #endif
-    checked[0] = draw(clock_text(clock).c_str(), f30, Anchor::Centre, centre, clock_top, clock_lh, clock_spacing,
+    return clock_text(clock);
+}
+
+void draw_screen(const ApplicationSnapshot &s, const hmi::Derived &d, hmi::Screen screen, hmi::Mode mode,
+                 const Gen2FaceOptions &options) {
+    const Frame f{s, d, d.theme == hmi::Theme::Day ? day : night, screen, hmi::exception_state(s, d, screen),
+                  s.preferences.temperature, options};
+
+    auto *scr = lv_scr_act();
+    lv_obj_clean(scr);
+    std::fill(std::begin(checked), std::end(checked), nullptr);
+    lv_obj_set_style_bg_color(scr, lv_color_hex(f.p.ground), 0);
+    lv_obj_set_style_bg_opa(scr, LV_OPA_COVER, 0);
+
+    checked[0] = draw(shown_clock_text(s).c_str(), f30, Anchor::Centre, centre, clock_top, clock_lh, clock_spacing,
                       f.p.primary);
 
     switch (screen) {
@@ -400,9 +407,26 @@ void gen2_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const 
     case hmi::Screen::Codes: draw_codes(f); break;
     }
 
-    const auto codes = hmi::codes_display(s, d, nav.mode());
+    const auto codes = hmi::codes_display(s, d, mode);
     if (codes.pill_visible) draw_pill(f, codes.count);
     draw_footer(f, codes.pill_visible);
+}
+} // namespace
+
+void gen2_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const Gen2FaceOptions &options) {
+    const auto d = derive_with_app_time(s);
+    auto &nav = nav_at(now_ms);
+    nav.set_conditions(hmi::navigator_conditions(d), now_ms);
+    draw_screen(s, d, nav.screen(), nav.mode(), options);
+}
+
+std::string gen2_face_clock_text(const ApplicationSnapshot &s) { return shown_clock_text(s); }
+
+bool gen2_face_is_day(const ApplicationSnapshot &s) { return derive_with_app_time(s).theme == hmi::Theme::Day; }
+
+void gen2_face_render_screen(const ApplicationSnapshot &s, hmi::Screen screen, hmi::Mode mode,
+                             const Gen2FaceOptions &options) {
+    draw_screen(s, derive_with_app_time(s), screen, mode, options);
 }
 
 bool gen2_face_swipe(hmi::SwipeDirection direction, std::uint64_t now_ms) {

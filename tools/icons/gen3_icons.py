@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""Regenerate the gen3 face icons (firmware/waveshare/main/gen3_icons.c).
+
+The icons are the SVG drawings of the gen3 render gallery (docs/research/mfd-hmi-gen3/gallery.html). Each is drawn
+white on black at its final pixel size by headless Microsoft Edge (or any Chromium given with --browser), and the
+screenshot's luminance becomes an 8-bit alpha mask (LVGL LV_IMG_CF_ALPHA_8BIT). The face recolours a mask to the
+palette, so one mask serves night and day.
+
+Oil temperature follows the ISO oil-can-and-thermometer symbol the owner supplied (2026-12-03).
+
+Usage:
+  python tools/icons/gen3_icons.py [--browser PATH/msedge.exe]
+"""
+import argparse
+import struct
+import subprocess
+import sys
+import tempfile
+import zlib
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+OUT = ROOT / "firmware" / "waveshare" / "main" / "gen3_icons.c"
+EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
+
+# name, pixel size, SVG (white on black; strokes use currentColor = white)
+ICONS = [
+    ("oil", 40, '<svg viewBox="0 0 600 600"><g fill="none" stroke="currentColor" stroke-width="34"><polygon points="40,302 150,352 126,420 20,368"/><line x1="150" y1="372" x2="236" y2="372"/><polyline points="122,420 122,502 385,502 556,336"/><line x1="342" y1="402" x2="550" y2="334"/><line x1="552" y1="334" x2="582" y2="368"/></g><g fill="currentColor"><rect x="258" y="55" width="50" height="290"/><circle cx="283" cy="370" r="47"/><rect x="308" y="108" width="107" height="32"/><rect x="308" y="185" width="107" height="32"/><rect x="308" y="262" width="107" height="32"/><path d="M576 392 C566 420 552 446 552 466 a24 24 0 0 0 48 0 C600 446 586 420 576 392Z"/></g></svg>'),
+    ("air", 40, '<svg viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"><path d="M41 62 V18 a8 8 0 0 1 16 0 V62 a15 15 0 1 1 -16 0Z"/><line x1="49" y1="30" x2="49" y2="66"/><circle cx="15" cy="15" r="6"/><path d="M15 3v3M15 24v3M3 15h3M24 15h3M7 7l2 2M21 21l2 2M7 23l2-2M21 9l2-2M14 42h18M14 50h18M14 58h18M62 44h24a7 7 0 1 0 -7 -7M62 54h30M62 64h20a7 7 0 1 1 -7 7"/></g><g fill="currentColor"><circle cx="49" cy="74" r="7"/><circle cx="7" cy="42" r="2.5"/><circle cx="7" cy="50" r="2.5"/><circle cx="7" cy="58" r="2.5"/></g></svg>'),
+    ("battery", 40, '<svg viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round"><rect x="10" y="32" width="80" height="52" rx="4"/><path d="M22 32V22h16v10M62 32V22h16v10M22 58h16M30 50v16M62 58h16"/></g></svg>'),
+    ("clock", 40, '<svg viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"><circle cx="50" cy="54" r="36"/><path d="M50 32v22l14 10M40 8h20M50 8v10"/></g></svg>'),
+    ("ecu", 52, '<svg viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><rect x="20" y="20" width="60" height="60" rx="6"/><path d="M32 20V8M44 20V8M56 20V8M68 20V8M32 80V92M44 80V92M56 80V92M68 80V92M20 32H8M20 44H8M20 56H8M20 68H8M80 32H92M80 44H92M80 56H92M80 68H92"/></g><text x="50" y="58" text-anchor="middle" font-family="Arial" font-size="22" font-weight="700" fill="currentColor">ECU</text></svg>'),
+]
+GAP = 8
+
+
+def page():
+    x, parts = GAP, []
+    for name, size, svg in ICONS:
+        body = svg.replace("<svg ", f'<svg width="{size}" height="{size}" style="position:absolute;left:{x}px;top:{GAP}px" ', 1)
+        parts.append(body)
+        x += size + GAP
+    return ('<!doctype html><html><body style="margin:0;background:#000;color:#fff;width:100vw;height:100vh">'
+            + "".join(parts) + "</body></html>")
+
+
+def read_png(path: Path):
+    """(width, height, rows of (r, g, b)) for an 8-bit, non-interlaced RGB or RGBA PNG."""
+    data = path.read_bytes()
+    assert data[:8] == b"\x89PNG\r\n\x1a\n"
+    pos, idat, w, h, bpp = 8, b"", 0, 0, 3
+    while pos < len(data):
+        length, kind = struct.unpack(">I4s", data[pos:pos + 8])
+        chunk = data[pos + 8:pos + 8 + length]
+        if kind == b"IHDR":
+            w, h, depth, colour, _, _, interlace = struct.unpack(">IIBBBBB", chunk)
+            assert depth == 8 and colour in (2, 6) and interlace == 0, (depth, colour, interlace)
+            bpp = 3 if colour == 2 else 4
+        elif kind == b"IDAT":
+            idat += chunk
+        pos += 12 + length
+    raw, stride, rows, prev = zlib.decompress(idat), w * bpp, [], bytearray(w * bpp)
+    for y in range(h):
+        f, line = raw[y * (stride + 1)], bytearray(raw[y * (stride + 1) + 1:(y + 1) * (stride + 1)])
+        for i in range(stride):
+            a = line[i - bpp] if i >= bpp else 0
+            b, c = prev[i], prev[i - bpp] if i >= bpp else 0
+            if f == 1: line[i] = (line[i] + a) & 255
+            elif f == 2: line[i] = (line[i] + b) & 255
+            elif f == 3: line[i] = (line[i] + (a + b) // 2) & 255
+            elif f == 4:
+                p = a + b - c
+                pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+                line[i] = (line[i] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
+        rows.append([tuple(line[x * bpp:x * bpp + 3]) for x in range(w)])
+        prev = line
+    return w, h, rows
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--browser", default=EDGE)
+    args = parser.parse_args(argv)
+    width = GAP + sum(size + GAP for _, size, _ in ICONS)
+    height = 2 * GAP + max(size for _, size, _ in ICONS)
+    with tempfile.TemporaryDirectory() as work:
+        html, png = Path(work) / "icons.html", Path(work) / "icons.png"
+        html.write_text(page(), encoding="utf-8")
+        subprocess.run([args.browser, "--headless=new", "--disable-gpu", "--hide-scrollbars",
+                        "--force-device-scale-factor=1", f"--window-size={max(width, 500)},{max(height, 100)}",
+                        f"--screenshot={png}", html.as_uri()], check=True, capture_output=True)
+        _, _, rows = read_png(png)
+    out = ["/* Generated by tools/icons/gen3_icons.py: gen3 face icons as 8-bit alpha masks. Do not edit. */",
+           '#include "lvgl.h"', ""]
+    x = GAP
+    for name, size, _ in ICONS:
+        alpha = [round(0.299 * r + 0.587 * g + 0.114 * b) for y in range(GAP, GAP + size)
+                 for (r, g, b) in rows[y][x:x + size]]
+        out.append(f"static const uint8_t gen3_icon_{name}_map[{size * size}] = {{")
+        for i in range(0, len(alpha), size):
+            out.append("    " + ",".join(str(v) for v in alpha[i:i + size]) + ",")
+        out += ["};", f"const lv_img_dsc_t gen3_icon_{name} = {{",
+                f"    .header = {{.cf = LV_IMG_CF_ALPHA_8BIT, .always_zero = 0, .reserved = 0, .w = {size}, .h = {size}}},",
+                f"    .data_size = {size * size},", f"    .data = gen3_icon_{name}_map,", "};", ""]
+        x += size + GAP
+    OUT.write_text("\n".join(out), encoding="utf-8", newline="\n")
+    print(f"{OUT.relative_to(ROOT)}: {', '.join(n for n, _, _ in ICONS)}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

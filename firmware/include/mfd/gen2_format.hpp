@@ -64,7 +64,11 @@ inline std::string param_text(const ParamView &view, ParamSlotId slot) {
         return text;
     case ParamSlotId::ShortTermFuelTrim:
     case ParamSlotId::LongTermFuelTrim:
+    case ParamSlotId::ShortTermFuelTrim2:
         return signed_percent_text(value);
+    case ParamSlotId::VehicleSpeed:
+        std::snprintf(text, sizeof(text), "%.0f km/h", value);
+        return text;
     }
     return dash;
 }

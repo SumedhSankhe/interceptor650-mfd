@@ -104,7 +104,8 @@ void test_parameter_text() {
     unsupported.quality = Quality::Unsupported;
     assert(param_text(unsupported, ParamSlotId::ManifoldPressure) == "—");
     for (const double v : {0.0, 31.0, 100.0, 22.4, 255.0, -100.0, 99.9, 253.5}) {
-        for (unsigned i = 0; i < param_slot_count; ++i)
+        // The gen2 list screens draw only the first six slots; the gen3 slots (speed, bank-2 trim) are not on them.
+        for (unsigned i = 0; i <= unsigned(ParamSlotId::LongTermFuelTrim); ++i)
             assert(covered(param_text(param(v), static_cast<ParamSlotId>(i)), 44));
     }
 }

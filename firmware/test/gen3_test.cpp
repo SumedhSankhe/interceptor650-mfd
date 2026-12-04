@@ -152,6 +152,31 @@ void test_voltage_average_and_needle() {
     bad.neutral_v = 15.0;
     assert(!charge_needle(13.0, bad));
 }
+void test_tile_values() {
+    ParamView p;
+    p.quality = Quality::Valid;
+    p.value = 31.37;
+    assert(param_value(p, ParamSlotId::EngineLoad) == "31" && param_value(p, ParamSlotId::ManifoldPressure) == "31");
+    p.value = 24.0;
+    assert(param_value(p, ParamSlotId::IgnitionAdvance) == "24.0");
+    p.value = -1.5625;
+    assert(param_value(p, ParamSlotId::ShortTermFuelTrim) == "−1.6" && param_value(p, ParamSlotId::ShortTermFuelTrim2) == "−1.6");
+    p.value = 2.34;
+    assert(param_value(p, ParamSlotId::ShortTermFuelTrim2) == "+2.3");
+    p.value = 0.0;
+    assert(param_value(p, ParamSlotId::LongTermFuelTrim) == "0.0");
+    p.value = 48;
+    assert(speed_value(p, DistanceUnit::Metric) == "48" && speed_value(p, DistanceUnit::Imperial) == "30");
+    p.quality = Quality::Stale;
+    assert(param_value(p, ParamSlotId::EngineLoad) == gen2::dash && speed_value(p, DistanceUnit::Metric) == gen2::dash);
+    assert(rpm_value(valid(3050.4)) == "3050" && rpm_value(Reading{}) == gen2::dash);
+    assert(battery_value(valid(14.4)) == "14.4" && battery_value(Reading{}) == gen2::dash);
+    assert(temperature_value(valid(100), TemperatureUnit::Celsius) == "100");
+    assert(temperature_value(valid(100), TemperatureUnit::Fahrenheit) == "212");
+    // The new slots map to the PIDs the parameter store reads.
+    assert(param_slot_info[unsigned(ParamSlotId::VehicleSpeed)].pid == 0x0D);
+    assert(param_slot_info[unsigned(ParamSlotId::ShortTermFuelTrim2)].pid == 0x08);
+}
 } // namespace
 
 int main() {
@@ -162,5 +187,6 @@ int main() {
     test_ride_time();
     test_rpm_arc();
     test_voltage_average_and_needle();
+    test_tile_values();
     std::cout << "Gen3 assertions passed\n";
 }
