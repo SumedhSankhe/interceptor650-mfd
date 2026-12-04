@@ -1,0 +1,2 @@
+# Frame-capture images (MFD_FRAME_DUMP, emulator only): a fast console, so the dump of flushed areas does not dominate the run.
+CONFIG_ESP_CONSOLE_UART_BAUDRATE=2000000

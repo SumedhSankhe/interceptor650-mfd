@@ -28,6 +28,9 @@
 #include "freertos/task.h"
 #include "lvgl.h"
 #include "miniz.h"
+#if defined(MFD_RIBBON_TRANSITION) || defined(MFD_FRAME_DUMP)
+#include <stdio.h>
+#endif
 
 extern const uint8_t asset_begin[] asm("_binary_startup_animation_bin_start");
 extern const uint8_t asset_end[] asm("_binary_startup_animation_bin_end");
@@ -71,6 +74,54 @@ static void finish_refresh(void)
         taskYIELD();
     }
 }
+
+#ifdef MFD_STARTUP_HANDOFF_LOG
+// Measurement lines for the hand-off from the last animation frame to the dashboard
+// (docs/verification-ribbon-transition.md).
+static void log_heap(const char *tag)
+{
+    ESP_LOGI(TAG, "handoff mem=%s us=%lld int_free=%u int_min=%u ps_free=%u ps_min=%u", tag,
+             (long long)esp_timer_get_time(), (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
+             (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL),
+             (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM),
+             (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_SPIRAM));
+}
+#else
+#define log_heap(tag) ((void)0)
+#endif
+
+#ifdef MFD_FRAME_DUMP
+// Emulator capture (virtual panel only): every flushed area while the hand-off runs goes to the console as
+// "FDA x1 y1 x2 y2", base64 data lines "FDD ..." and "FDF <n>" at the end of each refresh; tools/ribbon_frames.py
+// rebuilds the frames. Timing in a capture run is not meaningful (the console is the slow part).
+static volatile bool dump_on;
+static const char B64[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+void startup_frame_dump(int x1, int y1, int x2, int y2, const void *data)
+{
+    if (!dump_on) {
+        return;
+    }
+    const uint8_t *p = data;
+    const size_t bytes = (size_t)(x2 - x1 + 1) * (y2 - y1 + 1) * 2;
+    printf("FDA %d %d %d %d\n", x1, y1, x2, y2);
+    char line[4 * 48 + 1];
+    for (size_t at = 0; at < bytes;) {
+        const size_t n = bytes - at > 144 ? 144 : bytes - at;
+        size_t o = 0;
+        for (size_t i = 0; i < n; i += 3) {
+            const uint32_t v = (uint32_t)p[at + i] << 16 | (i + 1 < n ? (uint32_t)p[at + i + 1] << 8 : 0) |
+                               (i + 2 < n ? p[at + i + 2] : 0);
+            line[o++] = B64[v >> 18 & 63];
+            line[o++] = B64[v >> 12 & 63];
+            line[o++] = i + 1 < n ? B64[v >> 6 & 63] : '=';
+            line[o++] = i + 2 < n ? B64[v & 63] : '=';
+        }
+        line[o] = 0;
+        printf("FDD %s\n", line);
+        at += n;
+    }
+}
+#endif
 
 // Sleeps while the deadline is far, then polls in short delays so the frame starts on time.
 static void wait_until(int64_t release)
@@ -169,6 +220,131 @@ static bool apply_spans(const Frame *f, const uint8_t *data, uint8_t *canvas)
     return true;
 }
 
+#ifdef MFD_RIBBON_TRANSITION
+// Ribbon away (docs/verification-ribbon-transition.md): the last frame is cut into STRIPS horizontal strips, each an
+// image object whose data points into the one canvas buffer (no copies). The strips slide off sideways, alternating
+// right and left, centre strips first, with a cubic ease-in, and reveal the dashboard underneath. Time-based: each
+// refresh places the strips for the time that has passed, so a slow refresh drops frames instead of slowing the
+// motion. Slide only: no blur, no fade.
+enum {
+    STRIPS = 10,
+    RIBBON_US = 900000,
+    STAGGER_PCT = 45, // the last strip starts this share of RIBBON_US late
+};
+
+typedef struct {
+    lv_obj_t *obj;
+    lv_img_dsc_t dsc;
+    int y, h, dir, x;
+    int64_t delay_us;
+    bool gone;
+} Strip;
+
+static void ribbon_away(lv_obj_t *cover, uint8_t *canvas)
+{
+    static Strip strips[STRIPS];
+    const int64_t span_us = RIBBON_US * (100 - STAGGER_PCT) / 100;
+    const int64_t max_delay_us = RIBBON_US - span_us;
+    for (int i = 0; i < STRIPS; i++) {
+        Strip *s = &strips[i];
+        s->y = i * SIDE / STRIPS;
+        s->h = (i + 1) * SIDE / STRIPS - s->y;
+        s->dir = i % 2 == 0 ? 1 : -1;
+        s->x = 0;
+        s->gone = false;
+        const int rank = abs(2 * i - (STRIPS - 1)); // 1 for the two middle strips, STRIPS-1 for the outer ones
+        s->delay_us = (int64_t)(rank - 1) * max_delay_us / (STRIPS - 2);
+        s->dsc = (lv_img_dsc_t){.header = {.cf = LV_IMG_CF_TRUE_COLOR, .w = SIDE, .h = s->h},
+                                .data = canvas + (size_t)s->y * SIDE * 2,
+                                .data_size = (uint32_t)s->h * SIDE * 2};
+        s->obj = lv_img_create(lv_scr_act());
+        lv_img_set_src(s->obj, &s->dsc);
+        lv_obj_set_pos(s->obj, 0, s->y);
+    }
+    lv_obj_del(cover); // the strips already cover it; nothing changes on screen
+    log_heap("strips_ready");
+#ifdef MFD_FRAME_DUMP
+    lv_obj_invalidate(lv_scr_act());
+    dump_on = true;
+    finish_refresh();
+    printf("FDF 0\n");
+#endif
+    unsigned frames = 0;
+    bool mid_logged = false;
+    uint64_t inv_total = 0, refresh_total = 0;
+    int64_t refresh_max = 0;
+    const int64_t start = esp_timer_get_time();
+    for (;;) {
+#ifdef MFD_RIBBON_STEP_US
+        // Capture runs only: the clock is virtual (a fixed step per refresh), so a slow console does not drop frames.
+        const int64_t t = (int64_t)frames * MFD_RIBBON_STEP_US;
+#else
+        const int64_t t = esp_timer_get_time() - start;
+#endif
+        for (int i = 0; i < STRIPS; i++) {
+            Strip *s = &strips[i];
+            if (s->gone) {
+                continue;
+            }
+            float p = (float)(t - s->delay_us) / (float)span_us;
+            p = p < 0 ? 0 : p > 1 ? 1 : p;
+            const int x = s->dir * (int)(p * p * p * SIDE + 0.5f);
+            if (x != s->x) {
+                s->x = x;
+                lv_obj_set_x(s->obj, x);
+            }
+            if (p >= 1) {
+                s->gone = true;
+                lv_obj_add_flag(s->obj, LV_OBJ_FLAG_HIDDEN);
+            }
+        }
+        // Area queued for this refresh. LVGL joins overlapping rectangles, so this bounds what is drawn.
+        uint32_t inv = 0;
+        const lv_disp_t *d = lv_disp_get_default();
+        for (int i = 0; i < d->inv_p; i++) {
+            if (!d->inv_area_joined[i]) {
+                inv += lv_area_get_size(&d->inv_areas[i]);
+            }
+        }
+        const int64_t r0 = esp_timer_get_time();
+        finish_refresh();
+        const int64_t r = esp_timer_get_time() - r0;
+        frames++;
+        inv_total += inv;
+        refresh_total += r;
+        if (r > refresh_max) {
+            refresh_max = r;
+        }
+#ifdef MFD_STARTUP_HANDOFF_LOG
+        ESP_LOGI(TAG, "ribbon frame=%u t_us=%lld inv_px=%u refresh_us=%lld", frames, (long long)t, (unsigned)inv,
+                 (long long)r);
+        if (!mid_logged && t >= RIBBON_US / 2) {
+            mid_logged = true;
+            log_heap("ribbon_mid");
+        }
+#endif
+#ifdef MFD_FRAME_DUMP
+        printf("FDF %u\n", frames);
+#endif
+        if (t >= RIBBON_US) {
+            break;
+        }
+    }
+    (void)mid_logged;
+#ifdef MFD_FRAME_DUMP
+    dump_on = false;
+#endif
+    for (int i = 0; i < STRIPS; i++) {
+        lv_obj_del(strips[i].obj);
+        lv_img_cache_invalidate_src(&strips[i].dsc);
+    }
+    ESP_LOGI(TAG,
+             "ribbon: strips=%d frames=%u duration_us=%lld inv_px_total=%llu refresh_us_total=%llu refresh_us_max=%lld",
+             STRIPS, frames, (long long)(esp_timer_get_time() - start), (unsigned long long)inv_total,
+             (unsigned long long)refresh_total, (long long)refresh_max);
+}
+#endif
+
 void startup_animation_play(void)
 {
     static lv_img_dsc_t image_data;
@@ -251,6 +427,10 @@ void startup_animation_play(void)
     if (complete) {
         wait_until(epoch + slip + (int64_t)frame_count * PERIOD_US + HOLD_EXTRA_US);
     }
+    const int64_t hold_end = esp_timer_get_time();
+    if (complete) {
+        log_heap("hold_end");
+    }
 
 cleanup:
     stop = true;
@@ -266,10 +446,29 @@ cleanup:
         }
         vTaskDelete(worker);
     }
+#ifdef MFD_RIBBON_TRANSITION
+    if (complete && image && canvas) {
+        ribbon_away(image, canvas);
+        image = NULL;
+    }
+#endif
     if (image) {
         lv_obj_del(image);
         lv_img_cache_invalidate_src(&image_data);
     }
+#ifdef MFD_STARTUP_HANDOFF_LOG
+    if (complete) {
+        // The dashboard with nothing over it: the first full dashboard frame. Without the ribbon this refresh is
+        // otherwise left to the LVGL task after the lock is released; here it is done in place so it can be timed.
+        lv_obj_invalidate(lv_scr_act());
+        const int64_t r0 = esp_timer_get_time();
+        finish_refresh();
+        const int64_t now = esp_timer_get_time();
+        ESP_LOGI(TAG, "handoff: hold_end_to_dashboard_us=%lld final_full_refresh_us=%lld", (long long)(now - hold_end),
+                 (long long)(now - r0));
+        log_heap("after");
+    }
+#endif
     if (finished) {
         vSemaphoreDelete(finished);
     }
