@@ -85,6 +85,19 @@ class VendorRecordTest(unittest.TestCase):
                 bm.read_vendor(path)
 
 
+class VersionCheckTest(unittest.TestCase):
+    def test_matching_or_absent_version_passes(self):
+        bm.check_version("v0.1.0", "v0.1.0", "ordinary")
+        bm.check_version(None, "1", "ordinary")
+        bm.check_version("v0.1.0", "emulator-only-do-not-flash", "emulator")
+
+    def test_mismatch_is_an_error(self):
+        with self.assertRaises(ValueError):
+            bm.check_version("v0.1.0", "1", "ordinary")
+        with self.assertRaises(ValueError):
+            bm.check_version("v0.1.0-2-g0123456789ab-dirty", "v0.1.0", "bench")
+
+
 class TextHelpersTest(unittest.TestCase):
     def test_sdkconfig_values_and_not_set(self):
         with tempfile.TemporaryDirectory() as tmp:
