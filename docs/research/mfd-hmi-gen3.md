@@ -161,7 +161,7 @@ Each tile is the 466 × 466 panel at actual pixel size; the thin ring marks the 
 
 To redraw them, open `docs/research/mfd-hmi-gen3/gallery.html` in a browser; it needs no build step and no network. Add `?sheet=telemetry` (or `speed`, `navigation`, `hybrid`) for one sheet and `&theme=day` for the day palette. The images were captured on 2026-12-03 with headless Microsoft Edge on Windows at 2490 px wide and device scale 1.
 
-Seen in the renders, not yet discussed: in Hybrid at a roundabout, the exit number and the distance sit side by side (`2` and `400 ft`) and can read as one number.
+In Hybrid at a roundabout, the exit number and the distance sit side by side (`2` and `400 ft`). The owner judged this clear enough as drawn (2026-12-03).
 
 ## Effect on the gen2 record and the firmware
 
