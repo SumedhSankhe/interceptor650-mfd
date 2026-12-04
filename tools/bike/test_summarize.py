@@ -52,6 +52,27 @@ class SummarizeTest(unittest.TestCase):
         self.assertIn("stale callbacks ignored 1; ERRORS 1", r)
         self.assertIn("connections 2; radio-lost drops 1; connections without an ID reply 1", r)
 
+    def test_card_log(self):
+        import os
+        import tempfile
+        lines = [
+            "+4.200 CTS boot us=4200000",
+            "+5.000 POD state t_us=5000000 what=time detail=13:22",
+            "+6.000 I (6000) obd: OBD ev m=rpm q=valid src=ecu v=1200.000 at=6000 ok=1",
+            "+7.000 POD nav t_us=7 b1=45 icon=14 dist=300 unit=1 applied=active",
+        ]
+        with tempfile.NamedTemporaryFile("w", suffix=".TXT", delete=False) as f:
+            f.write("\n".join(lines) + "\n")
+            path = f.name
+        try:
+            r = summarize.summarize(summarize.parse(path))
+        finally:
+            os.unlink(path)
+        self.assertIn("Boots seen 1", r)
+        self.assertIn("13:21:59", r)  # 4.2 s uptime mapped through the 13:22 set at 5.0 s
+        self.assertIn("rpm", r)
+        self.assertIn("applied {'active': 1}", r)
+
     def test_empty(self):
         self.assertIn("No stamped lines", summarize.summarize(iter(())))
 

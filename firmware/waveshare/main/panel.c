@@ -374,8 +374,15 @@ static void monitor_refresh(lv_disp_drv_t *driver, uint32_t elapsed_ms, uint32_t
     }
 }
 
+#ifdef MFD_SD_LOG
+#include "sd_log.h"
+#endif
+
 void app_main(void)
 {
+#ifdef MFD_SD_LOG
+    sd_log_start(); // first: every later console line is also written to the card
+#endif
     READ_LCD_ID = read_lcd_id();
     ESP_LOGI(TAG, "panel selector=0x%02x", READ_LCD_ID);
     static lv_disp_draw_buf_t disp_buf; // contains internal graphic buffer(s) called draw buffer(s)

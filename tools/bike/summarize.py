@@ -1,6 +1,8 @@
-"""Summarize a board log captured with tools/bike/session.sh (or tools/cts/bench.py).
+"""Summarize a board log captured with tools/bike/session.sh (or tools/cts/bench.py), or a ride log
+written by the board to its SD card (LOGS/LOGnnnnn.TXT).
 
     python3 tools/bike/summarize.py ~/mfd-private/live/<log>
+    python3 tools/bike/summarize.py /Volumes/<card>/LOGS/LOG00012.TXT
 
 Prints a plain-text report for the on-bike stationary session (#15, #6, ADR-016, ADR-018):
 boots and crashes, the OBD link and its counters, telemetry values by metric, trouble-code reads,
@@ -13,9 +15,11 @@ Each log line is "<host UTC stamp> <board line>"; HOST lines are the capture too
 import re
 import sys
 from collections import Counter, defaultdict
-from datetime import datetime
+from datetime import datetime, timedelta
 
 STAMP = re.compile(r"^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3})Z (.*)$")
+UPTIME = re.compile(r"^\+(\d+)\.(\d{3}) (.*)$")  # SD card log: "+<uptime s>.<ms> <line>"
+TIME_SET = re.compile(r"what=time detail=(\d{2}):(\d{2})")
 KV = re.compile(r"(\w+)=(\S+)")
 NUMBER = re.compile(r"(-?\d+(?:\.\d+)?)")
 ALERTS = ("Guru Meditation", "abort()", "assert failed", "Backtrace", "E (")
@@ -55,12 +59,33 @@ def phone_links(lines):
 
 
 def parse(path):
-    """Yield (datetime, text) for every stamped line."""
+    """Yield (datetime, text) for every stamped line.
+
+    Host-stamped logs carry UTC. SD card logs carry board uptime; they are mapped to the board's local time from the
+    first Royal Enfield app time set in the file (minute resolution), otherwise shown as time since boot."""
+    host, card = [], []
     with open(path, encoding="utf-8", errors="replace") as f:
         for raw in f:
-            m = STAMP.match(raw.rstrip("\n"))
+            line = raw.rstrip("\r\n")
+            m = STAMP.match(line)
             if m:
-                yield datetime.fromisoformat(m.group(1)), m.group(2)
+                host.append((datetime.fromisoformat(m.group(1)), m.group(2)))
+                continue
+            m = UPTIME.match(line)
+            if m:
+                card.append((int(m.group(1)) + int(m.group(2)) / 1000, m.group(3)))
+    if host:
+        yield from host
+        return
+    base = datetime(2000, 1, 1)
+    offset = 0.0
+    for up, text in card:
+        t = TIME_SET.search(text)
+        if t:
+            offset = int(t.group(1)) * 3600 + int(t.group(2)) * 60 - up
+            break
+    for up, text in card:
+        yield base + timedelta(seconds=up + offset), text
 
 
 def fields(text):
@@ -149,7 +174,11 @@ def summarize(lines):
     if first is None:
         return "No stamped lines found. Is this a log from tools/bike/session.sh?"
 
-    report.append(f"Session  {first:%Y-%m-%d %H:%M:%S} to {last:%H:%M:%S} UTC ({(last - first).total_seconds() / 60:.1f} min)")
+    minutes = (last - first).total_seconds() / 60
+    if first.year == 2000:  # SD card log: board clock from the Royal Enfield app, or time since boot
+        report.append(f"Session  {first:%H:%M:%S} to {last:%H:%M:%S} board time ({minutes:.1f} min)")
+    else:
+        report.append(f"Session  {first:%Y-%m-%d %H:%M:%S} to {last:%H:%M:%S} UTC ({minutes:.1f} min)")
     report.append(f"Boots seen {boots}; error/crash lines {alerts}")
     report += [f"  ! {s}" for s in alert_samples]
 

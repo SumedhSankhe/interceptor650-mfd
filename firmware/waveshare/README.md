@@ -97,6 +97,23 @@ ANCS mem t_us=<n> phase=<token> free_int=<B> largest_int=<B> min_int=<B> free_ps
 
 `mem` is logged after discovery, after subscription, every 30 s while capturing and on a burst (queue above half full). Extra kinds, which a parser may ignore: `ANCS status`, `ANCS config` and `ANCS rx` (per completed response: stage, fragment count, bytes, latency from the Control Point write). Requests are serialised through a 16-entry drop-oldest queue; an incomplete response times out after 3 s. The reassembly state and log buffer (about 9 KB) are allocated in PSRAM at the first `ancs on`, and a separate task prints, so the NimBLE host task never formats or writes a log line.
 
+## SD card ride log (development)
+
+`live` logs everything it prints on its console to the microSD card too (`-DMFD_SD_CARD=ON -DMFD_SD_LOG=ON`; `sd_card.c`, `sd_log.c`), so a ride needs no laptop. Owner decision 2026-12-03: a card for development logging only; the sealed unit still has none.
+
+- **Slot:** SPI mode on SPI3, CS 38, MOSI 39, MISO 40, SCLK 41, as in Waveshare's example. The card must be FAT32; ESP-IDF's FatFs has exFAT disabled. Windows cannot format FAT32 above 32 GB, so `sd format` on the board does it.
+- **Logging:**
+  - Starts at power-on, about 0.2 s into the app. Console output is teed into a 128 KB PSRAM ring from the first line of `app_main`, so early boot lines are kept.
+  - One new file per boot: `/LOGS/LOGnnnnn.TXT`. Each line is prefixed with `+<uptime s>.<ms>`.
+  - Written every 0.5 s and fsynced every 2 s; a power cut loses at most about 2 s (bench: 4 power cuts, every file ended on a complete line).
+  - With no card, or an unreadable one, logging switches off. **The board never formats a card on its own.**
+- **Getting logs off without a card reader:** plug the board into the Mac or PC and run `python3 tools/bike/fetch.py`. It finds the board by its USB vendor ID, lists the logs (`sd ls`), and downloads the new ones (`sd get`) into `~/mfd-private/card/`, checking each against the board's size and CRC-32 (about 75 KB/s). Then run `python3 tools/bike/summarize.py ~/mfd-private/card/LOGnnnnn.TXT`; it maps uptime to the Royal Enfield app's clock when the file contains a time set.
+- **Console:**
+  - `sd status`: logger state, file, KB written, dropped bytes.
+  - `sd ls` and `sd get <name>`: used by `fetch.py`.
+  - `sd probe`, and `sd format`, which **erases** the card. Both are refused while the logger has the card.
+- **Cost:** about 70 KB of flash for FAT; the internal-heap minimum falls from about 77.5 KB to about 68 KB, and to about 60.6 KB during a download.
+
 ## Tripper pod in live
 
 The board stands in for a Royal Enfield Tripper navigation pod, so the official app pairs with it and sends directions and the time; see the [pod record](../../docs/verification-tripper-pod.md) and ADR-018. `-DMFD_POD_LISTEN=ON` (`pod_listen.c`, `pod_nav.cpp`) is part of `live` and `ancs` since 2026-12-03; the separate `pod` bench variant is retired. Pair once from the app's Tripper Pod screen with the PIN the board shows; the iPhone must not also hold a system-level Bluetooth bond with the board (forget it in Settings > Bluetooth), or the app reports "Already connected". Keep the board's `nvs` when flashing (its static identity address is what the app remembers).
