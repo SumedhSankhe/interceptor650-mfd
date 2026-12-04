@@ -170,7 +170,7 @@ A design session after the first logged ride (2026-12-03, 20:31–21:35 UTC, `li
 - **Telemetry.** No hero numeral; three pages of four equal tiles, with icons only where a standard symbol exists. Rotation every 5 s with no holds. A horizontal swipe pages manually and pauses the rotation. The oil tile keeps its colours at 60 and 120 °C (owner-accepted for colour only). The oil chips are gone. `NO ADAPTER` and `ECU STALE` merge into one ECU-chip state.
 - **New Speed and RPM mode.** Blocky speed, RPM digits and a rim arc, and a C/D charge needle driven by averaged battery voltage, neutral at 12.5 V.
 - **Navigation and Hybrid.** Arrow without caption, a rim proximity ring, the "then" hint, the roundabout exit number, a trip line that calls and phone warnings take over, and a greyed grace on short phone drops. Hybrid keeps navigation primary over oil and battery tiles.
-- **From the ride** (details in the record). The adapter link held from key-on to key-off, and the first on-bike trouble-code read returned no stored or pending codes. A key-on, engine-off battery point missed ±0.2 V below the range ADR-016 covers; the running comparison (the ADR-016 gate) is still open. The RE app link dropped often.
+- **Evidence.** The design draws on the first logged ride; its results are in the [ride record](verification-tripper-pod.md#first-ride-with-the-unified-image-2026-12-03).
 
 Design only: the firmware still implements gen2, and the hardware-validation freeze applies to implementing gen3.
 
