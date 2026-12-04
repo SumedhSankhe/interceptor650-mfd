@@ -1,6 +1,6 @@
 # Speed and RPM redraw investigation
 
-Status: code analysis, emulator measurements and one board comparison done on 2026-12-04. The prototype is **default-off and not in `live`**; the board was returned to its original `live` image.
+Status: code analysis, emulator measurements and one board comparison done on 2026-12-04. The option is default-off in CMake and is enabled in the `live` variant of `firmware/build.sh` (owner decision, 2026-12-04, after the board comparison); the board was returned to its previous `live` image after the comparison and has not been flashed with the option in `live`.
 
 Question from the owner: does the gen3 Speed and RPM mode redraw the whole 466 × 466 panel on every data update, and would updating only what changed make its refresh faster? Board refresh medians from the LVGL-in-PSRAM measurement (reported to this work by the session that owns it; not re-measured here) were about 45–47 ms on the Telemetry pages, 53–57 ms on Navigation and Hybrid and 79–81 ms on Speed and RPM, with every refresh reporting 217,156 pixels (466 × 466).
 
@@ -51,6 +51,8 @@ Refresh time is `us` from `render_start_cb` to `monitor_cb` on the `lvp=refresh`
 | Base, Telemetry (Health / Riding / Tuning) | 64 / 66 / 70 | all | median 47.5 / 46.4 / 47.1 ms | 217,156 | - |
 | Prototype, Telemetry (Health / Riding / Tuning) | 90 / 82 / 87 | all | median 47.6 / 46.4 / 47.4 ms | 217,156 | - |
 
+Owner's visual check (2026-12-04, while the prototype ran): Speed and RPM looked good on the glass. The simulator's RPM moved too slowly to judge how the ring follows a fast change; the owner will test that on the board later.
+
 Faults: no reset, backtrace, abort or `E (` line in either capture. Restore: the original app (read back before the first flash, SHA-256 `a473dc129c22d54fd167556ea1291a8a43c39a952854f378e70d2d8be9853b02` over 3 MiB) was written back at `0x10000` and read back identical; a 25 s capture shows the dashboard stepping (`first_dashboard_ms=5105`). The NVS/PHY region (`0x9000`, 28 KiB) was read before and after: it is **not** byte-identical (1,964 bytes differ, all in the sectors at `0xC000` and `0xD000`; before `66a4874815aeb2d63b343bd29c7aaca905ac2141f840bc0c3375e5ec5c3e4384`, after `7334942dd7dc78c0867d9eb9f27b85f9348cb0440d34e45b3e8b571d1ec3e6f3`). NVS is written by the running firmware; nothing erased or wrote it from the host. Whether the phone bond still works was not checked.
 
 ### Host test
@@ -70,7 +72,8 @@ Faults: no reset, backtrace, abort or `E (` line in either capture. Restore: the
 
 ## Not verified
 
-- Visual review on the glass. The emulator CRC comparison covers the endurance fixture only; the owner was present for the swipes but was not asked to compare the look of the two runs.
+- The day palette (the owner has not checked it).
+- Following a fast RPM change on the glass: the simulator's RPM changed too slowly to test it.
 - The day palette, units change and the rebuild path on the board (the two captures stayed in one palette and one unit).
 - Behaviour with the RE app connected (Navigation and Hybrid are unchanged by the prototype), and with real engine data: the board captures use the simulator's smoothed values, not the bike.
 - Whether the phone bond still works after the session (NVS changed, see above).
@@ -90,4 +93,4 @@ python docs/evidence/2026-12-04-speedrpm-redraw/summarize_refresh.py base.txt re
 python docs/evidence/2026-12-04-speedrpm-redraw/compare_frames.py base.txt retained.txt
 ~~~
 
-The two options are default-off CMake options in `firmware/waveshare/main/CMakeLists.txt`: `MFD_REFRESH_LOG` (one log line per refresh; the frame checksum exists only with `MFD_VIRTUAL_PANEL`) and `MFD_GEN3_RETAINED_SPEED`. No variant that runs on the bike enables either.
+The two options are default-off CMake options in `firmware/waveshare/main/CMakeLists.txt`: `MFD_REFRESH_LOG` (one log line per refresh; the frame checksum exists only with `MFD_VIRTUAL_PANEL`) and `MFD_GEN3_RETAINED_SPEED`. `MFD_GEN3_RETAINED_SPEED` is on in the `live` variant; `MFD_REFRESH_LOG` is in no variant that runs on the bike.
