@@ -24,7 +24,7 @@ Build images with `firmware/build.sh <variant>` (`--list`, `all`) from the repos
 
 Owner decisions:
 - decided 2026-12-02: keep the compile timestamps; `CONFIG_APP_REPRODUCIBLE_BUILD` stays off, so compare rebuilds by `app_desc.sha256_excluding_build_time`;
-- still open: whether to fix `PROJECT_VER`, which would change every image;
+- decided 2026-12-03 (#57): the app version comes from `vX.Y.Z` release tags, computed by `build.sh` on the host (`firmware/build.sh --version`); releases are pre-releases, the first tag is `v0.1.0` ([build README](../firmware/docker/README.md#app-version));
 - whether to publish the build image or vendor the Waveshare tree (Apache-2.0); today it is fetched at build time and nothing is published.
 
 ## Vgate adapter handoff (#2, #15)
