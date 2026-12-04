@@ -1,0 +1,67 @@
+name: Release
+
+# A pushed tag vMAJOR.MINOR.PATCH on a commit in main builds `live` in the pinned container and creates a
+# DRAFT pre-release with the image, its flash arguments, the build manifest and the licence notices (#57).
+# Nothing is published: the owner flashes the draft's own files on the board, works through
+# docs/releases.md and publishes it by hand. Every release is a pre-release for now (owner, 2026-12-03).
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+  contents: read
+
+# One release run per tag; a second push of the same tag waits rather than racing.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  draft:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write   # create the draft release
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0          # tags and main, for the version and the main check
+          persist-credentials: false
+      - name: Check the tag
+        run: |
+          [[ "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || {
+            echo "::error::tag $TAG is not vMAJOR.MINOR.PATCH"; exit 1; }
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || {
+            echo "::error::$TAG ($GITHUB_SHA) is not a commit in main"; exit 1; }
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "::error::a release for $TAG already exists; delete the draft to build it again"; exit 1
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Test the build, notices and packaging scripts
+        run: python3 -m unittest discover -s firmware -p 'test_*.py'
+      - name: Build live
+        run: |
+          test "$(firmware/build.sh --version)" = "$TAG"
+          MFD_BUILD_CPUS="$(nproc)" firmware/build.sh live
+          test -z "$(git status --porcelain)"
+      - name: Package the release
+        run: |
+          python3 firmware/release_package.py --build-dir firmware/waveshare/builds/live --tag "$TAG" --output dist
+          python3 firmware/build_manifest.py summary firmware/waveshare/builds/live/mfd-build-manifest.json \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Create the draft pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          dir="dist/interceptor650-mfd-live-$TAG"
+          gh release create "$TAG" --verify-tag --draft --prerelease --title "live $TAG (pre-release)" \
+            --notes-file dist/release-notes.md "dist/interceptor650-mfd-live-$TAG.zip" \
+            "$dir/interceptor650_mfd.bin" "$dir/bootloader.bin" "$dir/partition-table.bin" "$dir/flash_args" \
+            "$dir/interceptor650_mfd.elf" "$dir/mfd-build-manifest.json" "$dir/THIRD_PARTY_NOTICES.txt" \
+            "$dir/SHA256SUMS"
+          echo "Draft pre-release created for $TAG; flash and check it, then publish (docs/releases.md)." \
+            >> "$GITHUB_STEP_SUMMARY"

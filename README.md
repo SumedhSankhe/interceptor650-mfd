@@ -60,6 +60,7 @@ cd interceptor650-mfd
 | [Verification plan](docs/verification.md) | Test and qualification criteria |
 | [Diagnostic log](docs/diagnostics.md) | Experimental measurements and evidence |
 | [Roadmap](docs/roadmap.md) | Milestones and dependencies |
+| [Releases](docs/releases.md) | How firmware releases are built, checked and published |
 
 For development status and active work, see the [project checkpoint](docs/PROJECT_STATE.md) and [GitHub Issues](https://github.com/SumedhSankhe/interceptor650-mfd/issues).
 
