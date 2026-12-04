@@ -1,6 +1,6 @@
 # LVGL object memory in PSRAM (#3, #57)
 
-Status: Phase A (implementation and emulator stage) done 2026-12-04. **Criteria LP0 to LP7 accepted by the owner on 2026-12-04** (relayed by the coordinating session with the owner's words, "Accept LP0–LP7"), before any board run. The board comparison had not run when this was committed.
+Status: Phase A (implementation and emulator stage) done 2026-12-04. **Criteria LP0 to LP7 accepted by the owner on 2026-12-04** (relayed by the coordinating session with the owner's words, "Accept LP0–LP7"), before any board run. The board comparison ran the same day (2026-12-04, Pacific afternoon); results are in [Board stage](#board-stage-2026-12-04).
 
 ## Question
 
@@ -23,12 +23,13 @@ Pinned container `espressif/idf@sha256:bf72fe7a15c22849a9a94147301165a545fb8905d
 
 | Image | Command | App SHA-256 | `sha256_excluding_build_time` |
 |---|---|---|---|
-| `live-lvpsram` | `firmware/build.sh live-lvpsram` | `fcba998aa6a453cb166385432843fe5419e0b29776b15458347343f8c4679ce5` (2,313,632 B) | `41db4e0a861b266bd3c842b72554b48bfe30b115d1a987b457188252b1d5d951` |
-| `live-lvpsram-base` | not built yet (board stage) | | |
+| `live-lvpsram` (first build, emulator-stage commit `4036875`; **superseded, never flashed**) | `firmware/build.sh live-lvpsram` | `fcba998aa6a453cb166385432843fe5419e0b29776b15458347343f8c4679ce5` (2,313,632 B) | `41db4e0a861b266bd3c842b72554b48bfe30b115d1a987b457188252b1d5d951` |
+| `live-lvpsram-base` (flashed; commit `d649b99`, dirty false) | `firmware/build.sh live-lvpsram-base live-lvpsram` | `05717df383db91751c097e01a0280d8ed19c015b8a7add826ab9ab7b6e7cb9c9` (2,313,376 B) | `5e41a11ecb640496cf67a61da85c3998d2c1ed6949ebb4ac6934bd8d2743db21` |
+| `live-lvpsram` (flashed; commit `d649b99`, dirty false) | same command | `18b7a1f5df039c7b49a58aeeb602eb5d657f7e21a53efc53b82e637384cbdf07` (2,313,632 B) | `5b49179e2b58260ef60c2dd33f45020a710dd528133eb62fd005244939a0127d` |
 | emulator, option ON | see below | `2e2054933a40bcc44b3f1688966d3e0d3bc233541e28819bb55463ad088c3c4f` | not recorded (no manifest: built by hand, below) |
 | emulator, option OFF | see below | `aa65973dd3b74dd9f1f7bab222135dd368f42b439cc0bbb081f8a83651f3bfdc` | not recorded |
 
-The linker map of `live-lvpsram` places `mfd_lvgl_malloc` and `mfd_lvgl_realloc` in `libmain.a(lvgl_psram.c.obj)`. The `live-lvpsram` build did not boot on any device in Phase A.
+The linker map of `live-lvpsram` places `mfd_lvgl_malloc` and `mfd_lvgl_realloc` in `libmain.a(lvgl_psram.c.obj)`. The emulator images were built from `4036875`, before the stack fix below. Both flashed board images carry app version `v0.0.0-gd649b99eb05c`.
 
 Emulator images (in the `ctx-a6b159735be447f3` build image, from `firmware/waveshare`), one per setting, both with `-DMFD_ENDURANCE=ON -DMFD_VIRTUAL_PANEL=ON -DMFD_HEAP_REFRESH_LOG=ON`; the ON image adds `-DMFD_LVGL_PSRAM=ON`; `SDKCONFIG_DEFAULTS=sdkconfig.defaults;../virtual/sdkconfig.qemu.defaults`:
 
@@ -98,8 +99,94 @@ Overall: the change is worth adopting only if LP0 to LP7 all pass. Because LP3's
 
 ## Not done / limits
 
-- No board measurement, no real-link measurement, no visual check. Phase B waits for the owner's acceptance of the criteria and for the Vgate simulator.
-- `live-lvpsram-base` has not been built.
+- Board results are in the next section; their limits are listed there.
 - The emulator image is the endurance image, not `live`; Telemetry:Tuning was not exercised in the 330 s runs.
 - Emulator timing is not meaningful for refresh time.
 - Host tests were not run; no portable code was touched (`firmware/include`, `simulator/`).
+
+## Board stage (2026-12-04)
+
+Everything below is measured on the Waveshare board over COM3. Raw serial captures contain device data (addresses, phone time) and stay outside the repository, in `C:\Users\Sumedh\mfd-private\lvgl-psram-2026-12-04\`; derived summaries are in [`docs/evidence/2026-12-04-lvgl-psram/`](evidence/2026-12-04-lvgl-psram/) (`board-compare-*.txt`, `board-*-summary.csv`). Tools: `tools/lvgl_psram_summary.py`, `tools/lvgl_psram_compare.py`.
+
+### Setup
+
+- Images: `live-lvpsram-base` and `live-lvpsram`, commit `d649b99`, built in the pinned container (table above). Flashed with esptool 5.7.0 (`write-flash`, app only, `0x10000`, `--flash-mode keep --flash-freq keep --flash-size keep`; "Hash of data verified" each time).
+- Before the first flash the app (`0x10000`, 3 MiB) and NVS/PHY (`0x9000`, 28 KiB) were read back to private files. The board then ran app `v0.0.0-gcafe06030110`; SHA-256 of the 3 MiB read `edf3f9125a12e62ce01f3db379e30105e22a76977e869ab3d6d0b1482264a8cd`; compile time Dec 4 2026 01:32:09.
+- SD logger on, card fitted (`SD card name=USD00 size_mb=60350`), no USB log download during any capture. Real Vgate unpowered. Simulator `tools/obd/vgate_sim.py` from branch `claude/vgate-sim-8723ea` (commit `59e1122`, not merged), one instance, `--seed 42` in every run. RE-app runs: the owner connected the phone and RE app and started a navigation (`POD rx` frames arrived: 370 and 367 in the two RE-app captures).
+- Capture: `tools/cts/bench.py COM3 <log> --verbose` (no reset), about 600 s each, with a timed schedule, a beep and a prompt to the owner: 0 to 150 s Telemetry rotating on its own (about 50 s on each page, **not** the 60 s per page the method named, because manual paging pauses rotation for only 30 s), then one swipe up every 90 s: Speed and RPM, Hybrid, Navigation, one more (Codes if shown), back to Telemetry. Codes never appeared (the simulator reports no trouble codes), so the Codes group has no data.
+- Order: base without RE app; candidate without RE app; candidate with RE app; base with RE app. The RE-app pair was added at the owner's request ("both ways, once with, once without").
+
+### Attempts that did not count
+
+| Attempt | What happened | Cause |
+|---|---|---|
+| base, no RE app, first image (commit `4036875`) | Panic reboot at about 180 s: `A stack overflow in task lvp_heap has been detected`. | My diagnostic code: the `lvp_heap` task had a 3,072 B stack. Raised to 8,192 B in `d649b99`; both images rebuilt; the capture repeated. The emulator images carried the 3 KiB stack and ran 330 s without a fault. |
+| candidate, no RE app, twice | The board connected to the simulator and dropped within seconds, repeatedly (`write_fail status=270`, disconnect reason `0x216`); no OBD data. | Not established. The same candidate image linked normally in a run minutes later, and the base image linked normally in a run between them. Not attributed to the candidate. |
+| base, RE app, first try | The phone reconnected within 5 s of the board restart; the board then failed every connection to the simulator (37 failures, `rc=519`). | Order of links. The repeat kept the phone's Bluetooth off until the adapter link was up (as in the RE-app candidate run) and linked normally. |
+
+The raw logs of these attempts are kept in the private folder (`aborted-*`).
+
+### Raw numbers
+
+Full-panel refresh in µs (render_start_cb to monitor_cb, 217,156 pixels), per group; "steady free" is the median internal 8-bit free heap of the 1 Hz samples after the first 60 s; lifetime minima are the firmware's. Base / candidate. Largest internal block: 31,744 B in every group of both images.
+
+No RE app (`board-compare-noapp.txt`):
+
+| Group | Steady free B | Lifetime min B | DMA lifetime min B | Refresh median µs | p95 µs | max µs |
+|---|---|---|---|---|---|---|
+| Telemetry:Health | 91,471 / 95,651 (+4,180) | 42,640 / 49,748 | 34,852 / 41,960 | 45,717 / 47,675 (+4.3 %) | 47,683 / 48,953 (+2.7 %) | 51,587 / 53,148 |
+| Telemetry:Riding | 91,823 / 95,651 (+3,828) | same | same | 44,741 / 46,694 (+4.4 %) | 47,067 / 47,787 (+1.5 %) | 49,629 / 48,324 |
+| Telemetry:Tuning | 91,807 / 95,651 (+3,844) | same | same | 45,506 / 47,474 (+4.3 %) | 47,577 / 48,809 (+2.6 %) | 49,892 / 49,302 |
+| SpeedRpm | 84,183 / 95,651 (+11,468) | same | same | 79,420 / 82,446 (+3.8 %) | 83,493 / 84,172 (+0.8 %) | 86,198 / 85,261 |
+| Hybrid | 90,635 / 95,651 (+5,016) | same | same | 57,109 / 59,272 (+3.8 %) | 60,473 / 60,332 (-0.2 %) | 64,740 / 61,499 |
+| Navigation | 91,879 / 95,651 (+3,772) | same | same | 53,556 / 55,305 (+3.3 %) | 56,458 / 56,686 (+0.4 %) | 60,462 / 57,028 |
+| All | | | | 47,654 / 48,640 (+2.1 %) | 80,085 / 82,980 (+3.6 %) | 86,198 / 85,261 |
+
+RE app linked (`board-compare-app.txt`):
+
+| Group | Steady free B | Lifetime min B | DMA lifetime min B | Refresh median µs | p95 µs | max µs |
+|---|---|---|---|---|---|---|
+| Telemetry:Health | 91,455 / 95,651 (+4,196) | 43,176 / 48,764 | 35,388 / 40,976 | 46,378 / 47,953 (+3.4 %) | 47,758 / 49,161 (+2.9 %) | 49,975 / 53,142 |
+| Telemetry:Riding | 91,811 / 95,651 (+3,840) | same | same | 45,348 / 46,853 (+3.3 %) | 46,744 / 48,037 (+2.8 %) | 47,309 / 48,658 |
+| Telemetry:Tuning | 91,811 / 95,651 (+3,840) | same | same | 46,192 / 47,634 (+3.1 %) | 47,474 / 48,935 (+3.1 %) | 48,076 / 50,078 |
+| SpeedRpm | 84,199 / 95,635 (+11,436) | 43,176 / 48,868 | 35,388 / 41,080 | 80,864 / 83,050 (+2.7 %) | 82,666 / 84,970 (+2.8 %) | 83,861 / 87,759 |
+| Hybrid | 90,003 / 95,631 (+5,628) | 43,176 / 48,764 | 35,388 / 40,976 | 65,876 / 67,305 (+2.2 %) | 67,158 / 68,777 (+2.4 %) | 68,004 / 69,041 |
+| Navigation | 91,247 / 95,651 (+4,404) | 43,176 / 48,764 | 35,388 / 40,976 | 63,404 / 65,064 (+2.6 %) | 65,023 / 66,345 (+2.0 %) | 65,335 / 66,829 |
+| All | | | | 47,323 / 48,594 (+2.7 %) | 81,538 / 83,703 (+2.7 %) | 83,861 / 87,759 |
+
+Allocator counters at the end of the candidate captures: no RE app `ps_alloc=120186 ps_realloc=209594 fb_alloc=0 fb_realloc=0`; RE app `ps_alloc=122817 ps_realloc=209288 fb_alloc=0 fb_realloc=0`. Base images: all zero. PSRAM free lifetime minimum: 5,497,592 B (candidate) against 5,498,580 B (base); both are dominated by the startup animation's PSRAM use, so LVGL's own PSRAM use is not separable here.
+
+Faults: no `Backtrace`, `Guru Meditation`, `abort()`, `rst:0x`, stack-overflow, `DMA TX underflow`, `ESP_ERROR_CHECK` or watchdog line in any of the four counted captures. Each shows one boot, the OBD link steady (`timeouts=0 desyncs=0 ble_drops=0 conn_fail=0` at the last status line) and, with the RE app, the pod link receiving frames until the end.
+
+SD log (LP6), matched to the captures by content: LOG00024 base, LOG00028 candidate, LOG00029 candidate with RE app, LOG00031 base with RE app, fetched over USB after all captures (CRC-checked by the tool; three large files needed one retry). Each is the console text from boot, with the same lines as the serial capture plus the seconds before the capture attached. Spans 639.1, 645.3, 645.4 and 626.7 s; the largest gap between consecutive lines 0.52 s in all four, none above 2 s.
+
+### Results per criterion (accepted thresholds, against the same-session base)
+
+| ID | Result | Evidence |
+|---|---|---|
+| LP0 | PASS | Candidate `ps_alloc` and `ps_realloc` rose throughout (120,186 and 209,594 at the end); `fb_alloc + fb_realloc` = 0, under 1 %. Base counters zero. |
+| LP1 | PASS for the four counted captures; the aborted attempts above are listed, not hidden | No fault lines; one boot each; the OBD and pod links behaved as in the base. The counted captures are not the first attempts. |
+| LP2 | PASS | Per group the median is at most +4.4 % and p95 at most +3.1 % above the base (range -0.2 to +3.1 % for p95); all-refresh median +2.1 % (no RE app) and +2.7 % (RE app); no refresh above twice the base maximum (largest candidate/base maximum ratio 1.05). |
+| LP3 | **FAIL** | The steady free heap is above the base by +3.8 to +5.6 KB in Telemetry (all three pages), Hybrid and Navigation; only Speed and RPM exceeds +10 KB (+11.5 KB). The rule asks for at least +10 KB in every mode. The lifetime minimum rises (+7,108 B, 42,640 to 49,748, no RE app; +5,588 B, 43,176 to 48,764, RE app) and is not lower. |
+| LP4 | PASS | Largest internal block 31,744 B in both; DMA-capable lifetime minimum higher (34,852 to 41,960 B; 35,388 to 40,976 B). |
+| LP5 | PASS (owner) | After each capture the owner reported nothing wrong on the glass (no flicker, tearing or wrong glyphs; numbers and navigation data showed) in all four counted captures. The three aborted attempts had no data and were not judged. |
+| LP6 | PASS | See above. |
+| LP7 | PASS for the image; phone bond not re-tested | The original app was written back at `0x10000` ("Hash of data verified", `verify-flash` digest matched). NVS/PHY (`0x9000`) read back after the whole session is byte-identical to the read before it (SHA-256 `66a4874815aeb2d63b343bd29c7aaca905ac2141f840bc0c3375e5ec5c3e4384`). A 25 s boot capture shows the dashboard stepping (`first_dashboard_ms=4966`, no `lvp` lines). The phone's reconnection to the restored image was not exercised. |
+
+**By the accepted rule the candidate does not pass: LP3 fails.** The other criteria pass.
+
+### Observations (interpretation, separate from the measurements)
+
+- The candidate's steady internal free heap is flat at 95.6 KB in every mode, while the base moves with the screen (84 to 92 KB). LVGL's object memory therefore costs about 4 KB (simple screens) to 11 KB (Speed and RPM) of internal heap on the board. The hypothesis that LVGL's objects are most of the gen3 increase (22,148 B between the gen2 and gen3 lifetime minima) is **not** supported: the board's steady gain is 4 to 11 KB.
+- The lifetime minimum is a boot-time figure again: it rose by 5.6 to 7.1 KB. In this session both images sit at 42 to 49 KB because they run the adapter link with the simulator, the SD logger and the 1 Hz instrumentation. The original `live` shows 55,400 B 30 s after boot with no link or phone (the restore capture's `mfd: step=` lines), the same figure as the bench measurement in the brief. The two are not comparable; comparing `live` with a candidate would need the same links.
+- The refresh cost is 2 to 4 % here, far below the 12 to 22 % of PSRAM draw buffers in #34, plausibly because LVGL's objects are read through the cache rather than written as pixels (not tested).
+- Speed and RPM is where the benefit is largest (+11.4 KB) and where the base's free heap is lowest (84 KB).
+- Whether 4 to 11 KB of steady internal heap, a 5.6 to 7.1 KB higher lifetime minimum and a 2 to 4 % slower refresh are worth adopting is the owner's decision; the pre-registered rule says no.
+
+### Limits
+
+- Codes mode never appeared. Telemetry pages were shown by rotation, not held manually.
+- The simulator is not the real adapter; both images ran the same seed.
+- Four counted captures of about 600 s: one per image per condition. No repeats, so no run-to-run variance is available.
+- The three aborted attempts and two short link checks (base and candidate, 60 to 80 s each) are in the private folder; the link checks are not in the numbers above.
+- The phone bond after the restore was not re-tested.
