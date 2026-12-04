@@ -53,7 +53,13 @@ class Package:
 # Order matters: the most specific root first. Every linked source file must fall under one root.
 PACKAGES: tuple[Package, ...] = (
     Package("fonts", "Liberation Fonts (Liberation Sans Bold, converted to LVGL bitmap fonts)", "OFL-1.1",
-            roots=("{project}/firmware/waveshare/main/gen2_",),
+            roots=("{project}/firmware/waveshare/main/gen2_1", "{project}/firmware/waveshare/main/gen2_2",
+                   "{project}/firmware/waveshare/main/gen2_3", "{project}/firmware/waveshare/main/gen2_4",
+                   "{project}/firmware/waveshare/main/gen2_6", "{project}/firmware/waveshare/main/gen2_7",
+                   "{project}/firmware/waveshare/main/gen3_l"),
+            licence_files=("{project}/firmware/waveshare/main/font-notices.txt",)),
+    Package("orbitron", "Orbitron (Orbitron Black, converted to LVGL bitmap fonts)", "OFL-1.1",
+            roots=("{project}/firmware/waveshare/main/gen3_o",),
             licence_files=("{project}/firmware/waveshare/main/font-notices.txt",)),
     Package("project", "Interceptor 650 MFD", "Apache-2.0", own=True,
             roots=("{project}/firmware/waveshare/main/", "{project}/firmware/include/", "{project}/firmware/src/",
