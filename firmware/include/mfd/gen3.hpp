@@ -32,6 +32,66 @@ inline Conditions mode_conditions(const hmi::Derived &d) {
     return c;
 }
 
+// ---- Tile values -------------------------------------------------------------------------------------------------
+// A gen3 tile carries its unit in the header, so the value is the number alone, or the dash when unavailable.
+// Temperatures and the battery follow gen2's rounding (display_value); parameters keep the gen2 precision
+// except load, throttle and speed, which drop the decimal on the tile (31, not 31.0).
+// Negative numbers use the minus sign U+2212, as the trims do: the tile font carries it and not the ASCII hyphen.
+// A value that rounds to zero is shown without a sign ("-0" becomes "0").
+inline std::string tile_signed(std::string t) {
+    if (t.empty() || t[0] != '-') return t;
+    t.erase(0, 1);
+    if (t.find_first_not_of("0.") == std::string::npos) return t;
+    return "−" + t;
+}
+
+inline std::string temperature_value(const Reading &r, TemperatureUnit unit) { return tile_signed(display_value(r, false, unit)); }
+inline std::string battery_value(const Reading &r) { return display_value(r, true, TemperatureUnit::Celsius); }
+
+// RPM as a whole number. Speed in km/h or, with miles selected, mph (1 mile = 1.609344 km), as a whole number.
+inline std::string rpm_value(const Reading &rpm) {
+    if (!displayable(rpm) || !std::isfinite(*rpm.value) || *rpm.value < 0) return gen2::dash;
+    char text[16];
+    std::snprintf(text, sizeof(text), "%.0f", *rpm.value);
+    return text;
+}
+
+inline bool param_available(const ParamView &v) {
+    return v.value && v.quality == Quality::Valid && std::isfinite(*v.value);
+}
+
+inline std::string speed_value(const ParamView &speed_kmh, DistanceUnit unit) {
+    if (!param_available(speed_kmh) || *speed_kmh.value < 0) return gen2::dash;
+    const double v = unit == DistanceUnit::Imperial ? *speed_kmh.value / 1.609344 : *speed_kmh.value;
+    char text[16];
+    std::snprintf(text, sizeof(text), "%.0f", v);
+    return text;
+}
+
+inline std::string param_value(const ParamView &view, ParamSlotId slot) {
+    if (!param_available(view)) return gen2::dash;
+    const double v = *view.value;
+    char text[24];
+    switch (slot) {
+    case ParamSlotId::EngineLoad:
+    case ParamSlotId::ThrottlePosition:
+    case ParamSlotId::ManifoldPressure:
+    case ParamSlotId::VehicleSpeed:
+        std::snprintf(text, sizeof(text), "%.0f", v);
+        return text;
+    case ParamSlotId::IgnitionAdvance:  // negative when retarded: OBD 0E spans -64 to +63.5
+        std::snprintf(text, sizeof(text), "%.1f", v);
+        return tile_signed(text);
+    case ParamSlotId::ShortTermFuelTrim:
+    case ParamSlotId::LongTermFuelTrim:
+    case ParamSlotId::ShortTermFuelTrim2: {
+        auto t = gen2::signed_percent_text(v);
+        return t.substr(0, t.size() - 1);  // drop the "%": the header carries it
+    }
+    }
+    return gen2::dash;
+}
+
 // ---- Ride time --------------------------------------------------------------------------------------------------
 // Counts on the board's monotonic clock from the first moment the engine is seen running since boot. It keeps
 // counting while engine data is lost and while the engine is stopped (drawn, not discussed in the record); a reboot

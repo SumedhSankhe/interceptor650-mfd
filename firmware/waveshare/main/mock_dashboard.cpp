@@ -1,4 +1,4 @@
-#include "gen2_face.hpp"
+#include "gen3_face.hpp"
 #include "gen2_fixture.hpp"
 #include "mfd/gen2_text.hpp"
 #include "rtc.hpp"
@@ -121,7 +121,7 @@ unsigned logged_mode() {
 #ifdef MFD_LEGACY_FACES
     return unsigned(settings.mode);
 #else
-    return unsigned(gen2_face_mode());
+    return unsigned(gen3_face_mode());
 #endif
 }
 
@@ -130,7 +130,7 @@ unsigned layout_conflicts() {
 #ifdef MFD_LEGACY_FACES
     return dashboard_layout_conflicts();
 #else
-    return gen2_face_layout_conflicts();
+    return gen3_face_layout_conflicts();
 #endif
 }
 #endif
@@ -154,7 +154,7 @@ void render() {
     Gen2FaceOptions options;
     options.bench_label=bench_label;
     options.mock_navigation=fixture_navigation;
-    gen2_face_render(make_snapshot(),now_ms(),options);
+    gen3_face_render(make_snapshot(),now_ms(),options);
 #endif
 #ifdef MFD_ENDURANCE
     // Read back the actual LVGL labels after the new tree has replaced the previous view.
@@ -225,10 +225,12 @@ extern "C" void dashboard_start(void) {
             settings.mode=DisplayMode((unsigned(settings.mode)+(direction==LV_DIR_LEFT?1:2))%3);
         } else return;
 #else
-        // Vertical swipes change mode through the navigator. Horizontal swipes do nothing there. Taps are not handled.
-        using hmi::SwipeDirection;
-        if (direction == LV_DIR_TOP) gen2_face_swipe(SwipeDirection::Up,now_ms());
-        else if (direction == LV_DIR_BOTTOM) gen2_face_swipe(SwipeDirection::Down,now_ms());
+        // Gen3: vertical swipes change mode, horizontal swipes page Telemetry (gen3_navigator.hpp). Taps are not handled.
+        using gen3::SwipeDirection;
+        if (direction == LV_DIR_TOP) gen3_face_swipe(SwipeDirection::Up,now_ms());
+        else if (direction == LV_DIR_BOTTOM) gen3_face_swipe(SwipeDirection::Down,now_ms());
+        else if (direction == LV_DIR_LEFT) gen3_face_swipe(SwipeDirection::Left,now_ms());
+        else if (direction == LV_DIR_RIGHT) gen3_face_swipe(SwipeDirection::Right,now_ms());
         else return;
 #endif
         render();
@@ -244,11 +246,13 @@ extern "C" void dashboard_start(void) {
         design=(step/22)%3;
         settings.mode=DisplayMode((step/66)%3);
 #else
-        // No touch in the endurance image, so the gen2 modes are stepped by synthetic vertical swipes: up at the
+        // No touch in the endurance image, so the gen3 modes are stepped by synthetic vertical swipes: up at the
         // start of each 22-step block, and (Telemetry only) down at scene 10, inside the fixture's codes window
-        // (steps 8 to 12), which reaches the Codes mode. The navigator's own 10 s rotation runs as usual.
-        if (step%22==0) gen2_face_swipe(hmi::SwipeDirection::Up,now_ms());
-        else if (step%22==10 && gen2_face_mode()==hmi::Mode::Telemetry) gen2_face_swipe(hmi::SwipeDirection::Down,now_ms());
+        // (steps 8 to 12), which reaches the Codes mode. The navigator's own 5 s rotation runs as usual.
+        if (step%22==0) gen3_face_swipe(gen3::SwipeDirection::Up,now_ms());
+        else if (step%22==10 && gen3_face_mode()==gen3::Mode::Telemetry) gen3_face_swipe(gen3::SwipeDirection::Down,now_ms());
+        // Horizontal paging (and its pause) is exercised too: a left swipe at scene 4 while in Telemetry.
+        else if (step%22==4 && gen3_face_mode()==gen3::Mode::Telemetry) gen3_face_swipe(gen3::SwipeDirection::Left,now_ms());
 #endif
         settings.temperature=TemperatureUnit((step/22)%2);
         settings.distance=DistanceUnit((step/22)%2);

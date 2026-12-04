@@ -140,6 +140,9 @@ void test_parameter_view() {
     assert(app.ingest(param(0x0E, link, 1000, 0x90), 1000));
     assert(app.ingest(param(0x06, link, 1000, 0x80), 1000));
     assert(app.ingest(param(0x07, link, 1000, 0x90), 1000));
+    // gen3 slots: speed 0x30 -> 48 km/h, STFT bank 2 0x7E -> -1.6 % (decoder rounds to 0.1)
+    assert(app.ingest(param(0x0D, link, 1000, 0x30), 1000));
+    assert(app.ingest(param(0x08, link, 1000, 0x7E), 1000));
     auto s = view_at(app, 1000);
     assert(s.ecu_answered);  // a valid parameter is an ECU answer
     const auto near = [](std::optional<double> v, double expected) { return v && std::abs(*v - expected) < 1e-9; };
@@ -151,6 +154,9 @@ void test_parameter_view() {
            s.obd.at(ParamSlotId::IgnitionAdvance).unit == DisplayUnit::DegreesBeforeTdc);
     assert(near(s.obd.at(ParamSlotId::ShortTermFuelTrim).value, 0.0));
     assert(near(s.obd.at(ParamSlotId::LongTermFuelTrim).value, 12.5));
+    assert(near(s.obd.at(ParamSlotId::VehicleSpeed).value, 48.0) &&
+           s.obd.at(ParamSlotId::VehicleSpeed).unit == DisplayUnit::KilometresPerHour);
+    assert(near(s.obd.at(ParamSlotId::ShortTermFuelTrim2).value, -1.6));
     for (std::size_t i = 0; i < param_slot_count; ++i) {
         assert(s.obd.params[i].quality == Quality::Valid && s.obd.params[i].acquired_ms == 1000);
         // The slot's unit text is the decoder's unit text for that PID.

@@ -7,6 +7,7 @@
 #include "mfd/application.hpp"
 #include "mfd/hmi_navigator.hpp"
 #include <cstdint>
+#include <string>
 
 struct Gen2FaceOptions {
     // Names a live bench image ("OBD BENCH"). Drawn in the footer slot on every screen. Must stay valid for the call.
@@ -26,7 +27,17 @@ bool gen2_face_swipe(mfd::hmi::SwipeDirection direction, std::uint64_t now_ms);
 
 mfd::hmi::Mode gen2_face_mode();
 
+// Draw one gen2 screen without the gen2 navigator: the gen3 face (gen3_face.hpp) uses it for Hybrid, Navigation and
+// Codes until gen3 draws them. `mode` only decides whether the code count pill shows (hidden in Codes).
+void gen2_face_render_screen(const mfd::ApplicationSnapshot &snapshot, mfd::hmi::Screen screen, mfd::hmi::Mode mode,
+                             const Gen2FaceOptions &options);
+
 // Endurance diagnostics, as dashboard_layout_conflicts() for the legacy faces: the clock, the footer label and the
 // code count pill of the latest render, counted for every overlap with another object and every corner outside the
 // radius-226 circle.
 unsigned gen2_face_layout_conflicts();
+
+// The clock text every screen shows (RE app time without trusted time, in `live`), and whether the day palette applies.
+// Shared with the gen3 face so both faces show the same time and theme.
+std::string gen2_face_clock_text(const mfd::ApplicationSnapshot &snapshot);
+bool gen2_face_is_day(const mfd::ApplicationSnapshot &snapshot);

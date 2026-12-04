@@ -37,14 +37,16 @@
 namespace mfd {
 
 enum class ParamSlotId : std::uint8_t {
-    EngineLoad, ThrottlePosition, ManifoldPressure, IgnitionAdvance, ShortTermFuelTrim, LongTermFuelTrim
+    EngineLoad, ThrottlePosition, ManifoldPressure, IgnitionAdvance, ShortTermFuelTrim, LongTermFuelTrim,
+    // Appended for gen3 (docs/research/mfd-hmi-gen3.md): road speed and the bank-2 short-term trim.
+    VehicleSpeed, ShortTermFuelTrim2
 };
-inline constexpr std::size_t param_slot_count = 6;
+inline constexpr std::size_t param_slot_count = 8;
 
-enum class DisplayUnit : std::uint8_t { None, Percent, Kilopascal, DegreesBeforeTdc };
+enum class DisplayUnit : std::uint8_t { None, Percent, Kilopascal, DegreesBeforeTdc, KilometresPerHour };
 // ASCII unit text, identical to the unit strings obd::decode() produces for these PIDs.
 inline std::string_view name(DisplayUnit unit) {
-    constexpr std::string_view names[] = {"", "%", "kPa", "deg before TDC"};
+    constexpr std::string_view names[] = {"", "%", "kPa", "deg before TDC", "km/h"};
     return names[static_cast<unsigned>(unit)];
 }
 
@@ -59,6 +61,8 @@ inline constexpr ParamSlotInfo param_slot_info[param_slot_count] = {
     {0x0E, DisplayUnit::DegreesBeforeTdc}, // timing advance
     {0x06, DisplayUnit::Percent},          // short-term fuel trim, bank 1
     {0x07, DisplayUnit::Percent},          // long-term fuel trim, bank 1
+    {0x0D, DisplayUnit::KilometresPerHour}, // vehicle speed
+    {0x08, DisplayUnit::Percent},          // short-term fuel trim, bank 2
 };
 
 struct ParamView {
