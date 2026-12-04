@@ -90,7 +90,7 @@ See the [pod record](verification-tripper-pod.md) and ADR-018. Since 2026-12-03 
   2. Treat distance `0xFFF6` (after reroutes) as "no distance" (shown as about 65.5 km today).
   3. The full Navigation mode: next turn, remaining distance, proximity cue, call alert, phone warnings. Hybrid stays compact. Build from the ride's decoded fields.
   4. Later: IMU logging for testing; the battery-voltage correction (deprioritised).
-- **Logging a ride:** card in the board; power from a power bank or the harness. Afterwards, plug into the Mac or PC and run `python3 tools/bike/fetch.py`, then `summarize.py` on the file. Laptop logging with `session.sh` still works (draft PR #91 documents riding with the lid closed).
+- **Logging a ride:** card in the board; power from a power bank or the harness. Afterwards, plug into the Mac or PC and run `python3 tools/bike/fetch.py`, then `summarize.py` on the file. Laptop logging with `session.sh` still works for stationary sessions; the lid-closed riding procedure is in closed PR #91.
 
 ## Concurrent BLE handoff (#32)
 
