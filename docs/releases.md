@@ -30,9 +30,20 @@ Only `live` is released. Bench, diagnostic and emulator images are never distrib
    - `flash_args` with flat file names and esptool 5 spellings
    - `mfd-build-manifest.json` and `THIRD_PARTY_NOTICES.txt`
    - `LICENSE`, `NOTICE` and `SHA256SUMS`
-4. **The workflow creates a draft pre-release** with the zip and the individual files. Nothing is published.
+4. **A separate job creates a draft pre-release** with the zip and the individual files. Only this job can write to the repository, and it runs only for a pushed tag. Nothing is published.
 
 The release notes give the flash commands. `write-flash` writes only the listed regions, so the phone bond in NVS survives. `erase-flash` would remove it.
+
+## Dry run
+
+To test the workflow without a tag, open the Release workflow in the Actions tab, choose **Run workflow** and pick a branch (normally `main`). The dry run:
+
+- builds, checks and packages `live` exactly as for a release, under the build's own version (`firmware/build.sh --version`, such as `v0.0.0-g0123456789ab`)
+- skips only the tag checks
+- marks the release notes **DRY RUN: not a release**
+- uploads the package as a workflow artifact named `release-<version>`, kept for 7 days
+
+It creates no tag and no release, so an agent may start one. Its files are for checking the process, not for distribution.
 
 ## Release checklist
 
@@ -41,6 +52,7 @@ Work through this for every draft, and record the result in the release's verifi
 1. **Before tagging**
    - The commit is in `main`, and its embedded CI run passed.
    - `firmware/build.sh --version` on a clean checkout of that commit prints the version you are about to tag.
+   - A [dry run](#dry-run) on `main` at that commit passed. Required before the first release, `v0.1.0`, and after any change to the workflow or packaging.
    - [PROJECT_STATE](PROJECT_STATE.md) describes what the release contains.
 2. **Tag and push**
    - `git tag -a vX.Y.Z <commit> -m "live vX.Y.Z"`
