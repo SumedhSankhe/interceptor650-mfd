@@ -171,7 +171,7 @@ SD log (LP6), matched to the captures by content: LOG00024 base, LOG00028 candid
 | LP4 | PASS | Largest internal block 31,744 B in both; DMA-capable lifetime minimum higher (34,852 to 41,960 B; 35,388 to 40,976 B). |
 | LP5 | PASS (owner) | After each capture the owner reported nothing wrong on the glass (no flicker, tearing or wrong glyphs; numbers and navigation data showed) in all four counted captures. The three aborted attempts had no data and were not judged. |
 | LP6 | PASS | See above. |
-| LP7 | PASS for the image; phone bond not re-tested | The original app was written back at `0x10000` ("Hash of data verified", `verify-flash` digest matched). NVS/PHY (`0x9000`) read back after the whole session is byte-identical to the read before it (SHA-256 `66a4874815aeb2d63b343bd29c7aaca905ac2141f840bc0c3375e5ec5c3e4384`). A 25 s boot capture shows the dashboard stepping (`first_dashboard_ms=4966`, no `lvp` lines). The phone's reconnection to the restored image was not exercised. |
+| LP7 | PASS | The original app was written back at `0x10000` ("Hash of data verified", `verify-flash` digest matched). NVS/PHY (`0x9000`) read back after the whole session is byte-identical to the read before it (SHA-256 `66a4874815aeb2d63b343bd29c7aaca905ac2141f840bc0c3375e5ec5c3e4384`). A 25 s boot capture shows the dashboard stepping (`first_dashboard_ms=4966`, no `lvp` lines). The owner confirmed afterwards that the phone connects to the restored board (2026-12-04). |
 
 **By the accepted rule the candidate does not pass: LP3 fails.** The other criteria pass.
 
@@ -189,4 +189,4 @@ SD log (LP6), matched to the captures by content: LOG00024 base, LOG00028 candid
 - The simulator is not the real adapter; both images ran the same seed.
 - Four counted captures of about 600 s: one per image per condition. No repeats, so no run-to-run variance is available.
 - The three aborted attempts and two short link checks (base and candidate, 60 to 80 s each) are in the private folder; the link checks are not in the numbers above.
-- The phone bond after the restore was not re-tested.
+- The phone's reconnection after the restore rests on the owner's report, not on a log.
