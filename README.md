@@ -67,4 +67,4 @@ For development status and active work, see the [project checkpoint](docs/PROJEC
 
 This independent experimental prototype is not an OEM product or a replacement for safety-critical instruments. Diagnostic communication is read-only; no ECU writes or actuator commands. Retain factory instruments and qualify power protection, mounting, environmental sealing and usability before road use.
 
-No license has been selected; public visibility does not grant a general redistribution license.
+Licensed under the [Apache License 2.0](LICENSE), with the attribution and third-party exceptions in [NOTICE](NOTICE). The Liberation-derived firmware fonts and the site fonts stay under the SIL Open Font License 1.1. If you use or build on this project, a mention and a link back are appreciated; [CITATION.cff](CITATION.cff) gives the citation.

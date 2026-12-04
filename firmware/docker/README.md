@@ -48,7 +48,7 @@ checkout at the same time.
   `/vendor/examples/esp-idf/07_LVGL_Test/components`. `dependencies.lock` records that path for LVGL, so it
   must stay `/vendor`. `WAVESHARE_VENDOR_HOST` and a local checkout are no longer needed.
 - **Licence.** The vendor repository is Apache-2.0 at that commit (root `LICENSE`, copied to `/vendor/LICENSE`);
-  the LVGL copy inside is MIT. This repository has no licence, so the tree is fetched, not committed, and
+  the LVGL copy inside is MIT. This repository is Apache-2.0 (since 2026-12-03); the tree is still fetched, not committed, and
   the image is not published. Publishing an image or vendoring the tree is a separate owner decision.
 - **Bench tools.** esptool 5.7.0, bleak 3.1.0 and pyserial 3.5 with their dependencies, every file
   hash-pinned ([`bench-requirements.txt`](bench-requirements.txt)), in `/opt/mfd-bench`

@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use or build on this project, please credit it as below."
+title: "Interceptor 650 MFD"
+type: software
+authors:
+  - given-names: Sumedh
+    family-names: Sankhe
+    alias: SumedhSankhe
+repository-code: "https://github.com/SumedhSankhe/interceptor650-mfd"
+license: Apache-2.0
