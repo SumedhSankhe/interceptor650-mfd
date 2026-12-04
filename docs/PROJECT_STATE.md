@@ -169,7 +169,7 @@ The record itself changed no firmware. See the [design language record](research
 
 ## Display design language, third generation (#3, #7, 2026-12-03)
 
-A design session after the first logged ride (2026-12-03, 20:31–21:35 UTC, `live` image, owner's log kept private). The [gen3 design record](research/mfd-hmi-gen3.md) holds the decisions and the evidence. In short:
+A design session after the first logged ride (2026-12-03, 20:31–21:35 UTC, `live` image; [raw log](evidence/2026-12-03-ride/README.md)). The [gen3 design record](research/mfd-hmi-gen3.md) holds the decisions and the evidence. In short:
 
 - **Telemetry.** No hero numeral; three pages of four equal tiles, with icons only where a standard symbol exists. Rotation every 5 s with no holds. A horizontal swipe pages manually and pauses the rotation. The oil tile keeps its colours at 60 and 120 °C (owner-accepted for colour only). The oil chips are gone. `NO ADAPTER` and `ECU STALE` merge into one ECU-chip state.
 - **New Speed and RPM mode.** Blocky speed, RPM digits and a rim arc, and a C/D charge needle driven by averaged battery voltage, neutral at 12.5 V.

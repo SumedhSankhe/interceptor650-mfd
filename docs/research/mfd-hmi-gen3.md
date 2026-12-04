@@ -21,7 +21,7 @@ Where this record and the gen2 record disagree, this record is current. Everythi
 
 ### Ride log, 2026-12-03
 
-The owner rode with the `live` image (compiled 2026-12-03 19:15) and logged the board over USB with the on-bike session tool, 20:31:32 to 21:35:29 UTC (64 min). The owner's notes in the log: key off, battery 12.58 V at 20:32:00; key on, 12.01 V at 20:32:20; key on and ignition on, 11.94 V at 20:32:42; ride started 20:34:02. The raw log stays private. Values below were read from it with `tools/bike/summarize.py` and per-PID decoding of the logged raw bytes.
+The owner rode with the `live` image (compiled 2026-12-03 19:15) and logged the board over USB with the on-bike session tool, 20:31:32 to 21:35:29 UTC (64 min). The owner's notes in the log: key off, battery 12.58 V at 20:32:00; key on, 12.01 V at 20:32:20; key on and ignition on, 11.94 V at 20:32:42; ride started 20:34:02. The raw log is in the repository as [evidence](../evidence/2026-12-03-ride/README.md) (owner decision, PR #98). Values below were read from it with `tools/bike/summarize.py` and per-PID decoding of the logged raw bytes.
 
 | Use | PID | Readings on the ride | Read interval |
 |---|---|---|---|
@@ -168,6 +168,18 @@ In Hybrid at a roundabout, the exit number and the distance sit side by side (`2
 Superseded in the [gen2 record](mfd-hmi-gen2.md): the 132 px hero and the Oil page layout; "RPM is not shown as a number" (RPM now appears on telemetry page 2 and in the Speed and RPM mode); the 10 s dwell; all rotation holds; "no manual paging"; the oil chips; the separate `NO ADAPTER` and `ECU STALE` words; the Engine and Fuel and ignition list pages; the Navigation and Hybrid layouts, including the maneuver captions; and the instruction not to ship the 60 and 120 °C edges, which now drive tile colour only.
 
 Not decided, so unchanged from gen2: the `ENGINE OFF` state, which now has no exception slot to sit in on the tile pages. The battery check above does not change ADR-016.
+
+## Implementation status
+
+The owner authorized implementing gen3 on 2026-12-03, in reviewed PRs on top of the SD-card logging image.
+
+- **Portable logic, host-tested (first PR):** `firmware/include/mfd/gen3_navigator.hpp` (mode cycle with Speed and RPM, 5 s rotation, horizontal paging with the 30 s pause, no holds) and `firmware/include/mfd/gen3.hpp` (one "no engine data" state, ride time, the RPM arc segments, the averaged charge needle). Tests: `firmware/test/gen3_test.cpp` and an independent black-box suite, `firmware/test/gen3_independent_test.cpp`. Nothing is drawn yet; `live` still draws gen2.
+- **Choices the record left open, made in code as proposals:**
+  - a swipe to the left shows the next page;
+  - the pause runs 30 s from the last horizontal swipe;
+  - after a pause, rotation restarts with a fresh dwell on the current page;
+  - ride time starts when the engine is first seen running after boot, and shows `34:12` under an hour, `1h04` from an hour;
+  - the needle averages displayable voltage readings over the last 10 s.
 
 Firmware today implements the gen2 record. Implementing gen3 is a feature change, and the hardware-validation freeze applies until the owner lifts it.
 
