@@ -253,6 +253,19 @@ if(MFD_POD_LISTEN)
     target_sources(${COMPONENT_LIB} PRIVATE pod_listen.c pod_nav.cpp)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_POD_LISTEN=1)
 endif()
+if(MFD_SD_CARD)
+    # microSD card in SPI mode on SPI3 (Waveshare example wiring), development logging; `sd probe` / `sd format`.
+    target_sources(${COMPONENT_LIB} PRIVATE sd_card.c)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_SD_CARD=1)
+endif()
+if(MFD_SD_LOG)
+    # Ride log on the card (sd_log.c): the console is teed to /sdcard/LOGS/LOGnnnnn.TXT, one file per boot.
+    if(NOT MFD_SD_CARD)
+        message(FATAL_ERROR "MFD_SD_LOG needs MFD_SD_CARD")
+    endif()
+    target_sources(${COMPONENT_LIB} PRIVATE sd_log.c)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_SD_LOG=1)
+endif()
 if(MFD_STARTUP_ANIMATION)
     # Startup animation (#75, docs/verification-startup-animation.md): the owner-approved sequence, played once
     # before the dashboard. The frozen frames in firmware/virtual/startup75/approved.bin are repacked here with

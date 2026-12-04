@@ -154,3 +154,35 @@ Owner decision: use the community-documented table as the working default and co
   - In the pod path, the face derives the theme from the same app time the clock shows whenever no trusted time exists. Trusted time still takes precedence.
 - **Board.** `firmware/build.sh live`, app 2,086,384 B, SHA-256 `e07a1906b4ba80d80a2866f7346346896fa7ad776a29fffcad5913a85fb6c6b5`. At 11:17 Pacific, the owner confirmed the face switched to the Day theme after the app reconnected.
 
+## First ride with the unified image (2026-12-03)
+
+The board ran `live` (`e07a1906…`), powered and logged by a MacBook with `tools/bike/session.sh`. Both were in a backpack with the lid closed. The phone was on the rider's chest, also connected to an audio headset. The ride was about 57 min of engine running, 20:32:44–21:31:46 UTC. Raw logs are private.
+
+**Telemetry (Vgate)**
+- The OBD link stayed up from 20:32:27 to key-off (21:32:11): one timeout, no reconnect.
+- Values about 1/s, all valid: 3,579 each for oil, intake and voltage, and 3,580 for RPM, plus 21 other parameters (18,435 values).
+- Oil reached 113 °C during the ride and 122 °C at the end; intake 18–30 °C.
+- Trouble codes: none stored or pending; the permanent-codes request returned no data.
+- The internal-heap minimum held at 77,548 B throughout.
+- Battery: at key-on the adapter read 10.7 V raw (11.7 V displayed) against a meter reading of 12.01 / 11.94 V, so the ADR-016 gate fails there (−0.31 / −0.24 V). Running: 13.1 V raw median, with no meter reading. The owner deprioritised the correction (key-on load from other accessories).
+
+**Navigation**
+- 1,510 frames, all CRC-valid.
+- Icons seen: left `14`, right `15`, roundabout exit 1 `32` (right-hand traffic), depart `3C`, and two reroutes `1C` (byte 1 `11` on those).
+- Bottom line `[11-13]` is the route distance remaining: count big-endian, then the unit (for example `006D02` = 10.9 km, `022601` = 550 m).
+- Next icon `[7]` appears within about 100 m of the current maneuver; otherwise `FF`.
+- Byte `[6]` steps `60`/`50` (far) → `00` (90 m) → `10` → `20` → `30` → `40` (10 m). Byte `[10]` is `11` far and `12` within about 60 m.
+- Distances arrive in steps (700, 650, 450, 300, 250, 150, 100, 90, 70, 60, 50, 30, 10 m; km × 10 beyond).
+- After each reroute, depart `3C` carries distance `0xFFF6`, apparently "none". The face would show about 65.5 km: open, priority 2.
+
+**Phone link**
+- 10 connections.
+- 8 ended by radio loss (supervision timeout, iOS 720 ms) with the phone and board on opposite sides of the rider's body.
+- The app did not reconnect after the first drop until the phone was handled (a 22-minute gap).
+- **Connection 9 hit a board race:** a GATT callback of the just-dropped link arrived after a reconnect about 1 s later. It started a read with cleared handles; its failure cleared `busy` during the new link's CTS discovery; the pod's discovery then overlapped it and the responses crossed. The ID reply was never sent, the app ended the link, and it stayed down 9 minutes.
+
+**Fix (this change)**
+- Every CTS and pod GATT request carries its link generation. Callbacks of an earlier link are ignored and logged (`CTS stale-callback`, `POD state what=stale-callback`). Disconnect lines carry `gen=`.
+- `tools/bike/summarize.py` now prints one line per phone connection: gap, ID-reply and first-directions delay, frames, how it ended, stale callbacks, errors.
+- Bench: the image boots and the app reconnects with the ID reply. The race itself was not reproduced on the bench (shielding the phone at close range did not drop the link); the next ride will show it in the per-connection report.
+

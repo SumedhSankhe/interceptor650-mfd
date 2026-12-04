@@ -41,6 +41,9 @@
 #ifdef MFD_POD_LISTEN
 #include "pod_listen.h"
 #endif
+#ifdef MFD_SD_CARD
+#include "sd_card.h"
+#endif
 #ifdef MFD_CTS_PERSIST
 #include "nvs.h"
 #include "nvs_flash.h"
@@ -139,6 +142,14 @@ static uint16_t svc_start, svc_end, ct_val, ct_end, ct_cccd, lti_val;
 static uint16_t gatt_start, gatt_end, sc_val, sc_end, sc_cccd;
 static unsigned discovery_attempts;
 static bool discovered, busy, pending_read, security_requested, subscribed;
+// Link generation. Every GATT request carries the generation of the link that issued it (in its callback argument,
+// shifted left by one; bit 0 is free for on_cccd_written's flag). NimBLE completes the procedures of a dropped link
+// after the disconnect, and on a fast reconnect (about 1 s on the 2026-12-03 ride) that completion can arrive on the
+// new link: it then started a read with cleared handles, whose failure cleared `busy` while the new link's discovery
+// ran, so the pod's discovery overlapped it and their responses crossed. Callbacks of an earlier generation are ignored.
+static uint16_t link_gen;
+#define GEN_ARG ((void *)(uintptr_t)((uintptr_t)link_gen << 1))
+static bool stale_cb(void *arg) { return (uint16_t)((uintptr_t)arg >> 1) != link_gen; }
 static struct cts_capture capture;
 static uint8_t last_local[4];
 static uint16_t last_local_size;
@@ -188,6 +199,7 @@ static int att_code(int status) {
 }
 
 static void reset_peer(void) {
+    ++link_gen; // callbacks of the previous link are now stale
     svc_start = svc_end = ct_val = ct_end = ct_cccd = lti_val = 0;
     gatt_start = gatt_end = sc_val = sc_end = sc_cccd = 0;
     discovery_attempts = 0;
@@ -291,6 +303,11 @@ static void discovery_done(void) {
 
 static int on_gatt_dsc(uint16_t c, const struct ble_gatt_error *error, uint16_t chr, const struct ble_gatt_dsc *dsc,
                        void *arg) {
+    if (stale_cb(arg)) {
+        printf("CTS stale-callback cb=on_gatt_dsc status=%d gen=%u now=%u\n", error ? error->status : 0,
+               (unsigned)((uintptr_t)arg >> 1), (unsigned)link_gen);
+        return 1; // an earlier link: stop, touch nothing
+    }
     if (error->status == 0 && dsc && ble_uuid_u16(&dsc->uuid.u) == UUID_CCCD)
         sc_cccd = dsc->handle;
     else if (error->status != 0)
@@ -299,6 +316,11 @@ static int on_gatt_dsc(uint16_t c, const struct ble_gatt_error *error, uint16_t 
 }
 
 static int on_gatt_chr(uint16_t c, const struct ble_gatt_error *error, const struct ble_gatt_chr *chr, void *arg) {
+    if (stale_cb(arg)) {
+        printf("CTS stale-callback cb=on_gatt_chr status=%d gen=%u now=%u\n", error ? error->status : 0,
+               (unsigned)((uintptr_t)arg >> 1), (unsigned)link_gen);
+        return 1; // an earlier link: stop, touch nothing
+    }
     if (error->status == 0 && chr) {
         if (ble_uuid_u16(&chr->uuid.u) == UUID_SERVICE_CHANGED)
             sc_val = chr->val_handle;
@@ -309,7 +331,7 @@ static int on_gatt_chr(uint16_t c, const struct ble_gatt_error *error, const str
     if (sc_val) {
         if (!sc_end)
             sc_end = gatt_end;
-        if (sc_val < sc_end && ble_gattc_disc_all_dscs(conn, sc_val, sc_end, on_gatt_dsc, NULL) == 0)
+        if (sc_val < sc_end && ble_gattc_disc_all_dscs(conn, sc_val, sc_end, on_gatt_dsc, GEN_ARG) == 0)
             return 0;
     }
     discovery_done();
@@ -317,24 +339,34 @@ static int on_gatt_chr(uint16_t c, const struct ble_gatt_error *error, const str
 }
 
 static int on_gatt_svc(uint16_t c, const struct ble_gatt_error *error, const struct ble_gatt_svc *svc, void *arg) {
+    if (stale_cb(arg)) {
+        printf("CTS stale-callback cb=on_gatt_svc status=%d gen=%u now=%u\n", error ? error->status : 0,
+               (unsigned)((uintptr_t)arg >> 1), (unsigned)link_gen);
+        return 1; // an earlier link: stop, touch nothing
+    }
     if (error->status == 0 && svc) {
         gatt_start = svc->start_handle;
         gatt_end = svc->end_handle;
         return 0;
     }
-    if (gatt_start && ble_gattc_disc_all_chrs(conn, gatt_start, gatt_end, on_gatt_chr, NULL) == 0)
+    if (gatt_start && ble_gattc_disc_all_chrs(conn, gatt_start, gatt_end, on_gatt_chr, GEN_ARG) == 0)
         return 0;
     discovery_done();
     return 0;
 }
 
 static void discover_gatt_service(void) {
-    if (ble_gattc_disc_svc_by_uuid(conn, BLE_UUID16_DECLARE(UUID_GATT), on_gatt_svc, NULL))
+    if (ble_gattc_disc_svc_by_uuid(conn, BLE_UUID16_DECLARE(UUID_GATT), on_gatt_svc, GEN_ARG))
         discovery_done();
 }
 
 static int on_cts_dsc(uint16_t c, const struct ble_gatt_error *error, uint16_t chr, const struct ble_gatt_dsc *dsc,
                       void *arg) {
+    if (stale_cb(arg)) {
+        printf("CTS stale-callback cb=on_cts_dsc status=%d gen=%u now=%u\n", error ? error->status : 0,
+               (unsigned)((uintptr_t)arg >> 1), (unsigned)link_gen);
+        return 1; // an earlier link: stop, touch nothing
+    }
     if (error->status == 0 && dsc && ble_uuid_u16(&dsc->uuid.u) == UUID_CCCD)
         ct_cccd = dsc->handle;
     else if (error->status != 0)
@@ -343,6 +375,11 @@ static int on_cts_dsc(uint16_t c, const struct ble_gatt_error *error, uint16_t c
 }
 
 static int on_cts_chr(uint16_t c, const struct ble_gatt_error *error, const struct ble_gatt_chr *chr, void *arg) {
+    if (stale_cb(arg)) {
+        printf("CTS stale-callback cb=on_cts_chr status=%d gen=%u now=%u\n", error ? error->status : 0,
+               (unsigned)((uintptr_t)arg >> 1), (unsigned)link_gen);
+        return 1; // an earlier link: stop, touch nothing
+    }
     if (error->status == 0 && chr) {
         const uint16_t uuid = ble_uuid_u16(&chr->uuid.u);
         printf("CTS characteristic uuid=%04x value=%u properties=%02x\n", uuid, chr->val_handle, chr->properties);
@@ -360,13 +397,18 @@ static int on_cts_chr(uint16_t c, const struct ble_gatt_error *error, const stru
     }
     if (!ct_end)
         ct_end = svc_end;
-    if (ct_val < ct_end && ble_gattc_disc_all_dscs(conn, ct_val, ct_end, on_cts_dsc, NULL) == 0)
+    if (ct_val < ct_end && ble_gattc_disc_all_dscs(conn, ct_val, ct_end, on_cts_dsc, GEN_ARG) == 0)
         return 0;
     discover_gatt_service();
     return 0;
 }
 
 static int on_cts_svc(uint16_t c, const struct ble_gatt_error *error, const struct ble_gatt_svc *svc, void *arg) {
+    if (stale_cb(arg)) {
+        printf("CTS stale-callback cb=on_cts_svc status=%d gen=%u now=%u\n", error ? error->status : 0,
+               (unsigned)((uintptr_t)arg >> 1), (unsigned)link_gen);
+        return 1; // an earlier link: stop, touch nothing
+    }
     if (error->status == 0 && svc) {
         svc_start = svc->start_handle;
         svc_end = svc->end_handle;
@@ -377,7 +419,7 @@ static int on_cts_svc(uint16_t c, const struct ble_gatt_error *error, const stru
         discovery_failed("service", error->status);
         return 0;
     }
-    if (ble_gattc_disc_all_chrs(conn, svc_start, svc_end, on_cts_chr, NULL))
+    if (ble_gattc_disc_all_chrs(conn, svc_start, svc_end, on_cts_chr, GEN_ARG))
         discovery_failed("characteristics", -1);
     return 0;
 }
@@ -398,7 +440,7 @@ static void start_discovery(void) {
     discovered = subscribed = false;
     busy = true;
     ++discovery_attempts;
-    if (ble_gattc_disc_svc_by_uuid(conn, BLE_UUID16_DECLARE(UUID_CTS), on_cts_svc, NULL))
+    if (ble_gattc_disc_svc_by_uuid(conn, BLE_UUID16_DECLARE(UUID_CTS), on_cts_svc, GEN_ARG))
         discovery_failed("service", -1);
 }
 
@@ -438,14 +480,19 @@ void cts_on_ancs_idle(void) {
 #endif
 
 static int on_cccd_written(uint16_t c, const struct ble_gatt_error *error, struct ble_gatt_attr *attr, void *arg) {
-    const bool service_changed = arg != NULL;
+    if (stale_cb(arg)) {
+        printf("CTS stale-callback cb=on_cccd_written status=%d gen=%u now=%u\n", error ? error->status : 0,
+               (unsigned)((uintptr_t)arg >> 1), (unsigned)link_gen);
+        return 0;
+    }
+    const bool service_changed = ((uintptr_t)arg & 1u) != 0;
     printf("CTS subscribe chr=%s status=%d att=%d\n", service_changed ? "2a05" : "2a2b", error->status,
            att_code(error->status));
     if (!service_changed) {
         subscribed = error->status == 0;
         static const uint8_t indicate[] = {0x02, 0x00};
         if (sc_cccd &&
-            ble_gattc_write_flat(conn, sc_cccd, indicate, sizeof(indicate), on_cccd_written, (void *)1) == 0)
+            ble_gattc_write_flat(conn, sc_cccd, indicate, sizeof(indicate), on_cccd_written, (void *)((uintptr_t)GEN_ARG | 1u)) == 0)
             return 0;
     }
     finish_busy();
@@ -456,7 +503,7 @@ static void after_capture(void) {
     const struct cts_link link = link_now();
     if (link.encrypted && link.authenticated && !subscribed && ct_cccd) {
         static const uint8_t notify[] = {0x01, 0x00};
-        if (ble_gattc_write_flat(conn, ct_cccd, notify, sizeof(notify), on_cccd_written, NULL) == 0)
+        if (ble_gattc_write_flat(conn, ct_cccd, notify, sizeof(notify), on_cccd_written, GEN_ARG) == 0)
             return; // busy stays set until the writes complete
     } else if (!link.encrypted) {
         // The phone answered without encryption: the value stays unverified, and a bond
@@ -491,6 +538,11 @@ static void print_local(const char *phase, const struct ble_gatt_error *error, c
 }
 
 static int on_local_after(uint16_t c, const struct ble_gatt_error *error, struct ble_gatt_attr *attr, void *arg) {
+    if (stale_cb(arg)) {
+        printf("CTS stale-callback cb=on_local_after status=%d gen=%u now=%u\n", error ? error->status : 0,
+               (unsigned)((uintptr_t)arg >> 1), (unsigned)link_gen);
+        return 1; // an earlier link: stop, touch nothing
+    }
     const bool ok = error->status == 0 && attr;
     if (ok) {
         copy_value(attr->om, capture.local, sizeof(capture.local), &capture.local_size);
@@ -511,6 +563,11 @@ static int on_local_after(uint16_t c, const struct ble_gatt_error *error, struct
 }
 
 static int on_current_read(uint16_t c, const struct ble_gatt_error *error, struct ble_gatt_attr *attr, void *arg) {
+    if (stale_cb(arg)) {
+        printf("CTS stale-callback cb=on_current_read status=%d gen=%u now=%u\n", error ? error->status : 0,
+               (unsigned)((uintptr_t)arg >> 1), (unsigned)link_gen);
+        return 1; // an earlier link: stop, touch nothing
+    }
     const struct cts_link link = link_now();
     flockfile(stdout); // one line, never spliced by other tasks' logging
     printf("CTS read chr=2a2b status=%d att=%d enc=%u auth=%u bonded=%u", error->status, att_code(error->status),
@@ -534,14 +591,14 @@ static int on_current_read(uint16_t c, const struct ble_gatt_error *error, struc
               capture.current_size < sizeof(capture.current) ? capture.current_size : sizeof(capture.current));
     printf(" us=%lld\n", (long long)capture.received_us);
     funlockfile(stdout);
-    if (lti_val && ble_gattc_read(conn, lti_val, on_local_after, NULL) == 0)
+    if (lti_val && ble_gattc_read(conn, lti_val, on_local_after, GEN_ARG) == 0)
         return 0;
     finish_capture();
     return 0;
 }
 
 static void read_current(void) {
-    const int rc = ble_gattc_read(conn, ct_val, on_current_read, NULL);
+    const int rc = ble_gattc_read(conn, ct_val, on_current_read, GEN_ARG);
     if (rc) {
         printf("CTS read chr=2a2b start_rc=%d\n", rc);
         finish_busy();
@@ -549,6 +606,11 @@ static void read_current(void) {
 }
 
 static int on_local_before(uint16_t c, const struct ble_gatt_error *error, struct ble_gatt_attr *attr, void *arg) {
+    if (stale_cb(arg)) {
+        printf("CTS stale-callback cb=on_local_before status=%d gen=%u now=%u\n", error ? error->status : 0,
+               (unsigned)((uintptr_t)arg >> 1), (unsigned)link_gen);
+        return 1; // an earlier link: stop, touch nothing
+    }
     local_before_ok = error->status == 0 && attr;
     if (local_before_ok)
         copy_value(attr->om, local_before, sizeof(local_before), &local_before_size);
@@ -582,7 +644,7 @@ static void start_read(void) {
     busy = true;
     local_before_ok = false;
     local_before_size = 0;
-    if (!lti_val || ble_gattc_read(conn, lti_val, on_local_before, NULL) != 0)
+    if (!lti_val || ble_gattc_read(conn, lti_val, on_local_before, GEN_ARG) != 0)
         read_current();
 }
 
@@ -683,7 +745,8 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
         }
         break;
     case BLE_GAP_EVENT_DISCONNECT:
-        printf("CTS link=0 reason=%d us=%lld\n", event->disconnect.reason, (long long)esp_timer_get_time());
+        printf("CTS link=0 reason=%d gen=%u us=%lld\n", event->disconnect.reason, (unsigned)link_gen,
+               (long long)esp_timer_get_time());
         conn = BLE_HS_CONN_HANDLE_NONE;
         reset_peer();
 #ifdef MFD_ANCS_CAPTURE
@@ -935,6 +998,10 @@ static esp_err_t command(char *line) {
         status();
         return ESP_OK;
     }
+#ifdef MFD_SD_CARD
+    if (!strcmp(line, "sd"))
+        return sd_command(argument);
+#endif
     if (!strcmp(line, "key")) {
         // One-shot passkey provisioned over USB for the next pairing; never logged or stored.
         if (!argument || strlen(argument) != 6 || strspn(argument, "0123456789") != 6)

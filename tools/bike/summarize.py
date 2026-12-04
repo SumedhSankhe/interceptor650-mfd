@@ -1,6 +1,8 @@
-"""Summarize a board log captured with tools/bike/session.sh (or tools/cts/bench.py).
+"""Summarize a board log captured with tools/bike/session.sh (or tools/cts/bench.py), or a ride log
+written by the board to its SD card (LOGS/LOGnnnnn.TXT).
 
     python3 tools/bike/summarize.py ~/mfd-private/live/<log>
+    python3 tools/bike/summarize.py /Volumes/<card>/LOGS/LOG00012.TXT
 
 Prints a plain-text report for the on-bike stationary session (#15, #6, ADR-016, ADR-018):
 boots and crashes, the OBD link and its counters, telemetry values by metric, trouble-code reads,
@@ -13,22 +15,77 @@ Each log line is "<host UTC stamp> <board line>"; HOST lines are the capture too
 import re
 import sys
 from collections import Counter, defaultdict
-from datetime import datetime
+from datetime import datetime, timedelta
 
 STAMP = re.compile(r"^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3})Z (.*)$")
+UPTIME = re.compile(r"^\+(\d+)\.(\d{3}) (.*)$")  # SD card log: "+<uptime s>.<ms> <line>"
+TIME_SET = re.compile(r"what=time detail=(\d{2}):(\d{2})")
 KV = re.compile(r"(\w+)=(\S+)")
 NUMBER = re.compile(r"(-?\d+(?:\.\d+)?)")
 ALERTS = ("Guru Meditation", "abort()", "assert failed", "Backtrace", "E (")
 WINDOW_S = 20  # a voltage reading counts for a note within this many seconds
+# NimBLE disconnect reasons seen on the phone link (BLE_HS_HCI_ERR = 0x200 + HCI reason).
+REASONS = {520: "radio lost (supervision timeout)", 531: "phone ended the link", 534: "board ended the link",
+           574: "connection failed to establish"}
+LINK_ERRORS = ("what=error", "discovery service=absent", "start_rc=", "ble_att_clt", "no-phone-service")
+
+
+def phone_links(lines):
+    """One entry per phone-link connection: timing of the ID reply, directions, errors, and how it ended."""
+    links, cur = [], None
+    for t, text in lines:
+        if "CTS link=1" in text:
+            prev_end = links[-1]["end"] if links else None
+            cur = {"start": t, "gap": (t - prev_end).total_seconds() if prev_end else None, "id": None,
+                   "nav": None, "errors": [], "stale": 0, "end": None, "reason": None, "frames": 0}
+            links.append(cur)
+        elif "CTS link=0" in text:
+            if cur is not None:
+                cur["end"] = t
+                cur["reason"] = int(fields(text).get("reason", "0") or 0)
+            cur = None
+        elif cur is not None:
+            if "POD tx" in text and "hex=30" in text and cur["id"] is None:
+                cur["id"] = (t - cur["start"]).total_seconds()
+            elif "POD nav" in text:
+                cur["frames"] += 1
+                if cur["nav"] is None:
+                    cur["nav"] = (t - cur["start"]).total_seconds()
+            elif "stale-callback" in text:
+                cur["stale"] += 1
+            elif any(e in text for e in LINK_ERRORS):
+                cur["errors"].append(text.split(" ", 1)[-1][:60] if text.startswith("E ") else text[:60])
+    return links
 
 
 def parse(path):
-    """Yield (datetime, text) for every stamped line."""
+    """Yield (datetime, text) for every stamped line.
+
+    Host-stamped logs carry UTC. SD card logs carry board uptime; they are mapped to the board's local time from the
+    first Royal Enfield app time set in the file (minute resolution), otherwise shown as time since boot."""
+    host, card = [], []
     with open(path, encoding="utf-8", errors="replace") as f:
         for raw in f:
-            m = STAMP.match(raw.rstrip("\n"))
+            line = raw.rstrip("\r\n")
+            m = STAMP.match(line)
             if m:
-                yield datetime.fromisoformat(m.group(1)), m.group(2)
+                host.append((datetime.fromisoformat(m.group(1)), m.group(2)))
+                continue
+            m = UPTIME.match(line)
+            if m:
+                card.append((int(m.group(1)) + int(m.group(2)) / 1000, m.group(3)))
+    if host:
+        yield from host
+        return
+    base = datetime(2000, 1, 1)
+    offset = 0.0
+    for up, text in card:
+        t = TIME_SET.search(text)
+        if t:
+            offset = int(t.group(1)) * 3600 + int(t.group(2)) * 60 - up
+            break
+    for up, text in card:
+        yield base + timedelta(seconds=up + offset), text
 
 
 def fields(text):
@@ -50,6 +107,8 @@ def as_float(value):
 
 def summarize(lines):
     report = []
+    lines = list(lines)
+    links = phone_links(lines)
     first = last = None
     boots = alerts = 0
     alert_samples = []
@@ -115,7 +174,11 @@ def summarize(lines):
     if first is None:
         return "No stamped lines found. Is this a log from tools/bike/session.sh?"
 
-    report.append(f"Session  {first:%Y-%m-%d %H:%M:%S} to {last:%H:%M:%S} UTC ({(last - first).total_seconds() / 60:.1f} min)")
+    minutes = (last - first).total_seconds() / 60
+    if first.year == 2000:  # SD card log: board clock from the Royal Enfield app, or time since boot
+        report.append(f"Session  {first:%H:%M:%S} to {last:%H:%M:%S} board time ({minutes:.1f} min)")
+    else:
+        report.append(f"Session  {first:%Y-%m-%d %H:%M:%S} to {last:%H:%M:%S} UTC ({minutes:.1f} min)")
     report.append(f"Boots seen {boots}; error/crash lines {alerts}")
     report += [f"  ! {s}" for s in alert_samples]
 
@@ -174,6 +237,29 @@ def summarize(lines):
         if not near_ev and not near_rd:
             line += f" | no voltage logged within {WINDOW_S} s"
         report.append(line)
+
+    report.append("\nPhone link (Royal Enfield app), one line per connection")
+    if not links:
+        report.append("  (no phone link)")
+    for i, k in enumerate(links, 1):
+        gap = f"after {k['gap']:.0f} s" if k["gap"] is not None else "first"
+        idr = f"ID reply +{k['id']:.1f} s" if k["id"] is not None else "NO ID REPLY"
+        dirs = f"directions +{k['nav']:.1f} s ({k['frames']} frames)" if k["nav"] is not None else "no directions"
+        if k["end"] is not None:
+            dur = (k["end"] - k["start"]).total_seconds()
+            end = f"up {dur:.0f} s, ended: {REASONS.get(k['reason'], 'reason ' + str(k['reason']))}"
+        else:
+            end = "still up at the end of the log"
+        extra = ""
+        if k["stale"]:
+            extra += f"; stale callbacks ignored {k['stale']}"
+        if k["errors"]:
+            extra += f"; ERRORS {len(k['errors'])}: {k['errors'][0]}"
+        report.append(f"  {i:2}. {k['start']:%H:%M:%S} ({gap}) {idr}; {dirs}; {end}{extra}")
+    if links:
+        radio = sum(1 for k in links if k["reason"] == 520)
+        no_id = sum(1 for k in links if k["id"] is None)
+        report.append(f"  connections {len(links)}; radio-lost drops {radio}; connections without an ID reply {no_id}")
 
     report.append("\nRoyal Enfield app (Tripper pod)")
     report.append(f"  states: {dict(pod_states)}")

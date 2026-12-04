@@ -50,10 +50,10 @@ Other observations from the same log:
 The ride's navigation data, used for the Navigation and Hybrid sections below:
 
 - **Unit.** Every frame carried unit 1 (m) or 2 (km × 10); the app was set to metric.
-- **Byte 6** counted 0, 1, 2, 3, 4 at 90, 70, 50, 30 and 10 m before a turn, on each of the three approaches logged from 21:03 to 21:08, and sat at 5 or 6 further out (hypothesis: a proximity cue).
-- **Byte 7** was `FF` while the turn was far and carried the following manoeuvre from about 100 m out (hypothesis: the "then" icon).
-- **Bytes 11–13** decreased by one count about every 100 m travelled: 39 steps from 21:01 to 21:08, and 8 steps over 800 m between 21:05:08 and 21:06:21 (hypothesis: trip distance remaining, in 0.1 km).
-- **App link.** The link dropped often. Five short drops resumed guidance after 5.0 to 17.5 s; two long ones lasted about 9 and 22 minutes. While connected, frames arrived about every 1.3 s, with one 39 s gap (the board's navigation stale time is 3 s).
+- **Byte 6** stepped `00`, `10`, `20`, `30`, `40` at 90, 70, 50, 30 and 10 m before a turn, on each of the three approaches logged from 21:03 to 21:08, and sat at `50` or `60` further out. The [ride record](../verification-tripper-pod.md#first-ride-with-the-unified-image-2026-12-03) describes the same steps; reading it as a proximity cue is this record's design use, not a confirmed meaning.
+- **Byte 7** was `FF` while the turn was far and carried the following manoeuvre from about 100 m out, as the ride record also finds (the "then" icon).
+- **Bytes 11–13** are the route distance remaining, per the ride record: a big-endian count, then the unit byte (`006D02` = 10.9 km). Here they fell by one count about every 100 m. After a reroute the depart step carries distance `0xFFF6`, apparently "none"; the ride record lists showing it as an open item.
+- **App link.** The link dropped often; the ride record attributes most drops to radio loss with the phone and board on opposite sides of the rider's body, and one to a board race fixed by PR #93. Five short drops resumed guidance after 5.0 to 17.5 s; two long ones lasted about 9 and 22 minutes. While connected, frames arrived about every 1.3 s, with one 39 s gap (the board's navigation stale time is 3 s).
 - **Not seen:** call alerts and phone warnings.
 
 ### Royal Enfield owner's manual
@@ -115,10 +115,10 @@ A new mode on the vertical swipe. The cycle becomes Telemetry, Speed and RPM, Hy
 Owner decisions unless marked:
 
 - **Turn.** A large arrow in the accent colour with no caption text; the distance in large numbers with a small unit.
-- **Proximity ring.** Five segments around the rim fill as the turn nears, driven by byte 6 (hypothesis above). Far from a turn the ring is empty.
+- **Proximity ring.** Five segments around the rim fill as the turn nears, driven by byte 6 (see Evidence). Far from a turn the ring is empty.
 - **"Then" hint.** A small icon of the following manoeuvre beside the arrow, shown when byte 7 carries one.
 - **Roundabouts.** The exit number sits beside the roundabout icon, large, with a small `EXIT` label. The "then" hint then moves to its own line below the distance.
-- **Bottom line.** A destination flag and the trip figure from bytes 11–13. Whether that figure is distance, time or ETA is a hypothesis; the app may let the rider choose.
+- **Bottom line.** A destination flag and the route distance remaining from bytes 11–13. A "none" distance (`0xFFF6`) shows as a dash, following the unavailable-value rule. Whether the app can switch this field to time or ETA is not known.
 - **Calls and phone warnings.** An incoming call, no mobile data (`42`) and low phone battery (`44`) briefly take over the bottom line. None was seen on the ride. `42` and `44` are from the community notes cited in the [pod record](../verification-tripper-pod.md#community-icon-table-2026-12-03); the incoming-call frame is not yet documented in this repository.
 - **Phone dropout.** The last instruction stays on screen, greyed, with `Reconnecting`, for a grace period, then the screen shows phone offline: a crossed-out phone, a dash and a dimmed ring. A stale instruction is never kept beyond the grace. Grace length: 20 s proposed from the ride's drops, not confirmed. Also proposed, not confirmed: apply the same grace when the app goes silent while connected, in place of `Guidance expired` after 3 s.
 - **Units.** Navigation shows the unit the app sends. The owner switched the app to imperial on 2026-12-03; units 3 (mi × 10) and 4 (ft), from the community notes, have not yet been seen from this app. Whether the board's own speed and temperature units follow the app is open.
