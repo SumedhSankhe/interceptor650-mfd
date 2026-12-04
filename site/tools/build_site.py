@@ -38,9 +38,17 @@ REPOSITORY = "https://github.com/SumedhSankhe/interceptor650-mfd"
 # the built files rather than requested, because they exist only after deployment.
 SELF = "https://sumedhsankhe.github.io/interceptor650-mfd/"
 
-# Site path -> repository path. Images stay in one place in the repository and are copied
+# Site path -> repository path. Source media stays in one place in the repository and is copied
 # only into the deployed artifact.
 ASSETS = {
+    "assets/ride-replays/day/05-hybrid.mp4": "docs/research/mfd-hmi-gen3/ride-demos/day/05-hybrid.mp4",
+    "assets/ride-replays/day/01-health.mp4": "docs/research/mfd-hmi-gen3/ride-demos/day/01-health.mp4",
+    "assets/ride-replays/day/06-navigation.mp4": "docs/research/mfd-hmi-gen3/ride-demos/day/06-navigation.mp4",
+    "assets/ride-replays/day/04-speed-rpm.mp4": "docs/research/mfd-hmi-gen3/ride-demos/day/04-speed-rpm.mp4",
+    "assets/ride-replays/night/05-hybrid.mp4": "docs/research/mfd-hmi-gen3/ride-demos/night/05-hybrid.mp4",
+    "assets/ride-replays/night/01-health.mp4": "docs/research/mfd-hmi-gen3/ride-demos/night/01-health.mp4",
+    "assets/ride-replays/night/06-navigation.mp4": "docs/research/mfd-hmi-gen3/ride-demos/night/06-navigation.mp4",
+    "assets/ride-replays/night/04-speed-rpm.mp4": "docs/research/mfd-hmi-gen3/ride-demos/night/04-speed-rpm.mp4",
     "assets/evidence/board-component-side.jpg": "docs/evidence/waveshare-board/board-component-side.jpg",
     "assets/evidence/tripper-navigation-bench.jpg": "docs/evidence/2026-11-28/tripper-navigation-bench.jpg",
     "assets/evidence/ecu-dual-connectors.jpg": "docs/evidence/2026-11-28/ecu-dual-connectors.jpg",
@@ -62,7 +70,7 @@ class Links(HTMLParser):
         attrs = dict(attrs)
         if "id" in attrs:
             self.ids.add(attrs["id"])
-        for name in ("href", "src", "poster"):
+        for name in ("href", "src", "poster", "data-night-src", "data-night-poster"):
             if attrs.get(name):
                 self.references.append((tag, name, attrs[name]))
         if attrs.get("srcset"):

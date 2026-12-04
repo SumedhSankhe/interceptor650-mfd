@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Interceptor 650 MFD | Sumedh R. Sankhe</title>
-    <meta name="description" content="A small round display for the Royal Enfield Interceptor 650 that shows engine temperature, voltage and the next turn beside the stock gauges.">
+    <meta name="description" content="An experimental round display for the Interceptor 650 with live engine telemetry and turn-by-turn guidance from the Royal Enfield app.">
     <meta name="author" content="Sumedh R. Sankhe">
     <meta name="robots" content="index, follow">
     <meta name="color-scheme" content="light dark">
@@ -17,16 +17,16 @@
     <meta property="og:site_name" content="Sumedh R. Sankhe Portfolio">
     <meta property="og:url" content="https://sumedhsankhe.github.io/interceptor650-mfd/">
     <meta property="og:title" content="Interceptor 650 MFD — experimental motorcycle instrument">
-    <meta property="og:description" content="A small round display for the Royal Enfield Interceptor 650 that shows engine temperature, voltage and the next turn beside the stock gauges.">
-    <meta property="og:image" content="https://sumedhsankhe.github.io/interceptor650-mfd/assets/renders/gallery-active-hybrid.png">
-    <meta property="og:image:alt" content="Four experimental round display faces showing simulated navigation, oil temperature and voltage">
-    <meta property="og:image:width" content="1944">
-    <meta property="og:image:height" content="1096">
+    <meta property="og:description" content="An experimental round display for the Interceptor 650 with live engine telemetry and turn-by-turn guidance from the Royal Enfield app.">
+    <meta property="og:image" content="https://sumedhsankhe.github.io/interceptor650-mfd/assets/img/gen3-hybrid.jpg">
+    <meta property="og:image:alt" content="Gen 3 Hybrid display replaying a logged ride">
+    <meta property="og:image:width" content="466">
+    <meta property="og:image:height" content="466">
     <meta property="og:locale" content="en_US">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Interceptor 650 MFD — experimental motorcycle instrument">
-    <meta name="twitter:description" content="A small round display for the Royal Enfield Interceptor 650 that shows engine temperature, voltage and the next turn beside the stock gauges.">
-    <meta name="twitter:image" content="https://sumedhsankhe.github.io/interceptor650-mfd/assets/renders/gallery-active-hybrid.png">
+    <meta name="twitter:description" content="An experimental round display for the Interceptor 650 with live engine telemetry and turn-by-turn guidance from the Royal Enfield app.">
+    <meta name="twitter:image" content="https://sumedhsankhe.github.io/interceptor650-mfd/assets/img/gen3-hybrid.jpg">
 
     <script type="application/ld+json">
     {
@@ -86,7 +86,8 @@
             </button>
             <ul class="nav-links" id="navLinks">
                 <li><a href="#overview">Overview</a></li>
-                <li><a href="#demo">Demo</a></li>
+                <li><a href="#ride">Ride replays</a></li>
+                <li><a href="#demo">Simulator</a></li>
                 <li><a href="#hardware">Hardware</a></li>
                 <li><a href="#architecture">Architecture</a></li>
                 <li><a href="#next">Next</a></li>
@@ -102,31 +103,75 @@
                     <p class="hero-kicker">Independent engineering project</p>
                     <h1>Interceptor 650 MFD</h1>
                     <p class="hero-lede">
-                        A small round display for the Royal Enfield Interceptor 650 that shows what the stock
-                        gauges don't, sitting right beside them.
+                        An experimental round display for the Royal Enfield Interceptor 650. See live engine telemetry and turn-by-turn guidance beside the stock gauges.
                     </p>
                     <div class="cta-buttons">
-                        <a class="btn btn-primary" href="#demo">Try the demo</a>
+                        <a class="btn btn-primary" href="#ride">Watch Gen 3 in motion</a>
                         <a class="btn btn-ghost" href="https://github.com/SumedhSankhe/interceptor650-mfd">View on GitHub</a>
                     </div>
                 </div>
                 <div class="hero-visual">
                     <div class="bezel">
-                        <div class="bezel-screen" id="heroScreen">
-                            <p class="bezel-placeholder">Loading simulated display…</p>
+                        <div class="bezel-screen">
+                            <img class="hero-day" src="assets/img/gen3-hybrid.jpg" width="466" height="466" alt="Daytime Gen 3 Hybrid display with turn guidance, oil temperature and voltage.">
+                            <img class="hero-night" src="assets/img/gen3-hybrid-night.jpg" width="466" height="466" alt="Nighttime Gen 3 Hybrid display with turn guidance, oil temperature and voltage.">
                         </div>
                     </div>
-                    <p class="hero-caption">Simulated render, mock data</p>
+                    <p class="hero-caption">Gen 3 Hybrid render using logged ride data</p>
                 </div>
             </div>
         </header>
+
+        <section class="section alt" id="ride" aria-labelledby="ride-title">
+            <div class="section-container">
+                <div class="section-header">
+                    <h2 class="section-title" id="ride-title">The first ride, replayed in Gen 3</h2>
+                    <p class="section-description">Each 20-second clip replays five minutes of logged telemetry and navigation at 15× speed. The December 3 ride used Gen 2 firmware. The browser render shows the Gen 3 interface, which has since been checked on the bench. A mounted road test is next.</p>
+                </div>
+                <div class="gallery gallery-replays">
+                    <figure>
+                        <video poster="assets/img/gen3-hybrid.jpg" data-night-poster="assets/img/gen3-hybrid-night.jpg"
+                               controls playsinline preload="none" width="466" height="466" aria-label="Hybrid">
+                            <source src="assets/ride-replays/day/05-hybrid.mp4" data-night-src="assets/ride-replays/night/05-hybrid.mp4" type="video/mp4">
+                            <a href="assets/ride-replays/day/05-hybrid.mp4">Download Hybrid</a>
+                        </video>
+                        <figcaption><strong>Hybrid</strong>Turn guidance alongside oil temperature and voltage.</figcaption>
+                    </figure>
+                    <figure>
+                        <video poster="assets/img/gen3-telemetry.jpg" data-night-poster="assets/img/gen3-telemetry-night.jpg"
+                               controls playsinline preload="none" width="466" height="466" aria-label="Telemetry">
+                            <source src="assets/ride-replays/day/01-health.mp4" data-night-src="assets/ride-replays/night/01-health.mp4" type="video/mp4">
+                            <a href="assets/ride-replays/day/01-health.mp4">Download Telemetry</a>
+                        </video>
+                        <figcaption><strong>Telemetry</strong>Oil and intake temperatures, voltage and ride time.</figcaption>
+                    </figure>
+                    <figure>
+                        <video poster="assets/img/gen3-navigation.jpg" data-night-poster="assets/img/gen3-navigation-night.jpg"
+                               controls playsinline preload="none" width="466" height="466" aria-label="Navigation">
+                            <source src="assets/ride-replays/day/06-navigation.mp4" data-night-src="assets/ride-replays/night/06-navigation.mp4" type="video/mp4">
+                            <a href="assets/ride-replays/day/06-navigation.mp4">Download Navigation</a>
+                        </video>
+                        <figcaption><strong>Navigation</strong>Turn-by-turn guidance through a roundabout.</figcaption>
+                    </figure>
+                    <figure>
+                        <video poster="assets/img/gen3-speed.jpg" data-night-poster="assets/img/gen3-speed-night.jpg"
+                               controls playsinline preload="none" width="466" height="466" aria-label="Speed and RPM">
+                            <source src="assets/ride-replays/day/04-speed-rpm.mp4" data-night-src="assets/ride-replays/night/04-speed-rpm.mp4" type="video/mp4">
+                            <a href="assets/ride-replays/day/04-speed-rpm.mp4">Download Speed and RPM</a>
+                        </video>
+                        <figcaption><strong>Speed and RPM</strong>Road speed, engine RPM and the charging indicator.</figcaption>
+                    </figure>
+                </div>
+                <p class="mt-note"><a href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/docs/verification-tripper-pod.md#first-ride-with-the-unified-image-2026-12-03">Read the first ride report</a></p>
+            </div>
+        </section>
 
         <section class="section" aria-labelledby="why-title">
             <div class="section-container">
                 <div class="section-header fade-in">
                     <p class="section-label">Why</p>
                     <h2 class="section-title" id="why-title">The numbers the stock dash leaves out</h2>
-                    <p class="section-description">Oil temperature, intake air and charging voltage first. Navigation and ride logs next.</p>
+                    <p class="section-description">The first logged ride captured oil and intake air temperatures, speed and RPM over read-only OBD. The official Royal Enfield app routes on the iPhone and sends directions to the MFD as a Tripper pod. Displayed voltage comes from the adapter and reference accuracy is still being checked.</p>
                 </div>
                 <div class="grid-3">
                     <article class="card fade-in"><h3>Works without a phone</h3><p class="muted">Telemetry and navigation fail independently.</p></article>
@@ -140,7 +185,7 @@
             <div class="section-container">
                 <div class="section-header fade-in">
                     <p class="section-label">Gallery</p>
-                    <h2 class="section-title" id="gallery-title">From render to bench</h2>
+                    <h2 class="section-title" id="gallery-title">Design studies and bench photos</h2>
                 </div>
                 <h3 class="gallery-label">Renders</h3>
                 <div class="gallery gallery-renders">
@@ -148,7 +193,7 @@
                         <button type="button" class="zoom" data-caption="Four candidate faces in day and night palettes. Simulated data.">
                             <img src="assets/renders/gallery-active-hybrid.png" width="1944" height="1096" loading="lazy" alt="Eight round display faces in day and night palettes showing a simulated right turn, oil temperature and voltage.">
                         </button>
-                        <figcaption><strong>Four candidate faces</strong></figcaption>
+                        <figcaption><strong>Early display concepts</strong></figcaption>
                     </figure>
                     <figure class="contain">
                         <button type="button" class="zoom" data-caption="Desktop simulator in a degraded state. Simulated data.">
@@ -190,7 +235,7 @@
                         <figcaption><strong>Diagnostic port</strong></figcaption>
                     </figure>
                 </div>
-                <p class="small muted mt-note">Photos of the display running are coming soon.</p>
+                <p class="small muted mt-note">See the ride replays above for the current Gen 3 display.</p>
             </div>
         </section>
 
@@ -198,8 +243,8 @@
             <div class="section-container">
                 <div class="section-header fade-in">
                     <p class="section-label">Demo</p>
-                    <h2 class="section-title" id="demo-title">Ride the timeline</h2>
-                    <p class="section-description">Eighteen steps from ignition to cold-boot recovery. Switch modes and faces.</p>
+                    <h2 class="section-title" id="demo-title">Explore the original simulator</h2>
+                    <p class="section-description">Step through ignition, signal loss and recovery using the early display concepts.</p>
                 </div>
 
                 <div class="demo">
@@ -251,7 +296,7 @@
                             <div>
                                 <p class="control-label" id="readouts-title">Runtime state</p>
                                 <dl class="readouts" id="demoReadouts" aria-labelledby="readouts-title"></dl>
-                                <p class="demo-note mt-note">More readings once the bike's ECU reports what it supports.</p>
+                                <p class="demo-note mt-note">These readouts belong to the simulator fixture.</p>
                             </div>
                         </form>
                     </div>
@@ -274,60 +319,72 @@
                             <tr><th scope="row">Module</th><td>Waveshare ESP32-S3 1.43-inch AMOLED</td><td>Running</td></tr>
                             <tr><th scope="row">Display</th><td>466 × 466 AMOLED with LVGL</td><td>Verified</td></tr>
                             <tr><th scope="row">Memory</th><td>16 MiB flash, 8 MiB PSRAM</td><td>Verified</td></tr>
-                            <tr><th scope="row">Radios</th><td>Wi-Fi and Bluetooth LE</td><td>Verified one at a time</td></tr>
-                            <tr><th scope="row">Clock</th><td>On-board RTC</td><td>Loses time at power-off<span class="mark" aria-hidden="true">*</span><span class="visually-hidden"> (not yet verified or implemented)</span></td></tr>
-                            <tr><th scope="row">Touch</th><td>Capacitive panel</td><td>Swipes only<span class="mark" aria-hidden="true">*</span><span class="visually-hidden"> (not yet verified or implemented)</span></td></tr>
-                            <tr><th scope="row">Diagnostics</th><td>OBD-II adapter and BLE interface</td><td>On order<span class="mark" aria-hidden="true">*</span><span class="visually-hidden"> (not yet verified or implemented)</span></td></tr>
+                            <tr><th scope="row">Radios</th><td>Wi-Fi and Bluetooth LE</td><td>Dual BLE tested. Full BLE/Wi-Fi coexistence still needs work.</td></tr>
+                            <tr><th scope="row">Clock</th><td>On-board RTC</td><td>Loses time without backup power. The Royal Enfield app can set it.</td></tr>
+                            <tr><th scope="row">Touch</th><td>Capacitive panel</td><td>Swipe to change modes and page through telemetry.</td></tr>
+                            <tr><th scope="row">Diagnostics</th><td>Vgate iCar Pro BLE adapter</td><td>Read-only ECU telemetry logged on the motorcycle</td></tr>
                         </tbody>
                     </table>
                 </div>
-                <p class="footnote"><span aria-hidden="true">*</span> Not yet verified or implemented.</p>
+                <p class="mt-note">The display booted in the original Tripper housing on bench power through J1. The final harness, bike feed and enclosure fit remain open. A fitted microSD card conflicts with the housing. <a href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/hardware/power-harness.md#10-bench-record">Read the power and fit notes</a>.</p>
             </div>
         </section>
 
         <section class="section" id="architecture" aria-labelledby="architecture-title">
             <div class="section-container">
-                <div class="section-header fade-in">
-                    <p class="section-label">Architecture</p>
-                    <h2 class="section-title" id="architecture-title">Independent sources, one owner of state</h2>
+                <div class="section-header">
+                    <h2 class="section-title" id="architecture-title">How it all connects</h2>
                 </div>
-                <div class="grid-2">
-                    <article class="card fade-in">
-                        <h3>Electrical<span class="mark" aria-hidden="true">*</span><span class="visually-hidden"> (not yet verified or implemented)</span></h3>
-                        <div class="flow" role="list" aria-label="Planned power and data paths">
-                            <div class="flow-row">
-                                <div class="node" role="listitem"><strong>Switched 12 V</strong></div>
-                                <span class="arrow" aria-hidden="true">→</span>
-                                <div class="node" role="listitem"><strong>Fuse + USB charger</strong></div>
-                                <span class="arrow" aria-hidden="true">→</span>
-                                <div class="node core" role="listitem"><strong>MFD</strong>5 V USB-C</div>
+                <figure class="architecture-map" aria-labelledby="architecture-title">
+                    <ul class="architecture-branches architecture-inputs">
+                        <li>
+                            <div class="architecture-stop">
+                                <strong>Motorcycle</strong>
+                                ECU &rarr; Vgate iCar Pro
                             </div>
-                            <div class="flow-row">
-                                <div class="node" role="listitem"><strong>ECU</strong>read-only</div>
-                                <span class="arrow" aria-hidden="true">→</span>
-                                <div class="node" role="listitem"><strong>OBD adapter</strong>BLE</div>
-                                <span class="arrow" aria-hidden="true">→</span>
-                                <div class="node core" role="listitem"><strong>MFD</strong></div>
+                            <span class="architecture-connection">Read-only OBD via BLE</span>
+                        </li>
+                        <li>
+                            <div class="architecture-stop">
+                                <strong>iPhone</strong>
+                                Royal Enfield app
                             </div>
-                            <div class="flow-row">
-                                <div class="node" role="listitem"><strong>iPhone</strong>BLE</div>
-                                <span class="arrow" aria-hidden="true">→</span>
-                                <div class="node core" role="listitem"><strong>MFD</strong></div>
+                            <span class="architecture-connection">Tripper directions + time via BLE</span>
+                        </li>
+                        <li>
+                            <div class="architecture-stop">
+                                <strong>Bench power</strong>
+                                12 V &rarr; 5 V converter
                             </div>
-                        </div>
-                    </article>
-                    <article class="card fade-in">
-                        <h3>Software</h3>
-                        <div class="layers">
-                            <div class="layer"><span class="layer-name">Providers</span><p>ECU<span class="mark" aria-hidden="true">*</span><span class="visually-hidden"> (not yet verified or implemented)</span>, phone and mock sources</p></div>
-                            <div class="layer"><span class="layer-name">Services</span><p>Validation and freshness</p></div>
-                            <div class="layer"><span class="layer-name">Reducer</span><p>Single owner, immutable snapshots</p></div>
-                            <div class="layer"><span class="layer-name">Renderer</span><p>LVGL on the board, SVG on the desktop</p></div>
-                            <div class="layer"><span class="layer-name">Recorder</span><p>Bounded queue, CRC-checked sessions</p></div>
-                        </div>
-                    </article>
-                </div>
-                <p class="footnote"><span aria-hidden="true">*</span> Not yet verified or implemented.</p>
+                            <span class="architecture-connection">5 V into J1</span>
+                        </li>
+                    </ul>
+                    <div class="architecture-board">
+                        <strong>ESP32-S3</strong>
+                        <span>One firmware image</span>
+                        <span>Shared Bluetooth host</span>
+                    </div>
+                    <ul class="architecture-branches architecture-outputs">
+                        <li>
+                            <span class="architecture-connection">Live state &rarr; LVGL</span>
+                            <div class="architecture-stop">
+                                <strong>Gen 3 display</strong>
+                                466 × 466 AMOLED
+                            </div>
+                        </li>
+                        <li>
+                            <span class="architecture-connection">Console &rarr; microSD</span>
+                            <div class="architecture-stop">
+                                <strong>Development logs</strong>
+                                Download over USB
+                            </div>
+                        </li>
+                    </ul>
+                    <figcaption>
+                        Gen 3 and J1 power are bench-checked. A mounted ride and storage inside the closed pod are still open.
+                        <a href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/docs/adr/README.md#adr-015--one-nimble-host-for-the-adapter-and-phone-links">Architecture decisions</a>
+                    </figcaption>
+                </figure>
             </div>
         </section>
 
@@ -339,18 +396,18 @@
                 </div>
                 <div class="route-wrap route-hand fade-in">
                     <svg class="road road-h" viewBox="0 0 1000 140" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-                        <path class="road-surface" d="M0,60 C5.8,55.0 23.3,31.7 35,30 C46.7,28.3 59.2,40.3 70,50 C80.8,59.7 90.8,79.0 100,88 C109.2,97.0 116.7,104.0 125,104 C133.3,104.0 140.8,95.3 150,88 C159.2,80.7 171.7,69.7 180,60 C188.3,50.3 191.3,37.0 200,30 C208.7,23.0 222.8,15.7 232,18 C241.2,20.3 254.5,35.0 255,44 C255.5,53.0 242.8,68.3 235,72 C227.2,75.7 210.2,70.7 208,66 C205.8,61.3 213.0,44.3 222,44 C231.0,43.7 249.0,54.0 262,64 C275.0,74.0 288.7,95.0 300,104 C311.3,113.0 322.5,122.0 330,118 C337.5,114.0 343.7,89.7 345,80 C346.3,70.3 337.2,67.3 338,60 C338.8,52.7 343.8,42.7 350,36 C356.2,29.3 366.7,20.0 375,20 C383.3,20.0 392.8,27.7 400,36 C407.2,44.3 409.7,57.7 418,70 C426.3,82.3 438.0,101.0 450,110 C462.0,119.0 478.3,126.3 490,124 C501.7,121.7 517.5,106.0 520,96 C522.5,86.0 512.5,70.3 505,64 C497.5,57.7 477.8,54.0 475,58 C472.2,62.0 477.2,77.7 488,88 C498.8,98.3 524.7,118.7 540,120 C555.3,121.3 570.0,98.7 580,96 C590.0,93.3 592.5,100.3 600,104 C607.5,107.7 616.7,118.0 625,118 C633.3,118.0 640.8,112.0 650,104 C659.2,96.0 671.7,81.3 680,70 C688.3,58.7 690.8,44.3 700,36 C709.2,27.7 723.3,19.3 735,20 C746.7,20.7 765.8,30.7 770,40 C774.2,49.3 767.0,68.7 760,76 C753.0,83.3 731.0,87.0 728,84 C725.0,81.0 731.7,60.3 742,58 C752.3,55.7 777.0,63.0 790,70 C803.0,77.0 810.8,96.3 820,100 C829.2,103.7 838.3,98.3 845,92 C851.7,85.7 855.0,70.7 860,62 C865.0,53.3 872.5,43.7 875,40"/>
                         <path class="road-line" d="M0,60 C5.8,55.0 23.3,31.7 35,30 C46.7,28.3 59.2,40.3 70,50 C80.8,59.7 90.8,79.0 100,88 C109.2,97.0 116.7,104.0 125,104 C133.3,104.0 140.8,95.3 150,88 C159.2,80.7 171.7,69.7 180,60 C188.3,50.3 191.3,37.0 200,30 C208.7,23.0 222.8,15.7 232,18 C241.2,20.3 254.5,35.0 255,44 C255.5,53.0 242.8,68.3 235,72 C227.2,75.7 210.2,70.7 208,66 C205.8,61.3 213.0,44.3 222,44 C231.0,43.7 249.0,54.0 262,64 C275.0,74.0 288.7,95.0 300,104 C311.3,113.0 322.5,122.0 330,118 C337.5,114.0 343.7,89.7 345,80 C346.3,70.3 337.2,67.3 338,60 C338.8,52.7 343.8,42.7 350,36 C356.2,29.3 366.7,20.0 375,20 C383.3,20.0 392.8,27.7 400,36 C407.2,44.3 409.7,57.7 418,70 C426.3,82.3 438.0,101.0 450,110 C462.0,119.0 478.3,126.3 490,124 C501.7,121.7 517.5,106.0 520,96 C522.5,86.0 512.5,70.3 505,64 C497.5,57.7 477.8,54.0 475,58 C472.2,62.0 477.2,77.7 488,88 C498.8,98.3 524.7,118.7 540,120 C555.3,121.3 570.0,98.7 580,96 C590.0,93.3 592.5,100.3 600,104 C607.5,107.7 616.7,118.0 625,118 C633.3,118.0 640.8,112.0 650,104 C659.2,96.0 671.7,81.3 680,70 C688.3,58.7 690.8,44.3 700,36 C709.2,27.7 723.3,19.3 735,20 C746.7,20.7 765.8,30.7 770,40 C774.2,49.3 767.0,68.7 760,76 C753.0,83.3 731.0,87.0 728,84 C725.0,81.0 731.7,60.3 742,58 C752.3,55.7 777.0,63.0 790,70 C803.0,77.0 810.8,96.3 820,100 C829.2,103.7 838.3,98.3 845,92 C851.7,85.7 855.0,70.7 860,62 C865.0,53.3 872.5,43.7 875,40"/>
                     </svg>
                     <svg class="road road-v" viewBox="0 0 110 1000" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-                        <path class="road-surface" d="M40,0 C36.7,6.7 21.0,26.3 20,40 C19.0,53.7 25.7,70.7 34,82 C42.3,93.3 61.0,100.8 70,108 C79.0,115.2 88.0,119.3 88,125 C88.0,130.7 78.0,133.5 70,142 C62.0,150.5 49.0,164.0 40,176 C31.0,188.0 17.7,200.7 16,214 C14.3,227.3 21.7,250.7 30,256 C38.3,261.3 61.3,252.0 66,246 C70.7,240.0 63.3,221.0 58,220 C52.7,219.0 35.0,228.3 34,240 C33.0,251.7 49.7,275.0 52,290 C54.3,305.0 51.7,318.7 48,330 C44.3,341.3 34.7,350.5 30,358 C25.3,365.5 20.0,369.3 20,375 C20.0,380.7 23.3,384.5 30,392 C36.7,399.5 49.7,410.3 60,420 C70.3,429.7 85.3,438.0 92,450 C98.7,462.0 103.3,480.3 100,492 C96.7,503.7 80.3,517.8 72,520 C63.7,522.2 52.0,511.7 50,505 C48.0,498.3 54.3,480.8 60,480 C65.7,479.2 82.3,486.7 84,500 C85.7,513.3 70.7,543.3 70,560 C69.3,576.7 75.7,589.2 80,600 C84.3,610.8 96.0,616.7 96,625 C96.0,633.3 88.0,640.8 80,650 C72.0,659.2 58.0,668.3 48,680 C38.0,691.7 25.0,705.8 20,720 C15.0,734.2 13.3,755.0 18,765 C22.7,775.0 41.3,782.5 48,780 C54.7,777.5 60.0,754.0 58,750 C56.0,746.0 39.0,744.3 36,756 C33.0,767.7 37.3,804.3 40,820 C42.7,835.7 48.7,840.8 52,850 C55.3,859.2 58.7,870.8 60,875"/>
                         <path class="road-line" d="M40,0 C36.7,6.7 21.0,26.3 20,40 C19.0,53.7 25.7,70.7 34,82 C42.3,93.3 61.0,100.8 70,108 C79.0,115.2 88.0,119.3 88,125 C88.0,130.7 78.0,133.5 70,142 C62.0,150.5 49.0,164.0 40,176 C31.0,188.0 17.7,200.7 16,214 C14.3,227.3 21.7,250.7 30,256 C38.3,261.3 61.3,252.0 66,246 C70.7,240.0 63.3,221.0 58,220 C52.7,219.0 35.0,228.3 34,240 C33.0,251.7 49.7,275.0 52,290 C54.3,305.0 51.7,318.7 48,330 C44.3,341.3 34.7,350.5 30,358 C25.3,365.5 20.0,369.3 20,375 C20.0,380.7 23.3,384.5 30,392 C36.7,399.5 49.7,410.3 60,420 C70.3,429.7 85.3,438.0 92,450 C98.7,462.0 103.3,480.3 100,492 C96.7,503.7 80.3,517.8 72,520 C63.7,522.2 52.0,511.7 50,505 C48.0,498.3 54.3,480.8 60,480 C65.7,479.2 82.3,486.7 84,500 C85.7,513.3 70.7,543.3 70,560 C69.3,576.7 75.7,589.2 80,600 C84.3,610.8 96.0,616.7 96,625 C96.0,633.3 88.0,640.8 80,650 C72.0,659.2 58.0,668.3 48,680 C38.0,691.7 25.0,705.8 20,720 C15.0,734.2 13.3,755.0 18,765 C22.7,775.0 41.3,782.5 48,780 C54.7,777.5 60.0,754.0 58,750 C56.0,746.0 39.0,744.3 36,756 C33.0,767.7 37.3,804.3 40,820 C42.7,835.7 48.7,840.8 52,850 C55.3,859.2 58.7,870.8 60,875"/>
                     </svg>
                     <ol class="route">
-                        <li class="below" style="--y:104px;--vx:88px"><h3>Live engine data</h3></li>
-                        <li class="above" style="--y:20px;--vx:20px"><h3>On the bike</h3></li>
-                        <li class="below" style="--y:118px;--vx:96px"><h3>Turn-by-turn</h3></li>
-                        <li class="above" style="--y:40px;--vx:60px"><h3>Ride logs</h3></li>
+                        <li class="below" style="--y:66.0px;--vx:35.0px;--label-gap:53px"><h3>Live engine data</h3></li>
+                        <li class="above" style="--y:32.5px;--vx:24.6px;--label-gap:28px"><h3>On the bike</h3></li>
+                        <li class="below" style="--y:67.9px;--vx:56.4px;--label-gap:70px"><h3>Turn-by-turn</h3></li>
+                        <li class="above" aria-current="step" style="--y:95.4px;--vx:73.5px;--label-gap:30px"><h3>Ride logs</h3></li>
+                        <li class="above" style="--y:24.1px;--vx:15.2px"><h3>Power and enclosure</h3></li>
+                        <li class="above" style="--y:40.0px;--vx:60.0px"><h3>Mounted road test</h3></li>
                     </ol>
                 </div>
                 <p class="next-cta fade-in"><a class="btn btn-primary" href="https://github.com/SumedhSankhe/interceptor650-mfd">Follow the build on GitHub</a></p>
@@ -361,6 +418,7 @@
 
     <footer>
         <p><a href="https://sumedhsankhe.github.io/projects.html">← Back to the portfolio</a></p>
+        <p><a href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/LICENSE">Apache-2.0</a> · <a href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/NOTICE">Attribution</a> · <a href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/docs/releases.md">Firmware release process</a></p>
         <p>Independent project, not affiliated with Royal Enfield. No analytics or cookies.</p>
     </footer>
 

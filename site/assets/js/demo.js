@@ -10,8 +10,7 @@
     'use strict';
 
     var root = document.getElementById('demo');
-    var heroScreen = document.getElementById('heroScreen');
-    if (!root && !heroScreen) return;
+    if (!root) return;
 
     var MODE_NAMES = { telemetry: 'Telemetry', navigation: 'Navigation', hybrid: 'Hybrid' };
 
@@ -43,23 +42,6 @@
                 body.appendChild(p);
             }
         }
-        if (heroScreen) {
-            var placeholder = heroScreen.querySelector('.bezel-placeholder');
-            if (placeholder) placeholder.textContent = 'Simulated display unavailable';
-        }
-    }
-
-    function setHero(data) {
-        if (!heroScreen) return;
-        // Step 3 (right-turn guidance) in the Warm minimalist face: a representative frame.
-        var img = document.createElement('img');
-        img.src = svgSource(frameImage(data, 'warm', 'day', 'hybrid', 3));
-        img.alt = 'Simulated round display, Warm minimalist face in hybrid mode: right turn in 400 metres ' +
-            'with mock oil temperature and voltage. Renderer output, not a photograph.';
-        img.width = 466;
-        img.height = 466;
-        heroScreen.innerHTML = '';
-        heroScreen.appendChild(img);
     }
 
     function value(reading, unit) {
@@ -192,7 +174,6 @@
             return response.json();
         })
         .then(function (data) {
-            setHero(data);
             setupDemo(data);
         })
         .catch(function () {

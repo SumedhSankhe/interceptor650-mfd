@@ -38,8 +38,28 @@
         return darkQuery && darkQuery.matches ? 'dark' : 'light';
     }
 
+    var rideReplays = Array.from(document.querySelectorAll('.gallery-replays video'), function (video) {
+        var source = video.querySelector('source');
+        return {
+            video: video,
+            source: source,
+            download: video.querySelector('a'),
+            daySrc: source.getAttribute('src'),
+            dayPoster: video.getAttribute('poster')
+        };
+    });
+
     function showTheme(theme) {
         html.setAttribute('data-theme', theme);
+        rideReplays.forEach(function (replay) {
+            var night = theme === 'dark';
+            var src = night ? replay.source.dataset.nightSrc : replay.daySrc;
+            if (src === replay.source.getAttribute('src')) return;
+            replay.video.poster = night ? replay.video.dataset.nightPoster : replay.dayPoster;
+            replay.source.src = src;
+            replay.download.href = src;
+            replay.video.load();
+        });
         if (themeIcon) themeIcon.textContent = theme === 'dark' ? '◑' : '◐';
         if (themeToggle) {
             var label = 'Switch to ' + (theme === 'dark' ? 'light' : 'dark') + ' mode';

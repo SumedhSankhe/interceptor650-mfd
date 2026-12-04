@@ -99,13 +99,13 @@ async function check(browser, view) {
         .filter((img) => img.getAttribute('src') && img.naturalWidth === 0 && !img.closest('dialog')).map((img) => img.src));
     broken.forEach((src) => failures.push(`image did not decode: ${src.slice(0, 80)}`));
 
-    // Simulated-data labelling is visible in the demo and the hero.
+    // The simulator identifies synthetic data and the hero identifies the ride replay.
     const labels = await page.evaluate(() => ({
         banner: document.querySelector('.demo-banner').innerText,
         hero: document.querySelector('.hero-caption').innerText,
         alt: document.getElementById('demoFrame').alt,
     }));
-    if (!/simulated/i.test(labels.banner) || !/simulated/i.test(labels.hero) || !/simulated/i.test(labels.alt)) {
+    if (!/simulated/i.test(labels.banner) || !/logged ride data/i.test(labels.hero) || !/simulated/i.test(labels.alt)) {
         failures.push('simulated-data label missing');
     }
     // Telemetry readouts always state their quality, so simulated values never read as measurements.
