@@ -1,6 +1,6 @@
 # Speed and RPM redraw investigation
 
-Status: code analysis and emulator measurements done on 2026-12-04. **No board measurement yet**: the prototype has not been flashed, and its refresh time on the panel is unmeasured.
+Status: code analysis, emulator measurements and one board comparison done on 2026-12-04. The prototype is **default-off and not in `live`**; the board was returned to its original `live` image.
 
 Question from the owner: does the gen3 Speed and RPM mode redraw the whole 466 × 466 panel on every data update, and would updating only what changed make its refresh faster? Board refresh medians from the LVGL-in-PSRAM measurement (reported to this work by the session that owns it; not re-measured here) were about 45–47 ms on the Telemetry pages, 53–57 ms on Navigation and Hybrid and 79–81 ms on Speed and RPM, with every refresh reporting 217,156 pixels (466 × 466).
 
@@ -36,6 +36,23 @@ Frame comparison (CRC of the whole frame at the end of each tick, same tick numb
 
 Emulator `refresh_us` (base Speed and RPM median 16.8 ms, prototype 12.0 ms) is not a timing result: QEMU does not model the CPU, the cache or SPI, and its values are not used below.
 
+### Board (2026-12-04, Waveshare board over COM3)
+
+- Images, both built from commit `963a256` in the pinned container: `live-lvpsram` (base: the `live` image with LVGL object memory in PSRAM and the `lvp=refresh` log, #114) and `live-lvpsram-retained` (the same plus `MFD_GEN3_RETAINED_SPEED=ON`). App SHA-256 `e56c2396f707d5b134065c5ee15c3b143d782a3bee1bc58c4837ac26ed00706a` (2,313,632 B) and `4999b37a4bf07ff3a82716e794cfb9612bed0cf6f1c326bfdb04ea0de2348e3f` (2,320,416 B).
+- Flashed with esptool 5.7.0, app only at `0x10000`, `--flash-mode keep --flash-freq keep --flash-size keep` ("Hash of data verified" each time). Capture: `tools/cts/bench.py COM3 <log> --verbose` after the flash, no reset. Vgate simulator `tools/obd/vgate_sim.py`, one instance, `--seed 42`, both runs; real Vgate unpowered; phone and RE app not connected; SD logger on as in `live`.
+- Schedule, same for both: Telemetry rotating on its own for about 150 s, then the owner swiped up once (at a beep) to Speed and RPM and left it for about 185 s. Mode and page come from the `lvp=refresh` line. The first 25 s after boot are skipped. One capture per image; no repeats.
+
+Refresh time is `us` from `render_start_cb` to `monitor_cb` on the `lvp=refresh` line. Telemetry pages are not changed by the prototype. Speed and RPM (raw lines in `evidence/2026-12-04-speedrpm-redraw/board-*-refresh-lines.txt`, summary in `board-summary.txt`):
+
+| | Refreshes (rate) | Full-panel refreshes | Refresh time, median / p95 / max | Pixels per refresh, min / median / max | Total refresh time per second |
+|---|---|---|---|---|---|
+| Base, Speed and RPM | 425 (2.01 per s) | 425 | 82.1 / 83.9 / 85.6 ms | 217,156 always | 165 ms |
+| Prototype, Speed and RPM | 311 (1.70 per s) | 1 (mode entry) | 11.3 / 27.6 / 41.9 ms (the 310 partial refreshes) | 2,220 / 11,408 / 61,796 | 24 ms |
+| Base, Telemetry (Health / Riding / Tuning) | 64 / 66 / 70 | all | median 47.5 / 46.4 / 47.1 ms | 217,156 | - |
+| Prototype, Telemetry (Health / Riding / Tuning) | 90 / 82 / 87 | all | median 47.6 / 46.4 / 47.4 ms | 217,156 | - |
+
+Faults: no reset, backtrace, abort or `E (` line in either capture. Restore: the original app (read back before the first flash, SHA-256 `a473dc129c22d54fd167556ea1291a8a43c39a952854f378e70d2d8be9853b02` over 3 MiB) was written back at `0x10000` and read back identical; a 25 s capture shows the dashboard stepping (`first_dashboard_ms=5105`). The NVS/PHY region (`0x9000`, 28 KiB) was read before and after: it is **not** byte-identical (1,964 bytes differ, all in the sectors at `0xC000` and `0xD000`; before `66a4874815aeb2d63b343bd29c7aaca905ac2141f840bc0c3375e5ec5c3e4384`, after `7334942dd7dc78c0867d9eb9f27b85f9348cb0440d34e45b3e8b571d1ec3e6f3`). NVS is written by the running firmware; nothing erased or wrote it from the host. Whether the phone bond still works was not checked.
+
 ### Host test
 
 `firmware/test/gen3_speed_update_test.cpp`, built in the pinned container with `g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/include` (the flags of `.github/workflows/host.yml`): printed `Gen3 speed update assertions passed` on 2026-12-04. Other host tests were not re-run.
@@ -46,15 +63,18 @@ Emulator `refresh_us` (base Speed and RPM median 16.8 ms, prototype 12.0 ms) is 
 - **Rotation.** The software rotation path does not force a full-area refresh here (no `full_refresh`). It still costs time on each flush; the base's 49 flush calls per frame come from rotating the full panel in chunks.
 - **Update rate.** The render timer fires every 500 ms in `live` whether or not data changed, so the unchanged ticks also repaint the full panel in the base.
 - **Prototype.** `MFD_GEN3_RETAINED_SPEED=ON` builds the Speed and RPM scene once and then: skips an unchanged value, sets label text only when it differs, redraws only the RPM ring segments whose tone changed (each invalidated by its own box) and moves the needle with two small boxes. The ring and the needle are drawn by one transparent object each, with the same `lv_draw_arc` and `lv_draw_line` calls the arc and line widgets make, so pixels match (frame CRCs above). A palette or unit change, or entering the mode, rebuilds the scene as before.
-- **Expected gain on the board (hypothesis, not measured).** If refresh time scales with painted pixels, the median Speed and RPM update (13.5 % of the panel in the emulator fixture, which changes many values at once) could fall from about 80 ms toward the low tens of milliseconds; fixed per-flush costs and the label areas will set the floor. In riding the ring changes by one or two segments per update, so most updates should be smaller than the fixture's. The Telemetry, Navigation and Hybrid pages keep their 45–57 ms because they were not changed.
+- **Gain on the board.** With the simulator driving the adapter link, the median Speed and RPM refresh fell from 82 ms to 11 ms (p95 84 to 28 ms, max 86 to 42 ms), a 7-fold drop, and the refresh time spent per second fell from about 165 ms to about 24 ms. Painted area fell from 217,156 to a median 11,408 pixels (5 %). The largest partial refresh (61,796 pixels, 42 ms) is still below the base's fastest full one. Telemetry is the same in both runs, as expected. One capture per image, so there is no run-to-run variance.
+- **Why fewer refreshes per second.** The base refreshes about 2.0 times a second, the render timer's rate. The prototype refreshes only when something changed (1.7 per second here, because speed and RPM change nearly every sample with this simulator). A real ride changes more slowly.
+- **What the gain does not include.** The time before the refresh (building objects) is not in `us`; the prototype also removes the per-render object rebuild, so its CPU saving is larger than the table shows. This was not measured.
 - **Display design note.** The digit labels' own boxes (the 121 px speed digits are about 300 × 124) are most of each remaining update. Narrowing them is possible but outside this prototype.
 
 ## Not verified
 
-- Refresh time on the board, with or without the prototype. The prototype has not been flashed. Board runs need the owner's go-ahead: one board is shared, and the Vgate is on the motorcycle (the bench simulator `tools/obd/vgate_sim.py` is in PR #113, not merged).
-- The `live` image with the option (`MFD_POD_LISTEN`, SD log, startup animation): only the QEMU endurance variants were built. The change touches only `gen3_face.cpp`.
-- Touch swipes and the day palette: the endurance image has no touch, and its day/night switching was not compared per tick here beyond the matching frames above.
-- Visual review by the owner. The CRC comparison covers the emulator's fixture only.
+- Visual review on the glass. The emulator CRC comparison covers the endurance fixture only; the owner was present for the swipes but was not asked to compare the look of the two runs.
+- The day palette, units change and the rebuild path on the board (the two captures stayed in one palette and one unit).
+- Behaviour with the RE app connected (Navigation and Hybrid are unchanged by the prototype), and with real engine data: the board captures use the simulator's smoothed values, not the bike.
+- Whether the phone bond still works after the session (NVS changed, see above).
+- Run-to-run variance: one capture per image.
 - Whether the Telemetry, Navigation and Hybrid pages would gain from the same treatment: they were measured only for pixels (all full) and not changed.
 - Flash and heap cost of the prototype on the board.
 
