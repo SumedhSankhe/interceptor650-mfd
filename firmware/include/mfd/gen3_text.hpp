@@ -14,7 +14,16 @@
 //   MFD_GEN3_DYNAMIC(X)  X(family, size in px, "characters")           characters of values formatted at run time
 
 // Static text. Tile headers are 23 px; the Speed and RPM labels 19 px; the meter letters 23 px Orbitron.
+// Navigation and Hybrid: EXIT and THEN 19 px, the bottom line 23 px. Their distance numbers use gen2_76, the units
+// 30 px, and the Hybrid tile values gen2_44 (gen2 fonts already in the image).
 #define MFD_GEN3_TEXT(X) \
+    X(nav_exit, L, 19, "EXIT") \
+    X(nav_then, L, 19, "THEN") \
+    X(nav_call, L, 23, "Incoming call") \
+    X(nav_lowbat, L, 23, "Phone battery low") \
+    X(nav_nodata, L, 23, "No mobile data") \
+    X(nav_reconnecting, L, 23, "Reconnecting") \
+    X(nav_offline, L, 23, "Phone offline") \
     X(unit_c, L, 23, "°C") \
     X(unit_f, L, 23, "°F") \
     X(unit_v, L, 23, "V") \
@@ -37,9 +46,10 @@
 // dash U+2014, the minus U+2212 of the trims, and the "h" of ride time), the meter voltage (19), and the Orbitron
 // speed (121) and RPM (40) digits.
 #define MFD_GEN3_DYNAMIC(X) \
-    X(L, 30, "0123456789:- AMP") \
+    X(L, 30, "0123456789:- AMPmikft") \
+    X(L, 23, "0123456789. mikft—") \
     X(L, 56, "0123456789.:+h—−") \
-    X(L, 19, "0123456789. V—") \
+    X(L, 19, "0123456789. V—°CF") \
     X(O, 121, "0123456789—") \
     X(O, 40, "0123456789—")
 

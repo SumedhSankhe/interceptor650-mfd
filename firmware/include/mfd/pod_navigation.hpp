@@ -175,6 +175,52 @@ inline constexpr Interpretation community_interpretation{community_icons,
                                                          community_units,
                                                          sizeof community_units / sizeof community_units[0]};
 
+// ---- Gen3 extras ---------------------------------------------------------------------------------------------------
+// What the gen3 Navigation and Hybrid screens draw beyond the v1 frame (docs/research/mfd-hmi-gen3.md). The v1 frame
+// has no field for any of it, so the board keeps it beside the navigation store. Meanings follow the 2026-12-03 ride
+// (docs/verification-tripper-pod.md, "First ride with the unified image") and remain hypotheses where marked.
+inline constexpr std::uint16_t distance_none = 0xFFF6;  // depart after a reroute: "no distance" (ride record)
+inline constexpr std::uint8_t icon_no_mobile_data = 0x42, icon_phone_battery_low = 0x44;  // community notes
+
+enum class PhoneWarning : std::uint8_t { None, NoMobileData, PhoneBatteryLow };
+
+struct Extras {
+    std::optional<Maneuver> then;                 // byte 7: the maneuver after this one, when the app sends one
+    std::uint8_t then_exit = 0;                   // its roundabout exit, 0 when none
+    std::uint8_t proximity = 0;                   // byte 6: 0 far, then 1..5 at about 90, 70, 50, 30, 10 m (hypothesis)
+    std::optional<std::uint32_t> remaining_m;     // bytes 11-13: route distance remaining (ride record), in metres
+    bool distance_missing = false;                // the main distance is 0xFFF6 ("none"): draw a dash
+    bool imperial = false;                        // the app sends miles or feet (units 3 and 4)
+    PhoneWarning warning = PhoneWarning::None;    // the frame is a phone warning, not guidance (hypothesis)
+};
+
+namespace detail {
+inline std::optional<std::uint32_t> to_metres(std::uint32_t count, const UnitMeaning *unit) {
+    if (!unit || !unit->millimetres_num || !unit->millimetres_den) return std::nullopt;
+    const std::uint64_t mm = std::uint64_t{count} * unit->millimetres_num / unit->millimetres_den;
+    return static_cast<std::uint32_t>((mm + 500) / 1000);
+}
+} // namespace detail
+
+inline Extras extras_from(const PodNavFields &f, const Interpretation &meaning = community_interpretation) {
+    Extras e;
+    if (f.icon == icon_no_mobile_data) e.warning = PhoneWarning::NoMobileData;
+    if (f.icon == icon_phone_battery_low) e.warning = PhoneWarning::PhoneBatteryLow;
+    if (f.next_icon != 0xFF) {
+        if (const auto *next = meaning.icon(f.next_icon); next && next->maneuver != Maneuver::Unknown) {
+            e.then = next->maneuver;
+            e.then_exit = next->exit_number;
+        }
+    }
+    const unsigned step = f.b6 >> 4;
+    e.proximity = step <= 4 ? static_cast<std::uint8_t>(step + 1) : 0;
+    const std::uint16_t remaining = static_cast<std::uint16_t>((std::uint16_t{f.bottom[0]} << 8) | f.bottom[1]);
+    e.remaining_m = detail::to_metres(remaining, meaning.unit(f.bottom[2]));
+    e.distance_missing = f.distance == distance_none;
+    e.imperial = f.unit == 3 || f.unit == 4;
+    return e;
+}
+
 using V1Frame = std::array<std::uint8_t, navigation_frame_size>;
 
 // Builds v1 frames for one phone link: one session id per link, sequence from 1. Feed it every CRC-valid frame
@@ -202,6 +248,11 @@ public:
         out[1] = static_cast<std::uint8_t>(NavState::Unavailable);
         put32(out, 4, session_);
         put32(out, 8, ++sequence_);
+        // A phone warning frame carries no guidance (hypothesis): it changes nothing, so the last guidance stays.
+        if (fields->icon == icon_no_mobile_data || fields->icon == icon_phone_battery_low) {
+            --sequence_;
+            return std::nullopt;
+        }
         const auto *icon = meaning_.icon(fields->icon);
         const auto *unit = meaning_.unit(fields->unit);
         if (icon && icon->kind == IconKind::Rerouting) {
