@@ -1,0 +1,161 @@
+#pragma once
+// Gen3 display: derived state for the face (docs/research/mfd-hmi-gen3.md, owner decisions of 2026-12-03).
+// Portable and free of rendering. The value classes (battery and oil colours), the ECU-stale rule and the theme
+// schedule are shared with gen2 (mfd/hmi.hpp); this header adds what gen3 changes or introduces:
+//   * one rider-facing "no engine data" state in place of NO ADAPTER and ECU STALE;
+//   * ride time;
+//   * the Speed and RPM mode's RPM arc and its charge needle, driven by averaged battery voltage.
+// Values marked PLACEHOLDER are the record's placeholders, kept as configuration so they can be changed in one place.
+#include "mfd/application.hpp"
+#include "mfd/display_format.hpp"
+#include "mfd/gen2_format.hpp"
+#include "mfd/gen3_navigator.hpp"
+#include "mfd/hmi.hpp"
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <optional>
+#include <string>
+
+namespace mfd::gen3 {
+
+// ---- No engine data ---------------------------------------------------------------------------------------------
+// One state for the rider whether the adapter link is down or the ECU has gone quiet. Tiles of ECU readings show a
+// dash either way; the battery tile keeps its value whenever the adapter still reports it (the face draws the
+// reading as it is, so nothing extra is needed for that). The serial log keeps the distinction.
+inline bool engine_data_lost(const hmi::Derived &d) { return !d.adapter_linked || d.ecu_stale; }
+
+inline Conditions mode_conditions(const hmi::Derived &d) {
+    Conditions c;
+    c.codes_present = d.codes_known && d.codes_status == CodesStatus::Present;
+    return c;
+}
+
+// ---- Ride time --------------------------------------------------------------------------------------------------
+// Counts on the board's monotonic clock from the first moment the engine is seen running since boot. It keeps
+// counting while engine data is lost and while the engine is stopped (drawn, not discussed in the record); a reboot
+// starts it again. Before the engine has run, there is no ride time (the face shows a dash).
+class RideTimer {
+public:
+    void update(EngineState engine, std::uint64_t now_ms) {
+        if (now_ms > now_) now_ = now_ms;  // an earlier time counts as the latest seen, as in Navigator
+        if (!start_ && engine == EngineState::Running) start_ = now_;
+    }
+    std::optional<std::uint64_t> elapsed_ms() const {
+        if (!start_) return std::nullopt;
+        return now_ > *start_ ? now_ - *start_ : 0;
+    }
+
+private:
+    std::optional<std::uint64_t> start_;
+    std::uint64_t now_ = 0;
+};
+
+// Under an hour "m:ss" (34:12 is 34 minutes 12 seconds). From an hour, "1h04" (hours and minutes), because "1:04"
+// would read as minutes and seconds. No time is a dash. The format is a proposal, not an owner decision.
+inline std::string ride_time_text(const std::optional<std::uint64_t> &elapsed_ms) {
+    if (!elapsed_ms) return gen2::dash;
+    const auto s = *elapsed_ms / 1000;
+    char text[16];
+    if (s < 3600)
+        std::snprintf(text, sizeof(text), "%u:%02u", unsigned(s / 60), unsigned(s % 60));
+    else
+        std::snprintf(text, sizeof(text), "%uh%02u", unsigned(s / 3600), unsigned((s / 60) % 60));
+    return text;
+}
+
+// ---- RPM arc (Speed and RPM mode) --------------------------------------------------------------------------------
+struct RpmArcConfig {
+    unsigned segments = 30;
+    double max_rpm = 9000.0;          // the stock tachometer's scale, as the owner reported it
+    double zone_start_rpm = 7000.0;   // PLACEHOLDER: the manual states no rev limit
+    constexpr bool valid() const { return segments > 0 && max_rpm > 0 && zone_start_rpm >= 0; }
+};
+
+struct RpmArc {
+    unsigned lit = 0;         // segments lit from the start of the arc; 0 when RPM is unavailable
+    unsigned zone_first = 0;  // index of the first segment drawn in the zone colour
+    bool available = false;
+};
+
+// A segment is lit when its centre is at or below the RPM; a segment is in the zone when its centre is above the
+// zone start. Readings above the scale light every segment.
+inline RpmArc rpm_arc(const Reading &rpm, const RpmArcConfig &cfg = {}) {
+    RpmArc arc;
+    if (!cfg.valid()) return arc;
+    const double width = cfg.max_rpm / cfg.segments;
+    arc.zone_first = cfg.segments;
+    for (unsigned i = 0; i < cfg.segments; ++i)
+        if ((i + 0.5) * width > cfg.zone_start_rpm) { arc.zone_first = i; break; }
+    if (!displayable(rpm) || !(*rpm.value >= 0)) return arc;
+    arc.available = true;
+    const double v = *rpm.value;
+    for (unsigned i = 0; i < cfg.segments; ++i)
+        if ((i + 0.5) * width <= v) arc.lit = i + 1;
+    return arc;
+}
+
+// ---- Charge needle (Speed and RPM mode) --------------------------------------------------------------------------
+// Owner decision: the needle follows a moving average of the displayed (corrected, ADR-016) battery voltage, not
+// instantaneous readings. Only displayable readings enter the average; each acquisition counts once. The window
+// length is a PLACEHOLDER.
+class VoltageAverage {
+public:
+    static constexpr std::uint64_t default_window_ms = 10000;  // PLACEHOLDER
+    static constexpr unsigned capacity = 64;
+
+    explicit VoltageAverage(std::uint64_t window_ms = default_window_ms)
+        : window_(window_ms ? window_ms : default_window_ms) {}
+
+    // Feed the current displayed voltage reading. A reading already seen (same acquisition time) is ignored.
+    void update(const Reading &voltage, std::uint64_t now_ms) {
+        if (now_ms > now_) now_ = now_ms;
+        if (displayable(voltage) && std::isfinite(*voltage.value) && (!count_ || voltage.acquired_ms != last_acquired_)) {
+            if (count_ == capacity) drop_oldest();
+            samples_[(head_ + count_) % capacity] = {voltage.acquired_ms, *voltage.value};
+            ++count_;
+            last_acquired_ = voltage.acquired_ms;
+        }
+        while (count_ && samples_[head_].at_ms + window_ < now_) drop_oldest();
+    }
+
+    // The mean of the readings acquired within the window ending now; nothing when there are none.
+    std::optional<double> value() const {
+        if (!count_) return std::nullopt;
+        double sum = 0;
+        for (unsigned i = 0; i < count_; ++i) sum += samples_[(head_ + i) % capacity].volts;
+        return sum / count_;
+    }
+
+private:
+    struct Sample {
+        std::uint64_t at_ms;
+        double volts;
+    };
+    void drop_oldest() {
+        head_ = (head_ + 1) % capacity;
+        --count_;
+    }
+    Sample samples_[capacity]{};
+    unsigned head_ = 0, count_ = 0;
+    std::uint64_t last_acquired_ = 0, now_ = 0, window_;
+};
+
+struct ChargeScale {
+    double discharge_end_v = 12.0;  // PLACEHOLDER: full D
+    double neutral_v = 12.5;        // owner decision 2026-12-03
+    double charge_end_v = 14.6;     // PLACEHOLDER: full C
+    constexpr bool valid() const { return discharge_end_v < neutral_v && neutral_v < charge_end_v; }
+};
+
+// Needle position in [-1, 1]: -1 full discharge, 0 neutral, +1 full charge, linear on each side of neutral and
+// clamped at the ends. Nothing when there is no averaged voltage or the scale is invalid (the face hides the needle).
+inline std::optional<double> charge_needle(const std::optional<double> &volts, const ChargeScale &scale = {}) {
+    if (!volts || !std::isfinite(*volts) || !scale.valid()) return std::nullopt;
+    const double v = *volts;
+    if (v <= scale.neutral_v)
+        return std::max(-1.0, (v - scale.neutral_v) / (scale.neutral_v - scale.discharge_end_v));
+    return std::min(1.0, (v - scale.neutral_v) / (scale.charge_end_v - scale.neutral_v));
+}
+} // namespace mfd::gen3

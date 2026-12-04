@@ -1,0 +1,166 @@
+// Gen3 navigation and derived state (gen3_navigator.hpp, gen3.hpp). Deterministic: every time is supplied by the test.
+#include "mfd/gen3.hpp"
+#include <cassert>
+#include <cmath>
+#include <iostream>
+
+using namespace mfd;
+using namespace mfd::gen3;
+
+namespace {
+constexpr std::uint64_t dwell = 5000, resume = 30000;
+Conditions codes(bool present) { Conditions c; c.codes_present = present; return c; }
+bool near(double a, double b) { return std::fabs(a - b) < 1e-9; }
+Reading valid(double v, std::uint64_t at = 0) { Reading r; r.value = v; r.quality = Quality::Valid; r.acquired_ms = at; return r; }
+
+void test_rotation() {
+    Navigator nav(0);
+    assert(nav.mode() == Mode::Telemetry && nav.page() == Page::Health && !nav.paused());
+    assert(!nav.tick(dwell - 1) && nav.page() == Page::Health);
+    assert(nav.tick(dwell) && nav.page() == Page::Riding);
+    assert(nav.tick(2 * dwell) && nav.page() == Page::Tuning);
+    assert(nav.tick(3 * dwell) && nav.page() == Page::Health);  // wraps
+    Navigator sparse(0);
+    sparse.tick(2 * dwell + 7);  // two pages in one late tick, on the dwell grid
+    assert(sparse.page() == Page::Tuning);
+    assert(!sparse.tick(3 * dwell - 1) && sparse.tick(3 * dwell) && sparse.page() == Page::Health);
+    assert(!sparse.tick(0) && sparse.page() == Page::Health);  // time never runs backwards
+}
+
+void test_mode_cycle() {
+    Navigator nav(0);
+    assert(nav.swipe(SwipeDirection::Up, 0) && nav.mode() == Mode::SpeedRpm);
+    assert(nav.swipe(SwipeDirection::Up, 0) && nav.mode() == Mode::Hybrid);
+    assert(nav.swipe(SwipeDirection::Up, 0) && nav.mode() == Mode::Navigation);
+    assert(nav.swipe(SwipeDirection::Up, 0) && nav.mode() == Mode::Telemetry);  // Codes skipped while absent
+    assert(nav.swipe(SwipeDirection::Down, 0) && nav.mode() == Mode::Navigation);
+    nav.set_conditions(codes(true), 0);
+    assert(nav.swipe(SwipeDirection::Up, 0) && nav.mode() == Mode::Codes);
+    assert(nav.swipe(SwipeDirection::Up, 0) && nav.mode() == Mode::Telemetry);
+    assert(nav.swipe(SwipeDirection::Down, 0) && nav.mode() == Mode::Codes);
+    // Codes disappearing moves to Telemetry on Health with a fresh dwell.
+    nav.tick(12000);
+    assert(nav.set_conditions(codes(false), 12000) && nav.mode() == Mode::Telemetry && nav.page() == Page::Health);
+    assert(!nav.tick(12000 + dwell - 1) && nav.tick(12000 + dwell) && nav.page() == Page::Riding);
+    // Other modes do not rotate and ignore horizontal swipes.
+    nav.swipe(SwipeDirection::Up, 20000);
+    assert(nav.mode() == Mode::SpeedRpm);
+    assert(!nav.swipe(SwipeDirection::Left, 21000) && !nav.swipe(SwipeDirection::Right, 21000));
+    assert(!nav.tick(90000) && nav.mode() == Mode::SpeedRpm);
+    // Re-entering Telemetry starts on Health, rotating.
+    nav.swipe(SwipeDirection::Down, 100000);
+    assert(nav.mode() == Mode::Telemetry && nav.page() == Page::Health && !nav.paused());
+    assert(nav.tick(100000 + dwell) && nav.page() == Page::Riding);
+}
+
+void test_manual_paging() {
+    Navigator nav(0);
+    assert(nav.swipe(SwipeDirection::Left, 1000) && nav.page() == Page::Riding && nav.paused());
+    assert(nav.swipe(SwipeDirection::Right, 2000) && nav.page() == Page::Health);
+    assert(nav.swipe(SwipeDirection::Right, 3000) && nav.page() == Page::Tuning);  // wraps backwards
+    // Paused: no rotation until 30 s after the last swipe (at 3000).
+    assert(!nav.tick(3000 + resume - 1) && nav.page() == Page::Tuning && nav.paused());
+    assert(!nav.tick(3000 + resume) && !nav.paused() && nav.page() == Page::Tuning);
+    // Fresh dwell from the end of the pause, even when noticed late.
+    Navigator late(0);
+    late.swipe(SwipeDirection::Left, 0);  // Riding, paused until 30000
+    late.tick(resume + dwell + 1);         // pause ended at 30000; one dwell since then
+    assert(late.page() == Page::Tuning && !late.paused());
+    // A further swipe restarts the pause.
+    Navigator again(0);
+    again.swipe(SwipeDirection::Left, 0);
+    again.swipe(SwipeDirection::Left, 20000);
+    assert(again.page() == Page::Tuning && !again.tick(45000) && again.paused());
+    assert(!again.tick(50000) && !again.paused());
+    // Leaving Telemetry ends the pause.
+    Navigator leave(0);
+    leave.swipe(SwipeDirection::Left, 0);
+    leave.swipe(SwipeDirection::Up, 1000);
+    leave.swipe(SwipeDirection::Down, 2000);
+    assert(leave.mode() == Mode::Telemetry && !leave.paused() && leave.tick(2000 + dwell) && leave.page() == Page::Riding);
+    // Taps do nothing but advance time.
+    Navigator tap(0);
+    tap.tap(dwell);
+    assert(tap.page() == Page::Riding && !tap.paused());
+}
+
+void test_engine_data_and_conditions() {
+    hmi::Derived d;
+    d.adapter_linked = false;
+    assert(engine_data_lost(d));
+    d.adapter_linked = true;
+    assert(!engine_data_lost(d));
+    d.ecu_stale = true;
+    assert(engine_data_lost(d));
+    d.codes_status = CodesStatus::Present;
+    d.codes_known = false;
+    assert(!mode_conditions(d).codes_present);  // an untrusted count does not open the Codes mode
+    d.codes_known = true;
+    assert(mode_conditions(d).codes_present);
+}
+
+void test_ride_time() {
+    RideTimer t;
+    t.update(EngineState::Unknown, 1000);
+    t.update(EngineState::Stopped, 2000);
+    assert(!t.elapsed_ms() && ride_time_text(t.elapsed_ms()) == gen2::dash);
+    t.update(EngineState::Running, 5000);
+    t.update(EngineState::Unknown, 5000 + 34 * 60000 + 12000);  // keeps counting through lost data
+    assert(*t.elapsed_ms() == 34 * 60000 + 12000 && ride_time_text(t.elapsed_ms()) == "34:12");
+    t.update(EngineState::Running, 5000 + 3600000 + 4 * 60000 + 59000);
+    assert(ride_time_text(t.elapsed_ms()) == "1h04");
+    assert(ride_time_text(std::uint64_t{0}) == "0:00" && ride_time_text(std::uint64_t{59999}) == "0:59");
+}
+
+void test_rpm_arc() {
+    // 30 segments of 300 rpm; centres at 150, 450, ... Zone: centres above 7000, i.e. from segment 23 (7050).
+    auto a = rpm_arc(valid(3050));
+    assert(a.available && a.lit == 10 && a.zone_first == 23);
+    assert(rpm_arc(valid(149)).lit == 0 && rpm_arc(valid(150)).lit == 1);
+    assert(rpm_arc(valid(0)).lit == 0 && rpm_arc(valid(0)).available);
+    assert(rpm_arc(valid(9000)).lit == 30 && rpm_arc(valid(12000)).lit == 30);
+    Reading stale = valid(3000);
+    stale.quality = Quality::Stale;
+    assert(!rpm_arc(stale).available && rpm_arc(stale).lit == 0 && rpm_arc(stale).zone_first == 23);
+    RpmArcConfig bad;
+    bad.segments = 0;
+    assert(!rpm_arc(valid(3000), bad).available);
+}
+
+void test_voltage_average_and_needle() {
+    VoltageAverage avg;
+    assert(!avg.value());
+    avg.update(valid(14.0, 1000), 1000);
+    avg.update(valid(14.0, 1000), 1500);  // same acquisition: counted once
+    avg.update(valid(13.0, 2000), 2000);
+    assert(near(*avg.value(), 13.5));
+    Reading lost = valid(5.0, 3000);
+    lost.quality = Quality::Missing;
+    avg.update(lost, 3000);  // not displayable: ignored
+    assert(near(*avg.value(), 13.5));
+    avg.update(valid(12.0, 11500), 11500);  // the 1000 sample is now outside the 10 s window
+    assert(near(*avg.value(), 12.5));
+    avg.update(Reading{}, 30000);  // everything aged out
+    assert(!avg.value());
+
+    // Needle: 12.0 -> -1, 12.5 -> 0, 14.6 -> +1, linear each side, clamped.
+    assert(!charge_needle(std::nullopt));
+    assert(near(*charge_needle(12.5), 0.0) && near(*charge_needle(12.0), -1.0) && near(*charge_needle(14.6), 1.0));
+    assert(near(*charge_needle(12.25), -0.5) && near(*charge_needle(13.55), 0.5));
+    assert(near(*charge_needle(10.0), -1.0) && near(*charge_needle(16.0), 1.0));
+    ChargeScale bad;
+    bad.neutral_v = 15.0;
+    assert(!charge_needle(13.0, bad));
+}
+} // namespace
+
+int main() {
+    test_rotation();
+    test_mode_cycle();
+    test_manual_paging();
+    test_engine_data_and_conditions();
+    test_ride_time();
+    test_rpm_arc();
+    test_voltage_average_and_needle();
+    std::cout << "Gen3 assertions passed\n";
+}
