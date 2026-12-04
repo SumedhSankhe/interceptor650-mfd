@@ -145,6 +145,12 @@ def read_vendor(path: Path) -> dict:
     return vendor
 
 
+def check_version(expected: str | None, actual: str, kind: str) -> None:
+    """The image must hold the version build.sh passed in (#57); emulator images keep their own marker."""
+    if expected and kind != "emulator" and actual != expected:
+        raise ValueError(f"app descriptor version {actual!r} is not the build version {expected!r}")
+
+
 def build_manifest(args: argparse.Namespace, env: dict) -> dict:
     project_dir = Path.cwd()
     build_dir = (project_dir / args.build_dir).resolve()
@@ -154,6 +160,7 @@ def build_manifest(args: argparse.Namespace, env: dict) -> dict:
     if not app.is_file() or not elf.is_file():
         raise FileNotFoundError(f"missing {app.name} or {elf.name} in {build_dir}")
     app_desc = parse_app_image(app.read_bytes())
+    check_version(env.get("MFD_PROJECT_VER"), app_desc["version"], args.kind)
     sdkconfig = build_dir / "sdkconfig"
     vendor_root = Path(env.get("WAVESHARE_VENDOR", "/vendor"))
     idf_path = Path(env.get("IDF_PATH", "/opt/esp/idf"))
@@ -166,6 +173,8 @@ def build_manifest(args: argparse.Namespace, env: dict) -> dict:
             "commit": env.get("MFD_SOURCE_COMMIT"),
             "dirty": env.get("MFD_SOURCE_DIRTY") == "true",
             "pull_request_head": env.get("MFD_SOURCE_HEAD") or None,
+            # The version build.sh derived from the release tags (#57); app_desc.version is what the image holds.
+            "version": env.get("MFD_PROJECT_VER") or None,
         },
         "container": {
             "base_image": env.get("MFD_BASE_IMAGE") or None,
@@ -220,13 +229,14 @@ def build_manifest(args: argparse.Namespace, env: dict) -> dict:
 def summary_table(manifests: list[dict]) -> str:
     """A Markdown verification matrix: one row per manifest."""
     lines = [
-        "| Variant | Kind | Commit | Dirty | App bytes | App SHA-256 | ELF SHA-256 | App SHA-256 excluding build time |",
-        "|---|---|---|---|---:|---|---|---|",
+        "| Variant | Kind | Version | Commit | Dirty | App bytes | App SHA-256 | ELF SHA-256 "
+        "| App SHA-256 excluding build time |",
+        "|---|---|---|---|---|---:|---|---|---|",
     ]
     for item in manifests:
         app, elf = item["outputs"]["app"], item["outputs"]["elf"]
-        lines.append("| {} | {} | `{}` | {} | {:,} | `{}` | `{}` | `{}` |".format(
-            item["variant"], item["kind"], (item["source"]["commit"] or "?")[:12],
+        lines.append("| {} | {} | `{}` | `{}` | {} | {:,} | `{}` | `{}` | `{}` |".format(
+            item["variant"], item["kind"], item["app_desc"]["version"], (item["source"]["commit"] or "?")[:12],
             "yes" if item["source"]["dirty"] else "no", app["size"], app["sha256"], elf["sha256"],
             item["app_desc"]["sha256_excluding_build_time"]))
     return "\n".join(lines) + "\n"

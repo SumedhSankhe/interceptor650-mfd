@@ -5,10 +5,16 @@
 #   firmware/build.sh --list                 list the variants (retired and local-only ones marked)
 #   firmware/build.sh <variant>...           build the named variants, in order (any variant in the table)
 #   firmware/build.sh all                    build the images that run on the bike (what CI runs)
+#   firmware/build.sh --version              print the app version this checkout would get
 #
 # Each variant builds from a clean directory, firmware/waveshare/builds/<variant>/, with its own
 # sdkconfig there, and writes builds/<variant>/mfd-build-manifest.json. Ordinary images (live,
 # dashboard) also get builds/<variant>/THIRD_PARTY_NOTICES.txt.
+#
+# The app version (PROJECT_VER, in the app descriptor and the boot log) comes from the release tags
+# (#57): a clean checkout at tag vX.Y.Z is "vX.Y.Z"; otherwise `git describe` against the nearest vX.Y.Z
+# tag, such as "v0.1.0-3-g0123456789ab"; with no such tag, "v0.0.0-g<commit>". "-dirty" is appended
+# when `git status --porcelain` is non-empty. The emulator image keeps its own marker.
 #
 # Environment:
 #   MFD_IMAGE        use this local image instead of building firmware/docker (no manifest digest check)
@@ -89,9 +95,12 @@ if [[ "${1:-}" == "--in-container" ]]; then
   rm -rf "$build_dir"
   mkdir -p "$build_dir"
   lock_before=$(sha256sum dependencies.lock | cut -d' ' -f1)
+  [[ -n "${MFD_PROJECT_VER:-}" ]] || { echo "build.sh: no MFD_PROJECT_VER from the host" >&2; exit 1; }
+  # PROJECT_VER given here wins over ESP-IDF's own `git describe`; the emulator image's marker, set in
+  # CMakeLists.txt, still wins over this.
   # shellcheck disable=SC2086  # options is a space-separated list of -D arguments without spaces
-  nice -n 10 idf.py -B "$build_dir" -DSDKCONFIG="$build_dir/sdkconfig" $options \
-    "-DSDKCONFIG_DEFAULTS=$layers" build
+  nice -n 10 idf.py -B "$build_dir" -DSDKCONFIG="$build_dir/sdkconfig" "-DPROJECT_VER=$MFD_PROJECT_VER" \
+    $options "-DSDKCONFIG_DEFAULTS=$layers" build
   lock_after=$(sha256sum dependencies.lock | cut -d' ' -f1)
   if [[ "$lock_before" != "$lock_after" ]]; then
     echo "build.sh: $name changed dependencies.lock; the component set is not the pinned one" >&2
@@ -113,11 +122,30 @@ fi
 # ---------------------------------------------------------------------------------------------------
 # On the host.
 # ---------------------------------------------------------------------------------------------------
-usage() { sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,/^set -euo/p' "$0" | grep '^#' | sed 's/^# \{0,1\}//'; }
+
+repo_unix=$(cd "$(dirname "$0")/.." && pwd)
+checkout_dirty() { if [[ -n "$(git -C "$repo_unix" status --porcelain)" ]]; then echo true; else echo false; fi; }
+
+# The version described in the header. Computed on the host, where Git can always read the checkout
+# (inside the container a worktree's .git file points at a host path).
+project_version() {
+  local dirty=$1 version
+  version=$(git -C "$repo_unix" describe --tags --match 'v[0-9]*.[0-9]*.[0-9]*' --exclude 'v*-*' \
+    --abbrev=12 2>/dev/null) ||
+    version="v0.0.0-g$(git -C "$repo_unix" rev-parse --short=12 HEAD)"
+  if [[ "$dirty" == true ]]; then version+="-dirty"; fi
+  if [[ ${#version} -gt 31 ]]; then
+    echo "build.sh: version '$version' is longer than the app descriptor's 31 characters" >&2
+    return 1
+  fi
+  printf '%s\n' "$version"
+}
 
 case "${1:-}" in
   "") usage; exit 2 ;;
   -h|--help) usage; exit 0 ;;
+  --version) project_version "$(checkout_dirty)"; exit ;;
   --list)
     printf '%s\n' "$VARIANTS" | awk -F'|' -v retired=" $RETIRED " -v local_only=" $LOCAL_ONLY " \
       'NF {printf "%-15s %-10s %s%s\n", $1, $2, $5, (index(retired, " " $1 " ") ? "  [retired: not in all or CI]" : index(local_only, " " $1 " ") ? "  [local only: not in all or CI]" : "")}'
@@ -136,12 +164,13 @@ for name in "${selected[@]}"; do
   if is_local_only "$name"; then echo "build.sh: note: '$name' is local only; CI does not build it, so it may not compile" >&2; fi
 done
 
-repo_unix=$(cd "$(dirname "$0")/.." && pwd)
 # Git Bash: give Docker a Windows path; a POSIX path such as /tmp/... would resolve inside the VM.
 repo_mount=$(cd "$repo_unix" && { pwd -W 2>/dev/null || pwd; })
 
 commit=$(git -C "$repo_unix" rev-parse HEAD)
-if [[ -n "$(git -C "$repo_unix" status --porcelain)" ]]; then dirty=true; else dirty=false; fi
+dirty=$(checkout_dirty)
+version=$(project_version "$dirty")
+echo "build.sh: app version $version" >&2
 
 # The image tag follows the build context's content, so editing firmware/docker builds a new image.
 # Hash "name content-hash" lines, not sha256sum's own output, whose format differs on Git Bash ('*name').
@@ -181,6 +210,7 @@ for name in "${selected[@]}"; do
   if ! MSYS_NO_PATHCONV=1 docker run --rm --init --cpus="${MFD_BUILD_CPUS:-4}" --memory=6g \
       -v "$repo_mount:/repo" ${cache_args[@]+"${cache_args[@]}"} -w /repo \
       -e MFD_SOURCE_COMMIT="$commit" -e MFD_SOURCE_DIRTY="$dirty" -e MFD_SOURCE_HEAD="${MFD_SOURCE_HEAD:-}" \
+      -e MFD_PROJECT_VER="$version" \
       -e MFD_IMAGE_REF="$image" -e MFD_IMAGE_ID="$image_id" -e MFD_IMAGE_SOURCE="$image_source" \
       -e MFD_IMAGE_CONTEXT_SHA256="$context_sha" -e MFD_BASE_IMAGE="${image_base#docker.io/}" \
       -e MFD_CCACHE="${MFD_CCACHE_DIR:+persistent}" \
