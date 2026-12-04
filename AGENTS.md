@@ -14,6 +14,7 @@
 
 - At the start of each agent session, read [docs/PROJECT_STATE.md](docs/PROJECT_STATE.md) and [docs/HANDOFF.md](docs/HANDOFF.md). Reconcile the dated checkpoint against current main, open PRs, issues and the relevant specifications before acting.
 - Preserve the current milestone and feature freeze unless the owner authorizes a change. Use feature branches and reviewed PRs for implementation. Do not merge implementation PRs without explicit owner approval.
+- Firmware releases follow [docs/releases.md](docs/releases.md). Pushing a release tag, deleting one, and publishing or deleting a GitHub release are owner actions: a pushed tag starts a build whose release becomes public once published. Agents may prepare a release (check the commit, run `firmware/build.sh --version`, verify a draft's files) and report, but do not push tags or publish without the owner's explicit approval for that release.
 - Update the checkpoint after merged milestones, material decisions or new blockers; record evidence in the authoritative diagnostic or verification documents. Keep the shared record technical and free of private chat history.
 
 ## Documentation ownership
