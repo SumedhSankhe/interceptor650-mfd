@@ -1,6 +1,6 @@
 # Hardware and bill of materials
 
-Last updated: 2026-12-01 (Pacific time). Prices in USD, before taxes and shipping. Procurement status and electrical/mechanical qualification are separate.
+Last updated: 2026-12-03 (Pacific time). Prices in USD, before taxes and shipping. Procurement status and electrical/mechanical qualification are separate.
 
 ## Installation BOM
 
@@ -37,6 +37,8 @@ Known development subtotal: $25.08. Total known listed cost: $142.43 ($113.46 ex
 Photo-based estimates, not caliper-verified: outer diameter 54–55 mm; internal opening and original assembly 46–47 mm; depth approximately 25 mm. Central mounting stud and screw bosses reduce usable space. Nominal module body ~46 mm; check actual board variant, maximum width and connector clearance. Do not cut housing until test-fit. Preserve direct access to the native Waveshare touchscreen cover glass; do not reuse the original Tripper transparent lens. Housing and mount reuse remain conditional on fit. Original seal is compromised; weather protection must be restored and tested. Sunlight readability, vibration and heat require validation.
 
 The original housing has a rear cable exit; the display's USB-C faces sideways. The 2026-11-29 ribbon-extension idea is superseded by the proposed header-powered harness (2026-12-01, [power-harness.md](power-harness.md)). A 5 V cable enters through the rear exit and is anchored inside. A 26 AWG pair then runs to header J1 (pin 4 VBUS, pin 6 GND), and USB-C stays a bench port. Measure M3–M7 ([routing](power-harness.md#6-assembly-and-routing)) before any cutting or drilling.
+
+Owner trial fit, 2026-12-03 (no caliper readings; [bench record](power-harness.md#10-bench-record)): the board seats and runs in the housing on header power. There is no room for vertical pins at J1, so the harness plug is now right-angle. The overhang of a fitted microSD card conflicts with the housing, so a card cannot stay in the closed unit. Options under discussion are a relief pocket in a (preferably spare) housing, a flex extender or remote socket on the header SD lines, or internal-flash logging (#56). Trimming the card itself was set aside: it risks the die and moisture ingress.
 
 [Waveshare board documentation](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.43). Confirm exact board revision and presence of microSD/RTC before assuming features.
 
@@ -151,7 +153,7 @@ Estimates exclude tax, shipping and conditional purchases.
 
 | Item | Manufacturer part number | Qty | US link | ≈ USD |
 |---|---|---:|---|---:|
-| Harness plug, 2 × 7 male, 1.27 mm (one spare) | Samtec FTSH-107-01-L-DV-K | 2 | [Digi-Key SAM9449-ND](https://www.digikey.com/en/products/detail/samtec-inc/FTSH-107-01-L-DV-K/6678186) | 7.00 |
+| Harness plug, 2 × 7 male, 1.27 mm, **right-angle** through-hole (one spare). Revised 2026-12-03: the vertical FTSH-107-01-L-DV-K does not fit the housing | Samtec FTSH-107-01-L-D-RA, or a generic 1.27 mm double-row right-angle strip cut to 2 × 7 | 2 | [LCSC C6620882](https://www.lcsc.com/product-image/C6620882.html), [RS 179-8994](https://uk.rs-online.com/web/p/pcb-headers/1798994); search Digi-Key for the part number. Avoid the surface-mount FTSH-107-01-L-DH-C | ≈6.00 |
 | Cable W2, 2-core 20 AWG, PVC jacket, 5.3 mm OD, cut to length | Alpha Wire 25052 BK199 | 4 ft (M2 + 100 mm) | [Digi-Key](https://www.digikey.com/en/products/detail/alpha-wire/25052-BK199/3703717) | ≈4.00 |
 | 26 AWG silicone wire, red and black, 2 m each | Adafruit 1877, 1881 | 1 + 1 | [red](https://www.adafruit.com/product/1877), [black](https://www.adafruit.com/product/1881) | 1.90 |
 | Adhesive-lined 3:1 heat shrink: sized for the splices | TE Raychem ATUM-6/2-0 (check sizes in cart) | As needed | [Digi-Key search](https://www.digikey.com/en/products/result?keywords=ATUM-6%2F2-0) | ≈10.00 |
@@ -174,7 +176,7 @@ The owner reports that the yellow socket shares a 15 A fused feed with the auxil
 | M4 hole does not suit a gland | Neutral-cure, electronics-safe silicone (for example Permatex 82180) | ≈9 |
 | No boss inside the housing for the jacket anchor | Panduit ABMM-A-C adhesive tie mounts | ≈5 |
 | No soldering iron on hand | Pinecil V2 iron + rosin-core solder | ≈35 |
-| M3 < 8 mm | No plug option fits; stop and review packaging | — |
+| Right-angle P1 does not fit either (M3) | No plug; solder the pair directly to the J1 VBUS/GND pins and epoxy the wires down for strain relief | — |
 
 **Optional phone charging (not part of the display build, priced separately)**
 
@@ -197,6 +199,6 @@ Six-position capped diagnostic socket with five wires physically identified with
 - Diagnostic adapter/cable electrical qualification.
 - Display power harness build and checklist ([power-harness.md](power-harness.md)); optional phone-charger branch qualification if pursued.
 - Mounting spacers and housing perimeter sealing after fit.
-- Endurance microSD only if delivered board supports it.
+- Endurance microSD only if delivered board supports it, and only with a packaging route: a card in the slot does not fit the closed housing (2026-12-03, #56).
 
 Power the Waveshare board over USB initially. Never connect it directly to a motorcycle 12 V supply. No road use until applicable mounting, power and environmental gates pass.

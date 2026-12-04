@@ -94,10 +94,11 @@ See the [pod record](verification-tripper-pod.md) and ADR-018. Since 2026-12-03 
 - **Ride logging without a laptop (2026-12-03).** `live` also writes its console to the microSD card (development only; see "SD card ride log" in the firmware README). After a ride: plug the board into the Mac or PC, run `python3 tools/bike/fetch.py`, then `summarize.py` on the downloaded file.
 - **First ride (2026-12-03):** logged; see the [ride record](verification-tripper-pod.md#first-ride-with-the-unified-image-2026-12-03). Reconnect race fixed (PR #93). The navigation fields are decoded from real turns.
 - **Next, in priority order (owner, 2026-12-03):**
-  1. A second ride with the board mounted where the Tripper sits (not in a bag), logging to the SD card. Check the per-connection report: every connection should have an ID reply; note any `stale-callback` lines.
+  1. A second ride with the board mounted where the Tripper sits (not in a bag), logging to the SD card. A fitted card does not fit the closed Tripper housing (2026-12-03), so this ride needs the housing open or the board mounted outside it, unless #56 settles another storage route first. Check the per-connection report: every connection should have an ID reply; note any `stale-callback` lines.
   2. Treat distance `0xFFF6` (after reroutes) as "no distance" (shown as about 65.5 km today).
   3. The full Navigation mode: next turn, remaining distance, proximity cue, call alert, phone warnings. Hybrid stays compact. Build from the ride's decoded fields.
   4. Later: IMU logging for testing; the battery-voltage correction (deprioritised).
+- **Power and housing (#5, 2026-12-03, owner bench check).** The board runs in the Tripper housing from 12 V through the step-down module into J1 VBUS/GND. No readings yet. The harness plug is now right-angle, because vertical pins do not fit. Keep USB-C unplugged whenever header power is connected. The next harness steps are the first-power checklist readings in [power-harness.md](../hardware/power-harness.md#9-feed-ready-check-and-first-power-checklist), starting with step 1.
 - **Logging a ride:** card in the board; power from a power bank or the harness. Afterwards, plug into the Mac or PC and run `python3 tools/bike/fetch.py`, then `summarize.py` on the file. Laptop logging with `session.sh` still works for stationary sessions; the lid-closed riding procedure is in closed PR #91.
 
 ## Concurrent BLE handoff (#32)
