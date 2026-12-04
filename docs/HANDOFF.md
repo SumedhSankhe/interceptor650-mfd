@@ -162,13 +162,21 @@ Still open after the first port:
 - **Trouble codes.** The Codes mode is built (PRs #71, #78) on synthetic vectors. Read-only retrieval is not yet confirmed with a log on the motorcycle; the first real reply settles the count-byte layout. Never add a clear action.
 - **Measure.** Refresh time, heap and font glyph coverage for the new layout on the board, and readability on the mounted panel.
 
-**Gen3, 2026-12-03.** The [gen3 design record](research/mfd-hmi-gen3.md) supersedes the gen2 layouts for every mode and adds a Speed and RPM mode. The firmware still draws gen2. Before implementing it, get the owner's approval to lift the freeze for it. Then settle the items it marks as placeholder or hypothesis:
+**Gen3, 2026-12-03.** The [gen3 design record](research/mfd-hmi-gen3.md) is implemented in `live` (#99, #102, #106). Only Codes is still drawn by gen2. Fonts come from `tools/fonts/gen3_fonts.py` (sources and hashes in `firmware/waveshare/main/font-notices.txt`), and icons from `tools/icons/gen3_icons.py`. Next, on a ride, check:
+- turns, roundabouts and phone drops;
+- the RPM arc and charge needle moving;
+- the oil and battery colours on live values;
+- internal heap headroom (bench low 55,400 B).
+
+Still to settle, the items the record marks as placeholder or hypothesis:
 - the 30 s paging pause and the 20 s navigation grace;
 - the RPM warning zone and the charge-meter ends;
 - the Speed and RPM read rate, measured on the bike;
 - the navigation byte meanings, and units 3 and 4 from the app;
-- whether the board's units follow the app;
-- the blocky font's licence, and the fuel-trim bank-to-cylinder mapping.
+- whether the board's speed and temperature units follow the app (navigation distances already do);
+- the fuel-trim bank-to-cylinder mapping;
+- the app's incoming-call frame, so calls can take the bottom line;
+- the 5 s phone-warning display and the trouble-code count pill, not drawn on gen3 screens.
 
 The earlier "do not ship the oil edges" rule now applies only to warnings: the 60 and 120 °C edges drive tile colour by owner decision.
 
