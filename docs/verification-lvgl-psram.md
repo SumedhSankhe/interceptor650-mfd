@@ -1,6 +1,6 @@
 # LVGL object memory in PSRAM (#3, #57)
 
-Status: Phase A (implementation and emulator stage) done 2026-12-04. **The board comparison has not run.** The method and the proposed pass/fail criteria below are proposals; the owner has not accepted them. No board measurement exists in this record yet.
+Status: Phase A (implementation and emulator stage) done 2026-12-04. **Criteria LP0 to LP7 accepted by the owner on 2026-12-04** (relayed by the coordinating session with the owner's words, "Accept LP0–LP7"), before any board run. The board comparison had not run when this was committed.
 
 ## Question
 
@@ -79,7 +79,7 @@ Both images are built from the same commit by `firmware/build.sh live-lvpsram-ba
 5. **Reported per image and per mode/page:** internal 8-bit free (lowest sample and median), lifetime minimum, largest block, DMA-capable free and lifetime minimum, PSRAM free and lifetime minimum, allocator counters, refresh time median, p95 and max for full-panel refreshes, and anything the owner sees on the glass (flicker, tearing, wrong glyphs, a late first frame).
 6. **Analysis:** `tools/lvgl_psram_summary.py` over the two raw captures; raw logs and manifests in a new directory under `docs/evidence/`.
 
-## Proposed pass/fail criteria (pre-registered when accepted; **not yet accepted by the owner**)
+## Pass/fail criteria (accepted by the owner, 2026-12-04, before any board run)
 
 The reference is `live-lvpsram-base`, measured in the same session ([#34](verification-draw-buffers.md) used ±10 % against a same-session baseline; this proposal reuses that tolerance for refresh and adds absolute rules for memory).
 
