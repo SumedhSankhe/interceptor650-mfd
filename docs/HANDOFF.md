@@ -154,6 +154,16 @@ Still open after the first port:
 - **Trouble codes.** The Codes mode is built (PRs #71, #78) on synthetic vectors. Read-only retrieval is not yet confirmed with a log on the motorcycle; the first real reply settles the count-byte layout. Never add a clear action.
 - **Measure.** Refresh time, heap and font glyph coverage for the new layout on the board, and readability on the mounted panel.
 
+**Gen3, 2026-12-03.** The [gen3 design record](research/mfd-hmi-gen3.md) supersedes the gen2 layouts for every mode and adds a Speed and RPM mode. The firmware still draws gen2. Before implementing it, get the owner's approval to lift the freeze for it. Then settle the items it marks as placeholder or hypothesis:
+- the 30 s paging pause and the 20 s navigation grace;
+- the RPM warning zone and the charge-meter ends;
+- the Speed and RPM read rate, measured on the bike;
+- the navigation byte meanings, and units 3 and 4 from the app;
+- whether the board's units follow the app;
+- the blocky font's licence, and the fuel-trim bank-to-cylinder mapping.
+
+The earlier "do not ship the oil edges" rule now applies only to warnings: the 60 and 120 °C edges drive tile colour by owner decision.
+
 ## Roles
 
 - Owner: product priorities, physical tests and measurements, engineering approvals.

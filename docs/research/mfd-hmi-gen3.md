@@ -1,0 +1,180 @@
+# MFD display design language, third generation
+
+**2026-12-03 · design session under Epic A (#50), issues #3 and #7 · design record only: no firmware changed, nothing drawn by LVGL or seen on the panel**
+
+This record is the third-generation design language. It revises the [second generation](mfd-hmi-gen2.md) after the first logged ride. It keeps the Warm minimalist palettes, the night and paper-ground day themes and the clock slot. It changes the layout of every mode, adds a Speed and RPM mode, and lists the evidence the decisions rest on.
+
+The owner reviewed the designs on a private design canvas (artboards at the panel's 466 × 466 px). The [render gallery](mfd-hmi-gen3/gallery.html) redraws those artboards as a standalone page, and the images under [Renders](#renders) are captures of it.
+
+## How to read this record
+
+As in the gen2 record, statements are kept apart:
+
+- **Owner decision**: stated by the owner on 2026-12-03 during the session.
+- **Drawn, not discussed**: on the canvas for review; neither accepted nor rejected.
+- **Placeholder**: a value used so a layout could be judged. It is not a validated limit.
+- **Hypothesis**: a reading of protocol bytes or log data not yet confirmed.
+
+Where this record and the gen2 record disagree, this record is current. Everything it does not mention (palettes, contrast tokens, the clock, the dash for an unavailable value, the read-only Codes rules) is unchanged.
+
+## Evidence used
+
+### Ride log, 2026-12-03
+
+The owner rode with the `live` image (compiled 2026-12-03 19:15) and logged the board over USB with the on-bike session tool, 20:31:32 to 21:35:29 UTC (64 min). The owner's notes in the log: key off, battery 12.58 V at 20:32:00; key on, 12.01 V at 20:32:20; key on and ignition on, 11.94 V at 20:32:42; ride started 20:34:02. The raw log stays private. Values below were read from it with `tools/bike/summarize.py` and per-PID decoding of the logged raw bytes.
+
+| Use | PID | Readings on the ride | Read interval |
+|---|---|---|---|
+| Oil temperature | `015C` | 17 → 122 °C; median 99 | 1 s |
+| Intake air temperature | `010F` | 18 → 30 °C, rising with engine heat, not ambient | 1 s |
+| Battery (adapter `ATRV`) | — | raw 12.4–13.6 V with the engine running; 13.4–14.6 V displayed (`ATRV + 1.0 V`, ADR-016) | 1 s |
+| Engine speed | `010C` | 0 → 5,074 rpm; median 1,951 | 1 s |
+| Vehicle speed | `010D` | 0 → 102 km/h | 3 s |
+| Engine load | `0104` | 0 → 63 % | 3 s |
+| Throttle position | `0111` | 15.7 → 47.8 %; never below 15.7 | 3 s |
+| Manifold pressure | `010B` | 32 → 101 kPa | 3 s |
+| Ignition advance | `010E` | 0 → 43.5° | 3 s |
+| Short-term fuel trim, banks 1 and 2 | `0106`, `0108` | −10.2 → +5.5 %; −10.9 → +8.6 % | 10 s |
+| Long-term fuel trim, banks 1 and 2 | `0107`, `0109` | +0.8 % and −2.3 %, unchanged all ride | 10 s |
+| Fuel system status, monitor status, distance with MIL on | `0103`, `0101`, `0121` | three status codes; MIL off; 0 | 60 s |
+| Unsupported | `0105`, `011F`, `012F`, `0142` | coolant, run time, fuel level, ECU voltage | — |
+
+Other observations from the same log:
+
+- **Adapter link.** Up from 20:32:26 until key-off at 21:32:09, with no drop. Lowest internal-heap minimum 77,548 B; OBD task stack high-water mark 4,332 B. No crash.
+- **Trouble codes.** Read every 60 s: stored and pending returned no codes; permanent returned no data. This is the first on-bike trouble-code read. It shows the reply path works; it does not exercise a reply that contains codes.
+- **Oil warm-up.** Oil passed 60 °C about 7 minutes after the engine started. It rose above 120 °C only in the last minute, idling before key-off (122 °C).
+- **Battery check, key on, engine off.** The meter read 12.01 V; the adapter read 10.70 V, displayed as 11.70 V (diff −0.31 V). This one point misses ±0.2 V, but it lies below the 12–14.5 V range the ADR-016 estimate covers, at a key-on transient. The ADR-016 gate, a comparison with the engine running, is still to do; ADR-016 is unchanged.
+- **Gear.** RPM divided by speed clusters near 46, 64, 82 and 115 rpm per km/h. Paired samples are up to 3 s apart, so the clusters are approximate.
+
+The ride's navigation data, used for the Navigation and Hybrid sections below:
+
+- **Unit.** Every frame carried unit 1 (m) or 2 (km × 10); the app was set to metric.
+- **Byte 6** stepped `00`, `10`, `20`, `30`, `40` at 90, 70, 50, 30 and 10 m before a turn, on each of the three approaches logged from 21:03 to 21:08, and sat at `50` or `60` further out. The [ride record](../verification-tripper-pod.md#first-ride-with-the-unified-image-2026-12-03) describes the same steps; reading it as a proximity cue is this record's design use, not a confirmed meaning.
+- **Byte 7** was `FF` while the turn was far and carried the following manoeuvre from about 100 m out, as the ride record also finds (the "then" icon).
+- **Bytes 11–13** are the route distance remaining, per the ride record: a big-endian count, then the unit byte (`006D02` = 10.9 km). Here they fell by one count about every 100 m. After a reroute the depart step carries distance `0xFFF6`, apparently "none"; the ride record lists showing it as an open item.
+- **App link.** The link dropped often; the ride record attributes most drops to radio loss with the phone and board on opposite sides of the rider's body, and one to a board race fixed by PR #93. Five short drops resumed guidance after 5.0 to 17.5 s; two long ones lasted about 9 and 22 minutes. While connected, frames arrived about every 1.3 s, with one 39 s gap (the board's navigation stale time is 3 s).
+- **Not seen:** call alerts and phone warnings.
+
+### Royal Enfield owner's manual
+
+Interceptor 650 owner's manual, part RAM00722/A, dated 16 December 2025, and the technical specification sheet, both from royalenfield.com (read 2026-12-03). They are the current general-market documents, not the 2023 US-model manual, so a figure may differ for this motorcycle:
+
+- No rev limit and no tachometer red zone are stated. The tachometer is described only as showing engine speed.
+- Idle 1,200 ± 100 rpm. Maximum power 34.9 kW at 7,150 rpm in the manual, 7,250 rpm on the specification sheet. Maximum torque 52.3 Nm at 5,150 rpm.
+- Running-in: at most 4,000 rpm to 500 km, 6,000 rpm to 2,000 km.
+- Primary ratio 2.051; gears 2.615, 1.813, 1.429, 1.190, 1.040, 0.962; secondary ratio 2.533; rear tyre 130/70-18 (this motorcycle differs, below).
+- 12 V, 12 Ah VRLA battery; alternator 156 W at 1,100 rpm. The stock low-voltage lamp stays lit if the battery is below 12 V and not charging once the engine runs.
+
+The owner reports that this motorcycle runs a 140/70-18 rear tyre, not the manual's 130/70-18: a nominal diameter of 653 mm against 639 mm.
+
+From the ratios and the nominal diameter, engine speed per road speed in gears 1 to 6 is about:
+
+| Rear tyre | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|
+| 130/70-18 (manual) | 112.8 | 78.2 | 61.6 | 51.3 | 44.8 | 41.5 |
+| 140/70-18 (fitted) | 110.3 | 76.5 | 60.3 | 50.2 | 43.9 | 40.6 |
+
+This is arithmetic, not a measurement, and it gives true road speed. The display's speed comes from the ECU (`010D`), which uses its own calibration and need not know the tyre changed. The ride's four clusters (46, 64, 82, 115 rpm per km/h of ECU speed) sit closer to the 130 row and fit gears 1, 2, 3 and 5 within about 5 %; gears 4 and 6 were not isolated. A gear indicator should therefore take its thresholds from logged rpm and ECU speed, not from the tyre size.
+
+## Telemetry mode
+
+Owner decisions unless marked.
+
+| Topic | 2026-12-03 decision |
+|---|---|
+| Hero numeral | Removed. Every metric is treated alike: four equal tiles per page, in a 2 × 2 grid. |
+| Tile | A header with the icon and the unit side by side, and the number below. |
+| Icons | An icon only where an ISO or familiar symbol exists: oil temperature (the ISO oil-can-and-thermometer symbol), intake air temperature, battery, ride time. RPM and speed show only their unit. Metrics with no standard symbol use the standard abbreviation as text: `LOAD %`, `TPS %`, `MAP kPa`, `ADV °`, `STFT 1 %`, `STFT 2 %`. |
+| Pages | Page 1, health: oil, intake, battery, ride time. Page 2, riding: RPM, speed, load, throttle. Page 3, tuning: MAP, ignition advance, short-term trim bank 1, short-term trim bank 2. Accepted "for the time being". |
+| Left out of the rotation | Long-term trims, fuel system status, monitor status (MIL). Possibly a health view in the Codes mode later; not decided. |
+| Rotation | Every 5 s per page (was 10 s). No holds of any kind: the hot-oil, lost-link and stale-ECU holds are removed. |
+| Manual paging | A horizontal swipe pages 1 ↔ 2 ↔ 3, wrapping. It pauses the rotation, which resumes after a quiet spell (30 s, placeholder) or when Telemetry is entered again. This replaces "no manual paging; the horizontal swipe does nothing". |
+| Oil colour | The tile keeps blue below 60 °C, green in range and red above 120 °C. The owner accepted these edges for tile colour on 2026-12-03 ("the current limits are fine"). They drive colour only, not a warning or a hold. |
+| Oil chips | All removed (`OIL HOT` and its relatives). |
+| Lost engine data | `NO ADAPTER` and `ECU STALE` merge into one rider-facing state, shown by an ECU-chip icon in the alert colour. Affected tiles show a dash. The battery tile keeps its value when only the ECU is silent, because `ATRV` comes from the adapter. Rotation continues. The serial log still records which cause it was. |
+| Ride time | Drawn, not discussed: it counts on the board's clock and keeps counting while engine data is lost. |
+
+## Speed and RPM mode
+
+A new mode on the vertical swipe. The cycle becomes Telemetry, Speed and RPM, Hybrid, Navigation, then Codes while codes exist. The position of the new mode in the cycle was drawn, not discussed.
+
+| Topic | Decision |
+|---|---|
+| Layout | Owner decision: layout A. Speed in large blocky bold digits; RPM digits below it; a 30-segment RPM arc around the rim, 270° wide, open at the bottom. |
+| RPM scale | 0 to 9,000 rpm, matching the stock tachometer's scale as the owner reported it. The arc's warning zone starts at 7,000 rpm (placeholder; the manual states no rev limit, and the running-in limits of 4,000 and 6,000 rpm are not reflected). Both are settings. |
+| Charge meter | An old-school C/D needle meter in the lower half, its pivot below the panel edge so only the scale and the top of the needle show. |
+| Meter input | Owner decision: the needle follows a moving average of the corrected battery voltage (window about 10 s, placeholder), not instantaneous readings and not current, which the adapter cannot measure. The ±0.2 V meter check is not a blocker for this meter. |
+| Meter scale | Owner decision: neutral at 12.5 V. Ends at 12.0 V (D) and 14.6 V (C), placeholders. |
+| Read rate | The mode wants speed and RPM about 4–5 times a second. Owner decision: settle the rate on the bike. Whether the adapter link sustains it is not measured. |
+| Font | Orbitron in the drawings, a stand-in. A blocky font for the board needs its licence checked and only its digits embedded. |
+| Gear indicator | Feasible from RPM and ECU speed, with thresholds calibrated from ride logs rather than the tyre size; not placed in any layout. Fifth and sixth gear are about 8 % apart, which needs speed and RPM sampled together. |
+
+## Navigation mode
+
+Owner decisions unless marked:
+
+- **Turn.** A large arrow in the accent colour with no caption text; the distance in large numbers with a small unit.
+- **Proximity ring.** Five segments around the rim fill as the turn nears, driven by byte 6 (see Evidence). Far from a turn the ring is empty.
+- **"Then" hint.** A small icon of the following manoeuvre beside the arrow, shown when byte 7 carries one.
+- **Roundabouts.** The exit number sits beside the roundabout icon, large, with a small `EXIT` label. The "then" hint then moves to its own line below the distance.
+- **Bottom line.** A destination flag and the route distance remaining from bytes 11–13. A "none" distance (`0xFFF6`) shows as a dash, following the unavailable-value rule. Whether the app can switch this field to time or ETA is not known.
+- **Calls and phone warnings.** An incoming call, no mobile data (`42`) and low phone battery (`44`) briefly take over the bottom line. None was seen on the ride. `42` and `44` are from the community notes cited in the [pod record](../verification-tripper-pod.md#community-icon-table-2026-12-03); the incoming-call frame is not yet documented in this repository.
+- **Phone dropout.** The last instruction stays on screen, greyed, with `Reconnecting`, for a grace period, then the screen shows phone offline: a crossed-out phone, a dash and a dimmed ring. A stale instruction is never kept beyond the grace. Grace length: 20 s proposed from the ride's drops, not confirmed. Also proposed, not confirmed: apply the same grace when the app goes silent while connected, in place of `Guidance expired` after 3 s.
+- **Units.** Navigation shows the unit the app sends. The owner switched the app to imperial on 2026-12-03; units 3 (mi × 10) and 4 (ft), from the community notes, have not yet been seen from this app. Whether the board's own speed and temperature units follow the app is open.
+
+## Hybrid mode
+
+Owner decisions:
+
+- Navigation is primary and telemetry secondary.
+- The turn sits on top, with the arrow and distance about twice the size of the tiles, and the same rim proximity ring.
+- Below a thin rule, two smaller tiles: oil and battery, with their range colours.
+- The bottom line is the destination flag and trip figure; calls and phone warnings take it over as in Navigation.
+- The layout uses the full height of the circle.
+
+Drawn, not discussed: the "then" hint beside the distance, with the turn shrinking to make room; at a roundabout the exit number takes that space and the "then" hint moves to the bottom line; with the phone offline the turn area shows the crossed-out phone and a dash while the tiles stay live; temperatures in °F.
+
+## Renders
+
+Each tile is the 466 × 466 panel at actual pixel size; the thin ring marks the panel edge in the gallery only. All values are illustrative, chosen from the ranges of the 2026-12-03 ride. Text is Arial; the Speed and RPM digits use Arial Black in place of the canvas's stand-in blocky font.
+
+**Night**
+
+![Night: telemetry pages](mfd-hmi-gen3/night-telemetry.png)
+
+![Night: Speed and RPM mode](mfd-hmi-gen3/night-speed.png)
+
+![Night: full navigation](mfd-hmi-gen3/night-navigation.png)
+
+![Night: hybrid](mfd-hmi-gen3/night-hybrid.png)
+
+**Day, paper ground**
+
+![Day: telemetry pages](mfd-hmi-gen3/day-telemetry.png)
+
+![Day: Speed and RPM mode](mfd-hmi-gen3/day-speed.png)
+
+![Day: full navigation](mfd-hmi-gen3/day-navigation.png)
+
+![Day: hybrid](mfd-hmi-gen3/day-hybrid.png)
+
+To redraw them, open `docs/research/mfd-hmi-gen3/gallery.html` in a browser; it needs no build step and no network. Add `?sheet=telemetry` (or `speed`, `navigation`, `hybrid`) for one sheet and `&theme=day` for the day palette. The images were captured on 2026-12-03 with headless Microsoft Edge on Windows at 2490 px wide and device scale 1.
+
+In Hybrid at a roundabout, the exit number and the distance sit side by side (`2` and `400 ft`). The owner judged this clear enough as drawn (2026-12-03).
+
+## Effect on the gen2 record and the firmware
+
+Superseded in the [gen2 record](mfd-hmi-gen2.md): the 132 px hero and the Oil page layout; "RPM is not shown as a number" (RPM now appears on telemetry page 2 and in the Speed and RPM mode); the 10 s dwell; all rotation holds; "no manual paging"; the oil chips; the separate `NO ADAPTER` and `ECU STALE` words; the Engine and Fuel and ignition list pages; the Navigation and Hybrid layouts, including the maneuver captions; and the instruction not to ship the 60 and 120 °C edges, which now drive tile colour only.
+
+Not decided, so unchanged from gen2: the `ENGINE OFF` state, which now has no exception slot to sit in on the tile pages. The battery check above does not change ADR-016.
+
+Firmware today implements the gen2 record. Implementing gen3 is a feature change, and the hardware-validation freeze applies until the owner lifts it.
+
+## Not established
+
+- How any of this looks on the panel, in sun or at night, and its LVGL refresh time, memory and glyph coverage.
+- Every navigation byte meaning marked hypothesis, and units 3 and 4 from this app.
+- The battery correction with the engine running.
+- Whether the adapter link sustains the Speed and RPM read rate.
+- The bank-to-cylinder mapping of the fuel trims (likely one bank per cylinder; unconfirmed).
