@@ -92,7 +92,7 @@ async function check(browser, view) {
             failures.push(`wrong ride replay sources for ${theme} theme: ${sources.join(', ')}`);
         }
         const hero = page.locator('.hero-visual img:visible');
-        if (await hero.count() !== 1 || !await hero.evaluate(img => img.classList.contains(`hero-${palette}`))) {
+        if (await hero.count() !== 1 || !await hero.evaluate((img, name) => img.classList.contains(name), `hero-${palette}`)) {
             failures.push(`wrong hero image for ${theme} theme`);
         }
     }
