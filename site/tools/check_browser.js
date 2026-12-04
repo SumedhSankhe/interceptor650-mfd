@@ -63,7 +63,11 @@ async function check(browser, view) {
     page.on('console', (message) => { if (message.type() === 'error') failures.push(`console: ${message.text()}`); });
     page.on('pageerror', (error) => failures.push(`page error: ${error.message}`));
     page.on('requestfailed', (request) => {
-        if (!request.url().startsWith('data:')) failures.push(`request failed: ${request.url()}`);
+        const url = request.url();
+        // Switching themes replaces the video source and may cancel the previous media request.
+        const canceledReplay = url.startsWith(BASE + 'assets/ride-replays/') &&
+            request.resourceType() === 'media' && request.failure()?.errorText === 'net::ERR_ABORTED';
+        if (!url.startsWith('data:') && !canceledReplay) failures.push(`request failed: ${url}`);
     });
     page.on('response', (response) => {
         if (response.status() >= 400) failures.push(`HTTP ${response.status()}: ${response.url()}`);
@@ -80,6 +84,20 @@ async function check(browser, view) {
     await page.waitForFunction(() => document.getElementById('demoFrame').src.startsWith('data:image/svg+xml'));
 
     const expectedTheme = view.storage.theme || view.scheme;
+    async function checkReplayTheme(theme) {
+        const palette = theme === 'dark' ? 'night' : 'day';
+        const sources = await page.locator('.gallery-replays video source').evaluateAll(nodes =>
+            nodes.map(node => node.getAttribute('src')));
+        if (sources.length !== 4 || sources.some(src => !src.startsWith(`assets/ride-replays/${palette}/`))) {
+            failures.push(`wrong ride replay sources for ${theme} theme: ${sources.join(', ')}`);
+        }
+        const hero = page.locator('.hero-visual img:visible');
+        if (await hero.count() !== 1 || !await hero.evaluate((img, name) => img.classList.contains(name), `hero-${palette}`)) {
+            failures.push(`wrong hero image for ${theme} theme`);
+        }
+    }
+    await checkReplayTheme(expectedTheme);
+
     const state = await page.evaluate(() => ({
         theme: document.documentElement.getAttribute('data-theme'),
         colorblind: document.documentElement.getAttribute('data-colorblind'),
@@ -99,13 +117,13 @@ async function check(browser, view) {
         .filter((img) => img.getAttribute('src') && img.naturalWidth === 0 && !img.closest('dialog')).map((img) => img.src));
     broken.forEach((src) => failures.push(`image did not decode: ${src.slice(0, 80)}`));
 
-    // Simulated-data labelling is visible in the demo and the hero.
+    // The simulator identifies synthetic data and the hero identifies the ride replay.
     const labels = await page.evaluate(() => ({
         banner: document.querySelector('.demo-banner').innerText,
         hero: document.querySelector('.hero-caption').innerText,
         alt: document.getElementById('demoFrame').alt,
     }));
-    if (!/simulated/i.test(labels.banner) || !/simulated/i.test(labels.hero) || !/simulated/i.test(labels.alt)) {
+    if (!/simulated/i.test(labels.banner) || !/logged ride data/i.test(labels.hero) || !/simulated/i.test(labels.alt)) {
         failures.push('simulated-data label missing');
     }
     // Telemetry readouts always state their quality, so simulated values never read as measurements.
@@ -150,6 +168,7 @@ async function check(browser, view) {
     // Preference toggles write the portfolio's keys.
     await page.click('#colorblindToggle');
     await page.click('#themeToggle');
+    await checkReplayTheme(expectedTheme === 'dark' ? 'light' : 'dark');
     const stored = await page.evaluate(() => ({ theme: localStorage.getItem('theme'), cb: localStorage.getItem('colorblindMode') }));
     if (!['light', 'dark'].includes(stored.theme) || !['true', 'false'].includes(stored.cb)) failures.push(`storage ${JSON.stringify(stored)}`);
 

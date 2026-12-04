@@ -6,7 +6,7 @@ A framework-free static site (HTML, CSS and JavaScript) that presents the projec
 
 | Path | Purpose |
 |---|---|
-| `index.html` | Single page: overview, gallery, demo, hardware, architecture, verification, timeline, roadmap and documentation links |
+| `index.html` | Single page: overview, Gen 3 ride replays, gallery, simulator, hardware, architecture and next milestones |
 | `assets/css/site.css` | Styles. Colour tokens, theme attributes, container and breakpoint follow the [portfolio](https://github.com/SumedhSankhe/sumedhsankhe.github.io) stylesheet |
 | `assets/fonts/` | Self-hosted Fredoka (display) and Nunito (body) latin variable subsets from Fontsource 5.3.0, with their SIL Open Font License 1.1 texts |
 | `assets/js/site.js` | Theme, colourblind mode, mobile menu, section highlighting, fade-in and image lightbox |
@@ -17,9 +17,11 @@ A framework-free static site (HTML, CSS and JavaScript) that presents the projec
 | `tools/check_browser.js` | Browser checks across themes and viewports; optional review screenshots |
 | `screenshots/` | Review captures from `check_browser.js`; not deployed |
 
-Repository images (selected evidence photographs and renderer screenshots) are copied into the site at build time by `build_site.py` (`ASSETS`), so they exist once in the repository.
+Repository media (evidence photographs, renderer screenshots and selected Gen 3 ride replays) is copied into the site at build time by `build_site.py` (`ASSETS`), so they exist once in the repository.
 
-## Demonstration data
+The Gen 3 ride replays use recorded data and the browser renderer. The December 3 ride used Gen 2 firmware. Clip posters are still frames from the videos.
+
+## Simulator demonstration data
 
 The demonstration replays the deterministic 18-step ride timeline of the host simulator. `export_demo.py` runs `simulator/fixture.cpp` for every step and display mode, renders each snapshot with `simulator/render.py` (Phase 1 baseline) and `simulator/design_gallery/render_designs.py` (Cool minimalist, Warm minimalist and Instrument-inspired, day and night), deduplicates the SVG frames and writes them with the runtime diagnostics. Step names come from `simulator/index.html`. Every frame carries the renderer's own mock or synthetic-data label, and the page states that all values are simulated.
 
@@ -53,7 +55,7 @@ It checks eight theme and viewport combinations (light, dark, colourblind and sy
 
 ## Deployment
 
-[`.github/workflows/pages.yml`](../.github/workflows/pages.yml) runs the export check, build and browser checks on pull requests and pushes to `main` that touch the site, simulator, portable headers or evidence. It deploys only when started manually on `main` (Actions → Project microsite → Run workflow), and only after the repository's Pages source is set to GitHub Actions. Both steps are owner decisions; nothing deploys automatically.
+[`.github/workflows/pages.yml`](../.github/workflows/pages.yml) runs the export check, build and browser checks on pull requests and pushes to `main` that touch the site, simulator, portable headers, evidence or Gen 3 ride replay assets. It deploys only when started manually on `main` (Actions → Project microsite → Run workflow), and only after the repository's Pages source is set to GitHub Actions. Both steps are owner decisions; nothing deploys automatically.
 
 ## Content rules
 
