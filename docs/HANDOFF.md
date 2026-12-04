@@ -27,6 +27,14 @@ Owner decisions:
 - decided 2026-12-03 (#57): the app version comes from `vX.Y.Z` release tags, computed by `build.sh` on the host (`firmware/build.sh --version`); releases are pre-releases, the first tag is `v0.1.0` ([build README](../firmware/docker/README.md#app-version));
 - whether to publish the build image or vendor the Waveshare tree (Apache-2.0); today it is fetched at build time and nothing is published.
 
+## Releases (#57)
+
+To cut a release of `live`, follow the checklist in [releases](releases.md).
+
+- **How it starts.** The owner pushes a `vX.Y.Z` tag on a commit in `main`. The [Release workflow](../.github/workflows/release.yml) then builds `live` and creates a **draft pre-release**; nothing is published automatically.
+- **Who does what.** Tagging and publishing are owner actions (AGENTS.md). An agent can check the commit and `firmware/build.sh --version` beforehand, and verify the draft's files against `SHA256SUMS` afterwards.
+- **Current state.** No tag has been pushed, so the workflow has not run yet. The first release is `v0.1.0`.
+
 ## Vgate adapter handoff (#2, #15)
 
 The delivered Vgate iCar Pro BLE 4.0 and its OBD-II to 6-position cable were identified off-bike on 2026-12-02 UTC; see the [Vgate bench record](verification-vgate-bench.md). The cable is mapped by continuity. On a bench supply the adapter advertises `IOS-Vlink` and carries ELM327 traffic over `0x18F0`: write to `0x2AF1`, notify on `0x2AF0`, `>` prompt. It answered `ATI`, `AT@1` and `ATRV` in under 50 ms. Reproduce with `tools/ble/vgate_probe.py` (read-only; logs stay private).
