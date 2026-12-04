@@ -204,6 +204,8 @@ def build_manifest(args: argparse.Namespace, env: dict) -> dict:
             "bootloader": output_entry(build_dir / "bootloader" / "bootloader.bin", project_dir),
             "partition_table": output_entry(build_dir / "partition_table" / "partition-table.bin", project_dir),
             "flash_args": output_entry(build_dir / "flash_args", project_dir),
+            # Written by third_party_notices.py for ordinary images; null for the others.
+            "third_party_notices": output_entry(build_dir / "THIRD_PARTY_NOTICES.txt", project_dir),
         },
         "app_desc": app_desc,
         "reproducibility": {
