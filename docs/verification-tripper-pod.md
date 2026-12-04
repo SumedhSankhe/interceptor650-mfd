@@ -156,7 +156,7 @@ Owner decision: use the community-documented table as the working default and co
 
 ## First ride with the unified image (2026-12-03)
 
-The board ran `live` (`e07a1906…`), powered and logged by a MacBook with `tools/bike/session.sh`. Both were in a backpack with the lid closed. The phone was on the rider's chest, also connected to an audio headset. The ride was about 57 min of engine running, 20:32:44–21:31:46 UTC. Raw logs are private.
+The board ran `live` (`e07a1906…`), powered and logged by a MacBook with `tools/bike/session.sh`. Both were in a backpack with the lid closed. The phone was on the rider's chest, also connected to an audio headset. The ride was about 57 min of engine running, 20:32:44–21:31:46 UTC. The raw log is in [evidence/2026-12-03-ride](evidence/2026-12-03-ride/README.md) (owner decision to keep it raw).
 
 **Telemetry (Vgate)**
 - The OBD link stayed up from 20:32:27 to key-off (21:32:11): one timeout, no reconnect.
