@@ -66,7 +66,9 @@ jobs:
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: firmware-build-manifests
-          path: firmware/waveshare/builds/*/mfd-build-manifest.json
+          path: |
+            firmware/waveshare/builds/*/mfd-build-manifest.json
+            firmware/waveshare/builds/*/THIRD_PARTY_NOTICES.txt
           if-no-files-found: warn
           retention-days: 14
       - name: Test Wi-Fi, RTC, CTS and bike-session tools

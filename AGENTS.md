@@ -8,7 +8,7 @@
 - Use explicit units, clear identifiers and testable interfaces. Record validation commands and results; never claim tests passed unless run.
 - Preserve original motorcycle instruments and electronics. Use protected power, validated mounting and sealing.
 - Keep personal identifiers, VINs, credentials and private information out of this public repository.
-- No license has been selected. Do not add one without owner approval.
+- The repository is Apache-2.0 (owner decision, 2026-12-03); attribution and third-party exceptions are in NOTICE. Keep NOTICE current when committing third-party files, and do not change the licence without owner approval.
 
 ## Session continuity
 
