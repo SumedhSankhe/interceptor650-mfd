@@ -48,7 +48,7 @@ checkout at the same time.
   `/vendor/examples/esp-idf/07_LVGL_Test/components`. `dependencies.lock` records that path for LVGL, so it
   must stay `/vendor`. `WAVESHARE_VENDOR_HOST` and a local checkout are no longer needed.
 - **Licence.** The vendor repository is Apache-2.0 at that commit (root `LICENSE`, copied to `/vendor/LICENSE`);
-  the LVGL copy inside is MIT. This repository has no licence, so the tree is fetched, not committed, and
+  the LVGL copy inside is MIT. This repository is Apache-2.0 (since 2026-12-03); the tree is still fetched, not committed, and
   the image is not published. Publishing an image or vendoring the tree is a separate owner decision.
 - **Bench tools.** esptool 5.7.0, bleak 3.1.0 and pyserial 3.5 with their dependencies, every file
   hash-pinned ([`bench-requirements.txt`](bench-requirements.txt)), in `/opt/mfd-bench`
@@ -81,12 +81,12 @@ and the [emulator README](../virtual/README.md), and satisfy the guards in
 | Field | Content |
 |---|---|
 | `variant`, `kind`, `description` | the table row |
-| `source.commit`, `source.dirty` | `git rev-parse HEAD` and whether `git status --porcelain` was non-empty on the host |
+| `source.commit`, `source.dirty`, `source.version` | `git rev-parse HEAD`, whether `git status --porcelain` was non-empty on the host, and the app version derived from the release tags ([App version](#app-version)) |
 | `container` | base digest, project image tag and ID, `image_source` (`firmware/docker` or `override`), context SHA-256 |
 | `vendor` | repository, commit, subtree and its Git tree hash, from `/vendor/VENDOR` |
 | `toolchain` | ESP-IDF version, compiler and CMake version lines, ccache use |
 | `configuration` | CMake options; each `SDKCONFIG_DEFAULTS` layer with the SHA-256 of its text with CRLF folded to LF (the committed content, also on Windows checkouts); the generated `sdkconfig` SHA-256; the `dependencies.lock` SHA-256 (LF); selected reproducibility and radio options |
-| `outputs` | size and SHA-256 of the app `.bin`, the `.elf`, the bootloader, the partition table and `flash_args` |
+| `outputs` | size and SHA-256 of the app `.bin`, the `.elf`, the bootloader, the partition table, `flash_args` and, for ordinary images, `THIRD_PARTY_NOTICES.txt` (otherwise null) |
 | `app_desc` | the app descriptor: version, project, compile time and date, ESP-IDF version, embedded ELF SHA-256, and `sha256_excluding_build_time` |
 
 `sha256_excluding_build_time` is the SHA-256 of the app image with the compile time and date, the embedded ELF
@@ -99,6 +99,30 @@ identified today.
 to the job summary and uploads the manifests as the `firmware-build-manifests` artifact for 14 days; no
 binaries are uploaded).
 
+## Third-party notices
+
+Ordinary images (`live`, `dashboard`) also get `builds/<variant>/THIRD_PARTY_NOTICES.txt`, written by
+[`third_party_notices.py`](../third_party_notices.py) inside the container before the manifest (#57). It is
+what a distributed image must carry besides the repository's own `LICENSE` and `NOTICE`.
+
+- **Only linked code.** It reads the app's and the bootloader's linker maps and counts an archive member only
+  if the memory map places it, then finds each member's source through `compile_commands.json`.
+- **Every linked source belongs to a reviewed package.** The package table in the script assigns sources by
+  path (ESP-IDF, NimBLE, TinyCrypt, FreeRTOS, Mbed TLS, LVGL, the Waveshare components, `esp_lcd_sh8601`, the
+  Liberation-derived fonts, this project) and prebuilt libraries by archive name (Espressif Bluetooth
+  controller, PHY and coexistence blobs, Xtensa libhal, newlib's `libc`/`libm`, the GCC runtime). Anything
+  else fails the build, so a new dependency needs a reviewed entry before an ordinary image builds.
+- **What it holds.** Each package's licence text and NOTICE file from the pinned tree (identical texts once),
+  and, for every linked source whose leading comment names a copyright holder other than Espressif, that
+  comment verbatim, with the standard text added where the comment gives only an SPDX identifier (MIT,
+  BSD-2-Clause, BSD-3-Clause). Where a file offers a choice, as Mbed TLS's `Apache-2.0 OR GPL-2.0-or-later`,
+  Apache-2.0 is elected.
+- **Limits.** Code inlined from third-party headers is covered through its package only. The chip's mask ROM
+  is not part of the image. This is a mechanical collection of the notices in the pinned tree, not legal
+  advice.
+
+CI uploads the notices with the manifests.
+
 ## Reproducibility status
 
 Rebuilds are **not** byte-identical:
@@ -106,16 +130,32 @@ Rebuilds are **not** byte-identical:
 - ESP-IDF's default `CONFIG_APP_COMPILE_TIME_DATE=y` embeds the compile time and date in the app descriptor,
   which also changes the ELF hash. `CONFIG_BOOTLOADER_COMPILE_TIME_DATE=y` does the same to `bootloader.bin`,
   which the manifest hashes but does not mask.
-- The app version string is the result of `git describe` inside the container. It reads `1` wherever Git cannot
-  read the checkout there (a Git worktree, whose `.git` file points at a host path, a tree without `.git`, or
-  a checkout Git refuses as owned by another user), and otherwise a describe string with `-dirty` when
-  modified. So the version, and with it `sha256_excluding_build_time`, depends on how the checkout was made;
-  compare builds made the same way.
-
 The owner decided on 2026-12-02 to keep the timestamps: `CONFIG_APP_REPRODUCIBLE_BUILD` stays off, although
-two clean builds with it were byte-identical. Compare rebuilds by `sha256_excluding_build_time`. Fixing
-`PROJECT_VER` would change every image and is still open. The
+two clean builds with it were byte-identical. Compare rebuilds by `sha256_excluding_build_time`. The
 [record](../../docs/verification-reproducible-builds.md) has the measurements.
+
+## App version
+
+Since 2026-12-03 (#57; owner decision: releases are pre-releases, starting at `v0.1.0`), `build.sh` sets the
+app version (`PROJECT_VER`, shown in the boot log and the app descriptor) from the release tags, computed on
+the host, where Git can read every kind of checkout:
+
+| Checkout | Version |
+|---|---|
+| clean, at tag `v0.1.0` | `v0.1.0` |
+| clean, 3 commits after it | `v0.1.0-3-g<12-hex commit>` |
+| no `vX.Y.Z` tag in its history (today, and CI pull-request builds, whose shallow checkout has no tags) | `v0.0.0-g<12-hex commit>` |
+| any of these with `git status --porcelain` non-empty | the same with `-dirty` |
+
+Only tags of the form `vX.Y.Z` count; tags with a suffix (`v0.2.0-rc1`) are ignored. A version longer than
+the descriptor's 31 characters fails the build. `firmware/build.sh --version` prints the version a build
+would get. The manifest records it as `source.version`, and the build fails if the image holds another one;
+the emulator image keeps its `emulator-only-do-not-flash` marker.
+
+Before this, the version came from `git describe` inside the container and read `1` wherever Git could not
+read the checkout there (a Git worktree, a tree without `.git`, or a checkout owned by another user). The
+version is part of `sha256_excluding_build_time`, so that hash changed once for every image with this
+change; compare only builds made after it.
 
 ## Tests
 
