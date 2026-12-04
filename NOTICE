@@ -25,4 +25,5 @@ site/assets/fonts/fredoka-latin.woff2, site/assets/fonts/nunito-latin.woff2
 Firmware images built from this repository also contain third-party software
 that is fetched at build time and not committed here (ESP-IDF and its
 components, NimBLE, LVGL and the Waveshare board components). Their licences
-and notices must accompany any distributed image.
+and notices must accompany any distributed image: firmware/build.sh writes
+them to THIRD_PARTY_NOTICES.txt for each distributable image.

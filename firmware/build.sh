@@ -7,7 +7,8 @@
 #   firmware/build.sh all                    build the images that run on the bike (what CI runs)
 #
 # Each variant builds from a clean directory, firmware/waveshare/builds/<variant>/, with its own
-# sdkconfig there, and writes builds/<variant>/mfd-build-manifest.json.
+# sdkconfig there, and writes builds/<variant>/mfd-build-manifest.json. Ordinary images (live,
+# dashboard) also get builds/<variant>/THIRD_PARTY_NOTICES.txt.
 #
 # Environment:
 #   MFD_IMAGE        use this local image instead of building firmware/docker (no manifest digest check)
@@ -95,6 +96,12 @@ if [[ "${1:-}" == "--in-container" ]]; then
   if [[ "$lock_before" != "$lock_after" ]]; then
     echo "build.sh: $name changed dependencies.lock; the component set is not the pinned one" >&2
     exit 1
+  fi
+  # Images that may be distributed (ordinary) get the third-party notices for what was linked (#57). Linked
+  # code that no reviewed package covers fails the build. Bench, diagnostic and emulator images are never
+  # distributed and get none.
+  if [[ "$kind" == ordinary ]]; then
+    python /repo/firmware/third_party_notices.py --variant="$name" --build-dir="$build_dir"
   fi
   # '=' keeps argparse from reading an option list that starts with -D as a flag.
   python /repo/firmware/build_manifest.py --variant="$name" --kind="$kind" --description="$description" \

@@ -86,7 +86,7 @@ and the [emulator README](../virtual/README.md), and satisfy the guards in
 | `vendor` | repository, commit, subtree and its Git tree hash, from `/vendor/VENDOR` |
 | `toolchain` | ESP-IDF version, compiler and CMake version lines, ccache use |
 | `configuration` | CMake options; each `SDKCONFIG_DEFAULTS` layer with the SHA-256 of its text with CRLF folded to LF (the committed content, also on Windows checkouts); the generated `sdkconfig` SHA-256; the `dependencies.lock` SHA-256 (LF); selected reproducibility and radio options |
-| `outputs` | size and SHA-256 of the app `.bin`, the `.elf`, the bootloader, the partition table and `flash_args` |
+| `outputs` | size and SHA-256 of the app `.bin`, the `.elf`, the bootloader, the partition table, `flash_args` and, for ordinary images, `THIRD_PARTY_NOTICES.txt` (otherwise null) |
 | `app_desc` | the app descriptor: version, project, compile time and date, ESP-IDF version, embedded ELF SHA-256, and `sha256_excluding_build_time` |
 
 `sha256_excluding_build_time` is the SHA-256 of the app image with the compile time and date, the embedded ELF
@@ -98,6 +98,30 @@ identified today.
 `python3 firmware/build_manifest.py summary <manifest>...` prints a Markdown table of manifests (CI writes it
 to the job summary and uploads the manifests as the `firmware-build-manifests` artifact for 14 days; no
 binaries are uploaded).
+
+## Third-party notices
+
+Ordinary images (`live`, `dashboard`) also get `builds/<variant>/THIRD_PARTY_NOTICES.txt`, written by
+[`third_party_notices.py`](../third_party_notices.py) inside the container before the manifest (#57). It is
+what a distributed image must carry besides the repository's own `LICENSE` and `NOTICE`.
+
+- **Only linked code.** It reads the app's and the bootloader's linker maps and counts an archive member only
+  if the memory map places it, then finds each member's source through `compile_commands.json`.
+- **Every linked source belongs to a reviewed package.** The package table in the script assigns sources by
+  path (ESP-IDF, NimBLE, TinyCrypt, FreeRTOS, Mbed TLS, LVGL, the Waveshare components, `esp_lcd_sh8601`, the
+  Liberation-derived fonts, this project) and prebuilt libraries by archive name (Espressif Bluetooth
+  controller, PHY and coexistence blobs, Xtensa libhal, newlib's `libc`/`libm`, the GCC runtime). Anything
+  else fails the build, so a new dependency needs a reviewed entry before an ordinary image builds.
+- **What it holds.** Each package's licence text and NOTICE file from the pinned tree (identical texts once),
+  and, for every linked source whose leading comment names a copyright holder other than Espressif, that
+  comment verbatim, with the standard text added where the comment gives only an SPDX identifier (MIT,
+  BSD-2-Clause, BSD-3-Clause). Where a file offers a choice, as Mbed TLS's `Apache-2.0 OR GPL-2.0-or-later`,
+  Apache-2.0 is elected.
+- **Limits.** Code inlined from third-party headers is covered through its package only. The chip's mask ROM
+  is not part of the image. This is a mechanical collection of the notices in the pinned tree, not legal
+  advice.
+
+CI uploads the notices with the manifests.
 
 ## Reproducibility status
 

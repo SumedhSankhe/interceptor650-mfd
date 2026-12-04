@@ -4,7 +4,7 @@ Last updated: 2026-12-03 Pacific, night (repository licensed Apache-2.0, [Licenc
 
 ## Licence (owner decision, 2026-12-03)
 
-The repository is Apache-2.0 as a whole, with `NOTICE` crediting the author and listing the third-party files that keep their own licences (the Liberation-derived firmware fonts and the site fonts, SIL OFL 1.1). `CITATION.cff` gives a citation. Fonts added later, such as an Orbitron-derived gen3 face, get a `NOTICE` entry and their licence text in the PR that commits them. Still open for public releases of `live` (#57): a third-party notices bundle for the binaries (ESP-IDF and its components, NimBLE, LVGL, Waveshare components, fonts).
+The repository is Apache-2.0 as a whole, with `NOTICE` crediting the author and listing the third-party files that keep their own licences (the Liberation-derived firmware fonts and the site fonts, SIL OFL 1.1). `CITATION.cff` gives a citation. Fonts added later, such as an Orbitron-derived gen3 face, get a `NOTICE` entry and their licence text in the PR that commits them. For binaries, `firmware/build.sh` writes `THIRD_PARTY_NOTICES.txt` for ordinary images from what the linker placed, and fails on linked code that no reviewed package covers ([build README](../firmware/docker/README.md#third-party-notices)). Still open for public releases of `live` (#57): the version from the tag and the tag-triggered draft-release workflow.
 
 ## Backlog organization
 
