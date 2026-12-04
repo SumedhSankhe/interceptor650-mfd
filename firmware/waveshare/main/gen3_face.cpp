@@ -4,6 +4,7 @@
 #endif
 #include "mfd/gen2_format.hpp"
 #include "mfd/gen3.hpp"
+#include "mfd/gen3_retained.hpp"
 #include "mfd/gen3_speed_update.hpp"
 #include "mfd/gen3_text.hpp"
 #include "mfd/pod_navigation.hpp"
@@ -72,6 +73,43 @@ std::vector<lv_obj_t *> texts;               // labels of the latest gen3 render
 std::array<std::array<lv_point_t, 2>, 16> line_points;  // lv_line keeps a pointer to its points
 unsigned lines_used = 0;
 
+#ifdef MFD_GEN3_RETAINED_SCENES
+// Retained primitives for Telemetry, Navigation and Hybrid (default-off option MFD_GEN3_RETAINED_SCENES). The faces
+// draw the same sequence of primitives each render; gen3_retained.hpp decides per primitive whether the object from
+// the last render stays, changes in place or is rebuilt with everything after it. Nothing is invalidated for a
+// primitive that did not change. Only a change of mode, Telemetry page or palette cleans the screen.
+struct PrimKey {
+    enum Kind : std::uint8_t { Text, Icon, Arc, Line, Maneuver } kind = Text;
+    std::string s;
+    const void *src = nullptr;  // the font or the image
+    int v[6] = {0, 0, 0, 0, 0, 0};
+    unsigned color = 0;
+    bool flag = false;
+    bool operator==(const PrimKey &o) const {
+        return kind == o.kind && s == o.s && src == o.src && std::equal(v, v + 6, o.v) && color == o.color && flag == o.flag;
+    }
+    bool updatable(const PrimKey &w) const {
+        if (kind != w.kind) return false;
+        if (kind == Text) return true;  // text, font, colour and position all change in place
+        if (kind == Arc) return src == w.src && std::equal(v, v + 6, w.v) && flag == w.flag;  // only the colour differs
+        return false;
+    }
+};
+g3::RetainedList<PrimKey, lv_obj_t *> scenes;
+bool retain_active = false;                  // true while a retained face is being drawn
+bool scenes_valid = false;                   // the screen holds exactly the objects in `scenes`
+struct SceneId {
+    g3::Mode mode = g3::Mode::Telemetry;
+    g3::Page page = g3::Page::Health;
+    const void *palette = nullptr;
+    bool operator==(const SceneId &o) const { return mode == o.mode && page == o.page && palette == o.palette; }
+} scene_id;
+
+void drop(const std::vector<lv_obj_t *> &objects) {
+    for (auto *o : objects) lv_obj_del(o);
+}
+#endif
+
 g3::Navigator &nav_at(std::uint64_t now_ms) {
     if (!navigator) navigator.emplace(now_ms);
     return *navigator;
@@ -82,12 +120,38 @@ void place(lv_obj_t *obj, const lv_font_t *font, int x, int top, int lh) {
     lv_obj_align(obj, LV_ALIGN_TOP_MID, x - centre, top + (lh - font->line_height) / 2);
 }
 
-lv_obj_t *text(const std::string &s, const lv_font_t *font, int x, int top, int lh, unsigned color) {
+lv_obj_t *create_text(const std::string &s, const lv_font_t *font, int x, int top, int lh, unsigned color) {
     auto *obj = lv_label_create(lv_scr_act());
     lv_label_set_text(obj, s.c_str());
     lv_obj_set_style_text_color(obj, lv_color_hex(color), 0);
     lv_obj_set_style_text_font(obj, font, 0);
     place(obj, font, x, top, lh);
+    return obj;
+}
+
+lv_obj_t *text(const std::string &s, const lv_font_t *font, int x, int top, int lh, unsigned color) {
+#ifdef MFD_GEN3_RETAINED_SCENES
+    if (retain_active) {
+        PrimKey k;
+        k.kind = PrimKey::Text, k.s = s, k.src = font, k.v[0] = x, k.v[1] = top, k.v[2] = lh, k.color = color;
+        const auto d = scenes.next(k);
+        auto *obj = d.handle;
+        if (d.step == g3::RetainedStep::Rebuild) {
+            drop(d.dropped);
+            obj = create_text(s, font, x, top, lh, color);
+            scenes.attach(obj);
+        } else if (d.step == g3::RetainedStep::Update) {
+            const auto &o = d.previous;
+            if (o.s != s) lv_label_set_text(obj, s.c_str());
+            if (o.src != font) lv_obj_set_style_text_font(obj, font, 0);
+            if (o.color != color) lv_obj_set_style_text_color(obj, lv_color_hex(color), 0);
+            if (o.src != font || o.v[0] != x || o.v[1] != top || o.v[2] != lh) place(obj, font, x, top, lh);
+        }
+        texts.push_back(obj);
+        return obj;
+    }
+#endif
+    auto *obj = create_text(s, font, x, top, lh, color);
     texts.push_back(obj);
     return obj;
 }
@@ -98,7 +162,7 @@ int text_width(const std::string &s, const lv_font_t *font) {
     return size.x;
 }
 
-lv_obj_t *icon(const lv_img_dsc_t *src, int left, int top, unsigned color) {
+lv_obj_t *create_icon(const lv_img_dsc_t *src, int left, int top, unsigned color) {
     auto *img = lv_img_create(lv_scr_act());
     lv_img_set_src(img, src);
     lv_obj_set_style_img_recolor(img, lv_color_hex(color), 0);
@@ -107,8 +171,26 @@ lv_obj_t *icon(const lv_img_dsc_t *src, int left, int top, unsigned color) {
     return img;
 }
 
+lv_obj_t *icon(const lv_img_dsc_t *src, int left, int top, unsigned color) {
+#ifdef MFD_GEN3_RETAINED_SCENES
+    if (retain_active) {
+        PrimKey k;
+        k.kind = PrimKey::Icon, k.src = src, k.v[0] = left, k.v[1] = top, k.color = color;
+        const auto d = scenes.next(k);
+        auto *obj = d.handle;
+        if (d.step == g3::RetainedStep::Rebuild) {
+            drop(d.dropped);
+            obj = create_icon(src, left, top, color);
+            scenes.attach(obj);
+        }
+        return obj;
+    }
+#endif
+    return create_icon(src, left, top, color);
+}
+
 // An arc band centred on (cx, cy) between two angles. Only the main part is drawn.
-void arc(int cx, int cy, int r_outer, int width, double from, double to, unsigned color) {
+lv_obj_t *create_arc(int cx, int cy, int r_outer, int width, double from, double to, unsigned color) {
     auto *a = lv_arc_create(lv_scr_act());
     lv_obj_remove_style_all(a);
     lv_obj_clear_flag(a, LV_OBJ_FLAG_CLICKABLE);
@@ -119,6 +201,26 @@ void arc(int cx, int cy, int r_outer, int width, double from, double to, unsigne
     lv_obj_set_style_arc_color(a, lv_color_hex(color), LV_PART_MAIN);
     lv_obj_set_style_arc_opa(a, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_arc_rounded(a, false, LV_PART_MAIN);
+    return a;
+}
+
+void arc(int cx, int cy, int r_outer, int width, double from, double to, unsigned color) {
+#ifdef MFD_GEN3_RETAINED_SCENES
+    if (retain_active) {
+        PrimKey k;
+        k.kind = PrimKey::Arc, k.v[0] = cx, k.v[1] = cy, k.v[2] = r_outer, k.v[3] = width, k.v[4] = int(std::lround(from) % 360),
+        k.v[5] = int(std::lround(to) % 360), k.color = color;
+        const auto d = scenes.next(k);
+        if (d.step == g3::RetainedStep::Rebuild) {
+            drop(d.dropped);
+            scenes.attach(create_arc(cx, cy, r_outer, width, from, to, color));
+        } else if (d.step == g3::RetainedStep::Update) {
+            lv_obj_set_style_arc_color(d.handle, lv_color_hex(color), LV_PART_MAIN);
+        }
+        return;
+    }
+#endif
+    create_arc(cx, cy, r_outer, width, from, to, color);
 }
 
 void line(double x1, double y1, double x2, double y2, int width, unsigned color, bool rounded) {
@@ -126,6 +228,24 @@ void line(double x1, double y1, double x2, double y2, int width, unsigned color,
     auto &pts = line_points[lines_used++];
     pts = {lv_point_t{lv_coord_t(std::lround(x1)), lv_coord_t(std::lround(y1))},
            lv_point_t{lv_coord_t(std::lround(x2)), lv_coord_t(std::lround(y2))}};
+#ifdef MFD_GEN3_RETAINED_SCENES
+    if (retain_active) {
+        PrimKey k;
+        k.kind = PrimKey::Line, k.v[0] = pts[0].x, k.v[1] = pts[0].y, k.v[2] = pts[1].x, k.v[3] = pts[1].y, k.v[4] = width,
+        k.color = color, k.flag = rounded;
+        const auto d = scenes.next(k);
+        if (d.step == g3::RetainedStep::Rebuild) {
+            drop(d.dropped);
+            auto *made = lv_line_create(lv_scr_act());
+            lv_line_set_points(made, pts.data(), 2);
+            lv_obj_set_style_line_width(made, width, 0);
+            lv_obj_set_style_line_color(made, lv_color_hex(color), 0);
+            lv_obj_set_style_line_rounded(made, rounded, 0);
+            scenes.attach(made);
+        }
+        return;
+    }
+#endif
     auto *l = lv_line_create(lv_scr_act());
     lv_line_set_points(l, pts.data(), 2);
     lv_obj_set_style_line_width(l, width, 0);
@@ -510,6 +630,16 @@ void maneuver_icon(Maneuver maneuver, int left, int top, unsigned size, unsigned
     static uint8_t masks[2][max_size * ((max_size + 7) / 8)];
     static lv_img_dsc_t icons[2]{};
     if (size > max_size || slot > 1) return;
+#ifdef MFD_GEN3_RETAINED_SCENES
+    if (retain_active) {
+        PrimKey k;
+        k.kind = PrimKey::Maneuver, k.v[0] = int(maneuver), k.v[1] = left, k.v[2] = top, k.v[3] = int(size), k.v[4] = int(slot),
+        k.color = color;
+        const auto d = scenes.next(k);
+        if (d.step != g3::RetainedStep::Rebuild) return;  // the mask and the image already show this
+        drop(d.dropped);
+    }
+#endif
     auto *mask = masks[slot];
     auto &dsc = icons[slot];
     lv_img_cache_invalidate_src(&dsc);
@@ -532,6 +662,9 @@ void maneuver_icon(Maneuver maneuver, int left, int top, unsigned size, unsigned
     lv_obj_set_style_img_recolor(image, lv_color_hex(color), 0);
     lv_obj_set_style_img_recolor_opa(image, LV_OPA_COVER, 0);
     lv_obj_set_pos(image, left, top);
+#ifdef MFD_GEN3_RETAINED_SCENES
+    if (retain_active) scenes.attach(image);
+#endif
 }
 
 // "400 m" -> {"400", "m"}; the dash stays whole.
@@ -745,11 +878,43 @@ void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const 
 #ifdef MFD_GEN3_RETAINED_SPEED
         scene.built = false;
 #endif
+#ifdef MFD_GEN3_RETAINED_SCENES
+        scenes_valid = false;
+#endif
         gen2_face_render_screen(s, hmi::Screen::Codes, hmi::Mode::Codes, options);
         return;
     }
 
     const Palette &p = gen2_face_is_day(s) ? day : night;
+#ifdef MFD_GEN3_RETAINED_SCENES
+    if (nav.mode() != g3::Mode::SpeedRpm) {
+        auto *screen = lv_scr_act();
+        const SceneId id{nav.mode(), nav.mode() == g3::Mode::Telemetry ? nav.page() : g3::Page::Health, &p};
+        if (!scenes_valid || !(id == scene_id) || lv_obj_get_child_cnt(screen) != scenes.size() ||
+            lv_obj_get_child(screen, 0) != scenes.first()) {
+#ifdef MFD_GEN3_RETAINED_SPEED
+            scene.built = false;
+#endif
+            lv_obj_clean(screen);
+            lv_obj_set_style_bg_color(screen, lv_color_hex(p.ground), 0);
+            lv_obj_set_style_bg_opa(screen, LV_OPA_COVER, 0);
+            scenes.reset();
+            scene_id = id;
+            scenes_valid = true;
+        }
+        retain_active = true;
+        scenes.begin();
+        if (nav.mode() == g3::Mode::Navigation) draw_navigation(s, view, extras, p);
+        else if (nav.mode() == g3::Mode::Hybrid) draw_hybrid(s, d, view, extras, p);
+        else draw_telemetry(s, d, nav.page(), p);
+        text(gen2_face_clock_text(s), &gen3_l30, centre, clock_top, clock_lh, p.primary);
+        draw_footer(options, p);
+        drop(scenes.finish());
+        retain_active = false;
+        return;
+    }
+    scenes_valid = false;
+#endif
 #ifdef MFD_GEN3_RETAINED_SPEED
     if (nav.mode() == g3::Mode::SpeedRpm && update_speed_scene(s, p)) return;
     scene.built = false;

@@ -1,0 +1,6 @@
+Telemetry   inputs differ  7
+Telemetry   same frame     69
+SpeedRpm    same frame     88
+Hybrid      same frame     86
+Navigation  same frame     66
+Codes       same frame     12

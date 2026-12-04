@@ -94,3 +94,36 @@ python docs/evidence/2026-12-04-speedrpm-redraw/compare_frames.py base.txt retai
 ~~~
 
 The two options are default-off CMake options in `firmware/waveshare/main/CMakeLists.txt`: `MFD_REFRESH_LOG` (one log line per refresh; the frame checksum exists only with `MFD_VIRTUAL_PANEL`) and `MFD_GEN3_RETAINED_SPEED`. `MFD_GEN3_RETAINED_SPEED` is on in the `live` variant; `MFD_REFRESH_LOG` is in no variant that runs on the bike.
+
+## Follow-up: retained Telemetry, Navigation and Hybrid scenes (emulator only)
+
+Requested by the owner after the Speed and RPM board comparison: the same update-only-what-changed treatment for the other three faces, with the look unchanged. Status: emulator measurement and host test done 2026-12-04; **not measured on the board and not in `live`**.
+
+### Method
+
+`MFD_GEN3_RETAINED_SCENES` (default-off CMake option, independent of `MFD_GEN3_RETAINED_SPEED`). Instead of a hand-written scene per face, the drawing helpers (`text`, `icon`, `arc`, `line`, `maneuver_icon`) keep the object they made for each primitive, in drawing order. On each render a face draws the same sequence as before, and `firmware/include/mfd/gen3_retained.hpp` decides per primitive: identical to last time, so nothing happens; a label whose text, colour or position differs, or an arc whose colour differs, which is changed in place; anything else, which deletes that object and every later one and rebuilds them, so the z-order stays the face's own. The screen is cleaned and the background style set only when the mode, the Telemetry page or the palette changes, or when the screen no longer holds exactly the retained objects. Codes and Speed and RPM leave the retained state invalid. Host test: `firmware/test/gen3_retained_test.cpp` (reuse, in-place change, rebuild of the tail in order, shorter and longer renders, reset); printed `Gen3 retained list assertions passed` in the pinned container with the CI flags on 2026-12-04.
+
+### Emulator measurement
+
+Same method as above (QEMU, 330 s, `qemu-refresh-log` against `qemu-refresh-log-scenes`; the latter has both retained options on). Raw lines: `evidence/2026-12-04-speedrpm-redraw/emu-all-*-refresh-log.txt`; `summary-all.txt`, `compare-frames-all.txt`.
+
+| Mode | Base: refreshes / ticks, pixels | Retained: refreshes / ticks | Retained: pixels per refresh (min / median / max) | Full-panel refreshes |
+|---|---|---|---|---|
+| Telemetry | 76 / 76, 217,156 always | 72 / 76 | 10,224 / 36,328 / 217,156 | 16 (a page or mode change) |
+| Hybrid | 86 / 86, 217,156 always | 86 / 86 | 4,524 / 12,528 / 217,156 | 4 |
+| Navigation | 66 / 66, 217,156 always | 18 / 66 | 85,772 / 91,580 / 217,156 | 3 |
+| Speed and RPM | 88 / 88, 217,156 always | 56 / 88 | 4,932 / 29,336 / 217,156 | 4 |
+| Codes | 12 / 12 | 12 / 12 | 217,156 always (not changed) | 12 |
+
+Frame comparison (CRC of the whole frame per tick, same tick and same label text): Speed and RPM 88 of 88, Hybrid 86 of 86, Navigation 66 of 66 and Codes 12 of 12 identical; Telemetry 69 identical and 7 ticks not comparable, because the ride-time label differs by one second between the two runs (a wall-clock effect, for example tick 88 shows `1:26` against `1:27`); none of the comparable ticks differed.
+
+### Interpretation
+
+- Hybrid and Telemetry fall to a median of 5.8 % and 16.7 % of the panel. The Telemetry partials are the tile values (each a 60 px line box) and the clock; the rotation every 5 s is a full redraw (16 in 330 s).
+- Navigation falls only to a median 42 % of the panel in this fixture, and only 18 of 66 ticks refresh. The remainder is large objects: the 84 px distance digits, the 140 px maneuver icon and the five 442 × 442 ring arcs, whose colour change invalidates the arc's whole square. A custom ring (as built for Speed and RPM) would shrink that; it was not done here.
+- The emulator `refresh_us` is not a timing result. The board figures for these faces are not measured; the Speed and RPM result (82 to 11 ms) does not transfer, since these faces started at 47–57 ms and have different content.
+- The fixture changes many values at once; real data changes less per update.
+
+### Not verified
+
+Everything on the board for these faces; the day palette; touch paging and swipes (the endurance image has no touch); the real RE-app navigation frames; `live` with the option (not in the `live` variant); the phone-warning and reconnect screens beyond what the endurance fixture reaches.

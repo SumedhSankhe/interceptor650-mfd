@@ -1,0 +1,12 @@
+docs/evidence/2026-12-04-speedrpm-redraw/emu-all-base-refresh-log.txt
+  Telemetry   refreshes= 76 ticks= 76 refreshes/tick=1.00 pixels min/median/max=217156/217156/217156 full=76 zero=0 flushes median=49 us median=6414
+  SpeedRpm    refreshes= 88 ticks= 88 refreshes/tick=1.00 pixels min/median/max=217156/217156/217156 full=88 zero=0 flushes median=49 us median=16664
+  Hybrid      refreshes= 86 ticks= 86 refreshes/tick=1.00 pixels min/median/max=217156/217156/217156 full=86 zero=0 flushes median=49 us median=10351
+  Navigation  refreshes= 66 ticks= 66 refreshes/tick=1.00 pixels min/median/max=217156/217156/217156 full=66 zero=0 flushes median=49 us median=9758
+  Codes       refreshes= 12 ticks= 12 refreshes/tick=1.00 pixels min/median/max=217156/217156/217156 full=12 zero=0 flushes median=49 us median=6114
+docs/evidence/2026-12-04-speedrpm-redraw/emu-all-scenes-refresh-log.txt
+  Telemetry   refreshes= 72 ticks= 72 refreshes/tick=1.00 pixels min/median/max=10224/36328/217156 full=16 zero=0 flushes median=11 us median=3086
+  SpeedRpm    refreshes= 56 ticks= 56 refreshes/tick=1.00 pixels min/median/max=4932/29336/217156 full=4 zero=0 flushes median=14 us median=12536
+  Hybrid      refreshes= 86 ticks= 86 refreshes/tick=1.00 pixels min/median/max=4524/12528/217156 full=4 zero=0 flushes median=4 us median=3052
+  Navigation  refreshes= 18 ticks= 18 refreshes/tick=1.00 pixels min/median/max=85772/91580/217156 full=3 zero=0 flushes median=18 us median=7265
+  Codes       refreshes= 12 ticks= 12 refreshes/tick=1.00 pixels min/median/max=217156/217156/217156 full=12 zero=0 flushes median=49 us median=6015
