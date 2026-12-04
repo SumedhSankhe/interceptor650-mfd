@@ -177,6 +177,40 @@ void test_tile_values() {
     assert(param_slot_info[unsigned(ParamSlotId::VehicleSpeed)].pid == 0x0D);
     assert(param_slot_info[unsigned(ParamSlotId::ShortTermFuelTrim2)].pid == 0x08);
 }
+void test_guidance_hold() {
+    NavigationSnapshot active;
+    active.state = NavState::Active;
+    active.maneuver = Maneuver::Right;
+    active.distance_m = 250;
+    NavigationSnapshot gone;
+    gone.state = NavState::Disconnected;
+    NavigationSnapshot stale;
+    stale.state = NavState::Stale;
+    NavigationSnapshot idle;
+    idle.state = NavState::Idle;
+
+    GuidanceHold h;
+    assert(h.update(gone, 0) == GuidanceView::Offline && !h.last());  // never had guidance
+    assert(h.update(active, 1000) == GuidanceView::Live && h.last()->distance_m == 250u);
+    assert(h.update(gone, 2000) == GuidanceView::Reconnecting && h.last());
+    assert(h.update(gone, 21999) == GuidanceView::Reconnecting);
+    assert(h.update(gone, 22000) == GuidanceView::Offline && !h.last());
+    assert(h.update(gone, 30000) == GuidanceView::Offline);
+    // Back within the grace: live again, and a new grace after the next loss.
+    assert(h.update(active, 31000) == GuidanceView::Live);
+    assert(h.update(stale, 32000) == GuidanceView::Reconnecting);  // a silent app counts as lost
+    assert(h.update(active, 40000) == GuidanceView::Live);
+    assert(h.update(gone, 41000) == GuidanceView::Reconnecting && h.update(gone, 60999) == GuidanceView::Reconnecting);
+    // Other app states show their headline and forget the last instruction.
+    assert(h.update(idle, 61000) == GuidanceView::Status && !h.last());
+    assert(h.update(gone, 62000) == GuidanceView::Offline);
+    // A silent app on a live link is not "phone offline": with nothing held it keeps the app's headline, and after
+    // the grace too (found by the independent check).
+    assert(h.update(stale, 63000) == GuidanceView::Status);
+    GuidanceHold q;
+    q.update(active, 0);
+    assert(q.update(stale, 1000) == GuidanceView::Reconnecting && q.update(stale, 21000) == GuidanceView::Status);
+}
 } // namespace
 
 int main() {
@@ -188,5 +222,6 @@ int main() {
     test_rpm_arc();
     test_voltage_average_and_needle();
     test_tile_values();
+    test_guidance_hold();
     std::cout << "Gen3 assertions passed\n";
 }

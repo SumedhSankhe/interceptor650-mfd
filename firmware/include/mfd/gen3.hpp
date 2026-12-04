@@ -218,4 +218,55 @@ inline std::optional<double> charge_needle(const std::optional<double> &volts, c
         return std::max(-1.0, (v - scale.neutral_v) / (scale.neutral_v - scale.discharge_end_v));
     return std::min(1.0, (v - scale.neutral_v) / (scale.charge_end_v - scale.neutral_v));
 }
+// ---- Navigation hold (Navigation and Hybrid) ----------------------------------------------------------------------
+// Owner decision: on a short phone dropout the last instruction stays on screen, greyed, with "Reconnecting", for a
+// grace period; then the screen shows phone offline. A stale instruction is never shown beyond the grace. The grace
+// covers the app going silent while still connected (Stale) as well as a lost link (Disconnected).
+// The grace length is a PLACEHOLDER (20 s, from the 2026-12-03 ride's short drops of 5 to 18 s).
+enum class GuidanceView : std::uint8_t {
+    Live,          // active guidance from the app: draw it
+    Reconnecting,  // within the grace after active guidance was lost: draw the last instruction greyed
+    Offline,       // the phone link is gone beyond the grace (or there was no guidance to hold): phone offline
+    Status         // any other app state (idle, rerouting, arrived, unavailable), and a silent but still connected
+                   // app with no guidance to hold (Stale): draw its headline ("No guidance", "Guidance expired")
+};
+
+class GuidanceHold {
+public:
+    static constexpr std::uint64_t default_grace_ms = 20000;  // PLACEHOLDER
+
+    explicit GuidanceHold(std::uint64_t grace_ms = default_grace_ms) : grace_(grace_ms) {}
+
+    GuidanceView update(const NavigationSnapshot &nav, std::uint64_t now_ms) {
+        if (now_ms > now_) now_ = now_ms;
+        if (nav.state == NavState::Active) {
+            last_ = nav;
+            lost_at_.reset();
+            return GuidanceView::Live;
+        }
+        const bool lost = nav.state == NavState::Disconnected || nav.state == NavState::Stale;
+        if (!lost) {
+            last_.reset();
+            lost_at_.reset();
+            return GuidanceView::Status;
+        }
+        // Only a lost link is "phone offline"; a silent app on a live link keeps its own headline.
+        const auto gone = nav.state == NavState::Disconnected ? GuidanceView::Offline : GuidanceView::Status;
+        if (!last_) return gone;
+        if (!lost_at_) lost_at_ = now_;
+        if (now_ - *lost_at_ < grace_) return GuidanceView::Reconnecting;
+        last_.reset();
+        lost_at_.reset();
+        return gone;
+    }
+
+    // The instruction to draw for Live and Reconnecting.
+    const std::optional<NavigationSnapshot> &last() const { return last_; }
+
+private:
+    std::optional<NavigationSnapshot> last_;
+    std::optional<std::uint64_t> lost_at_;
+    std::uint64_t now_ = 0, grace_;
+};
+
 } // namespace mfd::gen3

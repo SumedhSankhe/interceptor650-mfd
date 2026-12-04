@@ -30,7 +30,15 @@ ICONS = [
     ("battery", 40, '<svg viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round"><rect x="10" y="32" width="80" height="52" rx="4"/><path d="M22 32V22h16v10M62 32V22h16v10M22 58h16M30 50v16M62 58h16"/></g></svg>'),
     ("clock", 40, '<svg viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"><circle cx="50" cy="54" r="36"/><path d="M50 32v22l14 10M40 8h20M50 8v10"/></g></svg>'),
     ("ecu", 52, '<svg viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><rect x="20" y="20" width="60" height="60" rx="6"/><path d="M32 20V8M44 20V8M56 20V8M68 20V8M32 80V92M44 80V92M56 80V92M68 80V92M20 32H8M20 44H8M20 56H8M20 68H8M80 32H92M80 44H92M80 56H92M80 68H92"/></g><text x="50" y="58" text-anchor="middle" font-family="Arial" font-size="22" font-weight="700" fill="currentColor">ECU</text></svg>'),
+    # Navigation and Hybrid (gen3 PR 3)
+    ("flag", 25, '<svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>'),
+    ("call", 30, '<svg viewBox="0 0 24 24"><path d="M5 4h4l2 5l-2.5 1.5a11 11 0 0 0 5 5l1.5-2.5l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>'),
+    ("lowbat", 32, '<svg viewBox="0 0 24 24"><path d="M6 7h11a2 2 0 0 1 2 2v1h1v4h-1v1a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2M7.5 10v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'),
+    ("nodata", 30, '<svg viewBox="0 0 24 24"><path d="M4 18v-2M9 18v-5M14 18v-8M19 18V6M3 3l18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'),
+    ("phoneoff", 26, '<svg viewBox="0 0 24 24"><path d="M7 3h10a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1M11 18h2M3 3l18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'),
+    ("phoneoff_big", 104, '<svg viewBox="0 0 24 24"><path d="M7 3h10a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1M11 18h2M3 3l18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'),
 ]
+ICONS += [("oil_small", 28, ICONS[0][2]), ("battery_small", 28, ICONS[2][2])]
 GAP = 8
 
 

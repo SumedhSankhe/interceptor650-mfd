@@ -126,7 +126,8 @@ void check_community_table() {
     assert(s && s->state == NavState::Active && s->maneuver == Maneuver::Right);
 
     // Not in the table, or an unknown unit: unavailable, never straight.
-    for (const std::uint8_t icon : {0x3E, 0x3F, 0x42, 0x44, 0xFF, 0x23, 0x3B, 0x45}) {
+    // (0x42 and 0x44 are phone warnings since gen3: they change nothing; see check_extras.)
+    for (const std::uint8_t icon : {0x3E, 0x3F, 0xFF, 0x23, 0x3B, 0x45}) {
         s = one(icon, 400, 1);
         assert(s && s->state == NavState::Unavailable && s->maneuver == Maneuver::Unknown && !s->distance_m);
     }
@@ -261,6 +262,53 @@ void check_default_freshness() {
 }
 } // namespace
 
+// Gen3 extras, from frames of the 2026-12-03 ride (docs/verification-tripper-pod.md).
+void check_extras() {
+    // 21:03:37: right at 40 m, b6 0x20, then right (0x15), bottom 00 6A 02 = 106 x 100 m.
+    const auto near = with_crc({0x10, 0x45, 0x15, 0x00, 0x28, 0x01, 0x20, 0x15, 0x00, 0x00, 0x12, 0x00, 0x6A, 0x02});
+    const auto e = pod::extras_from(*pod::split_navigation(near.data(), near.size()));
+    assert(e.then && *e.then == Maneuver::Right && e.then_exit == 0);
+    assert(e.proximity == 3 && e.remaining_m && *e.remaining_m == 10600);
+    assert(!e.distance_missing && !e.imperial && e.warning == pod::PhoneWarning::None);
+    // Far (b6 0x50/0x60), no next icon (0xFF).
+    const auto far = with_crc({0x10, 0x45, 0x14, 0x02, 0xBC, 0x01, 0x50, 0xFF, 0x00, 0x00, 0x11, 0x00, 0x5A, 0x02});
+    const auto f = pod::extras_from(*pod::split_navigation(far.data(), far.size()));
+    assert(!f.then && f.proximity == 0 && *f.remaining_m == 9000);
+    // Steps 0x00..0x40 map to 1..5.
+    for (unsigned step = 0; step <= 4; ++step) {
+        auto frame = near;
+        frame[6] = static_cast<std::uint8_t>(step << 4);
+        frame = with_crc(frame);
+        assert(pod::extras_from(*pod::split_navigation(frame.data(), frame.size())).proximity == step + 1);
+    }
+    // Roundabout exit 1 as the next maneuver (0x32).
+    auto ra = near;
+    ra[7] = 0x32;
+    ra = with_crc(ra);
+    const auto r = pod::extras_from(*pod::split_navigation(ra.data(), ra.size()));
+    assert(r.then && *r.then == Maneuver::Roundabout && r.then_exit == 1);
+    // Depart after a reroute: distance 0xFFF6 is "none".
+    const auto depart = with_crc({0x10, 0x45, 0x3C, 0xFF, 0xF6, 0x01, 0x00, 0x14, 0x00, 0x00, 0x12, 0x00, 0x61, 0x02});
+    assert(pod::extras_from(*pod::split_navigation(depart.data(), depart.size())).distance_missing);
+    // Units 3 (mi x 10) and 4 (ft) mark imperial; the remaining distance converts from miles.
+    auto miles = far;
+    miles[5] = 3;
+    miles[13] = 3;
+    miles = with_crc(miles);
+    const auto m = pod::extras_from(*pod::split_navigation(miles.data(), miles.size()));
+    assert(m.imperial && *m.remaining_m == 14484);  // 90 x 0.1 mi = 9 mi
+    // Warning frames are not guidance: the translator leaves the last guidance in place.
+    auto warn = near;
+    warn[2] = pod::icon_phone_battery_low;
+    warn = with_crc(warn);
+    assert(pod::extras_from(*pod::split_navigation(warn.data(), warn.size())).warning == pod::PhoneWarning::PhoneBatteryLow);
+    pod::Translator t;
+    t.begin(7);
+    assert(t.translate(near.data(), near.size()) && t.sequence() == 1);
+    assert(!t.translate(warn.data(), warn.size()) && t.sequence() == 1);
+    assert(t.translate(near.data(), near.size()) && t.sequence() == 2);
+}
+
 int main() {
     check_crc();
     check_split();
@@ -269,5 +317,6 @@ int main() {
     check_application();
     check_default_freshness();
     check_pod_frame_h();
+    check_extras();
     std::cout << "pod navigation tests passed\n";
 }

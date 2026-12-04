@@ -1,7 +1,11 @@
 #include "gen3_face.hpp"
+#ifdef MFD_POD_LISTEN
+#include "pod_nav.hpp"
+#endif
 #include "mfd/gen2_format.hpp"
 #include "mfd/gen3.hpp"
 #include "mfd/gen3_text.hpp"
+#include "mfd/pod_navigation.hpp"
 #include "mfd/hmi.hpp"
 #include "lvgl.h"
 #include <algorithm>
@@ -9,6 +13,7 @@
 #include <cmath>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 LV_FONT_DECLARE(gen3_l19);
@@ -19,20 +24,27 @@ LV_FONT_DECLARE(gen3_o23);
 LV_FONT_DECLARE(gen3_o40);
 LV_FONT_DECLARE(gen3_o121);
 LV_FONT_DECLARE(gen2_14);
+LV_FONT_DECLARE(gen2_23);
+LV_FONT_DECLARE(gen2_42);
+LV_FONT_DECLARE(gen2_44);
+LV_FONT_DECLARE(gen2_76);
 extern "C" {
-extern const lv_img_dsc_t gen3_icon_oil, gen3_icon_air, gen3_icon_battery, gen3_icon_clock, gen3_icon_ecu;
+extern const lv_img_dsc_t gen3_icon_oil, gen3_icon_air, gen3_icon_battery, gen3_icon_clock, gen3_icon_ecu, gen3_icon_flag,
+    gen3_icon_call, gen3_icon_lowbat, gen3_icon_nodata, gen3_icon_phoneoff, gen3_icon_phoneoff_big, gen3_icon_oil_small,
+    gen3_icon_battery_small;
 }
 
 namespace {
 using namespace mfd;
 namespace g3 = mfd::gen3;
+#include "maneuvers.inc"
 
 // ---- Palettes: the gen3 record keeps the gen2 tokens, plus the unlit arc and ring tones of the canvas ---------------
 struct Palette {
-    unsigned ground, primary, secondary, accent, in_range, alert, cold, off, zone;
+    unsigned ground, primary, secondary, accent, in_range, alert, cold, off, zone, dim;
 };
-constexpr Palette night{0x000000, 0xEFD2AA, 0xC09C77, 0xE49C62, 0x9CCB7A, 0xFF7A4D, 0x7FB8E6, 0x2A2520, 0x5A2E20};
-constexpr Palette day{0xF2E8D5, 0x17140F, 0x54483A, 0x8F4308, 0x2F6B1F, 0xB3261E, 0x1F5C99, 0xDDD2BD, 0xE3B9A8};
+constexpr Palette night{0x000000, 0xEFD2AA, 0xC09C77, 0xE49C62, 0x9CCB7A, 0xFF7A4D, 0x7FB8E6, 0x2A2520, 0x5A2E20, 0x5A5045};
+constexpr Palette day{0xF2E8D5, 0x17140F, 0x54483A, 0x8F4308, 0x2F6B1F, 0xB3261E, 0x1F5C99, 0xDDD2BD, 0xE3B9A8, 0xA89C86};
 
 // ---- Layout (panel pixels, from the gen3 canvas artboards; centre 233) --------------------------------------------
 constexpr int centre = 233;
@@ -54,6 +66,7 @@ constexpr int volts_top = 322, volts_lh = 24;
 std::optional<g3::Navigator> navigator;
 g3::RideTimer ride_timer;
 g3::VoltageAverage voltage_average;
+g3::GuidanceHold guidance_hold;
 std::vector<lv_obj_t *> texts;               // labels of the latest gen3 render, for the layout check
 std::array<std::array<lv_point_t, 2>, 16> line_points;  // lv_line keeps a pointer to its points
 unsigned lines_used = 0;
@@ -242,17 +255,252 @@ void draw_speed(const ApplicationSnapshot &s, const Palette &p) {
     text(g3::text::speed_rpm, &gen3_l19, left + w_rpm + 8 + w_label / 2, rpm_top + 14, rpm_lh - 14, p.secondary);
 }
 
+// ---- Navigation and Hybrid ---------------------------------------------------------------------------------------
+constexpr std::uint64_t extras_fresh_ms = 5000;     // extras older than this are not used (the app resends ~1.3 s)
+constexpr std::uint64_t warning_show_ms = 5000;     // PLACEHOLDER: how long a phone warning takes the bottom line
+
+struct NavExtras {
+    bool fresh = false;
+    pod::Extras e;
+    pod::PhoneWarning warning = pod::PhoneWarning::None;
+};
+
+// The extras of the last live guidance frame, kept for the greyed reconnect screen: its "no distance" and units
+// must hold for the whole grace (found by the independent check).
+std::optional<pod::Extras> held_extras;
+
+NavExtras nav_extras(std::uint64_t now_ms) {
+    NavExtras out;
+#ifdef MFD_POD_LISTEN
+    const auto x = pod_nav_extras();
+    out.fresh = x.valid && now_ms >= x.received_ms && now_ms - x.received_ms < extras_fresh_ms;
+    if (out.fresh) out.e = x.extras;
+    if (x.warning != pod::PhoneWarning::None && now_ms >= x.warning_ms && now_ms - x.warning_ms < warning_show_ms)
+        out.warning = x.warning;
+#else
+    (void)now_ms;
+#endif
+    return out;
+}
+
+// The maneuver masks of the earlier faces (120 px, 1 bit), scaled to `size` into one of two buffers per frame.
+void maneuver_icon(Maneuver maneuver, int left, int top, unsigned size, unsigned color, unsigned slot) {
+    constexpr unsigned source_size = 120, max_size = 172;
+    static uint8_t masks[2][max_size * ((max_size + 7) / 8)];
+    static lv_img_dsc_t icons[2]{};
+    if (size > max_size || slot > 1) return;
+    auto *mask = masks[slot];
+    auto &dsc = icons[slot];
+    lv_img_cache_invalidate_src(&dsc);
+    const unsigned stride = (size + 7) / 8;
+    std::fill_n(mask, size * stride, 0);
+    const auto &source = glyphs[unsigned(maneuver)];
+    for (unsigned y = 0; y < size; ++y) {
+        const auto row = (y * source_size / size) * (source_size / 8);
+        for (unsigned x = 0; x < size; ++x) {
+            const unsigned sx = x * source_size / size;
+            if (source[row + sx / 8] & (0x80 >> (sx % 8))) mask[y * stride + x / 8] |= 0x80 >> (x % 8);
+        }
+    }
+    dsc.header.cf = LV_IMG_CF_ALPHA_1BIT;
+    dsc.header.w = dsc.header.h = size;
+    dsc.data_size = size * stride;
+    dsc.data = mask;
+    auto *image = lv_img_create(lv_scr_act());
+    lv_img_set_src(image, &dsc);
+    lv_obj_set_style_img_recolor(image, lv_color_hex(color), 0);
+    lv_obj_set_style_img_recolor_opa(image, LV_OPA_COVER, 0);
+    lv_obj_set_pos(image, left, top);
+}
+
+// "400 m" -> {"400", "m"}; the dash stays whole.
+std::pair<std::string, std::string> split_distance(const std::string &d) {
+    const auto at = d.rfind(' ');
+    if (at == std::string::npos) return {d, ""};
+    return {d.substr(0, at), d.substr(at + 1)};
+}
+
+// Units follow the app when its extras are fresh (owner: the RE app is set to imperial), else the board setting.
+DistanceUnit nav_unit(const ApplicationSnapshot &s, const NavExtras &x) {
+    return x.fresh ? (x.e.imperial ? DistanceUnit::Imperial : DistanceUnit::Metric) : s.preferences.distance;
+}
+
+void ring(unsigned lit, unsigned lit_color, const Palette &p) {
+    for (unsigned i = 0; i < 5; ++i)
+        arc(centre, centre, arc_r_outer, arc_width, 135 + i * 54 + 2, 135 + (i + 1) * 54 - 2, i < lit ? lit_color : p.off);
+}
+
+std::pair<std::string, std::string> nav_distance(const ApplicationSnapshot &s, const NavigationSnapshot &nav, const NavExtras &x) {
+    const bool none = (x.fresh && x.e.distance_missing) || !nav.distance_m;
+    if (none) return {std::string(gen2::dash), std::string()};
+    return split_distance(display_distance(*nav.distance_m, nav_unit(s, x)));
+}
+
+std::string exit_text(const NavigationSnapshot &nav) {
+    return nav.exit_number ? std::to_string(*nav.exit_number) : std::string(gen2::dash);
+}
+
+// The bottom line: route distance remaining, or a phone warning or the reconnect state taking it over.
+void bottom_line(const ApplicationSnapshot &s, const NavExtras &x, g3::GuidanceView view, int top, const Palette &p) {
+    const lv_img_dsc_t *ic = nullptr;
+    std::string t;
+    unsigned color = p.secondary;
+    if (x.warning == pod::PhoneWarning::PhoneBatteryLow) {  // a recent warning wins in every state
+        ic = &gen3_icon_lowbat;
+        t = g3::text::nav_lowbat;
+        color = p.alert;
+    } else if (x.warning == pod::PhoneWarning::NoMobileData) {
+        ic = &gen3_icon_nodata;
+        t = g3::text::nav_nodata;
+        color = p.alert;
+    } else if (view == g3::GuidanceView::Offline) {
+        t = g3::text::nav_offline;
+    } else if (view == g3::GuidanceView::Reconnecting) {
+        ic = &gen3_icon_phoneoff;
+        t = g3::text::nav_reconnecting;
+    } else if (view == g3::GuidanceView::Live && x.fresh && x.e.remaining_m) {
+        ic = &gen3_icon_flag;
+        t = display_distance(*x.e.remaining_m, nav_unit(s, x));
+    } else {
+        return;
+    }
+    const int wi = ic ? int(ic->header.w) : 0, wt = text_width(t, &gen3_l23);
+    const int left = centre - (wi + (wi ? 9 : 0) + wt) / 2;
+    if (ic) icon(ic, left, top + (30 - int(ic->header.h)) / 2, color);
+    text(t, &gen3_l23, left + wi + (wi ? 9 : 0) + wt / 2, top, 30, color);
+}
+
+void then_icon(Maneuver m, int left, int top, unsigned size, unsigned color) { maneuver_icon(m, left, top, size, color, 1); }
+
+void draw_navigation(const ApplicationSnapshot &s, g3::GuidanceView view, const NavExtras &x, const Palette &p) {
+    if (view == g3::GuidanceView::Status) {
+        ring(0, p.accent, p);
+        text(gen2::nav_headline(s.navigation.state), &gen2_42, centre, 166, 50, p.primary);
+        text(gen2::nav_reason(s.navigation.state), &gen2_23, centre, 226, 30, p.secondary);
+        bottom_line(s, x, view, 372, p);
+        return;
+    }
+    if (view == g3::GuidanceView::Offline) {
+        ring(0, p.accent, p);
+        icon(&gen3_icon_phoneoff_big, centre - 52, 118, p.secondary);
+        text(gen2::dash, &gen2_76, centre, 246, 84, p.secondary);
+        bottom_line(s, x, view, 372, p);
+        return;
+    }
+    const bool grey = view == g3::GuidanceView::Reconnecting;
+    const auto &nav = *guidance_hold.last();
+    const unsigned arrow = grey ? p.dim : p.accent, num = grey ? p.dim : p.primary, sub = grey ? p.dim : p.secondary;
+    ring(x.fresh ? x.e.proximity : 0, grey ? p.dim : p.accent, p);
+    const bool rb = nav.maneuver == Maneuver::Roundabout;
+    std::optional<Maneuver> then;
+    if (x.fresh && !grey) then = x.e.then;
+    if (rb) {
+        maneuver_icon(nav.maneuver, 112, 93, 143, arrow, 0);
+        text(exit_text(nav), &gen2_76, 300, 100, 84, num);
+        text(g3::text::nav_exit, &gen3_l19, 300, 186, 22, sub);
+    } else {
+        maneuver_icon(nav.maneuver, 163, 96, 140, arrow, 0);
+        if (then) {
+            then_icon(*then, 316, 128, 52, sub);
+            text(g3::text::nav_then, &gen3_l19, 342, 184, 22, sub);
+        }
+    }
+    const auto d = nav_distance(s, nav, x);
+    const int wn = text_width(d.first, &gen2_76), wu = d.second.empty() ? 0 : text_width(d.second, &gen3_l30);
+    const int left = centre - (wn + (wu ? 6 + wu : 0)) / 2;
+    text(d.first, &gen2_76, left + wn / 2, 246, 84, num);
+    if (wu) text(d.second, &gen3_l30, left + wn + 6 + wu / 2, 286, 36, sub);
+    int bottom_top = 372;
+    if (rb && then) {
+        const int wt = text_width(g3::text::nav_then, &gen3_l19);
+        const int l = centre - (wt + 9 + 40) / 2;
+        text(g3::text::nav_then, &gen3_l19, l + wt / 2, 331, 22, sub);
+        then_icon(*then, l + wt + 9, 322, 40, sub);
+        bottom_top = 378;
+    }
+    bottom_line(s, x, view, bottom_top, p);
+}
+
+void draw_hybrid(const ApplicationSnapshot &s, const hmi::Derived &d, g3::GuidanceView view, const NavExtras &x,
+                 const Palette &p) {
+    // Top: the turn, primary. Hybrid shows other app states by their headline only.
+    if (view == g3::GuidanceView::Status) {
+        ring(0, p.accent, p);
+        text(gen2::nav_headline(s.navigation.state), &gen2_42, centre, 136, 50, p.primary);
+    } else if (view == g3::GuidanceView::Offline) {
+        ring(0, p.accent, p);
+        icon(&gen3_icon_phoneoff_big, centre - 52 - 60, 108, p.secondary);
+        text(gen2::dash, &gen2_76, centre + 60, 118, 84, p.secondary);
+    } else {
+        const bool grey = view == g3::GuidanceView::Reconnecting;
+        const auto &nav = *guidance_hold.last();
+        const unsigned arrow = grey ? p.dim : p.accent, num = grey ? p.dim : p.primary, sub = grey ? p.dim : p.secondary;
+        ring(x.fresh ? x.e.proximity : 0, grey ? p.dim : p.accent, p);
+        const bool rb = nav.maneuver == Maneuver::Roundabout;
+        std::optional<Maneuver> then;
+        if (x.fresh && !grey) then = x.e.then;
+        const auto dist = nav_distance(s, nav, x);
+        unsigned a = rb ? 120 : (then ? 130 : 160);
+        const std::string exit = rb ? exit_text(nav) : std::string();
+        const int w_exit = rb ? text_width(exit, &gen2_76) : 0;
+        const int w_num = text_width(dist.first, &gen2_76);
+        const int w_unit = dist.second.empty() ? 0 : text_width(dist.second, &gen3_l30);
+        const int w_dist = w_num + (w_unit ? 6 + w_unit : 0);
+        const int w_then = (!rb && then) ? 44 : 0;
+        const int gap = 14, row_max = 360;  // the ring's inner edge is about 398 px wide at the row's centre
+        const int rest = (rb ? gap + w_exit : 0) + gap + w_dist + (w_then ? gap + w_then : 0);
+        if (int(a) + rest > row_max) a = unsigned(std::max(80, row_max - rest));
+        const int total = int(a) + rest;
+        int left = centre - total / 2;
+        const int mid = 160;  // vertical centre of the turn row
+        maneuver_icon(nav.maneuver, left, mid - int(a) / 2, a, arrow, 0);
+        left += int(a) + gap;
+        if (rb) {
+            text(exit, &gen2_76, left + w_exit / 2, mid - 52, 84, num);
+            text(g3::text::nav_exit, &gen3_l19, left + w_exit / 2, mid + 28, 22, sub);
+            left += w_exit + gap;
+        }
+        text(dist.first, &gen2_76, left + w_num / 2, mid - 42, 84, num);
+        if (w_unit) text(dist.second, &gen3_l30, left + w_num + 6 + w_unit / 2, mid - 2, 36, sub);
+        left += w_dist + gap;
+        if (w_then) {
+            then_icon(*then, left, mid - 34, 44, sub);
+            text(g3::text::nav_then, &gen3_l19, left + 22, mid + 12, 22, sub);
+        }
+    }
+    // A thin rule, then oil and battery, secondary.
+    line(93, 259, 373, 259, 2, p.off, false);
+    const auto unit = s.preferences.temperature;
+    const auto &t = s.telemetry;
+    const std::array<Tile, 2> tiles = {
+        Tile{&gen3_icon_oil_small, temperature_header(unit), g3::temperature_value(t[unsigned(Metric::Oil)], unit), oil_colour(d.oil, p)},
+        Tile{&gen3_icon_battery_small, g3::text::unit_v, g3::battery_value(t[unsigned(Metric::Voltage)]), battery_colour(d.battery, p)}};
+    for (unsigned i = 0; i < 2; ++i) {
+        const int cx = 171 + int(i) * 124, header_top = 276;
+        const int w_text = text_width(tiles[i].header, &gen3_l19), w = 28 + 6 + w_text, left = cx - w / 2;
+        icon(tiles[i].icon, left, header_top, p.secondary);
+        text(tiles[i].header, &gen3_l19, left + 28 + 6 + w_text / 2, header_top, 28, p.secondary);
+        const bool dash = tiles[i].value == gen2::dash;
+        text(tiles[i].value, &gen2_44, cx, 306, 50, dash ? p.secondary : tiles[i].color);
+    }
+    // Bottom line; at a roundabout with a following maneuver, the "then" hint takes it (owner-reviewed canvas).
+    const bool rb_then = view == g3::GuidanceView::Live && guidance_hold.last() &&
+                         guidance_hold.last()->maneuver == Maneuver::Roundabout && x.fresh && x.e.then &&
+                         x.warning == pod::PhoneWarning::None;
+    if (rb_then) {
+        const int wt = text_width(g3::text::nav_then, &gen3_l19);
+        const int left = centre - (wt + 9 + 34) / 2;
+        text(g3::text::nav_then, &gen3_l19, left + wt / 2, 386, 22, p.secondary);
+        then_icon(*x.e.then, left + wt + 9, 380, 34, p.secondary);
+    } else {
+        bottom_line(s, x, view, 380, p);
+    }
+}
+
 void draw_footer(const Gen2FaceOptions &options, const Palette &p) {
     if (options.bench_label) text(options.bench_label, &gen2_14, centre, footer_top, footer_lh, p.secondary);
 }
 
-hmi::Screen gen2_screen(g3::Mode mode) {
-    switch (mode) {
-    case g3::Mode::Hybrid: return hmi::Screen::Hybrid;
-    case g3::Mode::Navigation: return hmi::Screen::Navigation;
-    default: return hmi::Screen::Codes;
-    }
-}
 } // namespace
 
 void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const Gen2FaceOptions &options) {
@@ -264,9 +512,16 @@ void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const 
     texts.clear();
     lines_used = 0;
 
-    if (nav.mode() == g3::Mode::Hybrid || nav.mode() == g3::Mode::Navigation || nav.mode() == g3::Mode::Codes) {
-        gen2_face_render_screen(s, gen2_screen(nav.mode()),
-                                nav.mode() == g3::Mode::Codes ? hmi::Mode::Codes : hmi::Mode::Navigation, options);
+    const auto view = guidance_hold.update(s.navigation, now_ms);
+    auto extras = nav_extras(now_ms);
+    if (view == g3::GuidanceView::Live && extras.fresh) held_extras = extras.e;
+    else if (view != g3::GuidanceView::Reconnecting) held_extras.reset();
+    if (view == g3::GuidanceView::Reconnecting && held_extras) {
+        extras.fresh = true;
+        extras.e = *held_extras;
+    }
+    if (nav.mode() == g3::Mode::Codes) {
+        gen2_face_render_screen(s, hmi::Screen::Codes, hmi::Mode::Codes, options);
         return;
     }
 
@@ -276,6 +531,8 @@ void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const 
     lv_obj_set_style_bg_color(scr, lv_color_hex(p.ground), 0);
     lv_obj_set_style_bg_opa(scr, LV_OPA_COVER, 0);
     if (nav.mode() == g3::Mode::SpeedRpm) draw_speed(s, p);
+    else if (nav.mode() == g3::Mode::Navigation) draw_navigation(s, view, extras, p);
+    else if (nav.mode() == g3::Mode::Hybrid) draw_hybrid(s, d, view, extras, p);
     else draw_telemetry(s, d, nav.page(), p);
     text(gen2_face_clock_text(s), &gen3_l30, centre, clock_top, clock_lh, p.primary);
     draw_footer(options, p);
@@ -288,9 +545,7 @@ bool gen3_face_swipe(g3::SwipeDirection direction, std::uint64_t now_ms) {
 g3::Mode gen3_face_mode() { return navigator ? navigator->mode() : g3::Mode::Telemetry; }
 
 unsigned gen3_face_layout_conflicts() {
-    if (gen3_face_mode() == g3::Mode::Hybrid || gen3_face_mode() == g3::Mode::Navigation ||
-        gen3_face_mode() == g3::Mode::Codes)
-        return gen2_face_layout_conflicts();
+    if (gen3_face_mode() == g3::Mode::Codes) return gen2_face_layout_conflicts();
     lv_obj_update_layout(lv_scr_act());
     unsigned conflicts = 0;
     for (std::size_t i = 0; i < texts.size(); ++i) {

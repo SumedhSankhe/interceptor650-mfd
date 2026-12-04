@@ -180,6 +180,13 @@ The owner authorized implementing gen3 on 2026-12-03, in reviewed PRs on top of 
   - The display model gains vehicle speed (`010D`) and the bank-2 short-term trim (`0108`). Speed shows in mph when miles are selected.
   - On the bench on 2026-12-03 the owner judged the flashed face to look right. That covered the Telemetry pages, paging and the Speed and RPM mode, on bench power with no adapter, so engine values were dashes.
   - Not drawn on the gen3 screens: the trouble-code count pill.
+- **Navigation and Hybrid (third PR):** `gen3_face.cpp` now draws both; only Codes is still drawn by gen2.
+  - Extras from each app frame: the "then" maneuver, the proximity step, the route distance remaining, units, and "no distance" (`0xFFF6`). Extracted by `mfd::pod::extras_from`; the board keeps the latest in `pod_nav.cpp`.
+  - Phone warning frames (`42`, `44`) take the bottom line for 5 s (placeholder) and leave the last guidance in place. The incoming-call frame is not documented, so calls are not shown.
+  - Short phone drops keep the last instruction greyed for 20 s (placeholder), with its units, "no distance" and a dimmed ring (`mfd::gen3::GuidanceHold`). A silent but connected app gets the same grace. After the grace, or with no guidance to hold, it shows the app's headline ("Guidance expired"); only a lost link shows "Phone offline". A recent phone warning takes the bottom line in every state.
+  - Navigation distances follow the units the app sends.
+  - Arrows reuse the earlier faces' maneuver masks.
+  - The owner judged both screens to look right with a route running in the app on the bench, 2026-12-03.
 - **Choices the record left open, made in code as proposals:**
   - a swipe to the left shows the next page;
   - the pause runs 30 s from the last horizontal swipe;
