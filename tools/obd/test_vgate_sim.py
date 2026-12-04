@@ -1,0 +1,255 @@
+"""Tests for the Vgate adapter simulator's reply logic (no Bluetooth, no winrt).
+
+Run from the repository root:
+    python -m unittest discover -s tools/obd -p "test_vgate_sim.py" -v
+"""
+import contextlib
+import io
+import re
+import tempfile
+import unittest
+from pathlib import Path
+
+import vgate_sim as sim_mod
+from vgate_sim import PARAMS, PROMPT, Simulator
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parent.parent
+TSV = HERE / "reconstructed-64.tsv"
+OBD_HPP = REPO / "firmware" / "include" / "mfd" / "obd.hpp"
+TOLERANCE = 0.8  # one least significant bit of the coarsest encoding is 0.78 (trims)
+
+
+def reply(sim, cmd):
+    """The reply text for one command: the last chunk without its prompt."""
+    chunks = sim.respond(cmd)
+    assert chunks[-1].endswith(PROMPT), chunks
+    return chunks[-1][: -len(PROMPT)]
+
+
+def firmware_decode(pid, payload):
+    """Decode a Mode 01 payload with the formulas in firmware/include/mfd/obd.hpp decode() and values.tsv."""
+    a = payload[0]
+    b = payload[1] if len(payload) > 1 else 0
+    word = 256 * a + b
+    if pid == 0x0C:
+        return word / 4
+    if pid in (0x5C, 0x0F, 0x05):
+        return a - 40.0
+    if pid == 0x0B or pid == 0x0D:
+        return float(a)
+    if pid == 0x0E:
+        return a / 2.0 - 64
+    if pid in (0x04, 0x11, 0x2F):
+        return round(a * 1000.0 / 255) / 10
+    if pid in (0x06, 0x07, 0x08, 0x09):
+        return round((a - 128) * 1000.0 / 128) / 10
+    raise AssertionError("no formula for %02X" % pid)
+
+
+def tsv_rows():
+    rows = []
+    for line in TSV.read_text(encoding="utf-8").splitlines()[1:]:
+        cells = line.split("\t")
+        rows.append((cells[0], cells[1:]))
+    return rows
+
+
+class WireList(unittest.TestCase):
+    def test_matches_firmware_wire_requests(self):
+        text = OBD_HPP.read_text(encoding="utf-8")
+        block = text[text.index("wire_requests[] = {"): text.index("};", text.index("wire_requests[] = {"))]
+        firmware = re.findall(r'"([A-Z0-9@]+)\\r"', block)
+        self.assertEqual(firmware, sim_mod.WIRE_REQUESTS)
+
+
+class Setup(unittest.TestCase):
+    def test_setup_commands_return_ok(self):
+        s = Simulator(1)
+        for cmd in ("ATE0", "ATL0", "ATS1", "ATH1"):
+            self.assertEqual(reply(s, cmd), "OK", cmd)
+
+    def test_identity_commands(self):
+        s = Simulator(1)
+        self.assertEqual(reply(s, "ATI"), "ELM327 v2.3")
+        self.assertEqual(reply(s, "AT@1"), "OBDII to RS232 Interpreter")
+        self.assertEqual(reply(s, "ATDP"), "AUTO, ISO 15765-4 (CAN 11/500)")
+        self.assertEqual(reply(s, "ATDPN"), "A6")
+
+    def test_voltage_has_one_decimal(self):
+        s = Simulator(1)
+        for _ in range(50):
+            s.step()
+            self.assertRegex(reply(s, "ATRV"), r"^\d+\.\dV$")
+
+    def test_echo_until_ate0(self):
+        s = Simulator(1)
+        self.assertEqual(s.respond("ATI"), ["ATI\r", "ELM327 v2.3\r\r>"])
+        self.assertEqual(s.respond("ATE0"), ["ATE0\r", "OK\r\r>"])
+        self.assertEqual(s.respond("ATI"), ["ELM327 v2.3\r\r>"])
+
+    def test_headers_after_ath1(self):
+        s = Simulator(1)
+        self.assertEqual(reply(s, "0100"), "41 00 B7 BE C0 11")
+        reply(s, "ATH1")
+        self.assertEqual(reply(s, "0100"), "7E8 06 41 00 B7 BE C0 11")
+
+
+class Bitmaps(unittest.TestCase):
+    def test_bitmaps_match_tsv(self):
+        s = Simulator(1)
+        s.respond("ATH1")
+        tsv = {name: cells for name, cells in tsv_rows()}
+        for cmd, base in (("0100", 0x00), ("0120", 0x20), ("0140", 0x40)):
+            expected = tsv[cmd]
+            self.assertEqual(set(expected), {expected[0]}, "TSV columns differ for " + cmd)
+            payload = expected[0].replace(" ", "")
+            self.assertEqual(sim_mod.BITMAPS[base], payload, cmd)
+            self.assertEqual(reply(s, cmd), "7E8 06 41 %02X %s" % (base, " ".join(payload[i:i + 2] for i in range(0, 8, 2))))
+
+    def test_bitmap_ranges_end_as_the_firmware_expects(self):
+        # 0140 ends with a clear bit, so the firmware never asks for 0160; 0100 and 0120 set their last bit.
+        self.assertEqual(int(sim_mod.BITMAPS[0x40], 16) & 1, 0)
+        self.assertEqual(int(sim_mod.BITMAPS[0x00], 16) & 1, 1)
+        self.assertEqual(int(sim_mod.BITMAPS[0x20], 16) & 1, 1)
+
+    def test_every_simulated_pid_is_supported(self):
+        supported = sim_mod.supported_pids()
+        for pid in list(PARAMS) + list(sim_mod.STATIC):
+            self.assertIn(pid, supported, "%02X is not in the support bitmaps" % pid)
+
+    def test_unsupported_pids_get_no_data(self):
+        s = Simulator(1)
+        s.respond("ATH1")
+        for cmd in ("0142", "0105", "012F", "011F", "0160", "0900"):
+            self.assertEqual(reply(s, cmd), "NO DATA", cmd)
+
+
+class Decoding(unittest.TestCase):
+    def test_formulas_reproduce_tsv_decoded_values(self):
+        # Values are the ones values.tsv and the bench record give for these raw payloads.
+        self.assertEqual(firmware_decode(0x0C, bytes.fromhex("1958")), 1622)
+        self.assertEqual(firmware_decode(0x0C, bytes.fromhex("19C1")), 1648.25)
+        self.assertEqual(firmware_decode(0x5C, bytes([0x39])), 17)
+        self.assertEqual(firmware_decode(0x0F, bytes([0x3A])), 18)
+        self.assertEqual(firmware_decode(0x0E, bytes([0xAA])), 21)
+        self.assertEqual(firmware_decode(0x0B, bytes([0x3E])), 62)
+        self.assertEqual(firmware_decode(0x07, bytes([0x81])), 0.8)
+        self.assertAlmostEqual(firmware_decode(0x11, bytes([0x29])), 16.1, places=6)
+        self.assertAlmostEqual(firmware_decode(0x06, bytes([0x7A])), -4.7, places=6)
+
+    def test_encode_round_trips_through_firmware_formula(self):
+        for pid in PARAMS:
+            for value in (PARAMS[pid].lo, PARAMS[pid].mean, PARAMS[pid].hi):
+                raw = sim_mod.encode(pid, value)
+                self.assertLess(abs(firmware_decode(pid, raw) - value), TOLERANCE, "%02X %s" % (pid, value))
+
+
+class PidReplies(unittest.TestCase):
+    def test_each_pid_reply_decodes_inside_its_clamp(self):
+        for seed in (1, 2, 3):
+            s = Simulator(seed)
+            s.respond("ATH1")
+            for _ in range(2000):
+                s.step()
+                for pid, p in PARAMS.items():
+                    text = reply(s, "01%02X" % pid)
+                    data = bytes.fromhex("".join(text.split()[2:]))  # "7E8 PCI 41 PID data..."
+                    self.assertEqual(data[:2], bytes([0x41, pid]), text)
+                    value = firmware_decode(pid, data[2:])
+                    self.assertGreaterEqual(value, p.lo - TOLERANCE, "%02X %s" % (pid, text))
+                    self.assertLessEqual(value, p.hi + TOLERANCE, "%02X %s" % (pid, text))
+                volts = float(reply(s, "ATRV")[:-1])
+                self.assertGreaterEqual(volts, sim_mod.ADAPTER_VOLTAGE.lo - 0.05)
+                self.assertLessEqual(volts, sim_mod.ADAPTER_VOLTAGE.hi + 0.05)
+
+    def test_static_status_replies_are_the_recorded_payloads(self):
+        s = Simulator(1)
+        s.respond("ATH1")
+        for pid, payload in sim_mod.STATIC.items():
+            self.assertEqual(reply(s, "01%02X" % pid), "7E8 %02X 41 %02X %s" % (
+                len(payload) // 2 + 2, pid, " ".join(payload[i:i + 2] for i in range(0, len(payload), 2))))
+
+    def test_values_move_slowly(self):
+        s = Simulator(9)
+        previous = s.values[0x0C]
+        steps = []
+        for _ in range(500):
+            s.step()
+            steps.append(abs(s.values[0x0C] - previous))
+            previous = s.values[0x0C]
+        self.assertLess(sum(steps) / len(steps), PARAMS[0x0C].sd)
+
+    def test_dtc_no_codes(self):
+        s = Simulator(1)
+        self.assertEqual(reply(s, "03"), "43 00")
+        self.assertEqual(reply(s, "07"), "47 00")
+        self.assertEqual(reply(s, "0A"), "4A 00")
+        s.respond("ATH1")
+        self.assertEqual(reply(s, "03"), "7E8 02 43 00")
+        self.assertEqual(reply(s, "07"), "7E8 02 47 00")
+        self.assertEqual(reply(s, "0A"), "7E8 02 4A 00")
+
+
+class Refusals(unittest.TestCase):
+    def test_forbidden_and_unlisted_commands_get_question_mark(self):
+        s = Simulator(1)
+        for cmd in ("ATZ", "ATSP0", "ATSP6", "ATTP6", "ATWS", "ATCV1200", "ATPP0FSV01", "ATSP", "04", "0400",
+                    "0902", "02", "08", "0200", "09", "0A00", "ATXX", "ATE1", "ATS0", "ATL1", ""):
+            self.assertEqual(reply(s, cmd), "?", repr(cmd))
+
+    def test_forbidden_commands_change_nothing(self):
+        s = Simulator(1)
+        s.respond("ATH1")
+        before = reply(s, "010C")
+        for cmd in ("ATZ", "ATSP6", "ATWS", "ATCV1200", "ATPP0FSV01", "04"):
+            reply(s, cmd)
+        self.assertTrue(s.headers)
+        self.assertTrue(reply(s, "010C").startswith("7E8 04 41 0C "))
+        self.assertIsNotNone(before)
+
+
+class Determinism(unittest.TestCase):
+    def test_same_seed_same_sequence(self):
+        def run(seed):
+            s = Simulator(seed)
+            s.respond("ATH1")
+            out = []
+            for _ in range(60):
+                s.step()
+                out.extend(reply(s, "01%02X" % pid) for pid in PARAMS)
+                out.append(reply(s, "ATRV"))
+            return out
+
+        self.assertEqual(run(42), run(42))
+        self.assertNotEqual(run(42), run(43))
+
+
+class Derive(unittest.TestCase):
+    def test_derive_reads_valid_sums_and_voltage(self):
+        lines = [
+            "2026-12-03T20:32:31.875Z I (59963) obd: OBD sum pid=010C name=engine_rpm q=valid link=1 t=59052 "
+            "age=196 raw=2E23 engine_rpm=2952.75rpm\n",
+            "2026-12-03T20:32:31.875Z I (59964) obd: OBD sum pid=010C name=engine_rpm q=missing link=0 t=0 "
+            "age=1 raw=- \n",
+            "2026-12-03T20:32:31.875Z I (59965) obd: OBD sum pid=0101 name=monitor_status q=valid link=1 t=1 "
+            "age=2 raw=00446C00 monitor=x\n",
+            "2026-12-03T20:32:31.875Z I (59966) obd: OBD reading m=voltage_raw q=valid src=adapter v=10.700 at=1\n",
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "log.txt"
+            path.write_text("".join(lines), encoding="utf-8")
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                try:
+                    sim_mod.derive(path)
+                except SystemExit:
+                    pass
+        self.assertIn('0x0C: Param("engine_rpm", "rpm", 2952.75, 0.00, 2952.75, 2952.75),  # n=1', buf.getvalue())
+        self.assertIn("ADAPTER_VOLTAGE = Param(\"adapter_voltage\", \"V\", 10.70, 0.00, 10.70, 10.70)  # n=1",
+                      buf.getvalue())
+        self.assertIn("# static 0101: 00446C00 x1", buf.getvalue())
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -69,6 +69,27 @@ caffeinate -dims python3 tools/cts/bench.py /dev/cu.usbmodem1101 ~/mfd-private/l
 - the ambient temperature;
 - anything unusual on the screen.
 
+## Bench OBD simulator (Vgate stand-in)
+
+`tools/obd/vgate_sim.py` replaces the Vgate iCar Pro on a Windows PC, so the board's `live` image can run OBD acquisition at the desk. It advertises service `0x18F0`, takes commands on `0x2AF1` and answers on `0x2AF0`, like the adapter in the [bench record](../../docs/verification-vgate-bench.md). It answers only the commands the firmware sends, with ELM327-style replies. Values are not measurements: each polled PID is a normal sample around the mean and standard deviation of the 2026-12-03 ride log, smoothed so tiles do not flicker. It is not an ECU and models no faults.
+
+- **Unpowered real adapter.** Both advertise `0x18F0`, and the board connects to the first it finds. Keep the real Vgate unpowered (ignition off, or out of range) while the simulator runs.
+- **Windows.** Bluetooth on, and the winrt packages that `tools/ble/coex_adapter.py` uses (`winrt-runtime`, `winrt-Windows.Devices.Bluetooth`, `winrt-Windows.Devices.Bluetooth.GenericAttributeProfile`, `winrt-Windows.Storage.Streams`). Windows cannot set the advertised name, so the board matches the service UUID.
+
+~~~powershell
+# run until Ctrl+C; the log file must be new and kept outside the repository
+python tools/obd/vgate_sim.py --log C:\mfd-private\sim\sim-20261204.log
+
+# parameter table, and its derivation from the ride log (both print and exit)
+python tools/obd/vgate_sim.py --stats
+python tools/obd/vgate_sim.py --derive docs/evidence/2026-12-03-ride/20261203T203131Z-bike.log.gz
+
+# tests (no Bluetooth needed)
+python -m unittest discover -s tools/obd -p "test_vgate_sim.py" -v
+~~~
+
+Capture the board's log with `tools/cts/bench.py` as in "Live image and capturing its log" above. `--seed N` fixes the random sequence; the seed is printed at start. Stop with Ctrl+C. A restart begins from the adapter's power-on reply state (echo on, no headers) with a new random seed unless `--seed` is given. Within one run the state persists across board reconnects, as the bench adapter did; the board sends its setup commands again on each connection.
+
 ## ANCS capture (bench)
 
 A local-only bench variant for the [native Google Maps validation plan](../../docs/research/native-google-maps-ios/validation-plan.md), stages B to D. `firmware/build.sh ancs` is exactly `live` plus `-DMFD_ANCS_CAPTURE=ON` (`ancs_capture.c`); it is not in `all` or CI. Without the flag, `live` is unchanged. Flash the app only at 0x10000 and keep the board's `nvs`. To return to the ordinary image, rebuild `live` and flash it the same way ([restore record](../../docs/verification-cts.md)).

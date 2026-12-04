@@ -16,6 +16,7 @@ void gen3_face_render(const mfd::ApplicationSnapshot &snapshot, std::uint64_t no
 bool gen3_face_swipe(mfd::gen3::SwipeDirection direction, std::uint64_t now_ms);
 
 mfd::gen3::Mode gen3_face_mode();
+mfd::gen3::Page gen3_face_page();
 
 // Endurance diagnostics, as gen2_face_layout_conflicts(): text boxes of the latest gen3 render that overlap one
 // another or reach outside the radius-226 circle. Screens drawn by gen2 are counted by the gen2 check.

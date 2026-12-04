@@ -1,0 +1,11 @@
+base=C:/Users/Sumedh/mfd-private/lvgl-psram-2026-12-04/base-app.log
+cand=C:/Users/Sumedh/mfd-private/lvgl-psram-2026-12-04/cand-app.log
+LP0 counters (last heap line): base ps_alloc=0 cand ps_alloc=122817 ps_realloc=209288 fb_alloc=0 fb_realloc=0
+group | steady free med base/cand (delta) | lifetime min base/cand | largest min b/c | dma min b/c | full refresh us median b/c (%) p95 b/c (%) max b/c
+Telemetry:Health | 91455/95651 (+4196) | 43176/48764 | 31744/31744 | 35388/40976 | 46378/47953 (+3.4%) 47758/49161 (+2.9%) 49975/53142
+Telemetry:Riding | 91811/95651 (+3840) | 43176/48764 | 31744/31744 | 35388/40976 | 45348/46853 (+3.3%) 46744/48037 (+2.8%) 47309/48658
+Telemetry:Tuning | 91811/95651 (+3840) | 43176/48764 | 31744/31744 | 35388/40976 | 46192/47634 (+3.1%) 47474/48935 (+3.1%) 48076/50078
+SpeedRpm | 84199/95635 (+11436) | 43176/48868 | 31744/31744 | 35388/41080 | 80864/83050 (+2.7%) 82666/84970 (+2.8%) 83861/87759
+Hybrid | 90003/95631 (+5628) | 43176/48764 | 31744/31744 | 35388/40976 | 65876/67305 (+2.2%) 67158/68777 (+2.4%) 68004/69041
+Navigation | 91247/95651 (+4404) | 43176/48764 | 31744/31744 | 35388/40976 | 63404/65064 (+2.6%) 65023/66345 (+2.0%) 65335/66829
+ALL | refresh median 47323/48594 (+2.7%) p95 81538/83703 (+2.7%) max 83861/87759 (2x base max = 167722)
