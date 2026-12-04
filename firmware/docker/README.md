@@ -108,10 +108,12 @@ what a distributed image must carry besides the repository's own `LICENSE` and `
 - **Only linked code.** It reads the app's and the bootloader's linker maps and counts an archive member only
   if the memory map places it, then finds each member's source through `compile_commands.json`.
 - **Every linked source belongs to a reviewed package.** The package table in the script assigns sources by
-  path (ESP-IDF, NimBLE, TinyCrypt, FreeRTOS, Mbed TLS, LVGL, the Waveshare components, `esp_lcd_sh8601`, the
-  Liberation-derived fonts, this project) and prebuilt libraries by archive name (Espressif Bluetooth
-  controller, PHY and coexistence blobs, Xtensa libhal, newlib's `libc`/`libm`, the GCC runtime). Anything
-  else fails the build, so a new dependency needs a reviewed entry before an ordinary image builds.
+  path (ESP-IDF, NimBLE, TinyCrypt, FreeRTOS, Mbed TLS, LVGL, the Waveshare components, `esp_lcd_sh8601`, this
+  project) and prebuilt libraries by archive name (Espressif Bluetooth controller, PHY and coexistence blobs,
+  Xtensa libhal, newlib's `libc`/`libm`, the GCC runtime). LVGL bitmap fonts in the project are assigned by the
+  font their `Opts: --font ...` header names (Liberation Sans Bold, Orbitron Black), whatever the file is
+  called. Anything else, including a font converted from a font no package lists, fails the build, so a new
+  dependency needs a reviewed entry before an ordinary image builds.
 - **What it holds.** Each package's licence text and NOTICE file from the pinned tree (identical texts once),
   and, for every linked source whose leading comment names a copyright holder other than Espressif, that
   comment verbatim, with the standard text added where the comment gives only an SPDX identifier (MIT,

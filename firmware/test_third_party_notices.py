@@ -172,6 +172,38 @@ class GenerateTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "under no known package"):
                 tree.generate()
 
+    def test_converted_fonts_are_assigned_by_their_source_font(self):
+        def font(name, ttf):
+            return ("/*****\n * Size: 30 px\n * Bpp: 4\n"
+                    f" * Opts: --font {ttf} --size 30 --bpp 4 --format lvgl -o {name}\n *****/\n"
+                    "#include \"lvgl.h\"\n")
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = Tree(Path(tmp))
+            main = tree.project / "firmware/waveshare/main"
+            tree.write(main / "digits_30.c", font("digits_30.c", "Orbitron-Black.ttf"))       # any file name
+            tree.write(main / "label_19.c", font("label_19.c", "work/LiberationSans-Bold.ttf"))
+            tree.objects["esp-idf/main"] += ["digits_30.c", "label_19.c"]
+            tree.sources.update({"digits_30.c": main / "digits_30.c", "label_19.c": main / "label_19.c"})
+            tree.build_with(placed=["esp-idf/main/libmain.a(app.c.obj)", "esp-idf/main/libmain.a(digits_30.c.obj)",
+                                    "esp-idf/main/libmain.a(label_19.c.obj)"])
+            tree.write(main / "font-notices.txt", "Liberation and Orbitron notices\n")
+            text = tree.generate()
+            self.assertIn("* Orbitron (Orbitron Black", text)
+            self.assertIn("* Liberation Fonts", text)
+            self.assertIn("Licence: OFL-1.1; linked objects: 1", text)
+
+            tree.write(main / "label_19.c", font("label_19.c", "work/BenchSans.ttf"))
+            with self.assertRaisesRegex(ValueError, "converted from BenchSans.ttf, which no reviewed package"):
+                tree.generate()
+
+    def test_project_code_is_not_a_font(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = Tree(Path(tmp))
+            tree.build_with(placed=["esp-idf/main/libmain.a(app.c.obj)"])
+            text = tree.generate()
+            self.assertNotIn("Liberation", text)
+            self.assertNotIn("Orbitron", text)
+
     def test_spdx_without_known_text_is_an_error(self):
         with tempfile.TemporaryDirectory() as tmp:
             tree = Tree(Path(tmp))
