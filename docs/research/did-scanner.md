@@ -244,7 +244,7 @@ The scanner image draws a full-screen status page on LVGL's top layer, over the 
 |---|---|---|
 | `WAIT: VGATE` (amber) | no Vgate link yet | phone Bluetooth stays off |
 | `LINKING` / `READING CODES` | link up, setup or Mode 03 | wait |
-| `SCANNING nn%` (blue) | probe and sweep | wait; not ready yet |
+| `SCANNING nn%` (blue) + progress bar | probe and sweep: the bar is position out of the sweep size (3,328 for tiers A and B); "about N min left" is the remaining positions over the smoothed measured rate (an estimate that moves as the rate settles or the ECU is slow on some ranges) | wait; not ready yet |
 | `POLLING` + `START SCENARIOS` (green) | sweep done, answered identifiers polled once a second | connect the phone (clock), run the scenarios |
 | `ECU SILENT` (amber) | ECU not answering (ignition off?); position saved | switch ignition on, or stop |
 | `NO 0x22` (red) | service 0x22 not answered in the default session; stopped, nothing more sent | tell the session |

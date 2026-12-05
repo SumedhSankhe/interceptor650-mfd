@@ -219,7 +219,11 @@ void publish_ui(const uds::Session &s, bool link_ready) {
     ui = u;
     portEXIT_CRITICAL(&ui_lock);
 }
-lv_obj_t *ui_banner, *ui_detail;
+lv_obj_t *ui_banner, *ui_detail, *ui_bar;
+// Rate of the sweep, smoothed, for the time-left estimate (LVGL task only).
+float eta_rate = 0;
+std::uint32_t eta_last_ordinal = 0;
+std::int64_t eta_last_us = 0;
 void draw_ui(lv_timer_t *) {
     Ui u;
     portENTER_CRITICAL(&ui_lock);
@@ -239,7 +243,6 @@ void draw_ui(lv_timer_t *) {
     case Phase::DtcEnd: std::snprintf(banner, sizeof banner, "READING CODES"); color = lv_color_hex(0x40a0ff); break;
     case Phase::Probe: case Phase::Sweep:
         std::snprintf(banner, sizeof banner, "SCANNING %u%%", pct); color = lv_color_hex(0x40a0ff);
-        std::snprintf(hint, sizeof hint, "wait: not ready yet");
         break;
     case Phase::Poll:
         std::snprintf(banner, sizeof banner, "POLLING"); color = lv_color_hex(0x30d060);
@@ -260,6 +263,33 @@ void draw_ui(lv_timer_t *) {
                   hint, u.link ? "linked" : "no link", unsigned(u.ordinal), unsigned(u.end), unsigned(u.answered),
                   unsigned(u.gap), unsigned(u.replies), u.clock == 2 ? "set" : u.clock == 1 ? "unverified" : "not set",
                   u.card ? "on" : "NO CARD", volts);
+    // Progress bar and time left, during the probe and sweep only.
+    const bool scanning = phase == Phase::Probe || phase == Phase::Sweep;
+    const std::int64_t t_us = esp_timer_get_time();
+    if (scanning && u.ordinal >= eta_last_ordinal && eta_last_us) {
+        const float dt = float(t_us - eta_last_us) / 1e6f;
+        if (dt > 0.2f) {
+            const float inst = float(u.ordinal - eta_last_ordinal) / dt;
+            eta_rate = eta_rate > 0 ? 0.8f * eta_rate + 0.2f * inst : inst;
+        }
+    } else if (!scanning) {
+        eta_rate = 0;
+    }
+    eta_last_ordinal = u.ordinal;
+    eta_last_us = t_us;
+    if (scanning) {
+        lv_bar_set_value(ui_bar, int(u.end ? std::uint64_t(u.ordinal) * 1000 / u.end : 0), LV_ANIM_OFF);
+        lv_obj_clear_flag(ui_bar, LV_OBJ_FLAG_HIDDEN);
+        if (eta_rate > 0.5f && u.end > u.ordinal) {
+            const unsigned left = unsigned(float(u.end - u.ordinal) / eta_rate);
+            if (left >= 90) std::snprintf(hint, sizeof hint, "about %u min left", (left + 30) / 60);
+            else std::snprintf(hint, sizeof hint, "about %u s left", left);
+        } else {
+            std::snprintf(hint, sizeof hint, "estimating time left");
+        }
+    } else {
+        lv_obj_add_flag(ui_bar, LV_OBJ_FLAG_HIDDEN);
+    }
     lv_label_set_text(ui_banner, banner);
     lv_obj_set_style_text_color(ui_banner, color, 0);
     lv_label_set_text(ui_detail, detail);
@@ -413,7 +443,14 @@ extern "C" void scanner_screen_init(void) {
     lv_obj_set_style_text_color(ui_detail, lv_color_hex(0xd0d0d0), 0);
     lv_obj_set_width(ui_detail, 340);
     lv_obj_set_style_text_align(ui_detail, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_align(ui_detail, LV_ALIGN_TOP_MID, 0, 140);
+    lv_obj_align(ui_detail, LV_ALIGN_TOP_MID, 0, 160);
+    ui_bar = lv_bar_create(page);
+    lv_bar_set_range(ui_bar, 0, 1000);
+    lv_obj_set_size(ui_bar, 300, 18);
+    lv_obj_align(ui_bar, LV_ALIGN_TOP_MID, 0, 130);
+    lv_obj_set_style_bg_color(ui_bar, lv_color_hex(0x303030), LV_PART_MAIN);
+    lv_obj_set_style_bg_color(ui_bar, lv_color_hex(0x40a0ff), LV_PART_INDICATOR);
+    lv_obj_add_flag(ui_bar, LV_OBJ_FLAG_HIDDEN);
     draw_ui(nullptr);
     lv_timer_create(draw_ui, 500, nullptr);
 }
