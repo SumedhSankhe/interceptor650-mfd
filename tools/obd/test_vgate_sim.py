@@ -246,6 +246,101 @@ class Refusals(unittest.TestCase):
         self.assertIsNotNone(before)
 
 
+class SyntheticUds(unittest.TestCase):
+    """--uds-test-data: service 0x22 answered with SYNTHETIC test data (never the bike's identifiers)."""
+
+    def sim(self):
+        s = Simulator(1, uds=True)
+        for cmd in ("ATE0", "ATH1"):
+            s.respond(cmd)
+        return s
+
+    def test_off_by_default(self):
+        s = Simulator(1)
+        s.respond("ATH1")
+        self.assertEqual(reply(s, "22F187"), "?")
+        self.assertEqual(reply(s, "ATSH7E0"), "?")
+
+    def test_positive_single_frame(self):
+        s = self.sim()
+        text = reply(s, "22F187")
+        self.assertTrue(text.startswith("7E8 10 0C 62 F1 87 53 59"), text)  # 12 bytes: first frame, one consecutive
+        self.assertEqual(len(text.split("\r")), 2)
+
+    def test_multi_frame_reassembles(self):
+        s = self.sim()
+        data = reassemble(reply(s, "22F1A0"))
+        self.assertEqual(data[:3], bytes([0x62, 0xF1, 0xA0]))
+        self.assertEqual(data[3:], sim_mod.SYNTHETIC_DIDS[0xF1A0])
+
+    def test_switch_and_counter_move(self):
+        s = self.sim()
+        self.assertEqual(reply(s, "220102"), "7E8 04 62 01 02 00")
+        s.switch = 1
+        self.assertEqual(reply(s, "220102"), "7E8 04 62 01 02 01")
+        s.step()
+        self.assertEqual(reply(s, "221005"), "7E8 05 62 10 05 00 01")
+
+    def test_unknown_identifier_is_out_of_range(self):
+        s = self.sim()
+        self.assertEqual(reply(s, "220BAD"), "7E8 03 7F 22 31")
+
+    def test_identifying_identifiers_are_refused(self):
+        s = self.sim()
+        for did in sim_mod.IDENTIFYING_DIDS:
+            self.assertEqual(reply(s, "22%04X" % did), "?")
+
+    def test_forbidden_services_still_refused(self):
+        s = self.sim()
+        for cmd in ("1001", "1003", "2701", "2EF18000", "2F0100", "3101", "14FFFFFF", "1101", "2801", "8501", "3400", "3700",
+                    "04", "ATZ", "ATSP6", "ATWS", "ATCV1200", "ATPP0FSV01", "22", "22F1", "22F1800"):
+            self.assertEqual(reply(s, cmd), "?", repr(cmd))
+
+    def test_other_read_only_services(self):
+        s = self.sim()
+        self.assertEqual(reply(s, "215A"), "7E8 05 61 5A 11 22 33")
+        self.assertEqual(reply(s, "2101"), "7E8 03 7F 21 11")
+        self.assertEqual(reply(s, "0600"), "7E8 06 46 00 C0 00 00 00")
+        self.assertEqual(reply(s, "0601"), "NO DATA")
+        vin = reassemble(reply(s, "0902"))
+        self.assertEqual(vin[:3], bytes([0x49, 0x02, 0x01]))
+        self.assertEqual(vin[3:], sim_mod.SYNTHETIC_VIN)
+        self.assertEqual(reassemble(reply(s, "090A"))[3:], sim_mod.SYNTHETIC_ECU_NAME)
+        self.assertEqual(reply(Simulator(1), "215A"), "?")   # off by default
+        self.assertEqual(reply(Simulator(1, uds=True), "215A"), "NO DATA")  # headers not on yet
+        s.uds_awake = False
+        for cmd in ("215A", "0600", "0902", "090A"):
+            self.assertEqual(reply(s, cmd), "NO DATA", cmd)
+
+    def test_asleep_ecu_is_silent(self):
+        s = self.sim()
+        s.uds_awake = False
+        for cmd in ("22F187", "220BAD", "0100", "010C", "03"):
+            self.assertEqual(reply(s, cmd), "NO DATA", cmd)
+        self.assertTrue(reply(s, "ATRV").endswith("V"))
+        s.uds_awake = True
+        self.assertTrue(reply(s, "0100").startswith("7E8"))
+
+    def test_labelled_synthetic(self):
+        self.assertIn("SYNTHETIC", sim_mod.__doc__)
+        self.assertIn("NOT identifiers or values from the motorcycle", sim_mod.__doc__)
+
+
+def reassemble(text):
+    """ISO 15765-2 message bytes from the adapter's lines (first frame and consecutive frames)."""
+    lines = [l.split() for l in text.split("\r")]
+    first = [int(x, 16) for x in lines[0][1:]]
+    if first[0] >> 4 == 0:
+        return bytes(first[1:1 + first[0]])
+    total = ((first[0] & 15) << 8) | first[1]
+    data = first[2:]
+    for n, line in enumerate(lines[1:], 1):
+        frame = [int(x, 16) for x in line[1:]]
+        assert frame[0] == 0x20 | (n & 15)
+        data += frame[1:]
+    return bytes(data[:total])
+
+
 class Determinism(unittest.TestCase):
     def test_same_seed_same_sequence(self):
         def run(seed):

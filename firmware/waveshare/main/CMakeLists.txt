@@ -254,8 +254,23 @@ if(MFD_OBD_PHONE)
        OR NOT CONFIG_BT_NIMBLE_NVS_PERSIST)
         message(FATAL_ERROR "MFD_OBD_PHONE is the only option of its image and requires the 58-row draw buffers and sdkconfig.ble.defaults;sdkconfig.ble-cts.defaults;sdkconfig.ble-cts-persist.defaults;sdkconfig.vgate-cts.defaults")
     endif()
-    target_sources(${COMPONENT_LIB} PRIVATE vgate_bench.c obd_bench.cpp cts_bench.c cts_clock.cpp)
+    # MFD_SCANNER (#130, docs/research/did-scanner.md): the identifier scanner image. The same sources with the adapter
+    # link owned by the read-only UDS scan session (scanner.cpp) instead of the OBD acquisition (obd_bench.cpp).
+    # Local-only variant `scanner`, flashed to the ota_0 slot; never a release image.
+    if(MFD_SCANNER)
+        set(mfd_obd_glue scanner.cpp)
+        target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_SCANNER=1)
+    else()
+        set(mfd_obd_glue obd_bench.cpp)
+    endif()
+    target_sources(${COMPONENT_LIB} PRIVATE vgate_bench.c ${mfd_obd_glue} cts_bench.c cts_clock.cpp)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_OBD_PHONE=1 MFD_OBD_BENCH=1 MFD_CTS_BENCH=1 MFD_CTS_PERSIST=1)
+    # The slot switch (#130): the console command `scanner` in live, `live` in the scanner image. Needs the OTA
+    # partition table (firmware/waveshare/partitions.csv); without the scanner slot the command refuses.
+    target_sources(${COMPONENT_LIB} PRIVATE boot_switch.c)
+endif()
+if(MFD_SCANNER AND (NOT MFD_OBD_PHONE OR NOT MFD_SD_LOG))
+    message(FATAL_ERROR "MFD_SCANNER is a variant of the live image (MFD_OBD_PHONE) and needs MFD_SD_LOG")
 endif()
 if(MFD_ANCS_CAPTURE)
     # ANCS capture bench (docs/research/native-google-maps-ios/validation-plan.md, stages B-D): the live image plus

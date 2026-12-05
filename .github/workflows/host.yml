@@ -49,6 +49,10 @@ jobs:
           npm --version
       - name: Test BLE and OBD Python tools
         run: python3 -m unittest discover -s tools/ble -p "test_*.py"
+      - name: Test the identifier scanner tools (#130)
+        run: |
+          python3 -m unittest discover -s tools/scanner -p "test_*.py"
+          python3 -m unittest discover -s tools/obd -p "test_vgate_sim.py"
       - name: Test the gen2 font glyph sets
         run: python3 -m unittest discover -s tools/fonts -p "test_*.py"
       - name: Build and test C++17 and SVG renderer
@@ -69,6 +73,7 @@ jobs:
           g++ "${flags[@]}" firmware/test/obd_parameters_test.cpp -o simulator/build/obd_parameters_test
           g++ "${flags[@]}" firmware/test/obd_mode09_test.cpp -o simulator/build/obd_mode09_test
           g++ "${flags[@]}" firmware/test/obd_view_test.cpp -o simulator/build/obd_view_test
+          g++ "${flags[@]}" firmware/test/uds_scan_test.cpp -o simulator/build/uds_scan_test
           g++ "${flags[@]}" firmware/test/hmi_test.cpp -o simulator/build/hmi_test
           g++ "${flags[@]}" firmware/test/hmi_navigator_test.cpp -o simulator/build/hmi_navigator_test
           g++ "${flags[@]}" firmware/test/gen3_test.cpp -o simulator/build/gen3_test
@@ -94,6 +99,7 @@ jobs:
           simulator/build/obd_parameters_test
           simulator/build/obd_mode09_test
           simulator/build/obd_view_test
+          simulator/build/uds_scan_test
           simulator/build/hmi_test
           simulator/build/hmi_navigator_test
           simulator/build/gen3_test

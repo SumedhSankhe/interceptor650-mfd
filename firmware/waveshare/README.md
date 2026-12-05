@@ -135,6 +135,10 @@ ANCS mem t_us=<n> phase=<token> free_int=<B> largest_int=<B> min_int=<B> free_ps
   - `sd probe`, and `sd format`, which **erases** the card. Both are refused while the logger has the card.
 - **Cost:** about 70 KB of flash for FAT; the internal-heap minimum falls from about 77.5 KB to about 68 KB, and to about 60.6 KB during a download.
 
+## Identifier scanner (#130, local only)
+
+`firmware/build.sh scanner` is `live` plus `-DMFD_SCANNER=ON`: the adapter link is owned by a read-only UDS service 0x22 identifier scan (`scanner.cpp`) instead of the OBD acquisition. It is not in `all` or CI. It lives in the `ota_0` slot of the OTA partition table (`partitions.csv`: `live` stays at 0x10000, `nvs` unchanged); the console commands `scanner` (in `live`) and `live` (in the scanner) switch the boot slot. Design, flash steps and log format: [docs/research/did-scanner.md](../../docs/research/did-scanner.md). The partition table needs one full USB flash to adopt.
+
 ## Tripper pod in live
 
 The board stands in for a Royal Enfield Tripper navigation pod, so the official app pairs with it and sends directions and the time; see the [pod record](../../docs/verification-tripper-pod.md) and ADR-018. `-DMFD_POD_LISTEN=ON` (`pod_listen.c`, `pod_nav.cpp`) is part of `live` and `ancs` since 2026-12-03; the separate `pod` bench variant is retired. Pair once from the app's Tripper Pod screen with the PIN the board shows; the iPhone must not also hold a system-level Bluetooth bond with the board (forget it in Settings > Bluetooth), or the app reports "Already connected". Keep the board's `nvs` when flashing (its static identity address is what the app remembers).

@@ -17,6 +17,9 @@
 #endif
 #ifdef MFD_OBD_BENCH
 #include "obd_bench.hpp"
+#ifdef MFD_SCANNER
+extern "C" void scanner_screen_init(void);
+#endif
 #endif
 
 extern "C" uint32_t dashboard_boot_ms(void);
@@ -212,6 +215,9 @@ extern "C" void dashboard_start(void) {
 #endif
 #ifdef MFD_OBD_BENCH
     obd_bench_init(settings, clock_settings);
+#endif
+#ifdef MFD_SCANNER
+    scanner_screen_init();  // the #130 scanner's status page over the face (scanner.cpp)
 #endif
     lv_obj_set_style_bg_color(lv_scr_act(),lv_color_hex(0x090d12),0);
     lv_obj_clear_flag(lv_scr_act(),LV_OBJ_FLAG_SCROLLABLE);
