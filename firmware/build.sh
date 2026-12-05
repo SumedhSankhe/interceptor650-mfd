@@ -76,11 +76,11 @@ ribbon-emu-dump30|emulator|-DMFD_ENDURANCE=ON -DMFD_VIRTUAL_PANEL=ON -DMFD_LVGL_
 # `all`, and therefore CI, skips them, so nothing checks that they still compile. Their source is unchanged.
 RETIRED='rtc wifi ble-central ble-peripheral ble-dual cts cts-persist vgate vgate-cts coex'
 
-# Local-only variants (owner decision, 2026-12-02): CI builds only images that run on the bike. The mock
-# dashboard, the endurance and OBD benches and the emulator image are still in use on the bench, so they are
-# not retired, but `all`, and therefore CI, skips them too: build them by name, and nothing checks that they
-# still compile.
-LOCAL_ONLY='dashboard endurance endurance-58 obd qemu-endurance qemu-refresh-log qemu-refresh-log-retained qemu-refresh-log-scenes ancs live-lvpsram live-lvpsram-base live-lvpsram-retained live-lvpsram-scenes ribbon-emu ribbon-emu-base ribbon-emu-dump ribbon-emu-dump30 ribbon-live ribbon-live-base links-base links-parallel links-fault'
+# CI images (owner decision, 2026-12-02): `all`, and therefore CI, builds only the images that run on the
+# bike. This is an allowlist: every other variant that is not retired is local only (the mock dashboard, the
+# endurance, OBD and link-timing benches, the emulator images). Build those by name; nothing checks that they
+# still compile. A new variant is local only until it is added here.
+CI_IMAGES='live'
 
 BASE_IMAGE='espressif/idf@sha256:bf72fe7a15c22849a9a94147301165a545fb8905d97c176cf748e3e4614cac84'
 PROJECT_DIR=firmware/waveshare
@@ -94,11 +94,12 @@ variant_row() {
 
 variant_names() { printf '%s\n' "$VARIANTS" | awk -F'|' 'NF {print $1}'; }
 is_retired() { [[ " $RETIRED " == *" $1 "* ]]; }
-is_local_only() { [[ " $LOCAL_ONLY " == *" $1 "* ]]; }
+is_ci_image() { [[ " $CI_IMAGES " == *" $1 "* ]]; }
+is_local_only() { ! is_retired "$1" && ! is_ci_image "$1"; }
 active_names() {
   local n
   for n in $(variant_names); do
-    if ! is_retired "$n" && ! is_local_only "$n"; then printf '%s\n' "$n"; fi
+    if is_ci_image "$n"; then printf '%s\n' "$n"; fi
   done
 }
 
@@ -165,8 +166,8 @@ case "${1:-}" in
   -h|--help) usage; exit 0 ;;
   --version) project_version "$(checkout_dirty)"; exit ;;
   --list)
-    printf '%s\n' "$VARIANTS" | awk -F'|' -v retired=" $RETIRED " -v local_only=" $LOCAL_ONLY " \
-      'NF {printf "%-15s %-10s %s%s\n", $1, $2, $5, (index(retired, " " $1 " ") ? "  [retired: not in all or CI]" : index(local_only, " " $1 " ") ? "  [local only: not in all or CI]" : "")}'
+    printf '%s\n' "$VARIANTS" | awk -F'|' -v retired=" $RETIRED " -v ci=" $CI_IMAGES " \
+      'NF {printf "%-15s %-10s %s%s\n", $1, $2, $5, (index(retired, " " $1 " ") ? "  [retired: not in all or CI]" : index(ci, " " $1 " ") ? "" : "  [local only: not in all or CI]")}'
     exit 0 ;;
 esac
 
