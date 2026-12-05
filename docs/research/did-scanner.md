@@ -278,6 +278,10 @@ Measured, engine **off**, ignition on, Vgate first then phone (28 s):
 - The board's RTC stayed unset (`oscillator-stopped`): the RE app sends only the time of day (`50` frame) and nothing writes the RTC from it, so every record has `unix_ms=0`. The assumption "the board logs real time set by the RE app" was wrong for this path. `align.py` now takes `--poll-time HH:MM:SS` (phone time the screen showed POLLING) or `--boot-time`.
 - `sd get` could not open files while the scanner ran (the SD mount allowed 3 open files, all in use); the scanner build now allows 6. Workaround used: switch to `live` first.
 
+## Second bike session: engine running (2026-12-05, console log LOG00257, private)
+
+Rescan from position 0 with the engine **on** (`ATRV` 13.2 V at the start, RPM up to about 1,324 during the sweep): **again all 3,322 requests of tiers A and B answered `7F 22 22`**, none positive, in 238 s. So the refusal is the same with the engine off at 10.7 V and with the engine running at 13.2 V. Together the two sweeps say service 0x22 is implemented but refuses every identifier in the default session whatever the engine or battery state, so this route stays closed under the read-only, default-session rules. Not tried (outside the rules): the extended session, security access. Not scanned: tier C (about 62,000 identifiers), and other read-only services (0x19, 0x21, 0x1A) that the scanner does not send.
+
 ## Open items
 
 - Functional (`7DF`) addressing is used; if it gets no `0x22` answer the first run may need physical `7E0` (`ATSH7E0` is on the allowlist; the session does not send it yet).
