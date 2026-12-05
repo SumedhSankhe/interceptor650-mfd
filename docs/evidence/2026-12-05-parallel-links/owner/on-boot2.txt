@@ -1,0 +1,313 @@
+# reset at host 2026-12-05T03:18:58.586055+00:00
+   0.507s I (404) boot: Loaded app from partition at offset 0x10000
+   0.507s I (407) MSPI Timing: Enter psram timing tuning
+   0.507s I (408) esp_psram: Found 8MB PSRAM device
+   0.507s I (408) esp_psram: Speed: 80MHz
+   0.722s I (492) mmu_psram: Read only data copied and mapped to SPIRAM
+   0.722s I (543) mmu_psram: Instructions copied and mapped to SPIRAM
+   0.722s I (543) cpu_start: Multicore app
+   0.926s I (751) esp_psram: SPI SRAM memory test OK
+   0.926s I (759) cpu_start: Pro cpu start user code
+   0.926s I (759) cpu_start: cpu freq: 240000000 Hz
+   0.927s I (759) app_init: Application information:
+   0.927s I (759) app_init: Project name:     interceptor650_mfd
+   0.927s I (760) app_init: App version:      v0.1.0-2-g009a8f9b289a-dirty
+   0.927s I (760) app_init: Compile time:     Dec  5 2026 01:28:51
+   0.927s I (760) app_init: ELF file SHA256:  0d2c945e7...
+   0.927s I (760) app_init: ESP-IDF:          v5.5.6
+   0.927s I (760) efuse_init: Min chip rev:     v0.0
+   0.927s I (760) efuse_init: Max chip rev:     v0.99
+   0.927s I (761) efuse_init: Chip rev:         v0.2
+   0.927s I (762) esp_psram: Adding pool of 5952K of PSRAM memory to heap allocator
+   0.927s I (762) esp_psram: Adding pool of 61K of PSRAM memory gap generated due to end address alignment of drom to the heap allocator
+   0.927s I (762) spi_flash: detected chip: generic
+   0.927s I (762) spi_flash: flash io: qio
+   0.927s W (763) i2c: This driver is an old driver, please migrate your application code to adapt `driver/i2c_master.h`
+   0.927s I (763) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+   0.927s I (763) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+   0.927s I (764) main_task: Started on CPU0
+   0.927s I (764) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+   0.927s I (765) main_task: Calling app_main()
+   0.927s E (806) sdmmc_sd: sdmmc_init_sd_if_cond: send_if_cond (1) returned 0x108
+   0.927s E (806) vfs_fat_sdmmc: sdmmc_card_init failed (0x108).
+   0.927s SD mount=fail err=ESP_ERR_INVALID_RESPONSE
+   0.927s SD log=off reason=no-card-or-not-fat
+   1.329s I (1126) lcd_Model: 0xff
+   1.329s I (1126) example: panel selector=0xff
+   1.329s I (1126) example: Initialize SPI bus
+   1.329s I (1126) example: Install panel IO
+   1.329s I (1127) example: Install SH8601 panel driver
+   1.329s I (1127) sh8601: LCD panel create success, version: 2.0.1
+   1.532s I (1380) example: shared I2C 400 kHz: ESP_OK
+   1.532s I (1380) example: Initialize LVGL library
+   1.532s I (1380) example: draw buffers: rows=58 count=1 bytes=54056 where=internal psram_tx=driver-staging internal_used=55300
+   1.532s I (1380) example: Register display driver to LVGL
+   1.532s I (1382) example: Install LVGL tick timer
+   1.532s I (1383) example: Starting LVGL task
+   1.532s I (1422) example: Start MFD mock timeline
+   1.532s I (1463) clock: rtc=oscillator-stopped error=ESP_OK unix=946711211 quality=0 raw=00 00 00 00 91 20 07 01 06 01 00 us=701472
+   1.532s I (1469) memory: psram_free=6147692 psram_min=6008952
+   1.734s I (1469) mfd: step=0 mode=0 uptime_us=707787 free=164903 min=132356 largest=90112 design=0 first_dashboard_ms=0 reset_reason=3
+   1.734s CTS boot us=775524
+   1.734s CTS nvs=ESP_OK
+   1.937s I (1691) vgate: VGATE ble event=sync own_addr_type=1
+   1.937s CTS identity=stored persist=1 bonds=0 solicit=1805+ancs
+   1.937s CTS advertising=1 rc=0 interval_us=20000 solicit=1805+ancs us=931508
+   1.937s POD state t_us=932259 what=adv detail=fast
+   4.373s I (4286) obd: OBD config first_deadline_ms=8000 deadline_ms=2000 grace_ms=2000 poll_ms=1000/1000/1000/1000 max_timeouts=3 correction_v=1.0 stale_ms=3000
+   4.373s I (4287) obd: OBD config tiers medium_ms=3000 slow_ms=10000 info_ms=60000 dtc_ms=60000 param_stale_factor=3 param_stale_floor_ms=3000
+   4.373s CTS init us=2747904 free=65819 largest=31744
+   4.373s I (4303) example: links: started during playback begin_us=774717 took_us=2767122 stack_hwm=3828 int_min=41984
+   4.982s I (4808) vgate: VGATE link state=connecting rssi=-47 rc=0
+   5.185s I (5082) startup: handoff mem=hold_end us=4320206 int_free=88455 int_min=41984 ps_free=5676208 ps_min=5564580
+   5.185s I (5084) startup: handoff mem=strips_ready us=4322443 int_free=92911 int_min=41984 ps_free=5675136 ps_min=5564580
+   5.793s I (5605) startup: handoff mem=ribbon_mid us=4843114 int_free=88559 int_min=41984 ps_free=5675108 ps_min=5564580
+   6.196s I (5989) startup: ribbon: strips=10 frames=52 duration_us=903792 inv_px_total=3306100 refresh_us_total=857012 refresh_us_max=56143
+   6.196s I (6037) startup: handoff: hold_end_to_dashboard_us=955012 final_full_refresh_us=46656
+   6.196s I (6037) startup: handoff mem=after us=5275980 int_free=96367 int_min=41984 ps_free=5676296 ps_min=5564580
+   6.196s I (6038) startup: startup animation: complete=1 frames=150/150 late=96 slip_us=695571 total_us=4568789
+   6.196s I (6040) memory: psram_free=6118668 psram_min=5564580
+   6.196s I (6040) mfd: step=1 mode=0 uptime_us=5278813 free=96659 min=41984 largest=31744 design=0 first_dashboard_ms=0 reset_reason=3
+   6.196s I (6042) main_task: Returned from app_main()
+   6.613s I (6545) memory: psram_free=6118996 psram_min=5564580
+   6.613s I (6546) mfd: step=2 mode=0 uptime_us=5784371 free=101267 min=41984 largest=31744 design=0 first_dashboard_ms=0 reset_reason=3
+   6.813s I (6597) example: first dashboard refresh: uptime_us=5835045 render_ms=48 pixels=217156
+   7.229s I (7040) memory: psram_free=6118996 psram_min=5564580
+   7.229s I (7040) mfd: step=3 mode=0 uptime_us=6278951 free=101267 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+   7.229s I (7042) lvp: lvp=heap us=6280699 free=101267 min=41984 largest=31744 dfree=93479 dmin=34196 dlargest=31744 psfree=6118996 psmin=5564580 pslargest=6029312 ps_alloc=241 fb_alloc=0 ps_realloc=759 fb_realloc=0
+   7.645s I (7540) memory: psram_free=6118996 psram_min=5564580
+   7.645s I (7540) mfd: step=4 mode=0 uptime_us=6778927 free=101267 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+   8.249s I (8040) memory: psram_free=6118996 psram_min=5564580
+   8.249s I (8040) mfd: step=5 mode=0 uptime_us=7278936 free=101267 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+   8.249s I (8042) lvp: lvp=heap us=7280666 free=101267 min=41984 largest=31744 dfree=93479 dmin=34196 dlargest=31744 psfree=6118996 psmin=5564580 pslargest=6029312 ps_alloc=241 fb_alloc=0 ps_realloc=759 fb_realloc=0
+   8.679s I (8540) memory: psram_free=6118996 psram_min=5564580
+   8.679s I (8540) mfd: step=6 mode=0 uptime_us=7778917 free=101267 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+   9.109s I (9040) memory: psram_free=6118996 psram_min=5564580
+   9.109s I (9040) mfd: step=7 mode=0 uptime_us=8278922 free=101267 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+   9.109s I (9042) lvp: lvp=heap us=8280664 free=101267 min=41984 largest=31744 dfree=93479 dmin=34196 dlargest=31744 psfree=6118996 psmin=5564580 pslargest=6029312 ps_alloc=241 fb_alloc=0 ps_realloc=759 fb_realloc=0
+   9.524s I (9288) obd: OBD status t_s=8 acq=connecting link=0 ecu=0 timeouts=0 desyncs=0 drops_req=0 late=0 old_link=0 unsolicited=0 write_fail=0 ev_dropped=0 internal=0 failed_links=0 scans=1 connects=0 ble_drops=0 conn_fail=0 stuck=0 disc_fail=0 ble_write_err=0 stack_hwm=4252 elf=0d2c945e7
+   9.524s I (9294) vgate: VGATE mem phase=periodic int_free=101267 int_min=41984 int_largest=31744 dma_free=93479 dma_min=34196 dma_largest=31744
+   9.728s I (9540) memory: psram_free=6118996 psram_min=5564580
+   9.728s I (9540) mfd: step=8 mode=0 uptime_us=8778919 free=101267 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  10.137s I (10040) memory: psram_free=6118996 psram_min=5564580
+  10.137s I (10040) mfd: step=9 mode=0 uptime_us=9278928 free=101267 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  10.137s I (10042) lvp: lvp=heap us=9280668 free=101267 min=41984 largest=31744 dfree=93479 dmin=34196 dlargest=31744 psfree=6118996 psmin=5564580 pslargest=6029312 ps_alloc=241 fb_alloc=0 ps_realloc=759 fb_realloc=0
+  10.743s I (10540) memory: psram_free=6118996 psram_min=5564580
+  10.743s I (10540) mfd: step=10 mode=0 uptime_us=9778931 free=101267 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  11.151s I (11040) memory: psram_free=6118996 psram_min=5564580
+  11.151s I (11041) mfd: step=11 mode=0 uptime_us=10279026 free=101267 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  11.151s I (11042) lvp: lvp=heap us=10280666 free=101267 min=41984 largest=31744 dfree=93479 dmin=34196 dlargest=31744 psfree=6118996 psmin=5564580 pslargest=6029312 ps_alloc=241 fb_alloc=0 ps_realloc=759 fb_realloc=0
+  11.757s I (11545) memory: psram_free=6118996 psram_min=5564580
+  11.757s I (11546) mfd: step=12 mode=0 uptime_us=10784482 free=101267 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  12.162s I (12040) memory: psram_free=6118996 psram_min=5564580
+  12.162s I (12041) mfd: step=13 mode=0 uptime_us=11279031 free=101267 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  12.162s I (12042) lvp: lvp=heap us=11280690 free=101267 min=41984 largest=31744 dfree=93479 dmin=34196 dlargest=31744 psfree=6118996 psmin=5564580 pslargest=6029312 ps_alloc=305 fb_alloc=0 ps_realloc=824 fb_realloc=0
+  12.768s I (12540) memory: psram_free=6118996 psram_min=5564580
+  12.768s I (12540) mfd: step=14 mode=0 uptime_us=11779004 free=101267 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  12.972s I (12817) vgate: VGATE link event=connect_stuck action=cancel rc=2 conn_active=0
+  12.972s I (12817) vgate: VGATE link state=idle why=connect_stuck
+  13.176s I (13040) memory: psram_free=6118996 psram_min=5564580
+  13.176s I (13040) mfd: step=15 mode=0 uptime_us=12278964 free=101267 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  13.176s I (13042) lvp: lvp=heap us=12280251 free=101267 min=41984 largest=31744 dfree=93479 dmin=34196 dlargest=31744 psfree=6118996 psmin=5564580 pslargest=6029312 ps_alloc=305 fb_alloc=0 ps_realloc=824 fb_realloc=0
+  13.785s I (13540) memory: psram_free=6118996 psram_min=5564580
+  13.785s I (13540) mfd: step=16 mode=0 uptime_us=12779003 free=101267 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  13.988s I (13890) vgate: VGATE link state=connecting rssi=-82 rc=0
+  14.191s I (14040) memory: psram_free=6118996 psram_min=5564580
+  14.191s I (14040) mfd: step=17 mode=0 uptime_us=13279015 free=101267 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  14.191s I (14042) lvp: lvp=heap us=13280674 free=101267 min=41984 largest=31744 dfree=93479 dmin=34196 dlargest=31744 psfree=6118996 psmin=5564580 pslargest=6029312 ps_alloc=305 fb_alloc=0 ps_realloc=824 fb_realloc=0
+  14.391s I (14156) vgate: VGATE link state=discover conn=3 itvl=40
+  14.391s I (14207) vgate: VGATE link event=mtu status=0 mtu=247
+  14.391s I (14298) obd: OBD status t_s=13 acq=connecting link=0 ecu=0 timeouts=0 desyncs=0 drops_req=0 late=0 old_link=0 unsolicited=0 write_fail=0 ev_dropped=0 internal=0 failed_links=0 scans=2 connects=1 ble_drops=0 conn_fail=1 stuck=1 disc_fail=0 ble_write_err=0 stack_hwm=4124 elf=0d2c945e7
+  14.391s I (14304) vgate: VGATE mem phase=periodic int_free=101267 int_min=41984 int_largest=31744 dma_free=93479 dma_min=34196 dma_largest=31744
+  14.594s I (14540) memory: psram_free=6118996 psram_min=5564580
+  14.594s I (14541) mfd: step=18 mode=0 uptime_us=13779031 free=101267 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  15.001s I (14857) vgate: VGATE link state=ready conn=3
+  15.001s I (14857) vgate: VGATE mem phase=ready int_free=101243 int_min=41984 int_largest=31744 dma_free=93455 dma_min=34196 dma_largest=31744
+  15.001s I (14869) obd: OBD link up gen=1 app_link=1
+  15.204s I (15041) memory: psram_free=6119140 psram_min=5564580
+  15.204s I (15042) mfd: step=19 mode=0 uptime_us=14280245 free=101251 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  15.204s I (15049) lvp: lvp=heap us=14287294 free=97027 min=41984 largest=31744 dfree=89239 dmin=34196 dlargest=31744 psfree=6119140 psmin=5564580 pslargest=6029312 ps_alloc=317 fb_alloc=0 ps_realloc=838 fb_realloc=0
+  15.607s I (15540) memory: psram_free=6119140 psram_min=5564580
+  15.607s I (15541) mfd: step=20 mode=0 uptime_us=14779030 free=97043 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  16.227s I (16040) memory: psram_free=6119140 psram_min=5564580
+  16.227s I (16041) mfd: step=21 mode=0 uptime_us=15279577 free=96823 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  16.227s I (16042) lvp: lvp=heap us=15280683 free=96823 min=41984 largest=31744 dfree=89035 dmin=34196 dlargest=31744 psfree=6119140 psmin=5564580 pslargest=6029312 ps_alloc=318 fb_alloc=0 ps_realloc=838 fb_realloc=0
+  16.634s I (16545) memory: psram_free=6118804 psram_min=5564580
+  16.634s I (16546) mfd: step=22 mode=0 uptime_us=15784480 free=99127 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  17.244s I (17040) memory: psram_free=6118804 psram_min=5564580
+  17.244s I (17041) mfd: step=23 mode=0 uptime_us=16279301 free=101047 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  17.244s I (17042) lvp: lvp=heap us=16280754 free=101047 min=41984 largest=31744 dfree=93259 dmin=34196 dlargest=31744 psfree=6118804 psmin=5564580 pslargest=6029312 ps_alloc=387 fb_alloc=0 ps_realloc=911 fb_realloc=0
+  17.658s I (17539) memory: psram_free=6118804 psram_min=5564580
+  17.658s I (17540) mfd: step=24 mode=0 uptime_us=16778081 free=92727 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  17.861s I (17608) obd: OBD dtc mode=03 name=stored status=none link=1 t=16846 n=0 overflow=0 layout=1 nrc=00 codes=- ok=1
+  18.064s POD state t_us=17186424 what=connected detail=-
+  18.064s CTS link=1 itvl_us=30000 latency=0 timeout_ms=720 enc=0 auth=0 bonded=0 keysize=0 us=17186642
+  18.064s E (17950) NimBLE: ble_gap_adv_validate rc=6
+  18.064s 
+  18.064s CTS advertising=0 rc=6 interval_us=152500 solicit=1805+ancs us=17189309
+  18.064s POD state t_us=17190008 what=adv detail=start-failed
+  18.064s CTS discovery service=1805 start=33 end=38 attempt=1
+  18.266s I (18039) memory: psram_free=6118804 psram_min=5564580
+  18.266s I (18040) mfd: step=25 mode=0 uptime_us=17278211 free=92727 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  18.266s I (18042) lvp: lvp=heap us=17280728 free=92727 min=41984 largest=31744 dfree=84939 dmin=34196 dlargest=31744 psfree=6118320 psmin=5564580 pslargest=6029312 ps_alloc=388 fb_alloc=0 ps_realloc=914 fb_realloc=0
+  18.266s CTS characteristic uuid=2a2b value=35 properties=12
+  18.266s CTS characteristic uuid=2a0f value=38 properties=02
+  18.467s I (18216) obd: OBD dtc mode=07 name=pending status=none link=1 t=17454 n=0 overflow=0 layout=1 nrc=00 codes=- ok=1
+  18.467s CTS mtu=247
+  18.467s I (18397) obd: OBD dtc mode=0A name=permanent status=none link=1 t=17635 n=0 overflow=0 layout=1 nrc=00 codes=- ok=1
+  18.669s I (18539) memory: psram_free=6118804 psram_min=5564580
+  18.669s I (18540) mfd: step=26 mode=0 uptime_us=17778263 free=99511 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  18.669s CTS discovery done ct=35 ct_cccd=36 lti=38 service_changed=8 sc_cccd=9 attempt=1
+  18.669s CTS read chr=2a0f phase=before status=261 att=5
+  18.873s CTS read chr=2a2b status=261 att=5 enc=0 auth=0 bonded=0
+  18.873s CTS pairing-request reason=att-rejected skipped=pod us=17907177
+  18.873s POD rx t_us=17966410 op=unk len=20 crc=ok hex=2100000000000000000000000000000000004045
+  18.873s POD rx t_us=17967013 op=unk len=20 crc=ok hex=508713000000000000000000000000000000052a
+  18.873s POD state t_us=17967082 what=time detail=19:19
+  18.873s POD rx t_us=17967412 op=unk len=20 crc=ok hex=300000000000000000000000000000000000428b
+  18.873s POD state t_us=17967488 what=phone-char detail=reply-queued
+  19.073s POD state t_us=18086419 what=phone-service detail=found
+  19.073s POD state t_us=18206451 what=phone-char detail=props=84
+  19.073s POD tx t_us=18206471 hex=30303030303030303030000000000000000049c2 rc=0
+  19.275s I (19039) memory: psram_free=6118804 psram_min=5564580
+  19.275s I (19040) mfd: step=27 mode=0 uptime_us=18278341 free=92727 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  19.275s I (19042) lvp: lvp=heap us=18280728 free=92727 min=41984 largest=31744 dfree=84939 dmin=34196 dlargest=31744 psfree=6118320 psmin=5564580 pslargest=6029312 ps_alloc=393 fb_alloc=0 ps_realloc=918 fb_realloc=0
+  19.375s I (19286) obd: OBD status t_s=18 acq=polling link=1 ecu=1 timeouts=0 desyncs=0 drops_req=0 late=0 old_link=0 unsolicited=0 write_fail=0 ev_dropped=0 internal=0 failed_links=0 scans=2 connects=1 ble_drops=0 conn_fail=1 stuck=1 disc_fail=0 ble_write_err=0 stack_hwm=4124 elf=0d2c945e7
+  19.375s I (19292) vgate: VGATE mem phase=periodic int_free=92727 int_min=41984 int_largest=31744 dma_free=84939 dma_min=34196 dma_largest=31744
+  19.789s I (19539) memory: psram_free=6118804 psram_min=5564580
+  19.789s I (19540) mfd: step=28 mode=0 uptime_us=18778284 free=92727 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  20.192s I (20040) memory: psram_free=6118804 psram_min=5564580
+  20.192s I (20041) mfd: step=29 mode=0 uptime_us=19279347 free=92727 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  20.192s I (20042) lvp: lvp=heap us=19280727 free=92727 min=41984 largest=31744 dfree=84939 dmin=34196 dlargest=31744 psfree=6118804 psmin=5564580 pslargest=6029312 ps_alloc=398 fb_alloc=0 ps_realloc=921 fb_realloc=0
+  20.593s I (20539) memory: psram_free=6118804 psram_min=5564580
+  20.593s I (20540) mfd: step=30 mode=0 uptime_us=19778111 free=92727 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  21.211s I (21039) memory: psram_free=6118804 psram_min=5564580
+  21.211s I (21040) mfd: step=31 mode=0 uptime_us=20278275 free=92727 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  21.211s I (21042) lvp: lvp=heap us=20280781 free=92727 min=41984 largest=31744 dfree=84939 dmin=34196 dlargest=31744 psfree=6118320 psmin=5564580 pslargest=6029312 ps_alloc=400 fb_alloc=0 ps_realloc=924 fb_realloc=0
+  21.614s I (21544) memory: psram_free=6119136 psram_min=5564580
+  21.614s I (21545) mfd: step=32 mode=0 uptime_us=20783481 free=99511 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  22.222s I (22040) memory: psram_free=6119136 psram_min=5564580
+  22.222s I (22041) mfd: step=33 mode=0 uptime_us=21279372 free=100967 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  22.222s I (22042) lvp: lvp=heap us=21280742 free=100967 min=41984 largest=31744 dfree=93179 dmin=34196 dlargest=31744 psfree=6119136 psmin=5564580 pslargest=6029312 ps_alloc=462 fb_alloc=0 ps_realloc=988 fb_realloc=0
+  22.630s I (22539) memory: psram_free=6119136 psram_min=5564580
+  22.630s I (22540) mfd: step=34 mode=0 uptime_us=21778359 free=100343 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  23.237s I (23040) memory: psram_free=6119136 psram_min=5564580
+  23.237s I (23041) mfd: step=35 mode=0 uptime_us=22279378 free=99431 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  23.237s I (23042) lvp: lvp=heap us=22280725 free=99431 min=41984 largest=31744 dfree=91643 dmin=34196 dlargest=31744 psfree=6119136 psmin=5564580 pslargest=6029312 ps_alloc=466 fb_alloc=0 ps_realloc=992 fb_realloc=0
+  23.639s I (23539) memory: psram_free=6119136 psram_min=5564580
+  23.639s I (23540) mfd: step=36 mode=0 uptime_us=22778151 free=99447 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  24.249s I (24039) memory: psram_free=6119136 psram_min=5564580
+  24.249s I (24040) mfd: step=37 mode=0 uptime_us=23278266 free=99447 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  24.249s I (24042) lvp: lvp=heap us=23280704 free=99447 min=41984 largest=31744 dfree=91659 dmin=34196 dlargest=31744 psfree=6118652 psmin=5564580 pslargest=6029312 ps_alloc=467 fb_alloc=0 ps_realloc=995 fb_realloc=0
+  24.463s I (24287) obd: OBD status t_s=23 acq=polling link=1 ecu=1 timeouts=0 desyncs=0 drops_req=0 late=0 old_link=0 unsolicited=0 write_fail=0 ev_dropped=0 internal=0 failed_links=0 scans=2 connects=1 ble_drops=0 conn_fail=1 stuck=1 disc_fail=0 ble_write_err=0 stack_hwm=4124 elf=0d2c945e7
+  24.463s I (24293) vgate: VGATE mem phase=periodic int_free=100343 int_min=41984 int_largest=31744 dma_free=92555 dma_min=34196 dma_largest=31744
+  24.664s I (24540) memory: psram_free=6119136 psram_min=5564580
+  24.664s I (24541) mfd: step=38 mode=0 uptime_us=23779162 free=100343 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  25.266s I (25040) memory: psram_free=6119136 psram_min=5564580
+  25.266s I (25041) mfd: step=39 mode=0 uptime_us=24279298 free=100327 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  25.266s I (25042) lvp: lvp=heap us=24280737 free=100327 min=41984 largest=31744 dfree=92539 dmin=34196 dlargest=31744 psfree=6119136 psmin=5564580 pslargest=6029312 ps_alloc=468 fb_alloc=0 ps_realloc=996 fb_realloc=0
+  25.669s I (25539) memory: psram_free=6119136 psram_min=5564580
+  25.669s I (25540) mfd: step=40 mode=0 uptime_us=24778323 free=100343 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  26.277s I (26040) memory: psram_free=6119136 psram_min=5564580
+  26.277s I (26041) mfd: step=41 mode=0 uptime_us=25279393 free=99431 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  26.277s I (26042) lvp: lvp=heap us=25280720 free=99431 min=41984 largest=31744 dfree=91643 dmin=34196 dlargest=31744 psfree=6119136 psmin=5564580 pslargest=6029312 ps_alloc=472 fb_alloc=0 ps_realloc=1000 fb_realloc=0
+  26.681s I (26544) memory: psram_free=6119136 psram_min=5564580
+  26.681s I (26545) mfd: step=42 mode=0 uptime_us=25783625 free=101607 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  27.292s I (27040) memory: psram_free=6119136 psram_min=5564580
+  27.292s I (27041) mfd: step=43 mode=0 uptime_us=26279371 free=100967 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  27.292s I (27042) lvp: lvp=heap us=26280738 free=100967 min=41984 largest=31744 dfree=93179 dmin=34196 dlargest=31744 psfree=6119136 psmin=5564580 pslargest=6029312 ps_alloc=534 fb_alloc=0 ps_realloc=1062 fb_realloc=0
+  27.698s I (27540) memory: psram_free=6119136 psram_min=5564580
+  27.698s I (27541) mfd: step=44 mode=0 uptime_us=26779240 free=92663 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  28.099s I (28040) memory: psram_free=6119136 psram_min=5564580
+  28.099s I (28041) mfd: step=45 mode=0 uptime_us=27279239 free=92663 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  28.099s I (28042) lvp: lvp=heap us=27280706 free=92663 min=41984 largest=31744 dfree=84875 dmin=34196 dlargest=31744 psfree=6119136 psmin=5564580 pslargest=6029312 ps_alloc=534 fb_alloc=0 ps_realloc=1064 fb_realloc=0
+  28.721s I (28540) memory: psram_free=6119136 psram_min=5564580
+  28.721s I (28541) mfd: step=46 mode=0 uptime_us=27779367 free=92663 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  29.125s I (29040) memory: psram_free=6119136 psram_min=5564580
+  29.125s I (29041) mfd: step=47 mode=0 uptime_us=28279378 free=99431 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  29.125s I (29042) lvp: lvp=heap us=28280724 free=99431 min=41984 largest=31744 dfree=91643 dmin=34196 dlargest=31744 psfree=6119136 psmin=5564580 pslargest=6029312 ps_alloc=536 fb_alloc=0 ps_realloc=1066 fb_realloc=0
+  29.532s I (29295) obd: OBD status t_s=28 acq=polling link=1 ecu=1 timeouts=0 desyncs=0 drops_req=0 late=0 old_link=0 unsolicited=0 write_fail=0 ev_dropped=0 internal=0 failed_links=0 scans=2 connects=1 ble_drops=0 conn_fail=1 stuck=1 disc_fail=0 ble_write_err=0 stack_hwm=4124 elf=0d2c945e7
+  29.532s I (29301) vgate: VGATE mem phase=periodic int_free=92663 int_min=41984 int_largest=31744 dma_free=84875 dma_min=34196 dma_largest=31744
+  29.737s I (29540) memory: psram_free=6119136 psram_min=5564580
+  29.738s I (29541) mfd: step=48 mode=0 uptime_us=28779233 free=92663 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  30.142s I (30040) memory: psram_free=6119136 psram_min=5564580
+  30.142s I (30041) mfd: step=49 mode=0 uptime_us=29279236 free=92663 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  30.142s I (30042) lvp: lvp=heap us=29280694 free=92663 min=41984 largest=31744 dfree=84875 dmin=34196 dlargest=31744 psfree=6119136 psmin=5564580 pslargest=6029312 ps_alloc=536 fb_alloc=0 ps_realloc=1068 fb_realloc=0
+  30.762s I (30540) memory: psram_free=6119136 psram_min=5564580
+  30.762s I (30541) mfd: step=50 mode=0 uptime_us=29779233 free=92663 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  31.166s I (31040) memory: psram_free=6119136 psram_min=5564580
+  31.166s I (31041) mfd: step=51 mode=0 uptime_us=30279228 free=92647 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  31.166s I (31042) lvp: lvp=heap us=30280687 free=92647 min=41984 largest=31744 dfree=84859 dmin=34196 dlargest=31744 psfree=6119136 psmin=5564580 pslargest=6029312 ps_alloc=536 fb_alloc=0 ps_realloc=1068 fb_realloc=0
+  31.798s I (31545) memory: psram_free=6118804 psram_min=5564580
+  31.798s I (31546) mfd: step=52 mode=0 uptime_us=30784446 free=92663 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  32.205s I (32040) memory: psram_free=6118804 psram_min=5564580
+  32.205s I (32041) mfd: step=53 mode=0 uptime_us=31279363 free=100967 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  32.205s I (32042) lvp: lvp=heap us=31280748 free=100967 min=41984 largest=31744 dfree=93179 dmin=34196 dlargest=31744 psfree=6118804 psmin=5564580 pslargest=6029312 ps_alloc=606 fb_alloc=0 ps_realloc=1139 fb_realloc=0
+  32.612s I (32540) memory: psram_free=6118804 psram_min=5564580
+  32.612s I (32541) mfd: step=54 mode=0 uptime_us=31779153 free=92663 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  33.219s I (33040) memory: psram_free=6118804 psram_min=5564580
+  33.219s I (33041) mfd: step=55 mode=0 uptime_us=32279349 free=92663 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  33.219s I (33042) lvp: lvp=heap us=32280712 free=92663 min=41984 largest=31744 dfree=84875 dmin=34196 dlargest=31744 psfree=6118804 psmin=5564580 pslargest=6029312 ps_alloc=609 fb_alloc=0 ps_realloc=1141 fb_realloc=0
+  33.623s I (33539) memory: psram_free=6118804 psram_min=5564580
+  33.623s I (33540) mfd: step=56 mode=0 uptime_us=32778233 free=92663 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  34.231s I (34039) memory: psram_free=6118804 psram_min=5564580
+  34.231s I (34040) mfd: step=57 mode=0 uptime_us=33278241 free=92663 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  34.231s I (34042) lvp: lvp=heap us=33280734 free=92663 min=41984 largest=31744 dfree=84875 dmin=34196 dlargest=31744 psfree=6118320 psmin=5564580 pslargest=6029312 ps_alloc=611 fb_alloc=0 ps_realloc=1146 fb_realloc=0
+  34.381s I (34293) obd: OBD status t_s=33 acq=polling link=1 ecu=1 timeouts=0 desyncs=0 drops_req=0 late=0 old_link=0 unsolicited=0 write_fail=0 ev_dropped=0 internal=0 failed_links=0 scans=2 connects=1 ble_drops=0 conn_fail=1 stuck=1 disc_fail=0 ble_write_err=0 stack_hwm=4124 elf=0d2c945e7
+  34.381s I (34299) vgate: VGATE mem phase=periodic int_free=99447 int_min=41984 int_largest=31744 dma_free=91659 dma_min=34196 dma_largest=31744
+  34.789s I (34539) memory: psram_free=6118804 psram_min=5564580
+  34.789s I (34540) mfd: step=58 mode=0 uptime_us=33778296 free=99447 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  35.193s I (35039) memory: psram_free=6118804 psram_min=5564580
+  35.193s I (35040) mfd: step=59 mode=0 uptime_us=34278259 free=92663 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  35.193s I (35042) lvp: lvp=heap us=34280743 free=92663 min=41984 largest=31744 dfree=84875 dmin=34196 dlargest=31744 psfree=6118320 psmin=5564580 pslargest=6029312 ps_alloc=614 fb_alloc=0 ps_realloc=1150 fb_realloc=0
+  35.601s I (35539) memory: psram_free=6118804 psram_min=5564580
+  35.601s I (35540) mfd: step=60 mode=0 uptime_us=34778237 free=99447 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  36.208s I (36039) memory: psram_free=6118804 psram_min=5564580
+  36.208s I (36040) mfd: step=61 mode=0 uptime_us=35278366 free=92663 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  36.208s I (36042) lvp: lvp=heap us=35280709 free=92663 min=41984 largest=31744 dfree=84875 dmin=34196 dlargest=31744 psfree=6118320 psmin=5564580 pslargest=6029312 ps_alloc=617 fb_alloc=0 ps_realloc=1154 fb_realloc=0
+  36.614s I (36544) memory: psram_free=6119136 psram_min=5564580
+  36.614s I (36545) mfd: step=62 mode=0 uptime_us=35783410 free=99431 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  37.219s I (37039) memory: psram_free=6119136 psram_min=5564580
+  37.219s I (37040) mfd: step=63 mode=0 uptime_us=36278294 free=100983 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  37.219s I (37042) lvp: lvp=heap us=36280713 free=100983 min=41984 largest=31744 dfree=93195 dmin=34196 dlargest=31744 psfree=6118652 psmin=5564580 pslargest=6029312 ps_alloc=679 fb_alloc=0 ps_realloc=1219 fb_realloc=0
+  37.622s I (37540) memory: psram_free=6119136 psram_min=5564580
+  37.622s I (37541) mfd: step=64 mode=0 uptime_us=36779193 free=100343 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  38.233s I (38040) memory: psram_free=6119136 psram_min=5564580
+  38.233s I (38041) mfd: step=65 mode=0 uptime_us=37279392 free=100343 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  38.233s I (38042) lvp: lvp=heap us=37280709 free=100343 min=41984 largest=31744 dfree=92555 dmin=34196 dlargest=31744 psfree=6119136 psmin=5564580 pslargest=6029312 ps_alloc=681 fb_alloc=0 ps_realloc=1220 fb_realloc=0
+  38.641s I (38539) memory: psram_free=6119136 psram_min=5564580
+  38.641s I (38540) mfd: step=66 mode=0 uptime_us=37778320 free=99447 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  39.247s I (39040) memory: psram_free=6119136 psram_min=5564580
+  39.247s I (39041) mfd: step=67 mode=0 uptime_us=38279499 free=99447 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  39.247s I (39042) lvp: lvp=heap us=38280445 free=99447 min=41984 largest=31744 dfree=91659 dmin=34196 dlargest=31744 psfree=6119136 psmin=5564580 pslargest=6029312 ps_alloc=683 fb_alloc=0 ps_realloc=1224 fb_realloc=0
+  39.447s I (39302) obd: OBD status t_s=38 acq=polling link=1 ecu=1 timeouts=0 desyncs=0 drops_req=0 late=0 old_link=0 unsolicited=0 write_fail=0 ev_dropped=0 internal=0 failed_links=0 scans=2 connects=1 ble_drops=0 conn_fail=1 stuck=1 disc_fail=0 ble_write_err=0 stack_hwm=4124 elf=0d2c945e7
+  39.447s I (39308) vgate: VGATE mem phase=periodic int_free=100343 int_min=41984 int_largest=31744 dma_free=92555 dma_min=34196 dma_largest=31744
+  39.650s I (39540) memory: psram_free=6119136 psram_min=5564580
+  39.650s I (39541) mfd: step=68 mode=0 uptime_us=38779229 free=100343 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  40.261s I (40040) memory: psram_free=6119136 psram_min=5564580
+  40.261s I (40041) mfd: step=69 mode=0 uptime_us=39279292 free=100327 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  40.261s I (40042) lvp: lvp=heap us=39280739 free=100327 min=41984 largest=31744 dfree=92539 dmin=34196 dlargest=31744 psfree=6119136 psmin=5564580 pslargest=6029312 ps_alloc=684 fb_alloc=0 ps_realloc=1226 fb_realloc=0
+  40.677s I (40539) memory: psram_free=6119136 psram_min=5564580
+  40.677s I (40540) mfd: step=70 mode=0 uptime_us=39778405 free=100343 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  41.283s I (41040) memory: psram_free=6119136 psram_min=5564580
+  41.283s I (41041) mfd: step=71 mode=0 uptime_us=40279369 free=99447 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  41.283s I (41042) lvp: lvp=heap us=40280723 free=99447 min=41984 largest=31744 dfree=91659 dmin=34196 dlargest=31744 psfree=6119136 psmin=5564580 pslargest=6029312 ps_alloc=688 fb_alloc=0 ps_realloc=1230 fb_realloc=0
+  41.689s I (41545) memory: psram_free=6119136 psram_min=5564580
+  41.689s I (41545) mfd: step=72 mode=0 uptime_us=40783678 free=99447 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  42.295s I (42040) memory: psram_free=6119136 psram_min=5564580
+  42.295s I (42041) mfd: step=73 mode=0 uptime_us=41279231 free=100983 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  42.295s I (42042) lvp: lvp=heap us=41280707 free=100983 min=41984 largest=31744 dfree=93195 dmin=34196 dlargest=31744 psfree=6119136 psmin=5564580 pslargest=6029312 ps_alloc=749 fb_alloc=0 ps_realloc=1292 fb_realloc=0
+  42.703s I (42540) memory: psram_free=6119136 psram_min=5564580
+  42.703s I (42541) mfd: step=74 mode=0 uptime_us=41779224 free=100983 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  43.107s I (43040) memory: psram_free=6119136 psram_min=5564580
+  43.107s I (43041) mfd: step=75 mode=0 uptime_us=42279237 free=100983 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  43.107s I (43042) lvp: lvp=heap us=42280687 free=100983 min=41984 largest=31744 dfree=93195 dmin=34196 dlargest=31744 psfree=6119136 psmin=5564580 pslargest=6029312 ps_alloc=749 fb_alloc=0 ps_realloc=1292 fb_realloc=0
+  43.712s I (43540) memory: psram_free=6119136 psram_min=5564580
+  43.712s I (43541) mfd: step=76 mode=0 uptime_us=42779354 free=100983 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  44.117s I (44039) memory: psram_free=6119136 psram_min=5564580
+  44.117s I (44040) mfd: step=77 mode=0 uptime_us=43278208 free=99431 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
+  44.117s I (44042) lvp: lvp=heap us=43280691 free=99431 min=41984 largest=31744 dfree=91643 dmin=34196 dlargest=31744 psfree=6119136 psmin=5564580 pslargest=6029312 ps_alloc=750 fb_alloc=0 ps_realloc=1294 fb_realloc=0
+  44.436s I (44286) obd: OBD status t_s=43 acq=polling link=1 ecu=1 timeouts=0 desyncs=0 drops_req=0 late=0 old_link=0 unsolicited=0 write_fail=0 ev_dropped=0 internal=0 failed_links=0 scans=2 connects=1 ble_drops=0 conn_fail=1 stuck=1 disc_fail=0 ble_write_err=0 stack_hwm=4124 elf=0d2c945e7
+  44.436s I (44292) vgate: VGATE mem phase=periodic int_free=99431 int_min=41984 int_largest=31744 dma_free=91643 dma_min=34196 dma_largest=31744
+  44.644s I (44539) memory: psram_free=6119136 psram_min=5564580
+  44.644s I (44540) mfd: step=78 mode=0 uptime_us=43778325 free=99447 min=41984 largest=31744 design=0 first_dashboard_ms=6597 reset_reason=3
