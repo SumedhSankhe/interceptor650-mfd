@@ -177,6 +177,11 @@ storage-adapter concerns. **Gate:** RT-001/002, V02/V05/V09, Issues #4,
 
 **Gate:** host tests for decoding, multi-frame reassembly and cadence; then the on-bike bench session with the `obd` image (#6), which also checks the trouble-code reads against the ECU.
 
+**Amendment 2026-12-05 (#127, owner: more read-only requests and a lower per-metric rate are accepted; no extra hardware).**
+- **Mode 09, three reads only.** `0900` (supported), `0904` (calibration ID) and `0906` (CVN) join the allowlist, requested once per boot after the Mode 01 discovery and logged as `OBD mode09 ...` lines with their raw bytes. `0904` and `0906` are requested only if `0900` advertises them. The VIN (`0902`) and every other Mode 09 PID stay excluded, with tests in C++ and Python. The reply format of this ECU is unknown: the parser accepts the J1979 layouts and records which one fit.
+- **No new Mode 01 PIDs.** The ECU advertises 17 Mode 01 PIDs ([bitmaps](../verification-vgate-bench.md#on-bike-pid-discovery-results-2026-12-02-utc)); the firmware already polled all of them. There are no O2 sensor, fuel pressure or calculated-load-extension PIDs to add.
+- **Cadence.** The short-term trims `0106` and `0108` moved from 10 s to 3 s and the fuel system status `0103` from 60 s to 3 s (medium tier), so loop status and trim can be binned against MAP and RPM. That is three more requests per 3 s, about 5.2 to 6.2 requests per second in all. The priority group is untouched and still served first; the long-term trims, which never moved in the 2026-12-03 ride, stay at 10 s. Host measurement with replies of 59 to 120 ms: every medium PID still reads every 3 s. With replies of 60 to 250 ms (mean 155 ms, wider than anything measured on the bike) the medium group falls to about 3.9 s per read and the priority group still holds 1 Hz.
+
 ## ADR-018 — Navigation and rider clock from the official Royal Enfield app, with the board as a Tripper pod
 
 **Status:** owner decision 2026-12-03 (#7, Epic #54). Supersedes ADR-011's Google Maps preference for guidance, and amends ADR-014 and UI-003 for the clock source in the `live` image.

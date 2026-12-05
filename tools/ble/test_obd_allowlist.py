@@ -17,7 +17,8 @@ def cpp_requests():
 
 # Never allowed, in either table: clear (04), freeze frame (Mode 02), VIN (0902), adapter reset and any command
 # that stores or changes adapter settings or voltage calibration.
-NEVER = ("04", "0902", "02", "0200", "0201", "0202", "0203", "02FF", "0904", "090A", "0901", "ATZ", "ATSP0", "ATSP6",
+NEVER = ("04", "0902", "02", "0200", "0201", "0202", "0203", "02FF", "0903", "0905", "0907", "0908", "090A", "0901",
+         "09", "0902\r", "ATZ", "ATSP0", "ATSP6",
          "ATSP", "ATWS", "ATCV", "ATCV1250", "ATPP", "ATPP0CSV", "ATD", "ATTP6", "ATSH7E0", "08", "0800", "0100\r04")
 
 
@@ -40,13 +41,15 @@ class AllowlistParity(unittest.TestCase):
         for command in ("03", "07", "0A"):
             self.assertIn(command, commands)
             self.assertEqual(od.require_allowed(command), command)
-        # No Mode 02, 04 or 08 request and no Mode 09 request other than the 0900 bitmap, in any form.
+        # No Mode 02, 04 or 08 request and no Mode 09 request other than 0900 (bitmap), 0904 (calibration ID) and
+        # 0906 (CVN), in any form. Never 0902 (VIN).
         for command in commands:
             if command.startswith("AT"):
                 continue
             self.assertNotRegex(command, r"^(02|04|08)", command)
-            self.assertTrue(not command.startswith("09") or command == "0900", command)
+            self.assertTrue(not command.startswith("09") or command in ("0900", "0904", "0906"), command)
             self.assertTrue(command in ("03", "07", "0A") or command.startswith(("01", "09")), command)
+        self.assertNotIn("0902", commands)
 
     def test_all_known_pids_are_allowlisted(self):
         for pid in (0x01, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0x11, 0x12, 0x1C, 0x1F,

@@ -89,10 +89,11 @@ Behaviour interceptor(const std::string &run) {
     };
 }
 
-// Never sent, whatever the ECU advertises. 03, 07 and 0A are the read-only code services and are allowed now;
-// 02, 04 (clear), 08 and 0902 (VIN) never are.
+// Never sent, whatever the ECU advertises. 03, 07 and 0A are the read-only code services and 0900, 0904 and 0906
+// the read-only Mode 09 reads; 02, 04 (clear), 08 and every other Mode 09 PID, above all 0902 (VIN), never are.
 const std::vector<std::string> forbidden = {"ATZ", "ATSP0", "ATSP6", "ATWS", "ATCV", "ATPP", "ATD", "0902", "04",
-                                            "08", "0201", "0202", "0900", "0160"};
+                                            "08", "0201", "0202", "0160", "0901", "0903", "0905", "0907", "0908",
+                                            "090A", "09"};
 
 // --- test bench -------------------------------------------------------------------------------------
 struct Bench {
@@ -109,6 +110,7 @@ struct Bench {
     DtcStore dtcs;
     std::vector<ParameterEvent> pevents;
     std::vector<std::pair<std::uint64_t, DtcRead>> dreads;  // time applied, read
+    std::vector<Mode09Read> m09reads;
     std::map<std::string, unsigned> counts;
     unsigned connects = 0, drops = 0;
     bool awaiting_prompt = false;
@@ -175,6 +177,7 @@ struct Bench {
             pevents.push_back(*e);
             params.apply(*e, now);
         }
+        while (auto r = acq.take_mode09()) m09reads.push_back(*r);
         while (const DtcRead *r = acq.peek_dtc()) {
             dreads.emplace_back(now, *r);
             dtcs.apply(*r, now);
@@ -742,7 +745,7 @@ void test_every_advertised_pid_is_polled_and_stored() {
     for (auto cmd : advertised) assert(b.count(cmd) >= 2);
     for (auto cmd : unsupported) assert(b.count(cmd) == 0);
     for (const auto &cmd : b.sent) {
-        const bool known = cmd.rfind("AT", 0) == 0 || cmd == "0100" || cmd == "0120" || cmd == "0140" || cmd == "03" ||
+        const bool known = cmd.rfind("AT", 0) == 0 || cmd == "0100" || cmd == "0120" || cmd == "0140" || cmd == "0900" || cmd == "03" ||
                            cmd == "07" || cmd == "0A" || std::find(std::begin(advertised), std::end(advertised), cmd) !=
                            std::end(advertised);
         assert(known);
@@ -766,7 +769,11 @@ void test_every_advertised_pid_is_polled_and_stored() {
     assert(b.params.find(0x1C)->fields[0].label == "EOBD (Europe)" && b.params.find(0x12)->fields[0].value == 1);
     for (unsigned pid : {0x05u, 0x42u, 0x1Fu, 0x2Fu}) assert(b.params.find(pid)->quality == Quality::Unsupported);
     // Slow and once-per-link groups follow their intervals: a read at start, then every 10 s or 60 s after the last.
-    assert(b.count("0106") >= 11 && b.count("0106") <= 14 && b.count("0121") == 3 && b.count("0101") == 3);
+    // The short-term trims and 0103 are medium (every 3 s) since #127; the long-term trims stay slow.
+    assert(b.count("0107") >= 11 && b.count("0107") <= 14 && b.count("0121") == 3 && b.count("0101") == 3);
+    assert(b.count("0106") >= 40 && b.count("0106") <= 46 && b.count("0103") >= 40 && b.count("0103") <= 46);
+    // Mode 09 is asked once per boot: the simulator-style NO DATA for 0900 ends it, so 0904 and 0906 are never sent.
+    assert(b.count("0900") == 1 && b.count("0904") == 0 && b.count("0906") == 0);
     // Trouble codes: after the first bitmap, once per link and then every 60 s. "No codes" in all three modes.
     assert(b.count("03") == 3 && b.count("07") == 3 && b.count("0A") == 3);
     const auto first_code = std::find(b.sent.begin(), b.sent.end(), "03") - b.sent.begin();
@@ -839,7 +846,7 @@ CadenceResult check_priority_cadence(unsigned lo, unsigned hi) {
             ++priority_samples;
             priority_bad += b.params.quality(*b.params.find(pid), b.now) != Quality::Valid;
         }
-        for (unsigned pid : {0x11u, 0x0Bu, 0x04u, 0x0Eu, 0x0Du}) {
+        for (unsigned pid : {0x11u, 0x0Bu, 0x04u, 0x0Eu, 0x0Du, 0x06u, 0x08u, 0x03u}) {
             ++medium_samples;
             medium_bad += b.params.quality(*b.params.find(pid), b.now) != Quality::Valid;
         }
@@ -860,7 +867,7 @@ CadenceResult check_priority_cadence(unsigned lo, unsigned hi) {
     }
     assert(priority_bad == 0);  // the priority parameters were never stale, sampled every 100 ms
     CadenceResult r{100.0 * medium_bad / medium_samples, ~0u, 0};
-    for (unsigned pid : {0x11u, 0x0Bu, 0x04u, 0x0Eu, 0x0Du}) {
+    for (unsigned pid : {0x11u, 0x0Bu, 0x04u, 0x0Eu, 0x0Du, 0x06u, 0x08u, 0x03u}) {
         const auto g = gaps_of(times_of(b, pid), start);
         std::fprintf(stderr, "latency %u-%u ms: medium %02X n=%u max_gap=%llu ms\n", lo, hi, pid, g.count,
                      (unsigned long long)g.max_gap);
@@ -868,11 +875,15 @@ CadenceResult check_priority_cadence(unsigned lo, unsigned hi) {
         r.medium_max_gap = std::max(r.medium_max_gap, g.max_gap);
     }
     // The slower groups are served at their own pace, without starving whatever the latency.
-    for (unsigned pid : {0x06u, 0x07u, 0x08u, 0x09u}) {
+    for (unsigned pid : {0x07u, 0x09u}) {
         const auto g = gaps_of(times_of(b, pid), start);
-        assert(g.count >= 9 && g.count <= 14 && g.max_gap <= 16000);
+        std::fprintf(stderr, "latency %u-%u ms: slow %02X n=%u max_gap=%llu ms\n", lo, hi, pid, g.count,
+                     (unsigned long long)g.max_gap);
+        assert(g.count >= 8 && g.count <= 14 && g.max_gap <= 20000);
     }
     assert(b.count("0101") >= 2 && b.count("0101") <= 3 && b.count("03") >= 2 && b.count("03") <= 3);  // each 60 s
+    // #127: loop status and the short-term trims are medium (3 s) and stayed fresh like the other medium PIDs.
+    for (unsigned pid : {0x03u, 0x06u, 0x08u}) assert(b.params.quality(*b.params.find(pid), b.now) == Quality::Valid);
     return r;
 }
 
@@ -883,12 +894,14 @@ void test_priority_cadence_with_everything_advertised() {
     std::fprintf(stderr, "idle: medium not valid %.2f%% min_n=%u max_gap=%llu\n", idle.medium_not_valid_percent,
                  idle.medium_min_count, (unsigned long long)idle.medium_max_gap);
     assert(idle.medium_not_valid_percent == 0 && idle.medium_min_count >= 38 && idle.medium_max_gap <= 4000);
-    // The wider 60-250 ms span (key-on replies were up to 254 ms): the 3 s medium cadence still fits, and the
-    // medium group is never stale either.
+    // The wider 60-250 ms span (key-on replies were up to 254 ms, mean 155 ms here). Since #127 added three medium
+    // PIDs (0106, 0108, 0103) the 3 s medium cadence no longer fits at that mean (about 3.9 s each: 31 reads in
+    // 120 s instead of 40); the priority group keeps 1 Hz and the medium group is never stale. Measured on the
+    // bike: median 62 ms, 90th percentile 123 ms between back-to-back requests, where the 3 s cadence holds.
     const auto slow = check_priority_cadence(60, 250);
     std::fprintf(stderr, "slow: medium not valid %.2f%% min_n=%u max_gap=%llu\n", slow.medium_not_valid_percent,
                  slow.medium_min_count, (unsigned long long)slow.medium_max_gap);
-    assert(slow.medium_not_valid_percent == 0 && slow.medium_min_count >= 38 && slow.medium_max_gap <= 7000);  // below the 9 s stale window
+    assert(slow.medium_not_valid_percent == 0 && slow.medium_min_count >= 28 && slow.medium_max_gap <= 8000);  // below the 9 s stale window
 }
 
 void test_priority_cadence_at_the_latency_limit() {
@@ -915,7 +928,7 @@ void test_tier_intervals_are_configurable() {
     Bench b(interceptor("idle-1"), cfg);
     b.run(31000);
     assert(b.count("0111") >= 7 && b.count("0111") <= 9);    // 4 s
-    assert(b.count("0106") >= 14 && b.count("0106") <= 17);  // 2 s
+    assert(b.count("0107") >= 14 && b.count("0107") <= 17);  // 2 s (slow tier)
     assert(b.count("0112") >= 6 && b.count("0112") <= 8);    // 5 s
     assert(b.count("03") >= 4 && b.count("03") <= 6);        // 7 s
     assert(b.count("010C") >= 28 && b.count("010C") <= 32);  // the priority group is unchanged
@@ -923,7 +936,7 @@ void test_tier_intervals_are_configurable() {
     const auto pc = parameter_config(cfg);
     assert(pc.interval_ms[0] == 1000 && pc.interval_ms[1] == 4000 && pc.interval_ms[2] == 2000 && pc.interval_ms[3] == 5000);
     ParameterStore store(pc);
-    assert(store.stale_after_ms(*find_param(0x11)) == 12000 && store.stale_after_ms(*find_param(0x06)) == 6000 &&
+    assert(store.stale_after_ms(*find_param(0x11)) == 12000 && store.stale_after_ms(*find_param(0x07)) == 6000 &&
            store.stale_after_ms(*find_param(0x0C)) == 3000);
 }
 
@@ -965,10 +978,135 @@ void test_no_request_outside_the_allowlist() {
     b.run(130000);
     for (const auto &cmd : b.sent) {
         assert(request(cmd));  // present in wire_requests
-        assert(cmd != "04" && cmd != "0902" && cmd.rfind("02", 0) != 0 && cmd != "0900" && cmd.rfind("09", 0) != 0 &&
+        assert(cmd != "04" && cmd != "0902" && cmd.rfind("02", 0) != 0 &&
+               (cmd.rfind("09", 0) != 0 || cmd == "0900" || cmd == "0904" || cmd == "0906") &&
                cmd.rfind("08", 0) != 0 && cmd != "ATZ" && cmd.rfind("ATSP", 0) != 0 && cmd.rfind("ATPP", 0) != 0 &&
                cmd.rfind("ATCV", 0) != 0 && cmd != "ATWS");
     }
+}
+
+// --- Mode 09: calibration ID and CVN (#127) ---------------------------------------------------------
+// SYNTHETIC replies in the J1979 layout. No Mode 09 reply from the bike had been captured when these were written;
+// the strings are made up (CALID "SYNTHETIC-CAL-01", CVN DE AD BE EF) and only exercise the plumbing.
+const std::string m09_bitmap_vin = "7E8 06 49 00 55 40 00 00";  // advertises 02 04 06 08 0A (0902 is the VIN)
+const std::string m09_calid = "7E8 10 13 49 04 01 53 59 4E\r7E8 21 54 48 45 54 49 43 2D\r7E8 22 43 41 4C 2D 30 31 00";
+const std::string m09_cvn = "7E8 07 49 06 01 DE AD BE EF";
+
+Behaviour with_mode09(Behaviour base, std::map<std::string, std::string> replies, unsigned latency = 90) {
+    return [base, replies, latency](const std::string &cmd, unsigned n) -> Reply {
+        const auto it = replies.find(cmd);
+        if (it != replies.end()) return {it->second + tail, latency};
+        return base(cmd, n);
+    };
+}
+Behaviour mode09_ecu() {
+    return with_mode09(interceptor("idle-1"), {{"0900", m09_bitmap_vin}, {"0904", m09_calid}, {"0906", m09_cvn}});
+}
+std::string line_of(const Mode09Read &r) {
+    char out[400];
+    format_mode09(r, out, sizeof out);
+    return out;
+}
+
+void test_mode09_is_read_once_after_discovery() {
+    Bench b(mode09_ecu());
+    b.run(15000);
+    assert(b.count("0900") == 1 && b.count("0904") == 1 && b.count("0906") == 1);
+    // Requested after the Mode 01 discovery, in order, and never the VIN, even though the bitmap advertises 0902.
+    const auto at = [&](const char *cmd) { return std::find(b.sent.begin(), b.sent.end(), cmd) - b.sent.begin(); };
+    assert(at("0140") < at("0900") && at("0900") < at("0904") && at("0904") < at("0906"));
+    assert(b.count("0902") == 0 && b.count("0901") == 0 && b.count("0908") == 0 && b.count("090A") == 0);
+    assert(b.m09reads.size() == 3 && b.acq.mode09_done());
+    assert(b.m09reads[0].pid == Mode09Pid::Supported && b.m09reads[0].status == Mode09Status::Ok &&
+           b.m09reads[0].layout == 3 && b.m09reads[0].link == b.link);
+    assert(mode09_advertises(b.m09reads[0], 4) == true && mode09_advertises(b.m09reads[0], 2) == true &&
+           mode09_advertises(b.m09reads[0], 3) == false);
+    assert(b.m09reads[1].pid == Mode09Pid::CalibrationId && b.m09reads[1].status == Mode09Status::Ok &&
+           b.m09reads[1].layout == 1 && b.m09reads[1].items == 1 && b.m09reads[1].length == 17);
+    assert(line_of(b.m09reads[1]).find("ascii=SYNTHETIC-CAL-01") != std::string::npos);
+    assert(b.m09reads[2].pid == Mode09Pid::Cvn && b.m09reads[2].status == Mode09Status::Ok && b.m09reads[2].items == 1);
+    assert(line_of(b.m09reads[2]).find("hex=01 DE AD BE EF") != std::string::npos);
+    // The Mode 01 telemetry is unaffected.
+    const auto &st = b.acq.stats();
+    assert(st.timeouts == 0 && st.desyncs == 0 && st.events_dropped == 0 && st.internal_errors == 0);
+    assert(b.snapshot().telemetry[3].value == 1622);
+}
+
+void test_mode09_is_not_repeated_on_reconnect() {
+    Bench b(mode09_ecu());
+    b.run(12000);
+    assert(b.count("0900") == 1 && b.m09reads.size() == 3);
+    const auto old_link = b.link;
+    b.lose_link();
+    assert(b.run_until([&] { return b.link != 0 && b.link != old_link && b.acq.state() == AcquisitionState::Polling; }, 20000));
+    b.run(20000);
+    assert(b.count("0100") == 2);  // the new link did its Mode 01 discovery again
+    assert(b.count("0900") == 1 && b.count("0904") == 1 && b.count("0906") == 1 && b.m09reads.size() == 3);
+}
+
+void test_mode09_unanswered_stops_after_the_bitmap() {
+    Bench b(interceptor("idle-1"));  // 0900 gets NO DATA, as the simulator does when Mode 09 is off
+    b.run(15000);
+    assert(b.count("0900") == 1 && b.count("0904") == 0 && b.count("0906") == 0);
+    assert(b.m09reads.size() == 1 && b.m09reads[0].status == Mode09Status::NoData && b.acq.mode09_done());
+    // A negative response ends it the same way.
+    Bench n(with_mode09(interceptor("idle-1"), {{"0900", "7E8 03 7F 09 12"}}));
+    n.run(15000);
+    assert(n.count("0900") == 1 && n.count("0904") == 0 && n.m09reads.size() == 1);
+    assert(n.m09reads[0].status == Mode09Status::Negative && n.m09reads[0].negative_code == 0x12);
+}
+
+void test_mode09_only_asks_for_what_the_bitmap_advertises() {
+    // Only 0904 advertised (bit 28): 0906 is never requested.
+    Bench b(with_mode09(interceptor("idle-1"), {{"0900", "7E8 06 49 00 10 00 00 00"}, {"0904", m09_calid}, {"0906", m09_cvn}}));
+    b.run(15000);
+    assert(b.count("0904") == 1 && b.count("0906") == 0 && b.m09reads.size() == 2);
+    // Only 0906 advertised (bit 26): 0904 is never requested.
+    Bench c(with_mode09(interceptor("idle-1"), {{"0900", "7E8 06 49 00 04 00 00 00"}, {"0904", m09_calid}, {"0906", m09_cvn}}));
+    c.run(15000);
+    assert(c.count("0904") == 0 && c.count("0906") == 1 && c.m09reads.size() == 2);
+    // Nothing advertised: only 0900.
+    Bench d(with_mode09(interceptor("idle-1"), {{"0900", "7E8 06 49 00 00 00 00 00"}, {"0904", m09_calid}}));
+    d.run(15000);
+    assert(d.count("0904") == 0 && d.count("0906") == 0 && d.acq.mode09_done());
+}
+
+void test_mode09_retries_once_then_gives_up() {
+    // A first 0900 whose prompt comes after the deadline times out (status Timeout), the second try is answered and the sequence goes on.
+    Bench c(with_mode09([](const std::string &cmd, unsigned n) -> Reply {
+                if (cmd == "0900") return n == 0 ? Reply{"NO DATA" + std::string(tail), 2300} : Reply{m09_bitmap_vin + tail, 90};
+                return interceptor("idle-1")(cmd, n);
+            }, {{"0904", m09_calid}, {"0906", m09_cvn}}));
+    c.run(30000);
+    assert(c.count("0900") == 2 && c.count("0904") == 1 && c.count("0906") == 1);
+    assert(c.m09reads.size() == 4 && c.m09reads[0].status == Mode09Status::Timeout && c.m09reads[1].status == Mode09Status::Ok);
+    assert(c.acq.link() == c.link && c.acq.stats().drops_requested == 0);
+    // Always late: two tries, then it stops asking for this boot, and nothing else is requested from Mode 09.
+    Bench d(with_mode09([](const std::string &cmd, unsigned n) -> Reply {
+                return cmd == "0900" ? Reply{"NO DATA" + std::string(tail), 2300} : interceptor("idle-1")(cmd, n);
+            }, {}));
+    d.run(60000);
+    assert(d.count("0900") == 2 && d.count("0904") == 0 && d.count("0906") == 0 && d.acq.mode09_done());
+    assert(d.m09reads.size() == 2 && d.m09reads[0].status == Mode09Status::Timeout);
+}
+
+void test_mode09_does_not_delay_the_priority_group() {
+    Bench b(mode09_ecu());
+    b.run(30000);
+    // The priority group keeps one read per second although Mode 09 ran in the same window.
+    for (const char *cmd : {"010C", "015C", "010F", "ATRV"}) assert(b.count(cmd) >= 28 && b.count(cmd) <= 31);
+    assert(b.m09reads.size() == 3);
+}
+
+void test_trims_and_loop_status_poll_every_3_seconds() {
+    // #127: 0106, 0108 and 0103 moved to the medium tier (3 s). The long-term trims stay at 10 s.
+    Bench b(interceptor("idle-1"));
+    b.run(60000);
+    for (const char *cmd : {"0106", "0108", "0103"}) assert(b.count(cmd) >= 18 && b.count(cmd) <= 21);
+    for (const char *cmd : {"0107", "0109"}) assert(b.count(cmd) >= 5 && b.count(cmd) <= 7);
+    for (const char *cmd : {"010C", "015C", "010F", "ATRV"}) assert(b.count(cmd) >= 58 && b.count(cmd) <= 61);
+    for (const char *cmd : {"010B", "0104", "010E", "010D", "0111"}) assert(b.count(cmd) >= 18 && b.count(cmd) <= 21);
+    assert(b.acq.stats().timeouts == 0);
 }
 } // namespace
 
@@ -998,5 +1136,12 @@ int main() {
     test_ecu_voltage_pid_stays_out_of_telemetry();
     test_stores_follow_the_link();
     test_no_request_outside_the_allowlist();
+    test_mode09_is_read_once_after_discovery();
+    test_mode09_is_not_repeated_on_reconnect();
+    test_mode09_unanswered_stops_after_the_bitmap();
+    test_mode09_only_asks_for_what_the_bitmap_advertises();
+    test_mode09_retries_once_then_gives_up();
+    test_mode09_does_not_delay_the_priority_group();
+    test_trims_and_loop_status_poll_every_3_seconds();
     std::cout << "OBD acquisition assertions passed\n";
 }
