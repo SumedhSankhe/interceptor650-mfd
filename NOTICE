@@ -33,3 +33,5 @@ that is fetched at build time and not committed here (ESP-IDF and its
 components, NimBLE, LVGL and the Waveshare board components). Their licences
 and notices must accompany any distributed image: firmware/build.sh writes
 them to THIRD_PARTY_NOTICES.txt for each distributable image.
+
+The wiring sheets in hardware/interceptor-650-uk-euro4-wiring.pdf are by Royal Enfield, from the Interceptor 650 UK Euro 4 Owner's Manual (PDF pages 114–119). They are third-party material outside the project's Apache-2.0 license.
