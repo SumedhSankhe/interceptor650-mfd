@@ -33,7 +33,7 @@ To cut a release of `live`, follow the checklist in [releases](releases.md).
 
 - **How it starts.** The owner pushes a `vX.Y.Z` tag on a commit in `main`. The [Release workflow](../.github/workflows/release.yml) then builds `live` and creates a **draft pre-release**; nothing is published automatically.
 - **Who does what.** Tagging and publishing are owner actions (AGENTS.md). An agent can check the commit and `firmware/build.sh --version` beforehand, and verify the draft's files against `SHA256SUMS` afterwards.
-- **Current state (2026-12-04).** `v0.1.0` is tagged on `53df18978c08`; its draft pre-release was checked and its files flashed and checked on the board ([record](verification-release-v0-1-0.md)). Publishing is the owner's action and is not done by agents. Contents and unverified items: [PROJECT_STATE](PROJECT_STATE.md#first-release-v010-of-live-prepared-2026-12-04).
+- **Current state (2026-12-04; main has moved on, see the [2026-12-05 checkpoint](PROJECT_STATE.md#checkpoint-2026-12-05)).** `v0.1.0` is tagged on `53df18978c08`; its draft pre-release was checked and its files flashed and checked on the board ([record](verification-release-v0-1-0.md)). Publishing is the owner's action and is not done by agents. Contents and unverified items: [PROJECT_STATE](PROJECT_STATE.md#first-release-v010-of-live-prepared-2026-12-04).
 
 ## Vgate adapter handoff (#2, #15)
 
@@ -46,7 +46,7 @@ Next, owner decisions first:
 - **Untested:** pairing, sleep, and reconnect timing after adapter power returns.
 - **On-bike discovery (2026-12-02 UTC, [results](verification-vgate-bench.md#on-bike-pid-discovery-results-2026-12-02-utc)).** From a Mac at the motorcycle, `vgate_probe.py pids` reached the ECU on ISO 15765-4 CAN 11/500 with one responder, `7E8`. RPM `010C`, oil temperature `015C` and intake air temperature `010F` are supported; `0142` and `0105` are not. Replies took 59–254 ms. The socket pinout works in use but was not metered; the owner accepted #2 without socket metering, so do not reinstate it as a prerequisite.
 - **Provider (merged 2026-12-02).** The acquisition state machine (`obd_acquisition.hpp`, PR #68), the `obd` bench image (PR #69), all advertised Mode 01 PIDs and read-only trouble codes (PR #71, ADR-017) and the `live` base image (PR #78) are on main.
-- **Next (see [PROJECT_STATE](PROJECT_STATE.md#next-work-m2-live-telemetry-2026-12-02)).** A logged stationary run of `live` on the motorcycle, with the ±0.2 V battery check and the reference comparisons of #6. The only on-bike run so far is an owner observation with no log.
+- **Next (see [PROJECT_STATE](PROJECT_STATE.md#next-work-m2-live-telemetry-2026-12-02)).** A logged stationary run of `live` on the motorcycle, with the ±0.2 V battery check and the reference comparisons of #6. Logged runs now exist (the 2026-12-03 ride and two stationary Vgate runs on 2026-12-05), but they are link evidence only; no reference instrument was used ([PROJECT_STATE](PROJECT_STATE.md#checkpoint-2026-12-05)).
 - **Replay.** `python3 tools/obd/replay.py <private pids log>` replays a capture through the portable parser and runtime (PR #63) and diffs it against the Python summary; see "OBD replay" in the [firmware README](../firmware/README.md). Keep logs outside Git.
 - **Parser gaps (review of `9bca70b`, 2026-12-02): closed by PR #68**, except the last item, which is still to record on the Vgate. The list is kept as the record of what the review found:
   - One failed reply (`NO DATA`, timeout, conflict) immediately replaces a valid value with `Error` (`obd.hpp` `event()`).
