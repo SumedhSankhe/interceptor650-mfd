@@ -33,7 +33,7 @@ To cut a release of `live`, follow the checklist in [releases](releases.md).
 
 - **How it starts.** The owner pushes a `vX.Y.Z` tag on a commit in `main`. The [Release workflow](../.github/workflows/release.yml) then builds `live` and creates a **draft pre-release**; nothing is published automatically.
 - **Who does what.** Tagging and publishing are owner actions (AGENTS.md). An agent can check the commit and `firmware/build.sh --version` beforehand, and verify the draft's files against `SHA256SUMS` afterwards.
-- **Current state (2026-12-04).** No tag has been pushed. `v0.1.0` is being prepared: contents and unverified items are in [PROJECT_STATE](PROJECT_STATE.md#first-release-v010-of-live-prepared-2026-12-04). Order: checkpoint PR merged, then `build.sh --version` and a Release-workflow dry run on that exact `main` commit, then the owner tags and pushes, then the draft is checked and flashed on the board (step 5 of the checklist, using `tools/obd/vgate_sim.py`, one instance, while the real Vgate is on the bike). Follow-up PR records the version, commit, app SHA-256 and board results.
+- **Current state (2026-12-04).** `v0.1.0` is tagged on `53df18978c08`; its draft pre-release was checked and its files flashed and checked on the board ([record](verification-release-v0-1-0.md)). Publishing is the owner's action and is not done by agents. Contents and unverified items: [PROJECT_STATE](PROJECT_STATE.md#first-release-v010-of-live-prepared-2026-12-04).
 
 ## Vgate adapter handoff (#2, #15)
 
