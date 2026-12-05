@@ -33,7 +33,21 @@
 #endif
 
 extern const uint8_t asset_begin[] asm("_binary_startup_animation_bin_start");
-extern const uint8_t asset_end[] asm("_binary_startup_animation_bin_end");
+extern const uint8_t asset_end_linked[] asm("_binary_startup_animation_bin_end");
+
+#ifdef MFD_STARTUP_FAULT_FLASH
+// Test builds only (docs/verification-parallel-links.md): a fault code is read from a raw flash word at 0x700000, outside
+// every partition, so the fallbacks can be exercised without a rebuild. 0 or no magic: no fault.
+//   1 asset truncated mid-frame      2 asset empty (missing)          3 frame 40's zlib data corrupted in RAM
+//   4 canvas allocation fails        5 strip allocation probe fails    6 frame 40's zlib data truncated
+#include "esp_flash.h"
+enum { FAULT_FLASH_ADDR = 0x700000, FAULT_MAGIC = 0x464c5400 };
+static unsigned fault_code;
+#define FAULT(n) (fault_code == (n))
+#else
+#define FAULT(n) 0
+#endif
+static const uint8_t *asset_end = asset_end_linked;
 
 enum {
     SIDE = 466,
@@ -174,15 +188,33 @@ static void decoder_task(void *unused)
         if (packet.ok && f->h.raw) {
             packet.bytes = heap_caps_malloc(f->h.raw, MALLOC_CAP_SPIRAM);
             size_t in = f->h.compressed, out = f->h.raw;
+            const uint8_t *input = f->input;
+#ifdef MFD_STARTUP_FAULT_FLASH
+            uint8_t *damaged = NULL;
+            if (i == 40 && (FAULT(3) || FAULT(6))) {
+                if (FAULT(6)) {
+                    in /= 2;
+                } else if ((damaged = malloc(in)) != NULL) {
+                    memcpy(damaged, f->input, in);
+                    for (size_t k = in / 2; k < in / 2 + 16 && k < in; k++) {
+                        damaged[k] ^= 0xa5;
+                    }
+                    input = damaged;
+                }
+            }
+#endif
             if (packet.bytes) {
                 tinfl_init(decoder);
                 const tinfl_status status =
-                    tinfl_decompress(decoder, f->input, &in, packet.bytes, packet.bytes, &out,
+                    tinfl_decompress(decoder, input, &in, packet.bytes, packet.bytes, &out,
                                      TINFL_FLAG_PARSE_ZLIB_HEADER | TINFL_FLAG_USING_NON_WRAPPING_OUTPUT_BUF);
                 packet.ok = status == TINFL_STATUS_DONE && out == f->h.raw;
             } else {
                 packet.ok = false;
             }
+#ifdef MFD_STARTUP_FAULT_FLASH
+            free(damaged);
+#endif
         }
         // A credit was taken, so the queue has room.
         xQueueSend(ready, &packet, portMAX_DELAY);
@@ -240,9 +272,17 @@ typedef struct {
     bool gone;
 } Strip;
 
-static void ribbon_away(lv_obj_t *cover, uint8_t *canvas)
+static bool ribbon_away(lv_obj_t *cover, uint8_t *canvas)
 {
     static Strip strips[STRIPS];
+    // The strip objects come from LVGL's allocator, and LVGL halts (LV_ASSERT_MALLOC) when it fails. Probe it first and cut
+    // to the dashboard instead if there is no room. 8 KB is about seven times what ten strips take.
+    void *probe = FAULT(5) ? NULL : lv_mem_alloc(8192);
+    if (!probe) {
+        ESP_LOGE(TAG, "no memory for the ribbon strips; cutting to the dashboard");
+        return false; // the caller removes the image as it does without the ribbon
+    }
+    lv_mem_free(probe);
     const int64_t span_us = RIBBON_US * (100 - STAGGER_PCT) / 100;
     const int64_t max_delay_us = RIBBON_US - span_us;
     for (int i = 0; i < STRIPS; i++) {
@@ -342,6 +382,7 @@ static void ribbon_away(lv_obj_t *cover, uint8_t *canvas)
              "ribbon: strips=%d frames=%u duration_us=%lld inv_px_total=%llu refresh_us_total=%llu refresh_us_max=%lld",
              STRIPS, frames, (long long)(esp_timer_get_time() - start), (unsigned long long)inv_total,
              (unsigned long long)refresh_total, (long long)refresh_max);
+    return true;
 }
 #endif
 
@@ -360,11 +401,26 @@ void startup_animation_play(void)
     stop = false;
     ready = NULL;
     credit = finished = NULL;
+#ifdef MFD_STARTUP_FAULT_FLASH
+    {
+        uint32_t word = 0;
+        fault_code = esp_flash_read(NULL, &word, FAULT_FLASH_ADDR, 4) == ESP_OK && (word & ~0xffu) == FAULT_MAGIC
+                         ? (word & 0xffu)
+                         : 0;
+        asset_end = asset_end_linked;
+        if (FAULT(1)) {
+            asset_end = asset_begin + (asset_end_linked - asset_begin) / 2 + 7; // ends inside a frame
+        } else if (FAULT(2)) {
+            asset_end = asset_begin;
+        }
+        ESP_LOGW(TAG, "fault injection: code=%u", fault_code);
+    }
+#endif
     if (!index_frames()) {
         ESP_LOGE(TAG, "asset rejected; skipping");
         return;
     }
-    canvas = heap_caps_calloc(PIXELS, 2, MALLOC_CAP_SPIRAM);
+    canvas = FAULT(4) ? NULL : heap_caps_calloc(PIXELS, 2, MALLOC_CAP_SPIRAM);
     ready = xQueueCreate(QUEUE_DEPTH, sizeof(Packet));
     credit = xSemaphoreCreateCounting(QUEUE_DEPTH, QUEUE_DEPTH);
     finished = xSemaphoreCreateBinary();
@@ -448,8 +504,9 @@ cleanup:
     }
 #ifdef MFD_RIBBON_TRANSITION
     if (complete && image && canvas) {
-        ribbon_away(image, canvas);
-        image = NULL;
+        if (ribbon_away(image, canvas)) {
+            image = NULL;
+        }
     }
 #endif
     if (image) {
