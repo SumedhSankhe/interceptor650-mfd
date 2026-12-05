@@ -42,7 +42,8 @@ std::string iso_tp(const std::string &header, const std::vector<unsigned> &msg) 
 // ---- allowlist ---------------------------------------------------------------------------------------------
 void test_allowlist() {
     for (const char *ok : {"ATE0", "ATL0", "ATS1", "ATH1", "ATDPN", "ATRV", "ATSH7E0", "ATSH7DF", "0100", "010C", "0111",
-                           "03", "07", "0A", "0900", "0904", "0906", "22F180", "22F187", "220100", "22FFFF"})
+                           "03", "07", "0A", "0900", "0902", "0904", "0906", "090A", "22F180", "22F187", "220100", "22FFFF", "22F190", "22F18C",
+                           "2100", "21FF", "0600", "0601", "06FF"})
         CHECK(make_wire(ok));
     CHECK(make_wire("22F180")->view() == "22F180\r");
     CHECK(make_wire("22F180")->size == 7);
@@ -50,10 +51,10 @@ void test_allowlist() {
     // control, DTC setting, transfer; Mode 04; the VIN; ATZ, ATSP, ATWS, ATCV, ATPP.
     for (const char *no : {"1001", "1002", "1003", "10", "2701", "2702", "2703", "27", "2EF18000", "2E", "2F0100", "2F0103FF",
                            "3101", "3101FF00", "31", "14FFFFFF", "14", "1101", "1103", "11", "2801", "2803", "28", "8501", "8502",
-                           "85", "34", "3400", "35", "3500", "36", "3601", "37", "3700", "04", "0902", "ATZ", "ATSP0", "ATSP6",
+                           "85", "34", "3400", "35", "3500", "36", "3601", "37", "3700", "04", "0901", "0903", "0905", "ATZ", "ATSP0", "ATSP6",
                            "ATSP", "ATWS", "ATCV", "ATCV1200", "ATPP", "ATPP01SV00", "ATPP01ON", "ATD", "ATWM", "ATSH7E8", "ATSH",
                            "ATFI", "ATBRD23", "ATBRT20", "ATMA", "ATAR", "AT", "", "22", "22F1", "22F18", "22F1800", "22f180",
-                           "22F18G", "22 F180", "01", "010", "01000", "0101 ", "0902\r", "09", "0901", "0903", "0905", "02", "0200",
+                           "22F18G", "22 F180", "01", "010", "01000", "0101 ", "0902\r", "09", "0909", "090B", "0A00", "21", "210", "21000", "2G", "02", "0200",
                            "05", "06", "08", "0B", "AT@1", "ATI", "ATE1", "ATH0"})
         CHECK(!make_wire(no));
     // Every service byte with every argument shape: only 01, 03, 07, 09 and 22 can ever pass, and only as allowed.
@@ -62,27 +63,38 @@ void test_allowlist() {
             const std::string cmd = hex2(svc) + args;
             const auto w = make_wire(cmd);
             if (!w) continue;
-            CHECK(svc == 0x01 || svc == 0x03 || svc == 0x07 || svc == 0x09 || svc == 0x0A || svc == 0x22);
+            CHECK(svc == 0x01 || svc == 0x03 || svc == 0x06 || svc == 0x07 || svc == 0x09 || svc == 0x0A || svc == 0x21 || svc == 0x22);
             for (unsigned bad : {0x10u, 0x27u, 0x2Eu, 0x2Fu, 0x31u, 0x14u, 0x11u, 0x28u, 0x85u, 0x34u, 0x35u, 0x36u, 0x37u, 0x04u})
                 CHECK(svc != bad);
-            if (svc == 0x09) CHECK(cmd == "0900" || cmd == "0904" || cmd == "0906");
+            if (svc == 0x09) CHECK(cmd == "0900" || cmd == "0902" || cmd == "0904" || cmd == "0906" || cmd == "090A");
+            if (svc == 0x06 || svc == 0x21) CHECK(cmd.size() == 4);
             if (svc == 0x22) CHECK(cmd.size() == 6);
             if (svc == 0x03 || svc == 0x07 || svc == 0x0A) CHECK(args.empty());
         }
     }
-    // Identifiers that identify the bike are refused as requests, however they are built.
+    // Owner decision 2026-12-05: identifying data may be requested (it stays in private logs). The list still exists so
+    // the records and documentation can say which identifiers those are.
     for (std::uint16_t did : identifying_dids) {
-        CHECK(!did_wire(did));
-        char cmd[8];
-        std::snprintf(cmd, sizeof cmd, "22%04X", unsigned(did));
-        CHECK(!make_wire(cmd));
+        CHECK(did_wire(did));
+        CHECK(identifying(did));
     }
-    CHECK(identifying(0xF190) && identifying(0xF18C) && !identifying(0xF187));
-    // The scan plan never reaches them either.
+    CHECK(!identifying(0xF187));
+    CHECK(did_wire(0xF190)->view() == "22F190\r");
+    // Keys: services and identifiers round-trip through the wire and the record text.
+    CHECK(key_wire(make_key(0x21, 0x5A))->view() == "215A\r");
+    CHECK(key_wire(make_key(0x06, 0x01))->view() == "0601\r");
+    CHECK(key_wire(make_key(0x09, 0x02))->view() == "0902\r");
+    CHECK(key_wire(make_key(0x22, 0xF187))->view() == "22F187\r");
+    CHECK(!key_wire(make_key(0x10, 0x01)));   // no key can name a forbidden service
+    CHECK(!key_wire(make_key(0x27, 0x01)));
+    CHECK(!key_wire(make_key(0x2E, 0xF190)));
+    CHECK(!key_wire(make_key(0x09, 0x01)));   // Mode 09 only for the allowed items
     for (std::uint32_t i = 0; i < plan_total; ++i) {
-        const auto did = did_at(i);
-        CHECK(did);
-        if (identifying(*did)) CHECK(!did_wire(*did));
+        const auto k = key_at(i);
+        CHECK(k && key_wire(*k));
+        char text[8];
+        key_text(*k, text, sizeof text);
+        CHECK(parse_key_text(text) == k);
     }
 }
 
@@ -132,18 +144,44 @@ void test_reply() {
     CHECK(r.result == Result::Positive && r.length == 150 && r.data[Reply::max_data - 1] == Reply::max_data - 1);
 }
 
+void test_other_services() {
+    auto kr = [](Key k, const std::string &t) { return parse_key_reply(k, t, true, true, false); };
+    auto r = kr(make_key(0x21, 0x5A), iso_tp("7E8", {0x61, 0x5A, 0x11, 0x22}));
+    CHECK(r.result == Result::Positive && r.length == 2 && r.data[0] == 0x11 && r.data[1] == 0x22);
+    CHECK(kr(make_key(0x21, 0x5A), iso_tp("7E8", {0x61, 0x5B, 0x11})).result == Result::Unexpected);
+    r = kr(make_key(0x21, 0x5A), iso_tp("7E8", {0x7F, 0x21, 0x11}));
+    CHECK(r.result == Result::Negative && r.nrc == 0x11);
+    CHECK(kr(make_key(0x21, 0x5A), iso_tp("7E8", {0x7F, 0x22, 0x11})).result == Result::Unexpected);  // another service's refusal
+    r = kr(make_key(0x06, 0x01), iso_tp("7E8", {0x46, 0x01, 0x80, 0x0A, 0x00, 0x10, 0x00, 0x20, 0x00}));
+    CHECK(r.result == Result::Positive && r.length == 7 && r.data[0] == 0x80);
+    std::vector<unsigned> vin = {0x49, 0x02, 0x01};
+    for (unsigned i = 0; i < 17; ++i) vin.push_back(0x41 + i);  // synthetic: not a VIN
+    r = kr(make_key(0x09, 0x02), iso_tp("7E8", vin));
+    CHECK(r.result == Result::Positive && r.length == 18 && r.data[0] == 0x01 && r.data[1] == 0x41);
+    CHECK(kr(make_key(0x09, 0x0A), "NO DATA\r").result == Result::NoData);
+}
+
 // ---- plan --------------------------------------------------------------------------------------------------
 void test_plan() {
     CHECK(plan_size() == plan_total);
-    std::set<unsigned> seen;
-    for (std::uint32_t i = 0; i < plan_total; ++i) CHECK(seen.insert(*did_at(i)).second);
-    CHECK(seen.size() == 65536);
-    CHECK(!did_at(plan_total));
-    CHECK(*did_at(0) == 0xF180 && *did_at(31) == 0xF19F && *did_at(32) == 0xF100);
+    CHECK(plan_total == 65536 + 256 + 256 + 2);
+    std::set<std::uint32_t> seen;
+    for (std::uint32_t i = 0; i < plan_total; ++i) CHECK(seen.insert(*key_at(i)).second);
+    CHECK(seen.size() == plan_total);
+    CHECK(!key_at(plan_total));
+    CHECK(*key_at(0) == make_key(0x22, 0xF180) && *key_at(31) == make_key(0x22, 0xF19F) && *key_at(32) == make_key(0x22, 0xF100));
     CHECK(tier_end(Tier::A) == 256);
     CHECK(tier_end(Tier::B) == 256 + 3 * 1024);
+    CHECK(tier_end(Tier::X) == tier_end(Tier::B) + 256 + 256 + 2);
     CHECK(tier_end(Tier::C) == plan_total);
+    // Tiers A and B keep their positions: a progress marker saved before tier X existed (3328) points at the first 0x21.
+    CHECK(*key_at(tier_end(Tier::B)) == make_key(0x21, 0x00));
+    CHECK(*key_at(tier_end(Tier::B) + 256) == make_key(0x06, 0x00));
+    CHECK(*key_at(tier_end(Tier::X) - 2) == make_key(0x09, 0x02) && *key_at(tier_end(Tier::X) - 1) == make_key(0x09, 0x0A));
     for (std::uint32_t i = 0; i < tier_end(Tier::A); ++i) CHECK((*did_at(i) >> 8) == 0xF1);
+    unsigned services22 = 0;
+    for (std::uint32_t i = 0; i < plan_total; ++i) services22 += key_service(*key_at(i)) == 0x22;
+    CHECK(services22 == 65536);
 }
 
 // ---- records -----------------------------------------------------------------------------------------------
@@ -251,6 +289,10 @@ struct Ecu {
             if (silent_unknown) return "NO DATA\r";
             return iso_tp("7E8", {0x7F, 0x22, 0x31});
         }
+        if (cmd == "0902") return iso_tp("7E8", {0x49, 0x02, 0x01, 0x53, 0x59, 0x4E, 0x54, 0x48, 0x45, 0x54, 0x49, 0x43, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x31});  // synthetic
+        if (cmd == "090A") return "NO DATA\r";
+        if (cmd.size() == 4 && cmd.substr(0, 2) == "21") return iso_tp("7E8", {0x7F, 0x21, 0x11});
+        if (cmd.size() == 4 && cmd.substr(0, 2) == "06") return "NO DATA\r";
         return "?\r";
     }
 };
@@ -273,7 +315,7 @@ struct Rig {
     bool link = false;
 
     Rig() { cfg.poll_period_ms = 1000; }
-    void make(const Progress &p, const std::vector<std::uint16_t> &answered, bool resumed) {
+    void make(const Progress &p, const std::vector<Key> &answered, bool resumed) {
         s = std::make_unique<Session>(cfg, p, answered.data(), answered.size(), resumed);
     }
     void make() { make(Progress{}, {}, false); }
@@ -339,27 +381,32 @@ void test_full_run() {
     if (got != want) { for (auto p : got) std::printf("%.*s ", int(name(p).size()), name(p).data()); std::printf("\n"); }
     CHECK(got == want);
     CHECK(r.count("03") == 2);
-    CHECK(r.count("22F190") == 0 && r.count("22F18C") == 0 && r.count("22F198") == 0);
+    CHECK(r.count("22F190") == 1 && r.count("22F18C") == 1 && r.count("22F198") == 1);  // identifying data may be asked
     CHECK(r.count("22F187") == 1 && r.count("22F180") == 1);
     // Tiers A and B were scanned, tier C was not; no DID twice.
     std::set<std::string> dids;
     int total = 0;
     for (auto &w : r.writes) if (w.size() == 6 && w.substr(0, 2) == "22") { dids.insert(w); ++total; }
     CHECK(total == int(dids.size()));
-    CHECK(int(dids.size()) == int(tier_end(Tier::B)) - int(identifying_dids.size()));
+    CHECK(int(dids.size()) == int(tier_end(Tier::B)));
+    // Tier X: every 0x21 and Mode 06 id once, and the two Mode 09 items.
+    int local21 = 0, mode06 = 0;
+    for (auto &w : r.writes) { local21 += w.size() == 4 && w.substr(0, 2) == "21"; mode06 += w.size() == 4 && w.substr(0, 2) == "06"; }
+    CHECK(local21 == 256 && mode06 == 256);
+    CHECK(r.count("0902") == 1 && r.count("090A") == 1);
     CHECK(dids.count("22F187") && dids.count("220102") && dids.count("221005") && !dids.count("224000"));
-    CHECK(r.s->answered_count() == 4);
+    CHECK(r.s->answered_count() == 5);  // four identifiers and the (synthetic) 0902
     CHECK(r.s->volts() > 12.3 && r.s->volts() < 12.5);  // the last ATRV, shown on the status screen
     // The identifiers that answered, in the order they did.
-    std::vector<unsigned> answered;
-    for (auto &e : r.events) if (e.kind == Event::Kind::Answered) answered.push_back(e.did);
-    CHECK((answered == std::vector<unsigned>{0xF187, 0xF1A0, 0x0102, 0x1005}));
+    std::vector<Key> answered;
+    for (auto &e : r.events) if (e.kind == Event::Kind::Answered) answered.push_back(e.key);
+    CHECK((answered == std::vector<Key>{make_key(0x22, 0xF187), make_key(0x22, 0xF1A0), make_key(0x22, 0x0102), make_key(0x22, 0x1005), make_key(0x09, 0x02)}));
     CHECK(r.saw_record("C,mode=03"));
     CHECK(r.saw_record("S,probe done proved=1"));
     // Checkpoints every 32 positions, never going backwards, the last at completion with SweepDone set.
     CHECK(!r.checkpoints.empty());
     for (size_t i = 1; i < r.checkpoints.size(); ++i) CHECK(r.checkpoints[i].ordinal >= r.checkpoints[i - 1].ordinal);
-    CHECK(r.checkpoints.back().ordinal == tier_end(Tier::B));
+    CHECK(r.checkpoints.back().ordinal == tier_end(Tier::X));
     CHECK(r.checkpoints.back().flags & Progress::SweepDone);
     CHECK(r.checkpoints.back().flags & Progress::ProbeDone);
     CHECK(!(r.checkpoints.back().flags & Progress::Unsupported));
@@ -377,7 +424,7 @@ void test_full_run() {
     CHECK(r.count("0111") >= 9 && r.count("0111") <= 11);
     CHECK(r.count("ATRV") >= 1 && r.count("ATRV") <= 3);
     for (auto &w : r.writes)
-        CHECK(w == "0111" || w == "010C" || w == "ATRV" || w == "22F187" || w == "22F1A0" || w == "220102" || w == "221005");
+        CHECK(w == "0111" || w == "010C" || w == "ATRV" || w == "22F187" || w == "22F1A0" || w == "220102" || w == "221005" || w == "0902");
     bool sample = false;
     for (auto &rec : r.records) sample |= rec.rfind("K,F187,P,3,102030", 0) == 0;
     CHECK(sample);
@@ -393,7 +440,7 @@ void test_full_tier() {
     r.writes.pop_back();  // the first polling request
     int total = 0;
     for (auto &w : r.writes) if (w.size() == 6 && w.substr(0, 2) == "22") ++total;
-    CHECK(total == int(plan_total) - int(identifying_dids.size()));
+    CHECK(total == 65536);
     CHECK(r.checkpoints.back().ordinal == plan_total);
 }
 
@@ -432,8 +479,8 @@ void test_silent_service() {
     CHECK(r.count("0100") >= 2);  // liveness checks every few NO DATA
 }
 
-bool answered_has_cmd(const std::string &w, const std::vector<std::uint16_t> &answered) {
-    for (auto d : answered) { char c[8]; std::snprintf(c, sizeof c, "22%04X", unsigned(d)); if (w == c) return true; }
+bool answered_has_cmd(const std::string &w, const std::vector<Key> &answered) {
+    for (auto k : answered) { const auto wire = key_wire(k); if (wire && w == wire->view().substr(0, wire->size - 1)) return true; }
     return false;
 }
 
@@ -444,8 +491,8 @@ void test_resume() {
     CHECK(a.run_until([&] { return a.s->ordinal() >= 700; }, 1'000'000));
     const auto last = a.checkpoints.back();
     CHECK(last.ordinal % 32 == 0 && last.ordinal <= a.s->ordinal() && last.ordinal + 32 >= a.s->ordinal());
-    std::vector<std::uint16_t> answered;
-    for (auto &e : a.events) if (e.kind == Event::Kind::Answered) answered.push_back(e.did);
+    std::vector<Key> answered;
+    for (auto &e : a.events) if (e.kind == Event::Kind::Answered) answered.push_back(e.key);
     // Power cut here. The next power-up restores the saved progress and the answered list.
     Rig b;
     b.make(last, answered, true);
@@ -465,10 +512,12 @@ void test_resume() {
     // Nothing before the resume point was asked twice by this session except the re-scanned chunk.
     std::set<std::string> asked;
     for (auto &w : b.writes) if (w.size() == 6 && w.substr(0, 2) == "22") CHECK(asked.insert(w).second);
-    // It asked everything from the re-scanned chunk to the end of tier B (minus the refused identifiers).
-    int skipped = 0;
-    for (auto d : identifying_dids) for (auto o = last.ordinal - 32; o < tier_end(Tier::B); ++o) skipped += *did_at(o) == d;
-    CHECK(int(asked.size()) == int(tier_end(Tier::B) - (last.ordinal - 32)) - skipped);
+    // Everything asked is exactly the positions from the re-scanned chunk to the end of tier X (other than the poll).
+    std::set<std::string> want_set;
+    for (auto o = last.ordinal - 32; o < tier_end(Tier::X); ++o) { const auto w = key_wire(*key_at(o)); want_set.insert(std::string(w->view().substr(0, w->size - 1))); }
+    std::set<std::string> got_set;
+    for (auto &w : b.writes) if ((w.size() == 6 && w.substr(0, 2) == "22") || (w.size() == 4 && (w.substr(0, 2) == "21" || w.substr(0, 2) == "06")) || w == "0902" || w == "090A") got_set.insert(w);
+    CHECK(got_set == want_set);
     // A completed sweep resumes straight into polling (after the stored-code read).
     Rig done;
     done.make();
@@ -584,6 +633,7 @@ void test_events_and_dtc() {
 int main() {
     test_allowlist();
     test_reply();
+    test_other_services();
     test_plan();
     test_records();
     test_progress();

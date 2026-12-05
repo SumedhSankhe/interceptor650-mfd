@@ -5,8 +5,11 @@
 //
 // Read-only by construction. Every byte written to the adapter is built by make_wire(), which accepts only:
 //   * a short list of adapter set-up and status commands (ATE0 ATL0 ATS1 ATH1 ATDPN ATRV ATSH7E0 ATSH7DF),
-//   * Mode 01 reads, Mode 03/07/0A trouble-code reads, Mode 09 reads 0900, 0904 and 0906 (never 0902, the VIN),
-//   * service 0x22 with a two-byte identifier that is not on the "identifies the bike" list.
+//   * Mode 01 reads, Mode 03/07/0A trouble-code reads, Mode 06 test results (06xx), Mode 09 reads 0900, 0902 (VIN),
+//     0904, 0906 and 090A,
+//   * service 0x22 with a two-byte identifier and service 0x21 with a one-byte local identifier.
+// Owner decision 2026-12-05: data that identifies the bike (VIN, serial numbers) may be requested by the scanner; it goes
+// to the private card and PC logs only, never to the repository (AGENTS.md). `live` and obd.hpp still never request 0902.
 // Nothing else exists here: no 0x10, 0x27, 0x2E, 0x2F, 0x31, 0x14, 0x11, 0x28, 0x85, 0x34-0x37, Mode 04, ATZ, ATSP,
 // ATWS, ATCV or ATPP. The tests prove each is refused.
 #include "mfd/obd.hpp"
@@ -26,9 +29,9 @@ using View = std::string_view;
 // ---------------------------------------------------------------------------------------------------------------
 // Request allowlist
 // ---------------------------------------------------------------------------------------------------------------
-// Identifiers that identify this particular bike. Never requested (the allowlist refuses them), per the owner's
-// rule: ISO 14229-1 Annex C names F18B manufacturing date, F18C ECU serial number, F190 VIN, F198 repair shop code
-// or tester serial number, F199 programming date and F19D installation date.
+// Identifiers that identify this particular bike: ISO 14229-1 Annex C names F18B manufacturing date, F18C ECU serial number,
+// F190 VIN, F198 repair shop code or tester serial number, F199 programming date and F19D installation date. They may be
+// requested (owner decision 2026-12-05); records that hold them are private (the card and ~/mfd-private only).
 inline constexpr std::array<std::uint16_t, 6> identifying_dids = {0xF18B, 0xF18C, 0xF190, 0xF198, 0xF199, 0xF19D};
 inline bool identifying(std::uint16_t did) {
     return std::find(identifying_dids.begin(), identifying_dids.end(), did) != identifying_dids.end();
@@ -66,11 +69,12 @@ inline std::optional<Wire> make_wire(View cmd) {
         ok = true;
     } else if (cmd.size() == 4 && cmd.substr(0, 2) == "01" && parse_hex(cmd.substr(2))) {
         ok = true;
-    } else if (cmd == "0900" || cmd == "0904" || cmd == "0906") {
+    } else if (cmd == "0900" || cmd == "0902" || cmd == "0904" || cmd == "0906" || cmd == "090A") {
         ok = true;
     } else if (cmd.size() == 6 && cmd.substr(0, 2) == "22") {
-        const auto did = parse_hex(cmd.substr(2));
-        ok = did && !identifying(std::uint16_t(*did));
+        ok = bool(parse_hex(cmd.substr(2)));
+    } else if (cmd.size() == 4 && (cmd.substr(0, 2) == "21" || cmd.substr(0, 2) == "06")) {
+        ok = bool(parse_hex(cmd.substr(2)));  // KWP2000 read by local identifier; Mode 06 test results
     }
     if (!ok) return {};
     Wire w;
@@ -85,8 +89,38 @@ inline std::optional<Wire> did_wire(std::uint16_t did) {
     return make_wire(View(cmd, 6));
 }
 
+// An item to read: a service and an identifier. key = service << 16 | identifier.
+// Services: 0x22 (two-byte identifier), 0x21 (local identifier), 0x06 (Mode 06 test id) and 0x09 (Mode 09 item).
+using Key = std::uint32_t;
+inline constexpr Key make_key(std::uint8_t service, std::uint16_t id) { return (Key(service) << 16) | id; }
+inline constexpr std::uint8_t key_service(Key k) { return std::uint8_t(k >> 16); }
+inline constexpr std::uint16_t key_id(Key k) { return std::uint16_t(k & 0xFFFF); }
+inline std::optional<Wire> key_wire(Key k) {
+    char cmd[8];
+    switch (key_service(k)) {
+    case 0x22: std::snprintf(cmd, sizeof cmd, "22%04X", unsigned(key_id(k))); return make_wire(View(cmd, 6));
+    case 0x21: std::snprintf(cmd, sizeof cmd, "21%02X", unsigned(key_id(k) & 0xFF)); return make_wire(View(cmd, 4));
+    case 0x06: std::snprintf(cmd, sizeof cmd, "06%02X", unsigned(key_id(k) & 0xFF)); return make_wire(View(cmd, 4));
+    case 0x09: std::snprintf(cmd, sizeof cmd, "09%02X", unsigned(key_id(k) & 0xFF)); return make_wire(View(cmd, 4));
+    default: return {};
+    }
+}
+// The text used in records: "F187" for service 0x22, "21:5A", "06:01", "09:02" for the others.
+inline std::size_t key_text(Key k, char *out, std::size_t size) {
+    if (key_service(k) == 0x22) return std::size_t(std::snprintf(out, size, "%04X", unsigned(key_id(k))));
+    return std::size_t(std::snprintf(out, size, "%02X:%02X", unsigned(key_service(k)), unsigned(key_id(k) & 0xFF)));
+}
+inline std::optional<Key> parse_key_text(View t) {
+    if (t.size() == 4 && t[2] != ':') { const auto v = parse_hex(t); if (v) return make_key(0x22, std::uint16_t(*v)); return {}; }
+    if (t.size() == 5 && t[2] == ':') {
+        const auto s = parse_hex(t.substr(0, 2)), i = parse_hex(t.substr(3, 2));
+        if (s && i && (*s == 0x21 || *s == 0x06 || *s == 0x09)) return make_key(std::uint8_t(*s), std::uint16_t(*i));
+    }
+    return {};
+}
+
 // ---------------------------------------------------------------------------------------------------------------
-// Replies to a service 0x22 request
+// Replies to a read request
 // ---------------------------------------------------------------------------------------------------------------
 enum class Result : std::uint8_t {
     Positive,    // 62 DID data...
@@ -215,25 +249,33 @@ inline Message assemble(View cmd, View text, bool prompt, bool timely, bool over
     out.size = expected;
     return out;
 }
-inline Reply parse_reply(std::uint16_t did, View text, bool prompt, bool timely, bool overflow) {
-    char cmd[7];
-    std::snprintf(cmd, sizeof cmd, "22%04X", unsigned(did));
-    const Message m = assemble(View(cmd, 6), text, prompt, timely, overflow);
+inline Reply parse_key_reply(Key key, View text, bool prompt, bool timely, bool overflow) {
+    const auto wire = key_wire(key);
     Reply out;
+    if (!wire) return out;
+    const Message m = assemble(wire->view().substr(0, wire->size - 1), text, prompt, timely, overflow);
     if (m.result != Result::Positive) { out.result = m.result; return out; }
     const auto &msg = m.bytes;
     const std::size_t expected = m.size;
-    if (msg[0] == 0x62 && expected >= 3 && msg[1] == (did >> 8) && msg[2] == (did & 255)) {
+    const std::uint8_t service = key_service(key);
+    const std::uint16_t id = key_id(key);
+    const std::size_t id_bytes = service == 0x22 ? 2 : 1;
+    const bool match = expected >= 1 + id_bytes && msg[0] == service + 0x40 &&
+                       (id_bytes == 2 ? (msg[1] == (id >> 8) && msg[2] == (id & 255)) : msg[1] == (id & 255));
+    if (match) {
         out.result = Result::Positive;
-        out.length = std::uint16_t(expected - 3);
-        std::memcpy(out.data.data(), msg.data() + 3, std::min<std::size_t>(out.length, out.data.size()));
-    } else if (msg[0] == 0x7F && expected >= 3 && msg[1] == 0x22) {
+        out.length = std::uint16_t(expected - 1 - id_bytes);
+        std::memcpy(out.data.data(), msg.data() + 1 + id_bytes, std::min<std::size_t>(out.length, out.data.size()));
+    } else if (msg[0] == 0x7F && expected >= 3 && msg[1] == service) {
         out.result = Result::Negative;
         out.nrc = msg[2];
     } else {
         out.result = Result::Unexpected;
     }
     return out;
+}
+inline Reply parse_reply(std::uint16_t did, View text, bool prompt, bool timely, bool overflow) {
+    return parse_key_reply(make_key(0x22, did), text, prompt, timely, overflow);
 }
 
 // Does the service exist? A positive answer, or any negative response other than "service not supported" (0x11) or
@@ -252,20 +294,25 @@ inline bool denies_service(const Reply &r) { return r.result == Result::Negative
 // Tier B: low blocks that manufacturers commonly use. A heuristic: no public source maps this ECU (see the design
 //         note), so these are cheap guesses, about 3 thousand identifiers.
 // Tier C: everything else. Only scanned when the owner asks for it ("scan full on").
-enum class Tier : std::uint8_t { A, B, C };
-struct Range { std::uint16_t first, last; Tier tier; };
+enum class Tier : std::uint8_t { A, B, X, C };
+struct Range { std::uint8_t service; std::uint16_t first, last; Tier tier; };
+// Tier X (owner decision 2026-12-05, after tiers A and B were refused everywhere with 7F 22 22): other read-only
+// services. 0x21 read by local identifier (256), Mode 06 test ids (256), Mode 09 items 02 (VIN) and 0A (ECU name).
+// It sits between B and C so the positions of A and B, and a saved progress marker, keep their meaning.
 inline constexpr Range plan[] = {
-    {0xF180, 0xF19F, Tier::A}, {0xF100, 0xF17F, Tier::A}, {0xF1A0, 0xF1FF, Tier::A},
-    {0x0000, 0x03FF, Tier::B}, {0x1000, 0x13FF, Tier::B}, {0x2000, 0x23FF, Tier::B},
-    {0x0400, 0x0FFF, Tier::C}, {0x1400, 0x1FFF, Tier::C}, {0x2400, 0xEFFF, Tier::C}, {0xF000, 0xF0FF, Tier::C},
-    {0xF200, 0xFFFF, Tier::C},
+    {0x22, 0xF180, 0xF19F, Tier::A}, {0x22, 0xF100, 0xF17F, Tier::A}, {0x22, 0xF1A0, 0xF1FF, Tier::A},
+    {0x22, 0x0000, 0x03FF, Tier::B}, {0x22, 0x1000, 0x13FF, Tier::B}, {0x22, 0x2000, 0x23FF, Tier::B},
+    {0x21, 0x0000, 0x00FF, Tier::X}, {0x06, 0x0000, 0x00FF, Tier::X}, {0x09, 0x0002, 0x0002, Tier::X},
+    {0x09, 0x000A, 0x000A, Tier::X},
+    {0x22, 0x0400, 0x0FFF, Tier::C}, {0x22, 0x1400, 0x1FFF, Tier::C}, {0x22, 0x2400, 0xEFFF, Tier::C},
+    {0x22, 0xF000, 0xF0FF, Tier::C}, {0x22, 0xF200, 0xFFFF, Tier::C},
 };
-inline constexpr std::uint32_t plan_total = 65536;
 inline constexpr std::uint32_t plan_size() {
     std::uint32_t n = 0;
     for (const auto &r : plan) n += std::uint32_t(r.last - r.first) + 1;
     return n;
 }
+inline constexpr std::uint32_t plan_total = plan_size();
 // First ordinal beyond a tier (and all earlier ones).
 inline constexpr std::uint32_t tier_end(Tier tier) {
     std::uint32_t n = 0;
@@ -275,13 +322,18 @@ inline constexpr std::uint32_t tier_end(Tier tier) {
     }
     return n;
 }
-inline std::optional<std::uint16_t> did_at(std::uint32_t ordinal) {
+inline std::optional<Key> key_at(std::uint32_t ordinal) {
     for (const auto &r : plan) {
         const std::uint32_t size = std::uint32_t(r.last - r.first) + 1;
-        if (ordinal < size) return std::uint16_t(r.first + ordinal);
+        if (ordinal < size) return make_key(r.service, std::uint16_t(r.first + ordinal));
         ordinal -= size;
     }
     return {};
+}
+inline std::optional<std::uint16_t> did_at(std::uint32_t ordinal) {  // service 0x22 positions only
+    const auto k = key_at(ordinal);
+    if (!k || key_service(*k) != 0x22) return {};
+    return key_id(*k);
 }
 
 // ---------------------------------------------------------------------------------------------------------------

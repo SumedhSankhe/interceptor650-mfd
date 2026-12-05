@@ -118,6 +118,11 @@ SYNTHETIC_DIDS = {
 # Identifiers that would identify a bike (the scanner never asks; a request for one is refused here too).
 IDENTIFYING_DIDS = (0xF18B, 0xF18C, 0xF190, 0xF198, 0xF199, 0xF19D)
 NRC_OUT_OF_RANGE = 0x31
+# SYNTHETIC answers for the other read-only services the scanner tries (--uds-test-data), also made up: service 0x21
+# (one local identifier, 0x5A), Mode 06 (test id 0x00 only) and Mode 09 items 02 and 0A. The "VIN" is not a VIN.
+SYNTHETIC_LOCAL = {0x5A: bytes([0x11, 0x22, 0x33])}
+SYNTHETIC_VIN = b"SYNTHETIC0000001X"        # 17 characters, not a real VIN
+SYNTHETIC_ECU_NAME = b"SYNTHETIC-ECU".ljust(20, bytes([0]))
 
 # SAE J1979 encodings: pid -> (bytes, physical -> raw, raw -> physical). Same formulas as obd.hpp decode().
 CODEC = {
@@ -205,6 +210,8 @@ class Simulator:
             return self._at(cmd)
         if self.uds and re.fullmatch("22[0-9A-F]{4}", cmd):
             return self._uds(int(cmd[2:], 16))
+        if self.uds and (re.fullmatch("(21|06)[0-9A-F]{2}", cmd) or cmd in ("0902", "090A")):
+            return self._other(cmd)
         if self.uds and not self.uds_awake and cmd in WIRE_REQUESTS:
             return "NO DATA"
         if cmd not in WIRE_REQUESTS:
@@ -248,6 +255,23 @@ class Simulator:
             lines.append("%s 2%X %s" % (ECU, sn, " ".join("%02X" % b for b in chunk)))
             sn = (sn + 1) & 15
         return CR.join(lines)
+
+    def _other(self, cmd):
+        """SYNTHETIC answers for 0x21, Mode 06 and Mode 09 items 02 and 0A; silence when the ECU is asleep."""
+        if not self.uds_awake or not self.headers:
+            return "NO DATA"
+        if cmd == "0902":
+            return self._isotp([0x49, 0x02, 0x01] + list(SYNTHETIC_VIN))
+        if cmd == "090A":
+            return self._isotp([0x49, 0x0A, 0x01] + list(SYNTHETIC_ECU_NAME))
+        ident = int(cmd[2:], 16)
+        if cmd.startswith("21"):
+            if ident in SYNTHETIC_LOCAL:
+                return self._isotp([0x61, ident] + list(SYNTHETIC_LOCAL[ident]))
+            return self._isotp([0x7F, 0x21, 0x11])
+        if ident == 0x00:
+            return self._isotp([0x46, 0x00, 0xC0, 0x00, 0x00, 0x00])
+        return "NO DATA"
 
     def _uds(self, did):
         """Service 0x22 with SYNTHETIC data: positive for SYNTHETIC_DIDS, 7F 22 31 for the rest, silence when asleep."""

@@ -174,7 +174,7 @@ void close_log() {
 }
 
 // Identifiers that answered in earlier sessions. Lines that fail their checksum (a partial last line) are ignored.
-std::size_t load_answered(std::uint16_t *out, std::size_t cap) {
+std::size_t load_answered(uds::Key *out, std::size_t cap) {
     std::size_t n = 0;
     FILE *f = std::fopen(ANS_PATH, "r");
     if (!f) return 0;
@@ -183,12 +183,12 @@ std::size_t load_answered(std::uint16_t *out, std::size_t cap) {
         const std::size_t len = std::strlen(line);
         if (!len || line[len - 1] != '\n') continue;  // incomplete: no newline
         const auto rec = uds::parse_record(std::string_view(line, len - 1));
-        if (!rec || rec->kind != 'A' || rec->body.size() < 4) continue;
-        const auto did = uds::parse_hex(rec->body.substr(0, 4));
-        if (!did) continue;
+        if (!rec || rec->kind != 'A') continue;
+        const auto key = uds::parse_key_text(rec->body.substr(0, rec->body.find(',')));
+        if (!key) continue;
         bool known = false;
-        for (std::size_t i = 0; i < n; ++i) known |= out[i] == *did;
-        if (!known && n < cap) out[n++] = std::uint16_t(*did);
+        for (std::size_t i = 0; i < n; ++i) known |= out[i] == *key;
+        if (!known && n < cap) out[n++] = *key;
     }
     std::fclose(f);
     return n;
@@ -209,7 +209,7 @@ void publish_ui(const uds::Session &s, bool link_ready) {
     u.card = card && log_file;
     u.clock = anchor_quality == ClockQuality::Unknown ? 0 : anchor_quality == ClockQuality::Trusted ? 2 : 1;
     u.ordinal = s.ordinal();
-    u.end = uds::tier_end(s.progress().flags & uds::Progress::Full ? uds::Tier::C : uds::Tier::B);
+    u.end = uds::tier_end(s.progress().flags & uds::Progress::Full ? uds::Tier::C : uds::Tier::X);
     u.answered = std::uint32_t(s.answered_count());
     u.gap = s.tuner().gap_ms();
     u.replies = s.reply_count();
@@ -310,7 +310,7 @@ void status_line(std::uint64_t now) {
     vgate_link_counters(c);
     ESP_LOGI(TAG, "SCAN status t_s=%" PRIu64 " phase=%.*s ordinal=%u/%u answered=%u gap_ms=%u replies=%u events_dropped=%u card=%d log=%d scans=%u connects=%u drops=%u",
              now / 1000, int(uds::name(session->phase()).size()), uds::name(session->phase()).data(),
-             unsigned(session->ordinal()), unsigned(uds::tier_end(session->progress().flags & uds::Progress::Full ? uds::Tier::C : uds::Tier::B)),
+             unsigned(session->ordinal()), unsigned(uds::tier_end(session->progress().flags & uds::Progress::Full ? uds::Tier::C : uds::Tier::X)),
              unsigned(session->answered_count()), unsigned(session->tuner().gap_ms()), unsigned(session->reply_count()),
              unsigned(session->events_dropped()), card ? 1 : 0, log_file ? 1 : 0, unsigned(c[0]), unsigned(c[1]), unsigned(c[2]));
 }
@@ -351,7 +351,7 @@ void task(void *) {
     }
     uds::Progress progress;
     const bool resumed = load_progress(progress);
-    std::uint16_t answered[uds::Session::max_answered];
+    uds::Key answered[uds::Session::max_answered];
     const std::size_t answered_count = card ? load_answered(answered, uds::Session::max_answered) : 0;
     refresh_clock(now_ms());
     session = new (session_storage) uds::Session(uds::Config{}, progress, answered, answered_count, resumed);

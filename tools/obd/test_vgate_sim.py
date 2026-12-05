@@ -293,8 +293,24 @@ class SyntheticUds(unittest.TestCase):
     def test_forbidden_services_still_refused(self):
         s = self.sim()
         for cmd in ("1001", "1003", "2701", "2EF18000", "2F0100", "3101", "14FFFFFF", "1101", "2801", "8501", "3400", "3700",
-                    "04", "0902", "ATZ", "ATSP6", "ATWS", "ATCV1200", "ATPP0FSV01", "22", "22F1", "22F1800"):
+                    "04", "ATZ", "ATSP6", "ATWS", "ATCV1200", "ATPP0FSV01", "22", "22F1", "22F1800"):
             self.assertEqual(reply(s, cmd), "?", repr(cmd))
+
+    def test_other_read_only_services(self):
+        s = self.sim()
+        self.assertEqual(reply(s, "215A"), "7E8 05 61 5A 11 22 33")
+        self.assertEqual(reply(s, "2101"), "7E8 03 7F 21 11")
+        self.assertEqual(reply(s, "0600"), "7E8 06 46 00 C0 00 00 00")
+        self.assertEqual(reply(s, "0601"), "NO DATA")
+        vin = reassemble(reply(s, "0902"))
+        self.assertEqual(vin[:3], bytes([0x49, 0x02, 0x01]))
+        self.assertEqual(vin[3:], sim_mod.SYNTHETIC_VIN)
+        self.assertEqual(reassemble(reply(s, "090A"))[3:], sim_mod.SYNTHETIC_ECU_NAME)
+        self.assertEqual(reply(Simulator(1), "215A"), "?")   # off by default
+        self.assertEqual(reply(Simulator(1, uds=True), "215A"), "NO DATA")  # headers not on yet
+        s.uds_awake = False
+        for cmd in ("215A", "0600", "0902", "090A"):
+            self.assertEqual(reply(s, cmd), "NO DATA", cmd)
 
     def test_asleep_ecu_is_silent(self):
         s = self.sim()

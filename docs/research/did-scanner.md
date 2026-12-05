@@ -76,11 +76,18 @@ Positions 0..65535 form one list of disjoint ranges (`plan` in `uds_scan.hpp`; a
 |---|---|---|---|
 | A | `F180`-`F19F`, then `F100`-`F17F`, `F1A0`-`F1FF` | 256 | ISO 14229-1 identification block and neighbours (public standard) |
 | B | `0000`-`03FF`, `1000`-`13FF`, `2000`-`23FF` | 3072 | **heuristic**: low blocks manufacturers commonly use; no public source for this ECU |
-| C | everything else (`0400`-`0FFF`, `1400`-`1FFF`, `2400`-`EFFF`, `F000`-`F0FF`, `F200`-`FFFF`) | 62,208 | only after the owner types `scan full on` |
+| X | other read-only services (added 2026-12-05 after tiers A and B were refused everywhere): service 0x21 read by local identifier `00`-`FF`, Mode 06 test ids `00`-`FF`, Mode 09 items `02` (VIN) and `0A` (ECU name) | 514 | KWP2000/OBD standards; nothing says this ECU answers them |
+| C | everything else of service 0x22 (`0400`-`0FFF`, `1400`-`1FFF`, `2400`-`EFFF`, `F000`-`F0FF`, `F200`-`FFFF`) | 62,208 | only after the owner types `scan full on` |
 
-Default scope is tiers A and B: 3,328 positions (3,322 requests; six are skipped). Identifiers that identify the bike are
-never requested: `F18B` (manufacturing date), `F18C` (ECU serial), `F190` (VIN), `F198`, `F199`, `F19D`. The allowlist
-refuses them, so no code path can send them.
+Default scope is tiers A, B and X: 3,842 positions, scanned in that order. Tier X sits between B and C so the positions of A
+and B keep their meaning: a progress marker saved at 3,328 (end of B) resumes into the first 0x21 request.
+
+**Identifying data (owner decision 2026-12-05).** Earlier the scanner never requested `F18B` (manufacturing date), `F18C`
+(ECU serial), `F190` (VIN), `F198`, `F199`, `F19D` or Mode 09 `0902`. The owner decided there is no practical downside for
+their own bike, so the scanner may request them (`0902` and `090A` are in tier X, the 0x22 ones are in tier A). What does
+not change: the values go only to the private card and PC logs (`~/mfd-private`), never to git, the PR, the design note or
+a chat reply (AGENTS.md: no VINs or personal identifiers in this public repository). `live` and `obd.hpp` still never
+request `0902`.
 
 ### Rate
 
@@ -169,10 +176,9 @@ decodes nothing and claims nothing about meaning.
 ## Read-only rules and their tests
 
 `uds::make_wire()` is the only thing that builds adapter bytes. It accepts `ATE0 ATL0 ATS1 ATH1 ATDPN ATRV ATSH7E0 ATSH7DF`,
-`01xx`, `03`, `07`, `0A`, `0900`, `0904`, `0906`, and `22xxxx` for a non-identifying identifier. Everything else is
-refused. `firmware/test/uds_scan_test.cpp` proves it: an explicit list of refused commands (`10`, `27`, `2E`, `2F`, `31`,
-`14`, `11`, `28`, `85`, `34`-`37`, Mode 04, `0902`, `ATZ`, `ATSP`, `ATWS`, `ATCV`, `ATPP` and variants), every service byte
-with ten argument shapes, the identifying identifiers, and a run of every session scenario in which each written command
+`01xx`, `03`, `07`, `0A`, `06xx`, `0900`, `0902`, `0904`, `0906`, `090A`, `21xx` and `22xxxx`. Everything else is refused. `firmware/test/uds_scan_test.cpp` proves it: an explicit list of refused commands (`10`, `27`, `2E`, `2F`, `31`,
+`14`, `11`, `28`, `85`, `34`-`37`, Mode 04, `0901`/`0903`/`0905`, `ATZ`, `ATSP`, `ATWS`, `ATCV`, `ATPP` and variants), every service byte
+with ten argument shapes, the plan (every position maps to an allowed request), and a run of every session scenario in which each written command
 is re-checked against the allowlist. The same refusals are tested in `tools/obd/test_vgate_sim.py` for the simulator. The
 existing `obd.hpp` allowlist is untouched (the scanner has its own), so there is no overlap with the Mode 09 work of #127/#128.
 
@@ -184,7 +190,7 @@ saves the flag and **stops**. It never sends `0x10`, `0x27` or anything else to 
 `python tools/obd/vgate_sim.py --uds-test-data` also answers `0x22` from **synthetic** data: four invented identifiers
 (`F187`, `F1A0` long enough for a multi-frame reply, `0102` a switch, `1005` a counter), NRC `31` for the rest, silence when
 the ECU is "asleep", `?` for the identifying identifiers and every forbidden service. None of it comes from a motorcycle.
-Without the flag nothing changes.
+The same flag also answers the tier-X requests with synthetic data (`215A`, Mode 06 id `00`, a made-up 17-character "VIN" for `0902`, an ECU name for `090A`). Without the flag nothing changes.
 
 ## First flash (owner approval needed)
 
@@ -281,6 +287,13 @@ Measured, engine **off**, ignition on, Vgate first then phone (28 s):
 ## Second bike session: engine running (2026-12-05, console log LOG00257, private)
 
 Rescan from position 0 with the engine **on** (`ATRV` 13.2 V at the start, RPM up to about 1,324 during the sweep): **again all 3,322 requests of tiers A and B answered `7F 22 22`**, none positive, in 238 s. So the refusal is the same with the engine off at 10.7 V and with the engine running at 13.2 V. Together the two sweeps say service 0x22 is implemented but refuses every identifier in the default session whatever the engine or battery state, so this route stays closed under the read-only, default-session rules. Not tried (outside the rules): the extended session, security access. Not scanned: tier C (about 62,000 identifiers), and other read-only services (0x19, 0x21, 0x1A) that the scanner does not send.
+
+## Tier X (0x21, Mode 06, identification) added 2026-12-05
+
+Built after the two refused sweeps, with the owner's agreement to try 0x21 and to capture identifying data privately:
+the plan gains 514 positions after tier B (`uds_scan.hpp`, `Tier::X`), the allowlist gains `21xx`, `06xx`, `0902` and `090A`,
+and records name their item as `F187` (0x22), `21:5A`, `06:01` or `09:02`. A board whose last sweep ended at 3,328 (SweepDone)
+resumes into the new tier by itself: the saved flag is cleared because the sweep is now wider. Not yet run on the ECU.
 
 ## Open items
 

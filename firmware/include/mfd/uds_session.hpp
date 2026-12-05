@@ -43,7 +43,7 @@ struct Event {
     enum class Kind : std::uint8_t { Record, Checkpoint, Answered, CloseLog, OpenLog };
     Kind kind = Kind::Record;
     char tag = 0;                // Record: the record kind letter
-    std::uint16_t did = 0;       // Answered
+    Key key = 0;                 // Answered
     Progress progress{};         // Checkpoint
     std::array<char, 300> body{};
     std::size_t length = 0;
@@ -55,12 +55,12 @@ public:
     static constexpr std::size_t max_answered = 256;
     static constexpr std::size_t queue_size = 16;
 
-    Session(const Config &config, const Progress &saved, const std::uint16_t *answered, std::size_t answered_count,
+    Session(const Config &config, const Progress &saved, const Key *answered, std::size_t answered_count,
             bool resumed)
         : cfg_(config), progress_(saved), tuner_(saved.gap_level) {
         for (std::size_t i = 0; i < answered_count && i < max_answered; ++i) answered_[answered_count_++] = answered[i];
         progress_.answered = std::uint32_t(answered_count_);
-        end_ = tier_end(progress_.flags & Progress::Full ? Tier::C : Tier::B);
+        end_ = tier_end(progress_.flags & Progress::Full ? Tier::C : Tier::X);
         ordinal_ = resumed ? resume_ordinal(saved, cfg_.rescan) : saved.ordinal;
         if (saved.flags & Progress::SweepDone) {
             if (saved.ordinal >= end_) { sweep_done_ = true; ordinal_ = saved.ordinal; }  // nothing left to scan
@@ -130,14 +130,9 @@ public:
             break;
         case Phase::Probe: case Phase::Sweep:
             if (liveness_) { wire = make_wire("0100"); kind = Kind::Ping; break; }
-            while (ordinal_ < end_) {
-                const auto did = did_at(ordinal_);
-                if (did && identifying(*did)) { ++ordinal_; continue; }
-                break;
-            }
             if (ordinal_ >= end_) { finish_sweep(now); return next_write(now); }
-            current_did_ = *did_at(ordinal_);
-            wire = did_wire(current_did_);
+            current_key_ = *key_at(ordinal_);
+            wire = key_wire(current_key_);
             break;
         case Phase::Poll: {
             if (liveness_) { wire = make_wire("0100"); kind = Kind::Ping; break; }
@@ -145,8 +140,8 @@ public:
             if (poll_i_ == 0) cycle_start_ = now;
             const std::size_t refs = 2;
             if (poll_i_ < answered_count_) {
-                current_did_ = answered_[poll_i_];
-                wire = did_wire(current_did_);
+                current_key_ = answered_[poll_i_];
+                wire = key_wire(current_key_);
             } else if (poll_i_ < answered_count_ + refs) {
                 wire = make_wire(poll_i_ == answered_count_ ? "0111" : "010C");
                 kind = Kind::Ref;
@@ -254,8 +249,8 @@ private:
         cycle_at_ = cycle_start_ + cfg_.poll_period_ms;
         if (cycle_at_ < now) cycle_at_ = now;
     }
-    bool answered_has(std::uint16_t did) const {
-        for (std::size_t i = 0; i < answered_count_; ++i) if (answered_[i] == did) return true;
+    bool answered_has(Key key) const {
+        for (std::size_t i = 0; i < answered_count_; ++i) if (answered_[i] == key) return true;
         return false;
     }
     static void hex(char *out, const std::uint8_t *data, std::size_t n) {
@@ -357,17 +352,19 @@ private:
         }
 
         // A service 0x22 identifier, in Probe, Sweep or Poll.
-        const Reply r = parse_reply(current_did_, text, prompt, timely, overflow);
+        const Reply r = parse_key_reply(current_key_, text, prompt, timely, overflow);
+        char key[8];
+        key_text(current_key_, key, sizeof key);
         char data[2 * Reply::max_data + 1] = "";
         char tail[2 * Reply::max_data + 24];
         const bool polling = phase_ == Phase::Poll;
         if (r.result == Result::Positive) {
             hex(data, r.data.data(), std::min<std::size_t>(r.length, r.data.size()));
-            std::snprintf(tail, sizeof tail, "%04X,P,%u,%s", unsigned(current_did_), unsigned(r.length), data);
+            std::snprintf(tail, sizeof tail, "%s,P,%u,%s", key, unsigned(r.length), data);
         } else if (r.result == Result::Negative) {
-            std::snprintf(tail, sizeof tail, "%04X,N,%02X,", unsigned(current_did_), unsigned(r.nrc));
+            std::snprintf(tail, sizeof tail, "%s,N,%02X,", key, unsigned(r.nrc));
         } else {
-            std::snprintf(tail, sizeof tail, "%04X,%c,,", unsigned(current_did_), letter(r.result));
+            std::snprintf(tail, sizeof tail, "%s,%c,,", key, letter(r.result));
         }
         record(polling ? 'K' : 'Q', "%s", tail);
 
@@ -379,12 +376,12 @@ private:
         } else if (conclusive(r.result)) {
             nodata_run_ = 0;
         }
-        if (r.result == Result::Positive && !answered_has(current_did_) && answered_count_ < max_answered) {
-            answered_[answered_count_++] = current_did_;
+        if (r.result == Result::Positive && !answered_has(current_key_) && answered_count_ < max_answered) {
+            answered_[answered_count_++] = current_key_;
             Event e;
             e.kind = Event::Kind::Answered;
-            e.did = current_did_;
-            e.length = std::size_t(std::snprintf(e.body.data(), e.body.size(), "%04X,%u,%s", unsigned(current_did_),
+            e.key = current_key_;
+            e.length = std::size_t(std::snprintf(e.body.data(), e.body.size(), "%s,%u,%s", key,
                                                  unsigned(r.length), data));
             push(e);
         }
@@ -412,7 +409,7 @@ private:
 
     // After each identifier: the probe verdict.
     void judge(const Reply &r) {
-        if (phase_ != Phase::Probe) return;
+        if (phase_ != Phase::Probe || key_service(current_key_) != 0x22) return;
         if (proves_service(r)) proved_ = true;
         if (denies_service(r)) ++denied_;
         if (scanned_probe() >= cfg_.probe_count) {
@@ -457,12 +454,12 @@ private:
     Progress progress_;
     RateTuner tuner_;
     Phase phase_ = Phase::Idle, resume_phase_ = Phase::Idle;
-    std::array<std::uint16_t, max_answered> answered_{};
+    std::array<Key, max_answered> answered_{};
     std::size_t answered_count_ = 0;
     std::uint32_t ordinal_ = 0, end_ = 0, scanned_ = 0, retried_ = 0, replies_ = 0, dropped_ = 0;
     std::uint32_t failures_ = 0, nodata_run_ = 0, unverified_ = 0, denied_ = 0, setup_failures_ = 0;
     std::size_t setup_i_ = 0, poll_i_ = 0;
-    std::uint16_t current_did_ = 0;
+    Key current_key_ = 0;
     std::uint64_t not_before_ = 0, sent_ms_ = 0, deadline_ms_ = 0, ping_at_ = 0, cycle_at_ = 0, cycle_start_ = 0,
                   voltage_at_ = 0;
     bool pending_ = false, drop_ = false, liveness_ = false, proved_ = false, sweep_done_ = false, had_phase_ = false,
