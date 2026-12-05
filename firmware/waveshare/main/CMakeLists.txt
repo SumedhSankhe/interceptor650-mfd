@@ -99,6 +99,13 @@ if(MFD_GEN3_RETAINED_SPEED)
     endif()
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_GEN3_RETAINED_SPEED=1)
 endif()
+#   MFD_GEN3_RETAINED_SCENES=ON: the gen3 Telemetry, Navigation and Hybrid faces keep their objects too
+if(MFD_GEN3_RETAINED_SCENES)
+    if(MFD_LEGACY_FACES)
+        message(FATAL_ERROR "MFD_GEN3_RETAINED_SCENES applies to the gen3 face only")
+    endif()
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_GEN3_RETAINED_SCENES=1)
+endif()
 # Physical qualification diagnostics for the draw-buffer study (docs/verification-draw-buffers.md).
 #   MFD_RESOURCE_MONITOR=ON (needs sdkconfig.resource-monitor.defaults): 1 Hz CPU, heap and stack line
 #   MFD_NVS_STRESS=ON: an NVS write and commit about every 500 ms, next to workload flushes

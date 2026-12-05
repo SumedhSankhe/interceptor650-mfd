@@ -94,3 +94,60 @@ python docs/evidence/2026-12-04-speedrpm-redraw/compare_frames.py base.txt retai
 ~~~
 
 The two options are default-off CMake options in `firmware/waveshare/main/CMakeLists.txt`: `MFD_REFRESH_LOG` (one log line per refresh; the frame checksum exists only with `MFD_VIRTUAL_PANEL`) and `MFD_GEN3_RETAINED_SPEED`. `MFD_GEN3_RETAINED_SPEED` is on in the `live` variant; `MFD_REFRESH_LOG` is in no variant that runs on the bike.
+
+## Follow-up: retained Telemetry, Navigation and Hybrid scenes (emulator only)
+
+Requested by the owner after the Speed and RPM board comparison: the same update-only-what-changed treatment for the other three faces, with the look unchanged. Status: emulator measurement and host test done 2026-12-04; **not measured on the board and not in `live`**.
+
+### Method
+
+`MFD_GEN3_RETAINED_SCENES` (default-off CMake option, independent of `MFD_GEN3_RETAINED_SPEED`). Instead of a hand-written scene per face, the drawing helpers (`text`, `icon`, `arc`, `line`, `maneuver_icon`) keep the object they made for each primitive, in drawing order. On each render a face draws the same sequence as before, and `firmware/include/mfd/gen3_retained.hpp` decides per primitive: identical to last time, so nothing happens; a label whose text, colour or position differs, or an arc whose colour differs, which is changed in place; anything else, which deletes that object and every later one and rebuilds them, so the z-order stays the face's own. The screen is cleaned and the background style set only when the mode, the Telemetry page or the palette changes, or when the screen no longer holds exactly the retained objects. Codes and Speed and RPM leave the retained state invalid. Host test: `firmware/test/gen3_retained_test.cpp` (reuse, in-place change, rebuild of the tail in order, shorter and longer renders, reset); printed `Gen3 retained list assertions passed` in the pinned container with the CI flags on 2026-12-04.
+
+### Emulator measurement
+
+Same method as above (QEMU, 330 s, `qemu-refresh-log` against `qemu-refresh-log-scenes`; the latter has both retained options on). Raw lines: `evidence/2026-12-04-speedrpm-redraw/emu-all-*-refresh-log.txt`; `summary-all.txt`, `compare-frames-all.txt`.
+
+| Mode | Base: refreshes / ticks, pixels | Retained: refreshes / ticks | Retained: pixels per refresh (min / median / max) | Full-panel refreshes |
+|---|---|---|---|---|
+| Telemetry | 76 / 76, 217,156 always | 72 / 76 | 10,224 / 36,328 / 217,156 | 16 (a page or mode change) |
+| Hybrid | 86 / 86, 217,156 always | 86 / 86 | 4,524 / 12,528 / 217,156 | 4 |
+| Navigation | 66 / 66, 217,156 always | 18 / 66 | 85,772 / 91,580 / 217,156 | 3 |
+| Speed and RPM | 88 / 88, 217,156 always | 56 / 88 | 4,932 / 29,336 / 217,156 | 4 |
+| Codes | 12 / 12 | 12 / 12 | 217,156 always (not changed) | 12 |
+
+Frame comparison (CRC of the whole frame per tick, same tick and same label text): Speed and RPM 88 of 88, Hybrid 86 of 86, Navigation 66 of 66 and Codes 12 of 12 identical; Telemetry 69 identical and 7 ticks not comparable, because the ride-time label differs by one second between the two runs (a wall-clock effect, for example tick 88 shows `1:26` against `1:27`); none of the comparable ticks differed.
+
+### Interpretation
+
+- Hybrid and Telemetry fall to a median of 5.8 % and 16.7 % of the panel. The Telemetry partials are the tile values (each a 60 px line box) and the clock; the rotation every 5 s is a full redraw (16 in 330 s).
+- Navigation falls only to a median 42 % of the panel in this fixture, and only 18 of 66 ticks refresh. The remainder is large objects: the 84 px distance digits, the 140 px maneuver icon and the five 442 × 442 ring arcs, whose colour change invalidates the arc's whole square. A custom ring (as built for Speed and RPM) would shrink that; it was not done here.
+- The emulator `refresh_us` is not a timing result. The board figures for these faces are not measured; the Speed and RPM result (82 to 11 ms) does not transfer, since these faces started at 47–57 ms and have different content.
+- The fixture changes many values at once; real data changes less per update.
+
+### Not verified
+
+Everything on the board for these faces; the day palette; touch paging and swipes (the endurance image has no touch); the real RE-app navigation frames; `live` with the option (not in the `live` variant); the phone-warning and reconnect screens beyond what the endurance fixture reaches.
+
+### Board comparison of the retained scenes (2026-12-05 UTC, 2026-12-04 Pacific evening)
+
+- Images, both from the clean branch commit pushed as `claude/retained-scenes-all` on top of main `5dc4a2b`, built with `firmware/build.sh`: `live-lvpsram-retained` (the base here: `live` with the `lvp=refresh` log, which already has the retained Speed and RPM scene) and `live-lvpsram-scenes` (the same plus `MFD_GEN3_RETAINED_SCENES=ON`). Flashed with esptool, app only at `0x10000`, `--flash-mode keep --flash-freq keep --flash-size keep` ("Hash of data verified"). Capture: `tools/cts/bench.py COM3 <log> --verbose`, no reset. One `tools/obd/vgate_sim.py` instance, `--seed 42`, both runs; real Vgate unpowered; phone and RE app not connected. The owner swiped up at beeps: Telemetry rotating for 150 s, then Speed and RPM, Hybrid and Navigation for 60 s each. One capture per image.
+- Because no RE app was connected, **Navigation showed a static status screen**. Its figures below measure an idle screen, not turn-by-turn updates.
+
+Refresh time `us` per `lvp=refresh` line (first 25 s skipped). "Time per second" is the sum of `us` divided by the span in that mode. Raw lines and summary: `evidence/2026-12-04-speedrpm-redraw/board2-*`.
+
+| Mode / page | Base: refreshes, median ms (all full-panel), time per second | Retained scenes: refreshes, partial median / p95 ms, pixels median, full-panel refreshes, time per second |
+|---|---|---|
+| Telemetry Health | 90, 47.7, 34.5 ms | 88, 3.3 / 7.8, 10,224, 9, 6.3 ms |
+| Telemetry Riding | 82, 46.5, 31.8 ms | 62, 3.5 / 4.9, 11,088, 8, 5.1 ms |
+| Telemetry Tuning | 87, 47.4, 33.5 ms | 32, 5.1 / 5.6, 16,848, 8, 4.1 ms |
+| Hybrid | 120, 59.0, 119.8 ms | 59, 5.7 / 6.2, 11,136, 1, 6.1 ms |
+| Navigation (static screen) | 120, 55.2, 111.8 ms | 1 (entry, 56.6 ms), none after |
+| Speed and RPM (retained in both) | 98, partial 14.4 / 32.2, 27.2 ms | 103, partial 12.7 / 24.3, 23.4 ms |
+
+The full-panel refreshes in the retained run are page, mode and entry changes (the Telemetry pages rotate every 5 s). Fewer refreshes happen than ticks because unchanged values cause none. No reset, backtrace or abort line in either capture.
+
+Restore: the app read back before the first flash (SHA-256 of the 3 MiB read `647d20bc4edca8d6c53750ac75b065a1decd8d120ed64ebd15f15babf877fb79`; the 2,320,624 B app image inside it hashes to `d3d81d76761b3790…`, the `live` from main `5dc4a2b`) was written back at `0x10000` and read back identical; a 20 s capture shows the dashboard booting. NVS/PHY (`0x9000`) differs before and after (`05d1d173…` to `498cbbb7…`); the running firmware writes it, as in the earlier session. Owner's check afterwards (2026-12-04): the Telemetry, Hybrid and Navigation screens looked right on the glass and the phone still connects to the restored board.
+
+Interpretation: on this bench, Hybrid and the Telemetry pages dropped from about 32–35 ms (Telemetry) and 120 ms (Hybrid) of refresh time per second to 4–6 ms, and a typical update from 46–59 ms to 3–6 ms. The Navigation gain with real guidance is **not measured**: its content changes with the RE app, which was not connected. Not verified on the board: the day palette, Navigation with live guidance, real engine data, run-to-run variance.
+
+Owner decision (2026-12-04, relayed by the coordinating session): the retained Telemetry, Navigation and Hybrid scenes worked as expected, and `live` is to carry `MFD_GEN3_RETAINED_SCENES=ON` together with the earlier options (LVGL PSRAM, retained Speed and RPM, ribbon transition). The option stays default-off in CMake; `MFD_REFRESH_LOG` is not in `live`.

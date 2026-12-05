@@ -1,0 +1,14 @@
+docs/evidence/2026-12-04-speedrpm-redraw/board2-base-refresh-lines.txt
+  Telemetry Health  refreshes=  90 over   124 s (0.72/s) full=  90 | full us median/p95/max=47703/48732/49269
+  Telemetry Riding  refreshes=  82 over   120 s (0.68/s) full=  82 | full us median/p95/max=46534/47574/47848
+  Telemetry Tuning  refreshes=  87 over   123 s (0.71/s) full=  87 | full us median/p95/max=47365/48309/49009
+  Speed and RPM     refreshes=  98 over    59 s (1.67/s) full=   1 | full us median/p95/max=79803/79803/79803 | partial=97 pixels min/median/max=2220/15276/61796 us median/p95/max=14407/32169/40202
+  Hybrid            refreshes= 120 over    59 s (2.03/s) full= 120 | full us median/p95/max=58953/60026/60250
+  Navigation        refreshes= 120 over    59 s (2.02/s) full= 120 | full us median/p95/max=55196/56579/56979
+docs/evidence/2026-12-04-speedrpm-redraw/board2-ret-refresh-lines.txt
+  Telemetry Health  refreshes=  88 over   123 s (0.71/s) full=   9 | full us median/p95/max=47469/47562/47562 | partial=79 pixels min/median/max=6768/10224/26784 us median/p95/max=3347/7818/7862
+  Telemetry Riding  refreshes=  62 over   110 s (0.57/s) full=   8 | full us median/p95/max=46166/46584/46584 | partial=54 pixels min/median/max=6768/11088/17856 us median/p95/max=3501/4920/5907
+  Telemetry Tuning  refreshes=  32 over   121 s (0.26/s) full=   8 | full us median/p95/max=47818/48425/48425 | partial=24 pixels min/median/max=6768/16848/20448 us median/p95/max=5061/5615/5710
+  Speed and RPM     refreshes= 103 over    60 s (1.71/s) full=   1 | full us median/p95/max=81219/81219/81219 | partial=102 pixels min/median/max=6936/12624/48184 us median/p95/max=12665/24319/30556
+  Hybrid            refreshes=  59 over    59 s (1.01/s) full=   1 | full us median/p95/max=58592/58592/58592 | partial=58 pixels min/median/max=4524/11136/13224 us median/p95/max=5650/6229/6321
+  Navigation        refreshes=   1 over     1 s (1.00/s) full=   1 | full us median/p95/max=56613/56613/56613
