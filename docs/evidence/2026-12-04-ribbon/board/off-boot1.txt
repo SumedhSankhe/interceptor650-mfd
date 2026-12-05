@@ -1,0 +1,128 @@
+# reset at host 2026-12-05T00:11:26.510388+00:00
+   1.726s I (5044) startup: handoff mem=hold_end us=4284440 int_free=149663 int_min=96924 ps_free=5547160 ps_min=5432184
+   1.726s I (5090) startup: handoff: hold_end_to_dashboard_us=45976 final_full_refresh_us=45365
+   1.726s I (5090) startup: handoff mem=after us=4330784 int_free=157575 int_min=96924 ps_free=5547284 ps_min=5432184
+   1.726s I (5090) startup: startup animation: complete=1 frames=150/150 late=94 slip_us=613227 total_us=3576074
+   1.726s I (5096) memory: psram_free=5989660 psram_min=5432184
+   1.726s I (5096) mfd: step=1 mode=0 uptime_us=4337126 free=157863 min=96924 largest=81920 design=0 first_dashboard_ms=0 reset_reason=11
+   1.926s I (5146) example: first dashboard refresh: uptime_us=4386632 render_ms=50 pixels=217156
+   1.926s CTS boot us=4387443
+   1.926s CTS nvs=ESP_OK
+   1.926s I (5195) vgate: VGATE ble event=sync own_addr_type=1
+   1.926s CTS identity=stored persist=1 bonds=0 solicit=1805+ancs
+   1.926s CTS advertising=1 rc=0 interval_us=20000 solicit=1805+ancs us=4438408
+   1.926s POD state t_us=4439249 what=adv detail=fast
+   1.926s I (5199) obd: OBD config first_deadline_ms=8000 deadline_ms=2000 grace_ms=2000 poll_ms=1000/1000/1000/1000 max_timeouts=3 correction_v=1.0 stale_ms=3000
+   1.926s CTS init us=44920 free=91775 largest=31744
+   1.926s I (5200) obd: OBD config tiers medium_ms=3000 slow_ms=10000 info_ms=60000 dtc_ms=60000 param_stale_factor=3 param_stale_floor_ms=3000
+   1.926s I (5202) main_task: Returned from app_main()
+   2.327s I (5596) memory: psram_free=5960732 psram_min=5432184
+   2.327s I (5597) mfd: step=2 mode=0 uptime_us=4837579 free=104715 min=59524 largest=31744 design=0 first_dashboard_ms=5146 reset_reason=11
+   2.743s I (6096) memory: psram_free=5960732 psram_min=5432184
+   2.743s I (6097) mfd: step=3 mode=0 uptime_us=5337483 free=104715 min=59524 largest=31744 design=0 first_dashboard_ms=5146 reset_reason=11
+   3.344s I (6596) memory: psram_free=5961064 psram_min=5432184
+   3.344s I (6597) mfd: step=4 mode=0 uptime_us=5837790 free=104715 min=59524 largest=31744 design=0 first_dashboard_ms=5146 reset_reason=11
+   3.759s I (7097) memory: psram_free=5961064 psram_min=5432184
+   3.759s I (7098) mfd: step=5 mode=0 uptime_us=6339002 free=104715 min=59524 largest=31744 design=0 first_dashboard_ms=5146 reset_reason=11
+   4.361s I (7596) memory: psram_free=5961064 psram_min=5432184
+   4.361s I (7596) mfd: step=6 mode=0 uptime_us=6837299 free=104715 min=59524 largest=31744 design=0 first_dashboard_ms=5146 reset_reason=11
+   4.762s I (8096) memory: psram_free=5961064 psram_min=5432184
+   4.762s I (8096) mfd: step=7 mode=0 uptime_us=7337299 free=104715 min=59524 largest=31744 design=0 first_dashboard_ms=5146 reset_reason=11
+   5.362s I (8596) memory: psram_free=5961064 psram_min=5432184
+   5.362s I (8596) mfd: step=8 mode=0 uptime_us=7837292 free=104715 min=59524 largest=31744 design=0 first_dashboard_ms=5146 reset_reason=11
+   5.763s I (9097) memory: psram_free=5961064 psram_min=5432184
+   5.763s I (9098) mfd: step=9 mode=0 uptime_us=8338614 free=104715 min=59524 largest=31744 design=0 first_dashboard_ms=5146 reset_reason=11
+   6.379s I (9597) memory: psram_free=5961064 psram_min=5432184
+   6.379s I (9597) mfd: step=10 mode=0 uptime_us=8838341 free=104715 min=59524 largest=31744 design=0 first_dashboard_ms=5146 reset_reason=11
+   6.779s I (10097) memory: psram_free=5961064 psram_min=5432184
+   6.779s I (10097) mfd: step=11 mode=0 uptime_us=9338264 free=104715 min=59524 largest=31744 design=0 first_dashboard_ms=5146 reset_reason=11
+   6.980s I (10202) obd: OBD status t_s=9 acq=connecting link=0 ecu=0 timeouts=0 desyncs=0 drops_req=0 late=0 old_link=0 unsolicited=0 write_fail=0 ev_dropped=0 internal=0 failed_links=0 scans=1 connects=0 ble_drops=0 conn_fail=0 stuck=0 disc_fail=0 ble_write_err=0 stack_hwm=3924 elf=b28315701
+   6.980s I (10205) obd: OBD reading m=rpm q=missing src=none v=-1.000 at=0
+   6.980s I (10206) obd: OBD reading m=oil q=missing src=none v=-1.000 at=0
+   6.980s I (10206) obd: OBD reading m=intake q=missing src=none v=-1.000 at=0
+   6.980s I (10207) obd: OBD reading m=voltage q=missing src=none v=-1.000 at=0
+   6.980s I (10208) obd: OBD reading m=voltage_raw q=missing src=none v=-1.000 at=0
+   6.980s I (10209) vgate: VGATE mem phase=periodic int_free=104715 int_min=59524 int_largest=31744 dma_free=96927 dma_min=51736 dma_largest=31744
+   6.980s I (10210) obd: OBD sum pid=0101 name=monitor_status q=missing link=0 t=0 age=9450 raw=-
+   6.980s I (10211) obd: OBD sum pid=0103 name=fuel_system_status q=missing link=0 t=0 age=9451 raw=-
+   6.980s I (10212) obd: OBD sum pid=0104 name=calculated_engine_load q=missing link=0 t=0 age=9452 raw=-
+   6.980s I (10212) obd: OBD sum pid=0105 name=engine_coolant_temperature q=missing link=0 t=0 age=9453 raw=-
+   6.980s I (10213) obd: OBD sum pid=0106 name=short_term_fuel_trim_bank1 q=missing link=0 t=0 age=9454 raw=-
+   6.980s I (10214) obd: OBD sum pid=0107 name=long_term_fuel_trim_bank1 q=missing link=0 t=0 age=9454 raw=-
+   6.980s I (10215) obd: OBD sum pid=0108 name=short_term_fuel_trim_bank2 q=missing link=0 t=0 age=9455 raw=-
+   6.980s I (10216) obd: OBD sum pid=0109 name=long_term_fuel_trim_bank2 q=missing link=0 t=0 age=9456 raw=-
+   6.980s I (10217) obd: OBD sum pid=010B name=intake_manifold_absolute_pressure q=missing link=0 t=0 age=9457 raw=-
+   6.980s I (10218) obd: OBD sum pid=010C name=engine_rpm q=missing link=0 t=0 age=9458 raw=-
+   6.980s I (10218) obd: OBD sum pid=010D name=vehicle_speed q=missing link=0 t=0 age=9459 raw=-
+   6.980s I (10219) obd: OBD sum pid=010E name=timing_advance q=missing link=0 t=0 age=9459 raw=-
+   6.980s I (10220) obd: OBD sum pid=010F name=intake_air_temperature q=missing link=0 t=0 age=9460 raw=-
+   6.980s I (10221) obd: OBD sum pid=0111 name=throttle_position q=missing link=0 t=0 age=9461 raw=-
+   6.980s I (10221) obd: OBD sum pid=0112 name=commanded_secondary_air_status q=missing link=0 t=0 age=9462 raw=-
+   6.980s I (10222) obd: OBD sum pid=011C name=obd_standard q=missing link=0 t=0 age=9463 raw=-
+   6.980s I (10223) obd: OBD sum pid=011F name=run_time_since_engine_start q=missing link=0 t=0 age=9463 raw=-
+   6.980s I (10224) obd: OBD sum pid=0121 name=distance_traveled_with_mil_on q=missing link=0 t=0 age=9464 raw=-
+   6.980s I (10225) obd: OBD sum pid=012F name=fuel_tank_level q=missing link=0 t=0 age=9465 raw=-
+   6.980s I (10225) obd: OBD sum pid=0142 name=control_module_voltage q=missing link=0 t=0 age=9466 raw=-
+   6.980s I (10226) obd: OBD sum pid=015C name=engine_oil_temperature q=missing link=0 t=0 age=9467 raw=-
+   6.980s I (10227) obd: OBD sum dtc mode=03 name=stored status=not_read link=0 t=0 n=0 overflow=0 layout=0 nrc=00 codes=- stale=0
+   6.980s I (10228) obd: OBD sum dtc mode=07 name=pending status=not_read link=0 t=0 n=0 overflow=0 layout=0 nrc=00 codes=- stale=0
+   6.980s I (10229) obd: OBD sum dtc mode=0A name=permanent status=not_read link=0 t=0 n=0 overflow=0 layout=0 nrc=00 codes=- stale=0
+   7.397s I (10597) memory: psram_free=5961064 psram_min=5432184
+   7.397s I (10597) mfd: step=12 mode=0 uptime_us=9838364 free=104715 min=59524 largest=31744 design=0 first_dashboard_ms=5146 reset_reason=11
+   7.798s I (11096) memory: psram_free=5961064 psram_min=5432184
+   7.798s I (11097) mfd: step=13 mode=0 uptime_us=10337449 free=104715 min=59524 largest=31744 design=0 first_dashboard_ms=5146 reset_reason=11
+   8.414s I (11596) memory: psram_free=5961064 psram_min=5432184
+   8.414s I (11597) mfd: step=14 mode=0 uptime_us=10837510 free=104715 min=59524 largest=31744 design=0 first_dashboard_ms=5146 reset_reason=11
+   8.815s I (12096) memory: psram_free=5961064 psram_min=5432184
+   8.815s I (12097) mfd: step=15 mode=0 uptime_us=11337515 free=104715 min=59524 largest=31744 design=0 first_dashboard_ms=5146 reset_reason=11
+   9.230s I (12596) memory: psram_free=5961064 psram_min=5432184
+   9.230s I (12597) mfd: step=16 mode=0 uptime_us=11837413 free=104715 min=59524 largest=31744 design=0 first_dashboard_ms=5146 reset_reason=11
+   9.833s I (13096) memory: psram_free=5961064 psram_min=5432184
+   9.833s I (13097) mfd: step=17 mode=0 uptime_us=12337480 free=104715 min=59524 largest=31744 design=0 first_dashboard_ms=5146 reset_reason=11
+  10.233s I (13596) memory: psram_free=5961064 psram_min=5432184
+  10.233s I (13597) mfd: step=18 mode=0 uptime_us=12838089 free=104715 min=59524 largest=31744 design=0 first_dashboard_ms=5146 reset_reason=11
+  10.849s I (14096) memory: psram_free=5961064 psram_min=5432184
+  10.849s I (14097) mfd: step=19 mode=0 uptime_us=13337601 free=104715 min=59524 largest=31744 design=0 first_dashboard_ms=5146 reset_reason=11
+  11.250s I (14596) memory: psram_free=5961064 psram_min=5432184
+  11.250s I (14597) mfd: step=20 mode=0 uptime_us=13837447 free=104715 min=59524 largest=31744 design=0 first_dashboard_ms=5146 reset_reason=11
+  11.851s I (15096) memory: psram_free=5961064 psram_min=5432184
+  11.851s I (15097) mfd: step=21 mode=0 uptime_us=14337430 free=104715 min=59524 largest=31744 design=0 first_dashboard_ms=5146 reset_reason=11
+  11.851s I (15210) obd: OBD status t_s=14 acq=connecting link=0 ecu=0 timeouts=0 desyncs=0 drops_req=0 late=0 old_link=0 unsolicited=0 write_fail=0 ev_dropped=0 internal=0 failed_links=0 scans=1 connects=0 ble_drops=0 conn_fail=0 stuck=0 disc_fail=0 ble_write_err=0 stack_hwm=3684 elf=b28315701
+  11.851s I (15212) obd: OBD reading m=rpm q=missing src=none v=-1.000 at=0
+  11.851s I (15213) obd: OBD reading m=oil q=missing src=none v=-1.000 at=0
+  11.851s I (15214) obd: OBD reading m=intake q=missing src=none v=-1.000 at=0
+  11.851s I (15215) obd: OBD reading m=voltage q=missing src=none v=-1.000 at=0
+  11.851s I (15215) obd: OBD reading m=voltage_raw q=missing src=none v=-1.000 at=0
+  11.851s I (15216) vgate: VGATE mem phase=periodic int_free=104715 int_min=59524 int_largest=31744 dma_free=96927 dma_min=51736 dma_largest=31744
+  11.851s I (15217) obd: OBD sum pid=0101 name=monitor_status q=missing link=0 t=0 age=14458 raw=-
+  11.851s I (15218) obd: OBD sum pid=0103 name=fuel_system_status q=missing link=0 t=0 age=14459 raw=-
+  11.851s I (15219) obd: OBD sum pid=0104 name=calculated_engine_load q=missing link=0 t=0 age=14460 raw=-
+  11.851s I (15220) obd: OBD sum pid=0105 name=engine_coolant_temperature q=missing link=0 t=0 age=14460 raw=-
+  11.851s I (15221) obd: OBD sum pid=0106 name=short_term_fuel_trim_bank1 q=missing link=0 t=0 age=14461 raw=-
+  11.851s I (15222) obd: OBD sum pid=0107 name=long_term_fuel_trim_bank1 q=missing link=0 t=0 age=14463 raw=-
+  11.851s I (15223) obd: OBD sum pid=0108 name=short_term_fuel_trim_bank2 q=missing link=0 t=0 age=14464 raw=-
+  11.851s I (15224) obd: OBD sum pid=0109 name=long_term_fuel_trim_bank2 q=missing link=0 t=0 age=14465 raw=-
+  12.051s I (15225) obd: OBD sum pid=010B name=intake_manifold_absolute_pressure q=missing link=0 t=0 age=14466 raw=-
+  12.051s I (15226) obd: OBD sum pid=010C name=engine_rpm q=missing link=0 t=0 age=14467 raw=-
+  12.051s I (15227) obd: OBD sum pid=010D name=vehicle_speed q=missing link=0 t=0 age=14468 raw=-
+  12.051s I (15228) obd: OBD sum pid=010E name=timing_advance q=missing link=0 t=0 age=14468 raw=-
+  12.051s I (15229) obd: OBD sum pid=010F name=intake_air_temperature q=missing link=0 t=0 age=14469 raw=-
+  12.051s I (15230) obd: OBD sum pid=0111 name=throttle_position q=missing link=0 t=0 age=14470 raw=-
+  12.051s I (15231) obd: OBD sum pid=0112 name=commanded_secondary_air_status q=missing link=0 t=0 age=14471 raw=-
+  12.051s I (15232) obd: OBD sum pid=011C name=obd_standard q=missing link=0 t=0 age=14472 raw=-
+  12.051s I (15233) obd: OBD sum pid=011F name=run_time_since_engine_start q=missing link=0 t=0 age=14473 raw=-
+  12.051s I (15234) obd: OBD sum pid=0121 name=distance_traveled_with_mil_on q=missing link=0 t=0 age=14474 raw=-
+  12.051s I (15235) obd: OBD sum pid=012F name=fuel_tank_level q=missing link=0 t=0 age=14475 raw=-
+  12.051s I (15236) obd: OBD sum pid=0142 name=control_module_voltage q=missing link=0 t=0 age=14476 raw=-
+  12.051s I (15236) obd: OBD sum pid=015C name=engine_oil_temperature q=missing link=0 t=0 age=14477 raw=-
+  12.051s I (15237) obd: OBD sum dtc mode=03 name=stored status=not_read link=0 t=0 n=0 overflow=0 layout=0 nrc=00 codes=- stale=0
+  12.051s I (15239) obd: OBD sum dtc mode=07 name=pending status=not_read link=0 t=0 n=0 overflow=0 layout=0 nrc=00 codes=- stale=0
+  12.051s I (15240) obd: OBD sum dtc mode=0A name=permanent status=not_read link=0 t=0 n=0 overflow=0 layout=0 nrc=00 codes=- stale=0
+  12.251s I (15597) memory: psram_free=5961064 psram_min=5432184
+  12.251s I (15598) mfd: step=22 mode=0 uptime_us=14838650 free=104715 min=59524 largest=31744 design=0 first_dashboard_ms=5146 reset_reason=11
+  12.852s I (16096) memory: psram_free=5961064 psram_min=5432184
+  12.852s I (16097) mfd: step=23 mode=0 uptime_us=15337695 free=104715 min=59524 largest=31744 design=0 first_dashboard_ms=5146 reset_reason=11
+  13.267s I (16596) memory: psram_free=5960732 psram_min=5432184
+  13.267s I (16597) mfd: step=24 mode=0 uptime_us=15837483 free=104715 min=59524 largest=31744 design=0 first_dashboard_ms=5146 reset_reason=11
+  13.885s I (17097) memory: psram_free=5960732 psram_min=5432184
+  13.885s I (17098) mfd: step=25 mode=0 uptime_us=16338659 free=104715 min=59524 largest=31744 design=0 first_dashboard_ms=5146 reset_reason=11

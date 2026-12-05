@@ -1,0 +1,24 @@
+== docs/evidence/2026-12-04-ribbon/board/off-boot1.txt
+ hold_end_to_first_full_dashboard_us=45976 final_full_refresh_us=45365
+ mem hold_end: int_free=149663 int_min=96924 ps_free=5547160 ps_min=5432184
+ mem after: int_free=157575 int_min=96924 ps_free=5547284 ps_min=5432184
+== docs/evidence/2026-12-04-ribbon/board/off-boot2.txt
+ hold_end_to_first_full_dashboard_us=45891 final_full_refresh_us=45314
+ mem hold_end: int_free=149663 int_min=96924 ps_free=5547160 ps_min=5432184
+ mem after: int_free=157575 int_min=96924 ps_free=5547284 ps_min=5432184
+== docs/evidence/2026-12-04-ribbon/board/off-boot3.txt
+ hold_end_to_first_full_dashboard_us=45968 final_full_refresh_us=45369
+ mem hold_end: int_free=149663 int_min=96924 ps_free=5547160 ps_min=5432184
+ mem after: int_free=157575 int_min=96924 ps_free=5547284 ps_min=5432184
+== docs/evidence/2026-12-04-ribbon/board/off-boot4.txt
+ hold_end_to_first_full_dashboard_us=46003 final_full_refresh_us=45389
+ mem hold_end: int_free=149663 int_min=96924 ps_free=5547160 ps_min=5432184
+ mem after: int_free=157575 int_min=96924 ps_free=5547284 ps_min=5432184
+== docs/evidence/2026-12-04-ribbon/board/off-boot5.txt
+ hold_end_to_first_full_dashboard_us=45896 final_full_refresh_us=45319
+ mem hold_end: int_free=149663 int_min=96924 ps_free=5547160 ps_min=5432184
+ mem after: int_free=157575 int_min=96924 ps_free=5547284 ps_min=5432184
+== docs/evidence/2026-12-04-ribbon/board/off-boot6.txt
+ hold_end_to_first_full_dashboard_us=45965 final_full_refresh_us=45366
+ mem hold_end: int_free=149663 int_min=96924 ps_free=5547160 ps_min=5432184
+ mem after: int_free=157575 int_min=96924 ps_free=5547284 ps_min=5432184

@@ -1,0 +1,48 @@
+== docs/evidence/2026-12-04-ribbon/board/on-boot1.txt
+ frames=79 frames_with_pixels=56 inv_px_total=3509964 inv_px_max=217156 inv_px_median=50202
+ refresh_us(drawn frames): median=12332 p95=46162 max=54998; frame_gap_us: median=4744 max=55350
+ hold_end_to_first_full_dashboard_us=951557 final_full_refresh_us=45381
+ mem hold_end: int_free=149183 int_min=96444 ps_free=5546952 ps_min=5432184
+ mem strips_ready: int_free=153639 int_min=96444 ps_free=5545880 ps_min=5432184
+ mem ribbon_mid: int_free=149287 int_min=96444 ps_free=5545880 ps_min=5432184
+ mem after: int_free=157095 int_min=96444 ps_free=5547068 ps_min=5432184
+== docs/evidence/2026-12-04-ribbon/board/on-boot2.txt
+ frames=80 frames_with_pixels=56 inv_px_total=3506920 inv_px_max=217156 inv_px_median=50202
+ refresh_us(drawn frames): median=12332 p95=45989 max=54880; frame_gap_us: median=4587 max=55274
+ hold_end_to_first_full_dashboard_us=951766 final_full_refresh_us=45443
+ mem hold_end: int_free=149183 int_min=96444 ps_free=5546952 ps_min=5432184
+ mem strips_ready: int_free=153639 int_min=96444 ps_free=5545880 ps_min=5432184
+ mem ribbon_mid: int_free=149287 int_min=96444 ps_free=5545880 ps_min=5432184
+ mem after: int_free=157095 int_min=96444 ps_free=5547068 ps_min=5432184
+== docs/evidence/2026-12-04-ribbon/board/on-boot3.txt
+ frames=79 frames_with_pixels=56 inv_px_total=3507820 inv_px_max=217156 inv_px_median=50202
+ refresh_us(drawn frames): median=12341 p95=46086 max=54886; frame_gap_us: median=4727 max=55248
+ hold_end_to_first_full_dashboard_us=951682 final_full_refresh_us=45445
+ mem hold_end: int_free=149183 int_min=96444 ps_free=5546952 ps_min=5432184
+ mem strips_ready: int_free=153639 int_min=96444 ps_free=5545880 ps_min=5432184
+ mem ribbon_mid: int_free=149287 int_min=96444 ps_free=5545880 ps_min=5432184
+ mem after: int_free=157095 int_min=96444 ps_free=5547068 ps_min=5432184
+== docs/evidence/2026-12-04-ribbon/board/on-boot4.txt
+ frames=79 frames_with_pixels=56 inv_px_total=3507104 inv_px_max=217156 inv_px_median=50202
+ refresh_us(drawn frames): median=12346 p95=45962 max=54908; frame_gap_us: median=4747 max=55264
+ hold_end_to_first_full_dashboard_us=951620 final_full_refresh_us=45431
+ mem hold_end: int_free=149183 int_min=96444 ps_free=5546952 ps_min=5432184
+ mem strips_ready: int_free=153639 int_min=96444 ps_free=5545880 ps_min=5432184
+ mem ribbon_mid: int_free=149287 int_min=96444 ps_free=5545880 ps_min=5432184
+ mem after: int_free=157095 int_min=96444 ps_free=5547068 ps_min=5432184
+== docs/evidence/2026-12-04-ribbon/board/on-boot5.txt
+ frames=79 frames_with_pixels=56 inv_px_total=3509092 inv_px_max=217156 inv_px_median=50202
+ refresh_us(drawn frames): median=12327 p95=46031 max=54985; frame_gap_us: median=4720 max=55344
+ hold_end_to_first_full_dashboard_us=951505 final_full_refresh_us=45427
+ mem hold_end: int_free=149183 int_min=96444 ps_free=5546952 ps_min=5432184
+ mem strips_ready: int_free=153639 int_min=96444 ps_free=5545880 ps_min=5432184
+ mem ribbon_mid: int_free=149287 int_min=96444 ps_free=5545880 ps_min=5432184
+ mem after: int_free=157095 int_min=96444 ps_free=5547068 ps_min=5432184
+== docs/evidence/2026-12-04-ribbon/board/on-boot6.txt
+ frames=80 frames_with_pixels=56 inv_px_total=3507152 inv_px_max=217156 inv_px_median=50202
+ refresh_us(drawn frames): median=12328 p95=45969 max=54873; frame_gap_us: median=4582 max=55248
+ hold_end_to_first_full_dashboard_us=951786 final_full_refresh_us=45473
+ mem hold_end: int_free=149183 int_min=96444 ps_free=5546952 ps_min=5432184
+ mem strips_ready: int_free=153639 int_min=96444 ps_free=5545880 ps_min=5432184
+ mem ribbon_mid: int_free=149287 int_min=96444 ps_free=5545880 ps_min=5432184
+ mem after: int_free=157095 int_min=96444 ps_free=5547068 ps_min=5432184
