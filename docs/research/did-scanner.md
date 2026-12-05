@@ -293,7 +293,33 @@ Rescan from position 0 with the engine **on** (`ATRV` 13.2 V at the start, RPM u
 Built after the two refused sweeps, with the owner's agreement to try 0x21 and to capture identifying data privately:
 the plan gains 514 positions after tier B (`uds_scan.hpp`, `Tier::X`), the allowlist gains `21xx`, `06xx`, `0902` and `090A`,
 and records name their item as `F187` (0x22), `21:5A`, `06:01` or `09:02`. A board whose last sweep ended at 3,328 (SweepDone)
-resumes into the new tier by itself: the saved flag is cleared because the sweep is now wider. Not yet run on the ECU.
+resumes into the new tier by itself: the saved flag is cleared because the sweep is now wider.
+
+### Tier X result (2026-12-05, console log LOG00260, private)
+
+The plan ran to the end (position 3,842 of 3,842). 7 of the 514 new positions answered:
+
+| Item | Reply | Reading |
+| --- | --- | --- |
+| `21:00`..`21:FF` | all refused | 0x21 is refused in the default session, like 0x22 |
+| `06:00`, `06:20`, `06:40` | 4 bytes each | supported-test-id bitmaps: the ECU lists test ids `01`, `20`, `40` and `41` only |
+| `06:01` | 17 bytes | two result records, each TID `00`, unit-and-scaling id `0x14`, value, minimum and maximum all 0x0000 |
+| `06:41` | 8 bytes | one result record of the same shape, all zeros |
+| `09:0A` | 21 bytes | ECU name `ECM-EngineControl` (the generic J1979 form; no model or software information) |
+| `09:02` | 18 bytes | a 17-character VIN with a valid check digit (value kept in the private log, not here) |
+
+Reading (hypotheses, not verified): the all-zero records look like unpopulated test slots, and TID `00` is not a standard test id. Test ids `01` and `41` are probably the first oxygen-sensor monitor and its heater monitor, from memory of SAE J1979-DA, which is paywalled; no readable source defines `41` or unit id `0x14`. A fetch of LOG00259 failed its CRC check and was not read; LOG00260 holds the whole tier-X answer set.
+
+### Public-source search (2026-12-05)
+
+Three web-research agents found no public document of this ECU's identifiers, sessions or security access.
+The only open project, RoyalEnfieldObd, reads standard Mode 01 PIDs (`0C`, `0D`, `0B`, `0F`, `11`, `04`, `5C`) and calls the protocol non-standard.
+General UDS sources say `0x22` access is set per identifier and that NRC `0x22` means a prerequisite is unmet (an unknown identifier gives `0x31`, a security lock `0x33`), which fits a session requirement; no source confirms that for this bike.
+
+### Decision (owner, 2026-12-05)
+
+The extended session (`0x10`) and security access are not worth trying; read-only access has gone as far as it can on this ECU.
+Tier C (65,536 identifiers, `full on`) stays off. The scanner build stays in the repository as a tool; the board returns to `live`.
 
 ## Open items
 
