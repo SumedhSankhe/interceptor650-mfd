@@ -21,6 +21,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include "esp_app_desc.h"
+#include "lvgl.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_system.h"
@@ -193,6 +194,77 @@ std::size_t load_answered(std::uint16_t *out, std::size_t cap) {
     return n;
 }
 
+// ---- the on-screen status (the owner has no console at the bike) -------------------------------------------------
+// The scan task writes a snapshot; an LVGL timer draws it on the top layer, over the face. Nothing here touches the link.
+struct Ui {
+    std::uint8_t phase = 0, link = 0, card = 0, clock = 0, up = 0;
+    std::uint32_t ordinal = 0, end = 0, answered = 0, gap = 0, replies = 0;
+    float volts = 0;
+} ui;
+portMUX_TYPE ui_lock = portMUX_INITIALIZER_UNLOCKED;
+void publish_ui(const uds::Session &s, bool link_ready) {
+    Ui u;
+    u.phase = std::uint8_t(s.phase());
+    u.link = link_ready;
+    u.card = card && log_file;
+    u.clock = anchor_quality == ClockQuality::Unknown ? 0 : anchor_quality == ClockQuality::Trusted ? 2 : 1;
+    u.ordinal = s.ordinal();
+    u.end = uds::tier_end(s.progress().flags & uds::Progress::Full ? uds::Tier::C : uds::Tier::B);
+    u.answered = std::uint32_t(s.answered_count());
+    u.gap = s.tuner().gap_ms();
+    u.replies = s.reply_count();
+    u.volts = float(s.volts());
+    u.up = std::uint8_t(now_ms() / 1000 > 255 ? 255 : now_ms() / 1000);
+    portENTER_CRITICAL(&ui_lock);
+    ui = u;
+    portEXIT_CRITICAL(&ui_lock);
+}
+lv_obj_t *ui_banner, *ui_detail;
+void draw_ui(lv_timer_t *) {
+    Ui u;
+    portENTER_CRITICAL(&ui_lock);
+    u = ui;
+    portEXIT_CRITICAL(&ui_lock);
+    using uds::Phase;
+    const auto phase = Phase(u.phase);
+    char banner[40], detail[200], hint[64] = "";
+    lv_color_t color = lv_color_hex(0xffb020);
+    const unsigned pct = u.end ? unsigned(std::uint64_t(u.ordinal) * 100 / u.end) : 0;
+    switch (phase) {
+    case Phase::Idle: case Phase::Setup:
+        if (!u.link) { std::snprintf(banner, sizeof banner, "WAIT: VGATE"); std::snprintf(hint, sizeof hint, "phone Bluetooth off"); }
+        else std::snprintf(banner, sizeof banner, "LINKING");
+        break;
+    case Phase::DtcStart: std::snprintf(banner, sizeof banner, "READING CODES"); color = lv_color_hex(0x40a0ff); break;
+    case Phase::DtcEnd: std::snprintf(banner, sizeof banner, "READING CODES"); color = lv_color_hex(0x40a0ff); break;
+    case Phase::Probe: case Phase::Sweep:
+        std::snprintf(banner, sizeof banner, "SCANNING %u%%", pct); color = lv_color_hex(0x40a0ff);
+        std::snprintf(hint, sizeof hint, "wait: not ready yet");
+        break;
+    case Phase::Poll:
+        std::snprintf(banner, sizeof banner, "POLLING"); color = lv_color_hex(0x30d060);
+        std::snprintf(hint, sizeof hint, "START SCENARIOS");
+        break;
+    case Phase::Waiting:
+        std::snprintf(banner, sizeof banner, "ECU SILENT"); std::snprintf(hint, sizeof hint, "saved; ignition on?");
+        break;
+    case Phase::Stopped:
+        std::snprintf(banner, sizeof banner, "NO 0x22"); color = lv_color_hex(0xff4040);
+        std::snprintf(hint, sizeof hint, "stopped, nothing sent");
+        break;
+    default: std::snprintf(banner, sizeof banner, "?"); break;
+    }
+    char volts[16] = "-";
+    if (u.volts > 0) std::snprintf(volts, sizeof volts, "%.1f V", double(u.volts));
+    std::snprintf(detail, sizeof detail, "%s\n\nvgate: %s\npos %u/%u  found %u\ngap %u ms  replies %u\nclock: %s   log: %s\nbattery: %s",
+                  hint, u.link ? "linked" : "no link", unsigned(u.ordinal), unsigned(u.end), unsigned(u.answered),
+                  unsigned(u.gap), unsigned(u.replies), u.clock == 2 ? "set" : u.clock == 1 ? "unverified" : "not set",
+                  u.card ? "on" : "NO CARD", volts);
+    lv_label_set_text(ui_banner, banner);
+    lv_obj_set_style_text_color(ui_banner, color, 0);
+    lv_label_set_text(ui_detail, detail);
+}
+
 // ---- the task --------------------------------------------------------------------------------------------------
 uds::Session *session;
 alignas(uds::Session) std::uint8_t session_storage[sizeof(uds::Session)];
@@ -315,6 +387,7 @@ void task(void *) {
         uds::Event e;
         while (session->take_event(e)) handle(e);
         if (log_file && now - last_sync_ms >= 1000) sync_files();
+        publish_ui(*session, current != 0);
         if (now >= next_status) {
             next_status += 5000;
             status_line(now);
@@ -322,6 +395,28 @@ void task(void *) {
     }
 }
 } // namespace
+
+// Called from dashboard_start with the LVGL lock held: a full-screen status page on the top layer.
+extern "C" void scanner_screen_init(void) {
+    lv_obj_t *page = lv_obj_create(lv_layer_top());
+    lv_obj_remove_style_all(page);
+    lv_obj_set_size(page, 466, 466);
+    lv_obj_set_style_bg_color(page, lv_color_black(), 0);
+    lv_obj_set_style_bg_opa(page, LV_OPA_COVER, 0);
+    ui_banner = lv_label_create(page);
+    lv_obj_set_style_text_font(ui_banner, &lv_font_montserrat_40, 0);
+    lv_obj_set_width(ui_banner, 360);
+    lv_obj_set_style_text_align(ui_banner, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_align(ui_banner, LV_ALIGN_TOP_MID, 0, 70);
+    ui_detail = lv_label_create(page);
+    lv_obj_set_style_text_font(ui_detail, &lv_font_montserrat_22, 0);
+    lv_obj_set_style_text_color(ui_detail, lv_color_hex(0xd0d0d0), 0);
+    lv_obj_set_width(ui_detail, 340);
+    lv_obj_set_style_text_align(ui_detail, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_align(ui_detail, LV_ALIGN_TOP_MID, 0, 140);
+    draw_ui(nullptr);
+    lv_timer_create(draw_ui, 500, nullptr);
+}
 
 // ---- console ---------------------------------------------------------------------------------------------------
 extern "C" esp_err_t scanner_command(const char *argument) {

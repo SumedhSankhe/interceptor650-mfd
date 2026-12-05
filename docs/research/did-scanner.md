@@ -235,10 +235,33 @@ RE app can connect after the Vgate link and the first records. If the clock is n
 cannot be aligned. (If the RTC still holds an earlier time, records are stamped with that time until the app corrects it; the
 `H` record's `clock=` says `unverified` then, and the correction shows as a step in `unix_ms` between records.)
 
+## Status screen (the owner has no console at the bike)
+
+The scanner image draws a full-screen status page on LVGL's top layer, over the face (`scanner_screen_init`, updated every
+0.5 s from a snapshot the scan task publishes; it never touches the link). Banner and meaning:
+
+| Banner | Meaning | Owner action |
+|---|---|---|
+| `WAIT: VGATE` (amber) | no Vgate link yet | phone Bluetooth stays off |
+| `LINKING` / `READING CODES` | link up, setup or Mode 03 | wait |
+| `SCANNING nn%` (blue) | probe and sweep | wait; not ready yet |
+| `POLLING` + `START SCENARIOS` (green) | sweep done, answered identifiers polled once a second | connect the phone (clock), run the scenarios |
+| `ECU SILENT` (amber) | ECU not answering (ignition off?); position saved | switch ignition on, or stop |
+| `NO 0x22` (red) | service 0x22 not answered in the default session; stopped, nothing more sent | tell the session |
+
+Below the banner: Vgate linked or not, position out of the sweep size, identifiers found, gap and reply count, clock
+(`set`, `unverified`, `not set`), log (`on` or `NO CARD`), and the last `ATRV` battery voltage. The screen was built and the
+image boots, but **its rendering has not been looked at yet** (the session could not see the display).
+
+**Battery.** Ignition on with the engine off runs the ECU, the board and the Vgate from the battery; the draw is not
+measured. The scanner's own cutoff (9 V) is far too low to protect a battery, so watch the battery line: when it falls
+toward the engine-off resting value, stop (ignition off; the scan resumes next time) or start the engine, which S5 and S6
+need anyway. Sessions are meant to be short.
+
 ## Bike checklist (stationary tests only)
 
 1. Vgate in the OBD port, microSD card in the board, **phone Bluetooth off or the RE app closed**. **Ignition on, engine off, bike on its stand**, then power the board. It boots into the scanner by itself.
-2. **Wait for the Vgate link before the phone connects** (#126: with the phone linked first the Vgate connect fails, see below). With a laptop on the USB console, watch for `VGATE link state=ready` and then `SCAN ... link up` and `ping 0100 alive=1`; without one, give it 30 s (the Vgate linked in 2.3 s in the Vgate-first boots of #126). Only then turn the phone's Bluetooth on or open the RE app so it sets the clock. Records written before the clock is set are stamped afterwards by `align.py`.
+2. **Wait for the Vgate link before the phone connects** (the screen leaves `WAIT: VGATE`) (#126: with the phone linked first the Vgate connect fails, see below). With a laptop on the USB console, watch for `VGATE link state=ready` and then `SCAN ... link up` and `ping 0100 alive=1`; without one, give it 30 s (the Vgate linked in 2.3 s in the Vgate-first boots of #126). Only then turn the phone's Bluetooth on or open the RE app so it sets the clock. Records written before the clock is set are stamped afterwards by `align.py`.
 3. When the sweep is done (console `SCAN status ... phase=poll`), run the scenarios in order and note the clock time of each on the phone: **S1** baseline 60 s, nothing touched; **S2** side stand up/down 5 times; **S3** engine off, gears neutral/1/2/..., 10 s each; **S4** engine off, throttle 0, full, 0 slowly, 3 times; **S5** start, idle cold to warm; **S6** warm idle, blip throttle 3 times; **S7** clutch and brake levers in and out, engine off; **S8** (separate session) fuel level before and after a refuel; **S9** ignition on engine off, then idle (battery).
 4. Ignition off ends a session; the scanner saves its place and the next ignition-on resumes. Read stored codes by hand at the end.
 5. Afterwards: `python tools/scanner/align.py --notes notes.txt --tz=-08:00 SC*.LOG` with the files from `/sdcard/SCAN/`. Keep the files private.

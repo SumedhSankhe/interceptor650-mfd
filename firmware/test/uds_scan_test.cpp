@@ -349,6 +349,7 @@ void test_full_run() {
     CHECK(int(dids.size()) == int(tier_end(Tier::B)) - int(identifying_dids.size()));
     CHECK(dids.count("22F187") && dids.count("220102") && dids.count("221005") && !dids.count("224000"));
     CHECK(r.s->answered_count() == 4);
+    CHECK(r.s->volts() > 12.3 && r.s->volts() < 12.5);  // the last ATRV, shown on the status screen
     // The identifiers that answered, in the order they did.
     std::vector<unsigned> answered;
     for (auto &e : r.events) if (e.kind == Event::Kind::Answered) answered.push_back(e.did);

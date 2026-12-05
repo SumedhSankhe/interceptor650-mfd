@@ -75,6 +75,7 @@ public:
     const RateTuner &tuner() const { return tuner_; }
     std::uint32_t ordinal() const { return ordinal_; }
     std::size_t answered_count() const { return answered_count_; }
+    double volts() const { return volts_; }  // last ATRV reading, 0 if none yet
     bool pending() const { return pending_; }
     bool want_drop() const { return drop_; }
     void clear_drop() { drop_ = false; }
@@ -291,6 +292,7 @@ private:
         }
         case Kind::Voltage: {
             const auto v = parse_volts(text);
+            if (v) volts_ = *v;
             record('V', "volts=%s", v ? fmt_volts(*v) : "none");
             if (phase_ == Phase::Setup) ++setup_i_;  // ATRV is informational: carry on after one try
             if (phase_ == Phase::Poll) { voltage_at_ = now + cfg_.voltage_period_ms; ++poll_i_; }
@@ -470,5 +472,6 @@ private:
     std::size_t head_ = 0, queued_ = 0;
     obd::DtcReader dtc_;
     char volts_text_[12] = "";
+    double volts_ = 0;
 };
 } // namespace mfd::uds
