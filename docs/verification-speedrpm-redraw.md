@@ -127,3 +127,25 @@ Frame comparison (CRC of the whole frame per tick, same tick and same label text
 ### Not verified
 
 Everything on the board for these faces; the day palette; touch paging and swipes (the endurance image has no touch); the real RE-app navigation frames; `live` with the option (not in the `live` variant); the phone-warning and reconnect screens beyond what the endurance fixture reaches.
+
+### Board comparison of the retained scenes (2026-12-05 UTC, 2026-12-04 Pacific evening)
+
+- Images, both from the clean branch commit pushed as `claude/retained-scenes-all` on top of main `5dc4a2b`, built with `firmware/build.sh`: `live-lvpsram-retained` (the base here: `live` with the `lvp=refresh` log, which already has the retained Speed and RPM scene) and `live-lvpsram-scenes` (the same plus `MFD_GEN3_RETAINED_SCENES=ON`). Flashed with esptool, app only at `0x10000`, `--flash-mode keep --flash-freq keep --flash-size keep` ("Hash of data verified"). Capture: `tools/cts/bench.py COM3 <log> --verbose`, no reset. One `tools/obd/vgate_sim.py` instance, `--seed 42`, both runs; real Vgate unpowered; phone and RE app not connected. The owner swiped up at beeps: Telemetry rotating for 150 s, then Speed and RPM, Hybrid and Navigation for 60 s each. One capture per image.
+- Because no RE app was connected, **Navigation showed a static status screen**. Its figures below measure an idle screen, not turn-by-turn updates.
+
+Refresh time `us` per `lvp=refresh` line (first 25 s skipped). "Time per second" is the sum of `us` divided by the span in that mode. Raw lines and summary: `evidence/2026-12-04-speedrpm-redraw/board2-*`.
+
+| Mode / page | Base: refreshes, median ms (all full-panel), time per second | Retained scenes: refreshes, partial median / p95 ms, pixels median, full-panel refreshes, time per second |
+|---|---|---|
+| Telemetry Health | 90, 47.7, 34.5 ms | 88, 3.3 / 7.8, 10,224, 9, 6.3 ms |
+| Telemetry Riding | 82, 46.5, 31.8 ms | 62, 3.5 / 4.9, 11,088, 8, 5.1 ms |
+| Telemetry Tuning | 87, 47.4, 33.5 ms | 32, 5.1 / 5.6, 16,848, 8, 4.1 ms |
+| Hybrid | 120, 59.0, 119.8 ms | 59, 5.7 / 6.2, 11,136, 1, 6.1 ms |
+| Navigation (static screen) | 120, 55.2, 111.8 ms | 1 (entry, 56.6 ms), none after |
+| Speed and RPM (retained in both) | 98, partial 14.4 / 32.2, 27.2 ms | 103, partial 12.7 / 24.3, 23.4 ms |
+
+The full-panel refreshes in the retained run are page, mode and entry changes (the Telemetry pages rotate every 5 s). Fewer refreshes happen than ticks because unchanged values cause none. No reset, backtrace or abort line in either capture.
+
+Restore: the app read back before the first flash (SHA-256 of the 3 MiB read `647d20bc4edca8d6c53750ac75b065a1decd8d120ed64ebd15f15babf877fb79`; the 2,320,624 B app image inside it hashes to `d3d81d76761b3790…`, the `live` from main `5dc4a2b`) was written back at `0x10000` and read back identical; a 20 s capture shows the dashboard booting. NVS/PHY (`0x9000`) differs before and after (`05d1d173…` to `498cbbb7…`); the running firmware writes it, as in the earlier session. Phone bond not re-checked.
+
+Interpretation: on this bench, Hybrid and the Telemetry pages dropped from about 32–35 ms (Telemetry) and 120 ms (Hybrid) of refresh time per second to 4–6 ms, and a typical update from 46–59 ms to 3–6 ms. The Navigation gain with real guidance is **not measured**: its content changes with the RE app, which was not connected. Not verified on the board: the look on the glass (the owner was present but was not asked to compare), the day palette, Navigation with live guidance, real engine data, run-to-run variance.
