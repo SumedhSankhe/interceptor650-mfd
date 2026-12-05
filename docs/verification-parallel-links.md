@@ -103,7 +103,7 @@ The board ran `live` built from `778d86b` (PR #128; `elf=4b71002c` in every `SD 
 
 **Owner, by eye (2026-12-05):** S3 (throttle blips) and S5 (warm-idle blips) were "clean visually". The owner kept no times; the log shows one blip group (448 to 512 s of `LOG00234`), so which of the two steps it was is not recorded.
 
-**Owner, S7 (2026-12-05):** the 548.8 s disconnect and 565.4 s reconnect in `LOG00234` were the phone Bluetooth toggle, with the Vgate linked. The owner reports the phone only reconnects when the RE app is brought to the front, so the 16.6 s gap is the phone's behaviour, not a board failure; the board re-advertised at once and OBD stayed up. The 596.6 s disconnect is the phone ending the link again. Whether the 601 s Vgate drop was the ignition going off is still unconfirmed.
+**Owner, S7 (2026-12-05):** the 548.8 s disconnect and 565.4 s reconnect in `LOG00234` were the phone Bluetooth toggle, with the Vgate linked. The owner reports the phone only reconnects when the RE app is brought to the front, so the 16.6 s gap is the phone's behaviour, not a board failure; the board re-advertised at once and OBD stayed up. The 596.6 s disconnect is the phone ending the link again. The adapter voltage (`ATRV`) supports the owner's reading that the ignition went off before the drop and the ECU stayed powered by its relay for a while: it fell from 12.8 to 13.4 V while charging to 11.4 V at the engine cut (529.5 s), sank to 10.9 V by about 545 s, then stepped up to 11.2 to 11.3 V at about 577 s (a load switched off), 23 s before the ECU stopped answering (600 s). The log does not record the ignition itself, so the 577 s step is an inference.
 
 The board was left on this PR build, not restored to `main`'s `live`.
 
