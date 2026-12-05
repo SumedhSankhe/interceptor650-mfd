@@ -1,6 +1,6 @@
 # Identifier scanner (#130): design note
 
-Status 2026-12-05: **designed and built offline; not flashed, not run on the bike.** The board was at the bike when
+Status 2026-12-05: **built, flashed to the board and switch-tested at the PC (no Vgate, no ECU traffic); not yet run on the bike.** The board was at the bike when
 this was written. Everything below that says "measured" refers to host tests with a scripted fake ECU, not to the ECU.
 Owner design of 2026-12-05 is followed as given (two images, automatic start, resumable, no brute-force marathon).
 
@@ -188,7 +188,7 @@ Without the flag nothing changes.
 
 ## First flash (owner approval needed)
 
-Not done. The board is at the bike. When it is back, the first step is a full USB flash, and the owner must approve it first:
+Done on 2026-12-05 with the owner's approval (record below). The steps, for repeating it:
 
 1. Read the whole flash back and keep the file privately: `esptool --port COM3 read_flash 0 0x1000000 flash-backup.bin`.
 2. `firmware/build.sh live scanner`, then from `firmware/waveshare/builds/live`: `esptool --port COM3 write_flash @flash_args`
@@ -205,7 +205,23 @@ This changes the app offsets only for new slots; `live` stays at `0x10000`.
   294,592 checks passed (allowlist, reply parser, plan, records, progress, tuner, scripted ECU sessions).
 - `python -m unittest discover -s tools/scanner` (9 tests) and `-s tools/obd -p test_vgate_sim.py` (29 tests): OK.
 - `firmware/build.sh scanner live`: both build; `scanner` app 0x2377e0 bytes (about 26 % of its slot free).
-- Not done: any run on the board or the bike; the actual rate, probe verdict and identifier list are unknown.
+- Not done: any ECU traffic; the actual rate, probe verdict and identifier list are unknown. Board checks are in the next section.
+
+## Board record (2026-12-05, COM3, no Vgate, no ECU traffic)
+
+- Flash read back first (16 MiB, kept privately). Written: bootloader, partition table, initial otadata, `live` at `0x10000`, scanner at `0x320000`; esptool verified every hash.
+- `nvs` was **not byte-identical** to the backup, but the backup was taken before the board rebooted into the old image, which rotated an NVS page (`phy:cal_data`). The `nvs_tool.py` key listing of both copies differs only in that page rotation, so the stored keys (bond, identity) are unchanged. A same-session backup taken right before the write would have been byte-comparable; it was not.
+- `live` (v0.1.0-7-gbf9a7ffb2c50, includes #128) boots from the new table: `Defaulting to factory image`, `SD mount=ok`, no errors.
+- `scanner` command: `ota_0` valid, `set=ESP_OK`, restart, `Loaded app from partition at offset 0x320000`; scanner starts (`SCAN start resumed=0`), card mounted, log file opened, scanning for the adapter (none present). `live` switches back, `scanner` forward again; the board was left on the scanner (the owner's test-phase default).
+
+## Bike checklist (stationary tests only)
+
+1. Vgate in the OBD port, microSD card in the board. **Ignition on, engine off, bike on its stand**, then power the board (or ignition on first, then power). The board boots into the scanner by itself.
+2. The scanner links to the Vgate, reads stored codes, probes, sweeps tier A then B, then polls. It takes a while to find its rate; nothing to do. The RE app connecting sets the real-time clock: the logs only align once `clock=` in the `H` record is not `unset`, so connect the app first.
+3. When the sweep is done (console `SCAN status ... phase=poll`), run the scenarios in order and note the clock time of each on the phone: **S1** baseline 60 s, nothing touched; **S2** side stand up/down 5 times; **S3** engine off, gears neutral/1/2/..., 10 s each; **S4** engine off, throttle 0, full, 0 slowly, 3 times; **S5** start, idle cold to warm; **S6** warm idle, blip throttle 3 times; **S7** clutch and brake levers in and out, engine off; **S8** (separate session) fuel level before and after a refuel; **S9** ignition on engine off, then idle (battery).
+4. Ignition off ends a session; the scanner saves its place and the next ignition-on resumes. Read stored codes by hand at the end.
+5. Afterwards: `python tools/scanner/align.py --notes notes.txt --tz=-08:00 SC*.LOG` with the files from `/sdcard/SCAN/`. Keep the files private.
+6. `scan status` shows progress; `scan full on` widens the sweep; `live` returns to the normal image; if the first probe says `service 0x22 not available`, that is the answer: it stops.
 
 ## Open items
 
