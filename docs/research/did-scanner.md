@@ -267,6 +267,17 @@ need anyway. Sessions are meant to be short.
 5. Afterwards: `python tools/scanner/align.py --notes notes.txt --tz=-08:00 SC*.LOG` with the files from `/sdcard/SCAN/`. Keep the files private.
 6. `scan status` shows progress; `scan full on` widens the sweep; `live` returns to the normal image; if the first probe says `service 0x22 not available`, that is the answer: it stops.
 
+## First bike session (2026-12-05, console log LOG00251, private)
+
+Measured, engine **off**, ignition on, Vgate first then phone (28 s):
+- Vgate link ready 2.4 s after boot, `0100` alive, stored codes (Mode 03): none. Probe: `proved=1 denied=0`.
+- **All 3,322 requests of tiers A and B (`F100`-`F1FF`, `0000`-`03FF`, `1000`-`13FF`, `2000`-`23FF`) were answered `7F 22 22` (conditionsNotCorrect).** No identifier answered positively. Service 0x22 is implemented in the default session (NRC `22`, not `11`/`7F`) but refuses everything under those conditions. Whether the engine running, a different voltage or a session (not tried: read-only rules) changes that is **unknown**.
+- Rate: 3,322 requests in 243 s (13.7/s, about 73 ms per request, adapter round trip included); the tuner reached gap 0 with no unclean reply.
+- Battery (`ATRV`) 10.7 V during the sweep with the engine off (low: charge it before more tests; the ECU may refuse diagnostics at low voltage, not established), 13.0-13.3 V with the engine running.
+- The sweep finished, so polling started with an empty list and the screen said `POLLING / START SCENARIOS`; the scenarios that followed were polled against nothing. Fixed: the screen now says `NOTHING FOUND`.
+- The board's RTC stayed unset (`oscillator-stopped`): the RE app sends only the time of day (`50` frame) and nothing writes the RTC from it, so every record has `unix_ms=0`. The assumption "the board logs real time set by the RE app" was wrong for this path. `align.py` now takes `--poll-time HH:MM:SS` (phone time the screen showed POLLING) or `--boot-time`.
+- `sd get` could not open files while the scanner ran (the SD mount allowed 3 open files, all in use); the scanner build now allows 6. Workaround used: switch to `live` first.
+
 ## Open items
 
 - Functional (`7DF`) addressing is used; if it gets no `0x22` answer the first run may need physical `7E0` (`ATSH7E0` is on the allowlist; the session does not send it yet).
