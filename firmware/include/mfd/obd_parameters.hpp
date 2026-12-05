@@ -44,12 +44,12 @@ struct ParamDef {
 // Every Mode 01 PID the firmware can request and decode. Each also appears in wire_requests (obd.hpp).
 inline constexpr ParamDef param_defs[] = {
     {0x01, "monitor_status", 4, 4, ParamTier::Info},
-    {0x03, "fuel_system_status", 2, 2, ParamTier::Info},
+    {0x03, "fuel_system_status", 2, 2, ParamTier::Medium},
     {0x04, "calculated_engine_load", 1, 1, ParamTier::Medium},
     {0x05, "engine_coolant_temperature", 1, 1, ParamTier::Medium},
-    {0x06, "short_term_fuel_trim_bank1", 1, 2, ParamTier::Slow},
+    {0x06, "short_term_fuel_trim_bank1", 1, 2, ParamTier::Medium},
     {0x07, "long_term_fuel_trim_bank1", 1, 2, ParamTier::Slow},
-    {0x08, "short_term_fuel_trim_bank2", 1, 2, ParamTier::Slow},
+    {0x08, "short_term_fuel_trim_bank2", 1, 2, ParamTier::Medium},
     {0x09, "long_term_fuel_trim_bank2", 1, 2, ParamTier::Slow},
     {0x0B, "intake_manifold_absolute_pressure", 1, 1, ParamTier::Medium},
     {0x0C, "engine_rpm", 2, 2, ParamTier::Priority},

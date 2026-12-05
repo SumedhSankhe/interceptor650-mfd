@@ -218,6 +218,13 @@ void supervisor(void *) {
             xSemaphoreGive(app_lock);
             if (entry) ESP_LOGI(TAG, "OBD param %s ok=%d", log_line, ok ? 1 : 0);
         }
+        // Mode 09 (0900, 0904 CALID, 0906 CVN, once per boot, #127): logged only. A read of an older link is dropped.
+        // The line carries the raw bytes, so a reply format that was not expected can still be read from the log.
+        while (auto m9 = acq.take_mode09()) {
+            if (m9->link != current) continue;
+            obd::format_mode09(*m9, log_line, sizeof log_line);
+            ESP_LOGI(TAG, "OBD mode09 %s", log_line);
+        }
         while (obd::DtcRead *read = acq.peek_dtc()) {
             if (read->link == current && app_ecu_link) {
                 obd::format_dtc(*read, log_line, sizeof log_line);  // logs the acquisition link id

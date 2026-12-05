@@ -8,9 +8,10 @@ serialized discovery sequence. The transport is injected as an async `write(byte
 Read-only by construction: `require_allowed` admits only the exact strings in `ADAPTER_COMMANDS`
 and `ECU_COMMANDS`, and `Elm.transact` calls it before anything is written. Nothing stores adapter
 settings (no ATSP/ATTP/ATZ/ATWS/ATCV/ATPP). Besides Mode 01 the allowlist holds the optional Mode 09
-supported-PID bitmap `0900` and the read-only trouble-code services 03, 07 and 0A. Only the firmware table uses the
-latter (`discover` never sends them). VIN (`0902`), DTC clear (04), freeze frame (02xx), Mode 08, 2F, 31,
-3B and every write, routine or actuator service are refused.
+supported-PID bitmap `0900`, the Mode 09 calibration ID `0904` and CVN `0906`, and the read-only trouble-code
+services 03, 07 and 0A. Only the firmware table uses the last three groups except `0900` (`discover` sends only that,
+and only with --mode09-bitmap). VIN (`0902`), every other Mode 09 PID, DTC clear (04), freeze frame (02xx), Mode 08,
+2F, 31, 3B and every write, routine or actuator service are refused.
 
 Decoding formulas are the standard SAE J1979 Mode 01 definitions (as summarised in
 docs/research/phase-2-ecu.md and the public "OBD-II PIDs" tables); A, B are the payload bytes after
@@ -71,7 +72,10 @@ UNDECODED_PIDS = (0x01, 0x03, 0x12, 0x1C)
 DTC_COMMANDS = ("03", "07", "0A")
 
 MODE09_BITMAP = "0900"
+# Calibration ID and CVN (issue #127): allowlisted for the firmware table only. Never 0902 (VIN).
+MODE09_INFO = ("0904", "0906")
 ECU_COMMANDS = tuple(["01%02X" % b for b in BITMAP_BASES] + ["01%02X" % p for p in PRIORITY] + [MODE09_BITMAP] +
+                     list(MODE09_INFO) +
                      ["01%02X" % p for p in tuple(EXTENDED) + UNDECODED_PIDS] + list(DTC_COMMANDS))
 _ALLOWED = frozenset(ADAPTER_COMMANDS + ECU_COMMANDS)
 

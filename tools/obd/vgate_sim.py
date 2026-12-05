@@ -9,6 +9,12 @@ Replies copy the bench record (docs/verification-vgate-bench.md) and the ride lo
 headers (7E8 ...) after ATH1. Only the commands in firmware/include/mfd/obd.hpp (wire_requests) are answered, plus
 "?" for anything else. Forbidden writes (ATZ, ATSP, ATWS, ATCV, ATPP, Mode 04) always get "?".
 
+Mode 09 (issue #127): 0900, 0904 (calibration ID) and 0906 (CVN) are answered in the SAE J1979 layout with
+made-up values (SYNTHETIC: no Mode 09 reply from the bike had been captured when this was written, so the real
+ECU's format is unknown). The CALID is multi-frame, as the adapter prints it with headers on; 0902 (VIN) and every
+other Mode 09 PID get "?". With --no-mode09 the three get "NO DATA", which is what the firmware had seen of 0900
+on the bike's adapter before it ever asked.
+
 Values are not real measurements from this adapter. Each polled PID is a normally distributed sample
 around a mean and standard deviation derived from the committed 2026-12-03 ride log (see --derive). Each
 second one new sample is drawn, smoothed into the previous value, so readings change slowly. Nothing here
@@ -79,13 +85,21 @@ WIRE_REQUESTS = [
     "ATI", "AT@1", "ATRV", "ATE0", "ATL0", "ATS1", "ATH1", "ATDP", "ATDPN",
     "0100", "0120", "0140", "0160", "0180", "01A0", "01C0", "010C", "015C", "010F", "0142", "0105", "010B",
     "0111", "010D", "0104", "010E", "0106", "0107", "012F", "011F", "0900",
-    "0101", "0103", "0108", "0109", "0112", "011C", "0121", "03", "07", "0A",
+    "0101", "0103", "0108", "0109", "0112", "011C", "0121", "03", "07", "0A", "0904", "0906",
 ]
 AT_TEXT = {"ATI": "ELM327 v2.3", "AT@1": "OBDII to RS232 Interpreter",
            "ATDP": "AUTO, ISO 15765-4 (CAN 11/500)", "ATDPN": "A6"}
 AT_SETUP = ("ATE0", "ATL0", "ATS1", "ATH1")
 FORBIDDEN_PREFIXES = ("ATZ", "ATSP", "ATTP", "ATWS", "ATCV", "ATPP", "04")
 DTC_REPLY = {"03": 0x43, "07": 0x47, "0A": 0x4A}
+
+# Mode 09, SYNTHETIC (see the module docstring). 0900 advertises 0904 and 0906 only (bits 04 and 06). The CALID is
+# one 16-byte item after the number-of-data-items byte, so the message is 19 bytes and goes out as a first frame and two
+# consecutive frames. The CVN is one 4-byte item. Neither value is a real calibration.
+MODE09_COMMANDS = ("0900", "0904", "0906")
+MODE09_BITMAP = bytes.fromhex("14000000")
+MODE09_CALID = b"SIMULATED-CAL-00"
+MODE09_CVN = bytes.fromhex("53494D30")
 
 # SAE J1979 encodings: pid -> (bytes, physical -> raw, raw -> physical). Same formulas as obd.hpp decode().
 CODEC = {
@@ -138,8 +152,9 @@ def _ar1(rng, x, p):
 class Simulator:
     """The adapter's reply logic. No BLE here, so tests can drive it directly."""
 
-    def __init__(self, seed):
+    def __init__(self, seed, mode09=True):
         self.seed = seed
+        self.mode09 = mode09
         self.rng = random.Random(seed)
         self.values = {pid: p.mean for pid, p in PARAMS.items()}
         self.volts = ADAPTER_VOLTAGE.mean
@@ -167,6 +182,8 @@ class Simulator:
             return self._at(cmd)
         if cmd not in WIRE_REQUESTS:
             return "?"
+        if cmd in MODE09_COMMANDS:
+            return self._mode09(cmd)
         if cmd in DTC_REPLY:
             return self._frame([DTC_REPLY[cmd], 0x00])
         if cmd in ("0100", "0120", "0140"):
@@ -180,6 +197,30 @@ class Simulator:
                 if pid in STATIC:
                     return self._frame([0x41, pid] + list(bytes.fromhex(STATIC[pid])))
         return "NO DATA"  # on the list, but this adapter has no reply for it on the bike
+
+    def _mode09(self, cmd):
+        """SYNTHETIC J1979 reply. The headers-off numbered-line format is not modelled (the firmware sets ATH1 first)."""
+        if not self.mode09 or not self.headers:
+            return "NO DATA"
+        if cmd == "0900":
+            return self._isotp([0x49, 0x00] + list(MODE09_BITMAP))
+        if cmd == "0904":
+            return self._isotp([0x49, 0x04, 0x01] + list(MODE09_CALID))
+        return self._isotp([0x49, 0x06, 0x01] + list(MODE09_CVN))
+
+    def _isotp(self, msg):
+        """One ISO 15765-2 message as the adapter prints it with headers on: a single frame, or a first frame and
+        consecutive frames padded with zero bytes. The flow-control frame is the adapter's own and is not printed."""
+        if len(msg) <= 7:
+            return "%s %02X %s" % (ECU, len(msg), " ".join("%02X" % b for b in msg))
+        lines = ["%s 1%X %02X %s" % (ECU, len(msg) >> 8, len(msg) & 0xFF, " ".join("%02X" % b for b in msg[:6]))]
+        sn = 1
+        for i in range(6, len(msg), 7):
+            chunk = msg[i:i + 7]
+            chunk = chunk + [0] * (7 - len(chunk))
+            lines.append("%s 2%X %s" % (ECU, sn, " ".join("%02X" % b for b in chunk)))
+            sn = (sn + 1) & 15
+        return CR.join(lines)
 
     def _at(self, cmd):
         if cmd == "ATRV":
@@ -404,7 +445,7 @@ async def main(args):
             out.flush()
 
     seed = args.seed if args.seed is not None else random.SystemRandom().randrange(2 ** 32)
-    sim = Simulator(seed)
+    sim = Simulator(seed, mode09=not args.no_mode09)
     log("sim start seed=%d argv=%s" % (seed, sys.argv[1:]))
     adapter = Adapter(sim, log)
     tick = asyncio.create_task(ticker(sim))
@@ -423,6 +464,7 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--log", help="new log file (must not exist)")
     p.add_argument("--seed", type=int, help="random seed (default: chosen and logged at start)")
+    p.add_argument("--no-mode09", action="store_true", help="answer 0900, 0904 and 0906 with NO DATA")
     p.add_argument("--stats", action="store_true", help="print the parameter table and exit")
     p.add_argument("--derive", metavar="LOG", help="print the parameter table derived from a ride log and exit")
     args = p.parse_args()
