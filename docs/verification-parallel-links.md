@@ -103,6 +103,8 @@ The board ran `live` built from `778d86b` (PR #128; `elf=4b71002c` in every `SD 
 
 **Owner, by eye (2026-12-05):** S3 (throttle blips) and S5 (warm-idle blips) were "clean visually". The owner kept no times; the log shows one blip group (448 to 512 s of `LOG00234`), so which of the two steps it was is not recorded.
 
+**Owner, S7 (2026-12-05):** the 548.8 s disconnect and 565.4 s reconnect in `LOG00234` were the phone Bluetooth toggle, with the Vgate linked. The owner reports the phone only reconnects when the RE app is brought to the front, so the 16.6 s gap is the phone's behaviour, not a board failure; the board re-advertised at once and OBD stayed up. The 596.6 s disconnect is the phone ending the link again. Whether the 601 s Vgate drop was the ignition going off is still unconfirmed.
+
 The board was left on this PR build, not restored to `main`'s `live`.
 
 ## Restore
