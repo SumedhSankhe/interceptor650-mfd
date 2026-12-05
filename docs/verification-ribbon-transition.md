@@ -73,6 +73,10 @@ Frame capture (virtual clock, so every refresh is one step of 66.667 ms or 33.33
 - Tearing, flicker and the look of the motion (owner's eyes).
 - SPI/QSPI transfer cost and the radio and OBD tasks running next to it.
 
+## Decision
+
+2026-12-04: the owner decided to ship the ribbon in `live` (relayed by the coordinating session with the owner's words, "merge the ribbon and flash it"). `firmware/build.sh` therefore adds `-DMFD_RIBBON_TRANSITION=ON` to the `live` row. The frame-dump, virtual-clock and capture options stay out of `live`; `live` carries no `MFD_STARTUP_HANDOFF_LOG`. The owner's visual check on the panel is still pending and is to be done when they have watched it.
+
 ## Board stage (2026-12-04 evening Pacific, 2026-12-05 UTC)
 
 Owner-approved by a `yes` in the session; the owner was away, so **the visual check on the panel is pending**. Images: `ribbon-live-base` (OFF: the cut, plus hand-off log lines) and `ribbon-live` (ON), built from the same commit (`4527c45`, firmware sources identical to this branch's), both with the `live` options including `MFD_GEN3_RETAINED_SPEED`. No Vgate simulator or phone was connected; the OBD link stayed "connecting", which does not affect the hand-off (it happens before the radio starts).
