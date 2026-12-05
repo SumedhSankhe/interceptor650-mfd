@@ -1,5 +1,16 @@
-# Name,   Type, SubType, Offset,  Size, Flags
-# Note: if you have increased the bootloader size, make sure to update the offsets to avoid overlap
-nvs,      data, nvs,     ,         0x6000,
-phy_init, data, phy,     ,         0x1000,
-factory,  app,  factory, ,         3M,
+# Name,   Type, SubType, Offset,   Size,     Flags
+# Layout of the 16 MB flash (docs/research/did-scanner.md, #130; shares the OTA plan of #116).
+# nvs, phy_init and the factory app (`live`) keep the offsets and sizes they always had, so the phone bond in nvs
+# survives and an app-only flash of `live` at 0x10000 still works. New: otadata, and two more app slots.
+#   factory  `live`, the everyday image
+#   ota_0    the #130 identifier scanner image (local only)
+#   ota_1    reserved for #116 (firmware update from a desktop); unused until then
+# Boot: with otadata blank (or erased) the bootloader runs factory. The console command `scanner` (in live) and
+# `live` (in the scanner) switch by writing or erasing otadata. 0x620000-0x7FFFFF stays free (the startup-fault
+# test image reads a raw flash word at 0x700000).
+nvs,      data, nvs,     0x9000,   0x6000,
+phy_init, data, phy,     0xf000,   0x1000,
+factory,  app,  factory, 0x10000,  3M,
+otadata,  data, ota,     0x310000, 0x2000,
+ota_0,    app,  ota_0,   0x320000, 3M,
+ota_1,    app,  ota_1,   0x800000, 3M,

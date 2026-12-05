@@ -26,6 +26,11 @@ does. Windows cannot set the advertised name, so the board matches the service U
     python tools/obd/vgate_sim.py [--log LOG] [--seed N]    run until Ctrl+C (LOG must not exist)
     python tools/obd/vgate_sim.py --stats                   print the parameter table and exit
     python tools/obd/vgate_sim.py --derive LOG_OR_GZ        print the table derived from a ride log and exit
+    python tools/obd/vgate_sim.py --uds-test-data           also answer service 0x22 with SYNTHETIC test data
+
+--uds-test-data is for the #130 identifier scanner (docs/research/did-scanner.md). The identifiers and values it
+serves (SYNTHETIC_DIDS) are made up for tests. They are NOT identifiers or values from the motorcycle, and nothing in
+them was learned from any ECU. Without the flag service 0x22 gets "?", as before.
 
 Every request and reply goes to stdout and to --log with host UTC timestamps.
 """
@@ -101,6 +106,19 @@ MODE09_BITMAP = bytes.fromhex("14000000")
 MODE09_CALID = b"SIMULATED-CAL-00"
 MODE09_CVN = bytes.fromhex("53494D30")
 
+# SYNTHETIC service 0x22 test data for the identifier scanner (--uds-test-data). Made up: none of these identifiers is
+# known to exist on the motorcycle and none of the values was read from an ECU. 0x0102 is a "switch" the test can flip
+# (Simulator.switch), 0x1005 a slow counter, the others are constants (one long enough for a multi-frame reply).
+SYNTHETIC_DIDS = {
+    0xF187: bytes.fromhex("5359 4E54 4845 5449 43"),  # ASCII "SYNTHETIC"
+    0xF1A0: bytes(range(0x10, 0x1E)),                  # 14 bytes: needs first and consecutive frames
+    0x0102: None,                                      # one byte, 00 or 01, from Simulator.switch
+    0x1005: None,                                      # two bytes, a counter from Simulator.counter
+}
+# Identifiers that would identify a bike (the scanner never asks; a request for one is refused here too).
+IDENTIFYING_DIDS = (0xF18B, 0xF18C, 0xF190, 0xF198, 0xF199, 0xF19D)
+NRC_OUT_OF_RANGE = 0x31
+
 # SAE J1979 encodings: pid -> (bytes, physical -> raw, raw -> physical). Same formulas as obd.hpp decode().
 CODEC = {
     0x0C: (2, lambda v: v * 4, lambda r: r / 4),
@@ -152,9 +170,13 @@ def _ar1(rng, x, p):
 class Simulator:
     """The adapter's reply logic. No BLE here, so tests can drive it directly."""
 
-    def __init__(self, seed, mode09=True):
+    def __init__(self, seed, mode09=True, uds=False):
         self.seed = seed
         self.mode09 = mode09
+        self.uds = uds            # answer service 0x22 with SYNTHETIC_DIDS
+        self.uds_awake = True     # False: the ECU is silent (ignition off) for 0x22 and Mode 01
+        self.switch = 0           # SYNTHETIC identifier 0x0102
+        self.counter = 0          # SYNTHETIC identifier 0x1005, advanced by step()
         self.rng = random.Random(seed)
         self.values = {pid: p.mean for pid, p in PARAMS.items()}
         self.volts = ADAPTER_VOLTAGE.mean
@@ -164,6 +186,7 @@ class Simulator:
 
     def step(self):
         """Draw the next one-second sample for every value (call once per second)."""
+        self.counter = (self.counter + 1) & 0xFFFF
         for pid, p in PARAMS.items():
             self.values[pid] = _ar1(self.rng, self.values[pid], p)
         self.volts = _ar1(self.rng, self.volts, ADAPTER_VOLTAGE)
@@ -180,6 +203,10 @@ class Simulator:
             return "?"
         if cmd.startswith("AT"):
             return self._at(cmd)
+        if self.uds and re.fullmatch("22[0-9A-F]{4}", cmd):
+            return self._uds(int(cmd[2:], 16))
+        if self.uds and not self.uds_awake and cmd in WIRE_REQUESTS:
+            return "NO DATA"
         if cmd not in WIRE_REQUESTS:
             return "?"
         if cmd in MODE09_COMMANDS:
@@ -222,7 +249,23 @@ class Simulator:
             sn = (sn + 1) & 15
         return CR.join(lines)
 
+    def _uds(self, did):
+        """Service 0x22 with SYNTHETIC data: positive for SYNTHETIC_DIDS, 7F 22 31 for the rest, silence when asleep."""
+        if did in IDENTIFYING_DIDS:
+            return "?"  # the scanner never sends these; neither does this simulator answer them
+        if not self.uds_awake:
+            return "NO DATA"
+        if did == 0x0102:
+            return self._frame([0x62, did >> 8, did & 255, self.switch])
+        if did == 0x1005:
+            return self._frame([0x62, did >> 8, did & 255, self.counter >> 8, self.counter & 255])
+        if did in SYNTHETIC_DIDS:
+            return self._frame([0x62, did >> 8, did & 255] + list(SYNTHETIC_DIDS[did]))
+        return self._frame([0x7F, 0x22, NRC_OUT_OF_RANGE])
+
     def _at(self, cmd):
+        if self.uds and cmd in ("ATSH7E0", "ATSH7DF"):
+            return "OK"
         if cmd == "ATRV":
             return "%.1fV" % self.volts
         if cmd in AT_TEXT:
@@ -236,6 +279,14 @@ class Simulator:
         return "?"
 
     def _frame(self, data):
+        if len(data) > 7 and self.headers:  # ISO 15765-2 first frame and consecutive frames, as the adapter prints them
+            lines = ["%s %02X %02X %s" % (ECU, 0x10 | len(data) >> 8, len(data) & 255,
+                                         " ".join("%02X" % b for b in data[:6]))]
+            for n, at in enumerate(range(6, len(data), 7), 1):
+                chunk = data[at:at + 7]
+                chunk = chunk + [0] * (7 - len(chunk))
+                lines.append("%s %02X %s" % (ECU, 0x20 | n & 15, " ".join("%02X" % b for b in chunk)))
+            return "\r".join(lines)
         body = " ".join("%02X" % b for b in data)
         if self.headers:
             return "%s %02X %s" % (ECU, len(data), body)
@@ -445,7 +496,7 @@ async def main(args):
             out.flush()
 
     seed = args.seed if args.seed is not None else random.SystemRandom().randrange(2 ** 32)
-    sim = Simulator(seed, mode09=not args.no_mode09)
+    sim = Simulator(seed, mode09=not args.no_mode09, uds=args.uds_test_data)
     log("sim start seed=%d argv=%s" % (seed, sys.argv[1:]))
     adapter = Adapter(sim, log)
     tick = asyncio.create_task(ticker(sim))
@@ -465,6 +516,9 @@ if __name__ == "__main__":
     p.add_argument("--log", help="new log file (must not exist)")
     p.add_argument("--seed", type=int, help="random seed (default: chosen and logged at start)")
     p.add_argument("--no-mode09", action="store_true", help="answer 0900, 0904 and 0906 with NO DATA")
+
+    p.add_argument("--uds-test-data", action="store_true",
+                   help="answer service 0x22 with SYNTHETIC test data (not the bike's identifiers)")
     p.add_argument("--stats", action="store_true", help="print the parameter table and exit")
     p.add_argument("--derive", metavar="LOG", help="print the parameter table derived from a ride log and exit")
     args = p.parse_args()

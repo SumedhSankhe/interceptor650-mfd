@@ -1,0 +1,214 @@
+# Identifier scanner (#130): design note
+
+Status 2026-12-05: **designed and built offline; not flashed, not run on the bike.** The board was at the bike when
+this was written. Everything below that says "measured" refers to host tests with a scripted fake ECU, not to the ECU.
+Owner design of 2026-12-05 is followed as given (two images, automatic start, resumable, no brute-force marathon).
+
+Scope is unchanged from #130: **read-only**. Mode 01, Mode 09 (never `0902`) and UDS service `0x22` in the default
+session. See [Read-only rules](#read-only-rules-and-their-tests).
+
+## What is known and what is not
+
+| Kind | Statement | Source |
+|---|---|---|
+| Fact (bench) | Standard OBD on this ECU is CAN 11-bit 500 kbit/s, responder `7E8`; only the Mode 01 PIDs already polled are advertised. | [verification-vgate-bench.md](../verification-vgate-bench.md), [ecu-map-fit.md](ecu-map-fit.md) |
+| Public claim, unverified | A 2019 Interceptor 650's ECU label reads Bosch Motronic ME17.9.71; the project notes list only standard PIDs and a to-do "try Bosch proprietary KWP2000 commands". | [debug/CONTEXT_2.md](https://raw.githubusercontent.com/moca-owner-dev/RoyalEnfieldObd/main/debug/CONTEXT_2.md) (read 2026-12-05) |
+| Public claim, unverified | "Only a subset of PIDs are accessible", "non-standard CAN protocol"; the non-standard PIDs the author credits to owner forums are **not listed**. | [project page](https://moca-owner-dev.github.io/RoyalEnfieldObd/) (read 2026-12-05) |
+| Not found | Any published list of service `0x22` identifiers (DIDs), scalings or session requirements for a Bosch ME17 on a Royal Enfield 650 twin, or for another motorcycle ME17. | Searches on 2026-12-05: Royal Enfield 650 ME17 DID, Bosch ME17.9 UDS DID list, GitHub project notes above. The nearest hits are EDIABAS job descriptions of Bosch **car** ECUs ([MED17.2 `$22` entries](https://emdzej.github.io/ediabasx-docs-sgbd/sgbd/med17_2)) that use KWP2000 common identifiers, which do not transfer to this ECU. |
+| Public standard | ISO 14229-1 Annex C names the identification block `F180`-`F19F` (software and hardware numbers, supplier, VIN `F190`, ECU serial `F18C`, dates). | ISO 14229-1 (not reproduced here) |
+
+So no identifier list is invented or copied. The scan order below is a heuristic, labelled as such.
+
+## Flash layout and the two images
+
+`firmware/waveshare/partitions.csv` (shared with the OTA plan of #116):
+
+| Name | Type | Offset | Size | Holds |
+|---|---|---|---|---|
+| `nvs` | data/nvs | `0x9000` | `0x6000` | unchanged: phone bond, static identity address, **scanner progress** (`scan/progress`, 24 bytes) |
+| `phy_init` | data/phy | `0xf000` | `0x1000` | unchanged |
+| `factory` | app | `0x10000` | 3 MB | `live` (unchanged address: an app-only flash of `live` still works) |
+| `otadata` | data/ota | `0x310000` | `0x2000` | which slot boots; blank = `factory` |
+| `ota_0` | app | `0x320000` | 3 MB | the **scanner** image |
+| `ota_1` | app | `0x800000` | 3 MB | reserved for #116 (desktop firmware update). Unused here. |
+
+`0x620000`-`0x7FFFFF` stays free; the startup-fault test image reads a raw flash word at `0x700000`. Sizes today:
+`live` 2,335,264 bytes and `scanner` 2,324,448 bytes, each in a 3,145,728-byte slot (build record below).
+
+Only the partition table and bootloader sectors change; `nvs` is neither moved nor resized nor written by the flash
+commands below, so the bond survives (to be verified by reading it back, see [First flash](#first-flash-owner-approval-needed)).
+
+### Switching
+
+- `live` image, USB console command `scanner`: checks that `ota_0` holds a valid app image, calls
+  `esp_ota_set_boot_partition(ota_0)` and restarts. (`boot_switch.c`, the only change `live` gets, plus its CMake line
+  and the command hook in `cts_bench.c`.)
+- Scanner image, command `live`: sets the boot partition to `factory` (ESP-IDF erases `otadata`, which boots factory) and restarts.
+- Default boot is whichever slot `otadata` names. After a full flash `otadata` is blank, so the board boots `live`; type
+  `scanner` once and every later power-up starts the scanner, as the owner wants during the test phase. Type `live` to return.
+- Both commands refuse (and say why) if the other slot has no valid image (old partition table or not flashed). Neither
+  touches `nvs`.
+
+The scanner image is variant `scanner` (local only, not in `all` or CI): the `live` sources plus `-DMFD_SCANNER=ON`, which
+swaps `obd_bench.cpp` (the acquisition) for `scanner.cpp`. It keeps the face, the touch, the startup animation and the
+Tripper pod link, so the RE app still pairs and sets the real-time clock. It does **not** keep live telemetry: the Vgate
+takes one request at a time, so the scanner owns the link and the face shows the ECU as missing. (Keeping both would mean
+interleaving scan and dashboard polling on one link; not attempted.)
+
+## Session flow
+
+```
+power-up (ignition on) -> scanner boots -> waits up to 20 s for the card -> loads NVS progress and SD answer list
+ -> link to the Vgate (scan, connect) -> Setup: ATE0 ATL0 ATS1 ATH1 ATRV 0100
+ -> Mode 03 (stored codes)                                 -> record "C ... window=start"
+ -> Probe: first 16 identifiers (F180..), verdict
+      service 0x22 denied by all that answered (7F 22 11 / 7F 22 7F) -> STOPPED: flag saved, no escalation
+ -> Sweep: tier A, then tier B (tier C only after "scan full on"); checkpoint every 32 identifiers
+ -> sweep complete: checkpoint, Mode 03 again               -> record "C ... window=end"
+ -> Poll: only identifiers that answered, one pass about every second, plus 0111 and 010C for cross-checks, ATRV every 5 s
+```
+
+### Scan order
+
+Positions 0..65535 form one list of disjoint ranges (`plan` in `uds_scan.hpp`; a test proves it covers every identifier once):
+
+| Tier | Ranges | Count | Basis |
+|---|---|---|---|
+| A | `F180`-`F19F`, then `F100`-`F17F`, `F1A0`-`F1FF` | 256 | ISO 14229-1 identification block and neighbours (public standard) |
+| B | `0000`-`03FF`, `1000`-`13FF`, `2000`-`23FF` | 3072 | **heuristic**: low blocks manufacturers commonly use; no public source for this ECU |
+| C | everything else (`0400`-`0FFF`, `1400`-`1FFF`, `2400`-`EFFF`, `F000`-`F0FF`, `F200`-`FFFF`) | 62,208 | only after the owner types `scan full on` |
+
+Default scope is tiers A and B: 3,328 positions (3,322 requests; six are skipped). Identifiers that identify the bike are
+never requested: `F18B` (manufacturing date), `F18C` (ECU serial), `F190` (VIN), `F198`, `F199`, `F19D`. The allowlist
+refuses them, so no code path can send them.
+
+### Rate
+
+Not fixed. `RateTuner` starts at an idle gap of 100 ms between a reply and the next request and steps down through 50, 25,
+10 and 0 ms after 40 clean replies in a row. A clean reply is a positive response, a negative response or NO DATA. A
+timeout, bus error (`CAN ERROR`, `BUFFER FULL`, `?`), bad frames or an overflowing reply steps one level back and caps the
+session at that level, so the pace settles at the fastest level that ran clean. The round trip (about 40 ms on the bench
+adapter) bounds the rate even at gap 0, so the ceiling is roughly 25 requests per second. The level is saved with each
+checkpoint and logged (`R` records: gap, level, cap, replies). Whether the ECU is slower than the adapter is exactly what
+the first run will show. NO DATA replies take the adapter's own timeout (not changed: `ATST` is not sent), so a silent
+ECU makes tier B much slower than the clean-answer figure; the first run measures that too.
+
+Eight NO DATA replies in a row trigger a `0100` liveness check. If the ECU answers it, silence was the ECU's answer to
+unknown identifiers and the scan goes on; if not, the last eight positions are taken back (they may only have been the
+ECU going quiet) and the session waits.
+
+## Resume and logging
+
+**NVS** `scan/progress`, 24 bytes: magic `SCN`+version, next position, answered count, session count, rate level, flags
+(`Unsupported`, `SweepDone`, `Full`, `ProbeDone`), CRC-32 over the first 20 bytes. A record that fails its CRC is ignored
+(the scan starts over). It is written **only after** the log and answer files were flushed and `fsync`ed to the card, so
+the marker never gets ahead of the records. A checkpoint happens every 32 identifiers, at sweep end, when the session
+starts waiting, and when `0x22` is found unavailable.
+
+**Power-up** resumes at `saved position - 32` (re-scanning the last chunk), skips the probe if it was done, and goes
+straight to polling if the sweep is complete.
+
+**Card** (private; never commit or paste raw files): `/sdcard/SCAN/ANS.TXT` (cumulative answered list, appended) and one
+`/sdcard/SCAN/SCnnnnn.LOG` per session. A partial last line is harmless: ANS.TXT gets a leading newline before the next
+append so lines cannot merge, and every reader discards lines without a newline or with a bad checksum.
+
+**Record format**, one text line per record:
+
+```
+KIND,SEQ,MONO_MS,UNIX_MS,BODY*CRC32
+```
+
+`KIND` one letter, `SEQ` per-session counter, `MONO_MS` board milliseconds, `UNIX_MS` real time in ms (0 while the clock is
+unset; set by the RE app through the pod link, read from the board's RTC every 30 s and extrapolated), `CRC32` eight
+upper-case hex digits (zlib polynomial) over every byte before the `*`. Test vector: `Q,12,3456,1764900000123,F187,P,3,AABBCC*3373A1AF`
+(checked by both the C++ and the Python tests).
+
+| Kind | Body |
+|---|---|
+| `H` | header: `scanner=1 elf=... clock=trusted|unverified|unset resumed=0|1 ordinal=... sessions=... flags=... gap_level=...` |
+| `Q` | scan result: `DID,R,len-or-nrc,hex` where `R` is `P` positive (length, data), `N` negative (NRC), `D` no data, `E` error, `M` malformed, `U` unexpected, `O` overflow, `T` timeout |
+| `K` | the same body for a polled identifier |
+| `M` | polled Mode 01 reference: `PID,R,hex` (`0111` throttle, `010C` RPM) |
+| `A` | (ANS.TXT and log) an identifier that answered: `DID,length,hex` |
+| `C` | stored codes: `mode=03 ... status=... codes=... window=start|end` |
+| `V` | `volts=12.4` (ATRV) |
+| `S` | state notes: link up/down, probe verdict, waiting, ping results, write failures |
+| `R` | checkpoint and rate: `ordinal answered gap_ms level cap replies` |
+
+Console copy: every record is also printed as `SCAN <line>` (so the USB capture and the console log on the card carry it).
+
+### Ignition off, power cut, adapter trouble
+
+| Situation | Behaviour |
+|---|---|
+| ECU stops answering (liveness `0100` fails) | positions since the last proof of life are taken back; checkpoint; log flushed and **closed**; state Waiting: only `0100` and `ATRV` every 2 s |
+| `ATRV` below 9.0 V (a guess, not measured on the bike) | same as above |
+| ECU answers again | log reopened (new file), stored codes read again, scan resumes at the exact position |
+| Adapter silent (no prompt in 3 s, three times) | checkpoint, log closed, link dropped; on reconnect Setup runs again and the scan resumes |
+| Link lost | same, without the drop |
+| Power simply disappears | at most the last second of records is unsynced; the marker is older than the synced records, and the next power-up re-scans 32 positions; partial last lines fail their checksum and are discarded |
+| No card | progress still resumes from NVS; the answer list and the log are not kept (the console copy still prints) |
+
+The Mode 03 read at the **end** of a session happens when the sweep completes or when the ECU comes back; if the ignition
+is switched off first there is no read, because the ECU no longer answers. Read stored codes by hand at the end of a session.
+
+## Scenario marking without touch
+
+The board never takes marks. Note the time of each step on the phone ("14:03:09 S2 side stand up"), then:
+
+```powershell
+python tools/scanner/align.py --notes notes.txt --tz=-08:00 SC00001.LOG SC00002.LOG
+```
+
+It verifies every record's checksum, reads the positive `K` (and `Q`) values, and for each identifier compares the last
+value in the 5 s before a step with the first in the 5 s after. It prints the identifiers that changed at a step
+boundary, ranked by how quiet they are inside steps (a counter or sensor noise changes everywhere; a switch changes at the
+steps), and lists the constant ones. `--clock-offset-s` corrects a phone-versus-board skew. It flags candidates only: it
+decodes nothing and claims nothing about meaning.
+
+## Read-only rules and their tests
+
+`uds::make_wire()` is the only thing that builds adapter bytes. It accepts `ATE0 ATL0 ATS1 ATH1 ATDPN ATRV ATSH7E0 ATSH7DF`,
+`01xx`, `03`, `07`, `0A`, `0900`, `0904`, `0906`, and `22xxxx` for a non-identifying identifier. Everything else is
+refused. `firmware/test/uds_scan_test.cpp` proves it: an explicit list of refused commands (`10`, `27`, `2E`, `2F`, `31`,
+`14`, `11`, `28`, `85`, `34`-`37`, Mode 04, `0902`, `ATZ`, `ATSP`, `ATWS`, `ATCV`, `ATPP` and variants), every service byte
+with ten argument shapes, the identifying identifiers, and a run of every session scenario in which each written command
+is re-checked against the allowlist. The same refusals are tested in `tools/obd/test_vgate_sim.py` for the simulator. The
+existing `obd.hpp` allowlist is untouched (the scanner has its own), so there is no overlap with the Mode 09 work of #127/#128.
+
+If `0x22` is not served in the default session (every answer is `7F 22 11` or `7F 22 7F`), the scanner records that,
+saves the flag and **stops**. It never sends `0x10`, `0x27` or anything else to change that.
+
+## Simulator
+
+`python tools/obd/vgate_sim.py --uds-test-data` also answers `0x22` from **synthetic** data: four invented identifiers
+(`F187`, `F1A0` long enough for a multi-frame reply, `0102` a switch, `1005` a counter), NRC `31` for the rest, silence when
+the ECU is "asleep", `?` for the identifying identifiers and every forbidden service. None of it comes from a motorcycle.
+Without the flag nothing changes.
+
+## First flash (owner approval needed)
+
+Not done. The board is at the bike. When it is back, the first step is a full USB flash, and the owner must approve it first:
+
+1. Read the whole flash back and keep the file privately: `esptool --port COM3 read_flash 0 0x1000000 flash-backup.bin`.
+2. `firmware/build.sh live scanner`, then from `firmware/waveshare/builds/live`: `esptool --port COM3 write_flash @flash_args`
+   (bootloader, partition table, initial otadata, `live` at `0x10000`), and `esptool --port COM3 write_flash 0x320000 ../scanner/interceptor650_mfd.bin`.
+3. Read `0x9000`-`0xF000` back and compare it with the backup (the bond), then boot, pair or reconnect the phone, and type
+   `scanner` to make the scanner the default.
+4. First bike session: ignition on, engine off, Vgate in the OBD port, SD card in. Watch `SCAN` lines for the probe verdict and the first rate level.
+
+This changes the app offsets only for new slots; `live` stays at `0x10000`.
+
+## Validation record (offline, 2026-12-05)
+
+- `g++ -std=c++17 -Wall -Wextra -Werror -pedantic` host test `firmware/test/uds_scan_test.cpp` in `espressif/idf:v5.5.6`:
+  294,592 checks passed (allowlist, reply parser, plan, records, progress, tuner, scripted ECU sessions).
+- `python -m unittest discover -s tools/scanner` (9 tests) and `-s tools/obd -p test_vgate_sim.py` (29 tests): OK.
+- `firmware/build.sh scanner live`: both build; `scanner` app 0x2377e0 bytes (about 26 % of its slot free).
+- Not done: any run on the board or the bike; the actual rate, probe verdict and identifier list are unknown.
+
+## Open items
+
+- Functional (`7DF`) addressing is used; if it gets no `0x22` answer the first run may need physical `7E0` (`ATSH7E0` is on the allowlist; the session does not send it yet).
+- Replies longer than about 60 data bytes overflow the 256-byte adapter reply buffer and are recorded as `O`.
+- `ota_1` and the `otadata` slot logic are shared with #116; its update flow will need to choose between `ota_0` (scanner) and `ota_1`.

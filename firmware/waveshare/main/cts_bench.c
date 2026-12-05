@@ -32,6 +32,12 @@
 #include "services/gap/ble_svc_gap.h"
 #include "services/gatt/ble_svc_gatt.h"
 #include "cts_bench.h"
+#ifdef MFD_OBD_PHONE
+#include "boot_switch.h"
+#endif
+#ifdef MFD_SCANNER
+#include "scanner.h"
+#endif
 #if defined(MFD_VGATE_CTS_BENCH) || defined(MFD_OBD_PHONE) // the adapter link shares this host
 #include "vgate_bench.h"
 #endif
@@ -1001,6 +1007,15 @@ static esp_err_t command(char *line) {
 #ifdef MFD_SD_CARD
     if (!strcmp(line, "sd"))
         return sd_command(argument);
+#endif
+#ifdef MFD_OBD_PHONE
+    // Switch between the live image and the #130 scanner image (docs/research/did-scanner.md).
+    if (!strcmp(line, "live") || !strcmp(line, "scanner"))
+        return boot_switch(line);
+#endif
+#ifdef MFD_SCANNER
+    if (!strcmp(line, "scan"))
+        return scanner_command(argument);
 #endif
     if (!strcmp(line, "key")) {
         // One-shot passkey provisioned over USB for the next pairing; never logged or stored.

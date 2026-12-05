@@ -1,0 +1,379 @@
+// The #130 identifier scanner image (MFD_SCANNER, variant `scanner`, local only): read-only UDS service 0x22 scan of
+// the ECU through the Vgate, resumable across short ignition-on sessions. Design: docs/research/did-scanner.md.
+//
+// This module replaces obd_bench.cpp in the scanner variant. It keeps the dashboard's glue (the shared Application, the
+// Tripper pod and phone-time hooks) so the board still draws the face and the RE app still sets the clock, but the
+// adapter link is owned by the scan session (firmware/include/mfd/uds_session.hpp), not by the OBD acquisition: the
+// adapter can have only one request outstanding, so the face shows the ECU as missing during a scan.
+//
+// Files on the card (private, never committed): /sdcard/SCAN/ANS.TXT (identifiers that answered, cumulative) and one
+// /sdcard/SCAN/SCnnnnn.LOG per session. Every line is a checksummed record (uds_scan.hpp). Progress is saved to NVS
+// (namespace "scan", key "progress") only after the log has been flushed to the card.
+//
+// Every byte written to the adapter comes from uds::make_wire() through the session; nothing here composes a command.
+#include "obd_bench.hpp"
+
+#include <cinttypes>
+#include <cstdio>
+#include <cstring>
+#include <dirent.h>
+#include <memory>
+#include <sys/stat.h>
+#include <unistd.h>
+#include "esp_app_desc.h"
+#include "esp_heap_caps.h"
+#include "esp_log.h"
+#include "esp_system.h"
+#include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
+#include "freertos/task.h"
+#include "mfd/uds_session.hpp"
+#include "nvs.h"
+#include "nvs_flash.h"
+#include "rtc.hpp"
+#include "scanner.h"
+#include "sd_log.h"
+#include "vgate_bench.h"
+
+extern "C" bool mfd_lvgl_lock(int timeout_ms);
+extern "C" void mfd_lvgl_unlock(void);
+
+namespace {
+using namespace mfd;
+constexpr const char *TAG = "scan";
+constexpr const char *SCAN_DIR = "/sdcard/SCAN";
+constexpr const char *ANS_PATH = "/sdcard/SCAN/ANS.TXT";
+
+std::unique_ptr<Application> app;
+SemaphoreHandle_t app_lock;
+
+std::uint64_t now_ms() { return std::uint64_t(esp_timer_get_time() / 1000); }
+
+// ---- the console commands ask, the task acts --------------------------------------------------------------------
+enum Request : int { None, Reset, FullOn, FullOff };
+volatile int request = None;
+
+// ---- real time ------------------------------------------------------------------------------------------------
+std::int64_t anchor_unix_ms = 0, anchor_us = 0;
+ClockQuality anchor_quality = ClockQuality::Unknown;
+std::uint64_t anchor_at_ms = 0;
+void refresh_clock(std::uint64_t now) {
+    if (anchor_at_ms && now < anchor_at_ms + 30000) return;
+    anchor_at_ms = now;
+    if (!mfd_lvgl_lock(200)) return;
+    const RtcSample sample = rtc_read();
+    mfd_lvgl_unlock();
+    const auto ts = sample.reading.timestamp();
+    if (sample.error == ESP_OK && ts.unix_ms && ts.quality != ClockQuality::Unknown) {
+        anchor_unix_ms = *ts.unix_ms;
+        anchor_us = sample.monotonic_us;
+        anchor_quality = ts.quality;
+    }
+}
+std::uint64_t unix_ms() {
+    if (anchor_quality == ClockQuality::Unknown) return 0;
+    return std::uint64_t(anchor_unix_ms + (esp_timer_get_time() - anchor_us) / 1000);
+}
+
+// ---- NVS progress ----------------------------------------------------------------------------------------------
+bool load_progress(uds::Progress &out) {
+    nvs_handle_t h;
+    if (nvs_open("scan", NVS_READONLY, &h) != ESP_OK) return false;
+    std::uint8_t blob[uds::progress_size];
+    std::size_t size = sizeof blob;
+    const bool ok = nvs_get_blob(h, "progress", blob, &size) == ESP_OK;
+    nvs_close(h);
+    if (!ok) return false;
+    const auto p = uds::decode_progress(blob, size);
+    if (!p) return false;
+    out = *p;
+    return true;
+}
+esp_err_t save_progress(const uds::Progress &p) {
+    nvs_handle_t h;
+    esp_err_t err = nvs_open("scan", NVS_READWRITE, &h);
+    if (err != ESP_OK) return err;
+    const auto blob = uds::encode(p);
+    err = nvs_set_blob(h, "progress", blob.data(), blob.size());
+    if (err == ESP_OK) err = nvs_commit(h);
+    nvs_close(h);
+    return err;
+}
+esp_err_t erase_progress() {
+    nvs_handle_t h;
+    esp_err_t err = nvs_open("scan", NVS_READWRITE, &h);
+    if (err != ESP_OK) return err;
+    err = nvs_erase_key(h, "progress");
+    if (err == ESP_ERR_NVS_NOT_FOUND) err = ESP_OK;
+    if (err == ESP_OK) err = nvs_commit(h);
+    nvs_close(h);
+    return err;
+}
+
+// ---- the card --------------------------------------------------------------------------------------------------
+FILE *log_file, *ans_file;
+std::uint64_t seq;
+std::uint64_t last_sync_ms;
+bool card;
+
+unsigned next_log_index() {
+    unsigned best = 0;
+    if (DIR *d = opendir(SCAN_DIR)) {
+        for (dirent *e; (e = readdir(d));) {
+            unsigned v;
+            if (std::sscanf(e->d_name, "SC%5u", &v) == 1 && v > best) best = v;
+        }
+        closedir(d);
+    }
+    return best + 1;
+}
+
+void emit(char kind, const char *body) {
+    char line[420];
+    const auto n = uds::format_record(line, sizeof line, kind, seq++, now_ms(), unix_ms(), body);
+    if (!n) return;
+    line[n - 1] = '\0';  // the console copy carries no newline of its own
+    std::printf("SCAN %s\n", line);
+    if (log_file) {
+        line[n - 1] = '\n';
+        if (std::fwrite(line, 1, n, log_file) != n) {
+            std::fclose(log_file);
+            log_file = nullptr;
+            std::printf("SCAN log write failed; card logging stopped\n");
+        }
+    }
+}
+void sync_files() {
+    if (log_file) { std::fflush(log_file); fsync(fileno(log_file)); }
+    if (ans_file) { std::fflush(ans_file); fsync(fileno(ans_file)); }
+    last_sync_ms = now_ms();
+}
+void header(const uds::Progress &p, bool resumed) {
+    static char elf[65];
+    if (!elf[0]) esp_app_get_elf_sha256(elf, sizeof elf);
+    char body[220];
+    const char *q = anchor_quality == ClockQuality::Trusted ? "trusted" : anchor_quality == ClockQuality::Unverified ? "unverified" : "unset";
+    std::snprintf(body, sizeof body, "scanner=1 elf=%.8s clock=%s resumed=%d ordinal=%u sessions=%u flags=%u gap_level=%u synthetic=0", elf, q,
+                  resumed ? 1 : 0, unsigned(p.ordinal), unsigned(p.sessions), unsigned(p.flags), unsigned(p.gap_level));
+    emit('H', body);
+}
+void open_log(const uds::Progress &p, bool resumed) {
+    if (!card || log_file) return;
+    char path[48];
+    std::snprintf(path, sizeof path, "%s/SC%05u.LOG", SCAN_DIR, next_log_index());
+    log_file = std::fopen(path, "w");
+    if (!log_file) std::printf("SCAN open failed %s\n", path);
+    seq = 0;
+    header(p, resumed);
+}
+void close_log() {
+    sync_files();
+    if (log_file) { std::fclose(log_file); log_file = nullptr; }
+}
+
+// Identifiers that answered in earlier sessions. Lines that fail their checksum (a partial last line) are ignored.
+std::size_t load_answered(std::uint16_t *out, std::size_t cap) {
+    std::size_t n = 0;
+    FILE *f = std::fopen(ANS_PATH, "r");
+    if (!f) return 0;
+    char line[420];
+    while (std::fgets(line, sizeof line, f)) {
+        const std::size_t len = std::strlen(line);
+        if (!len || line[len - 1] != '\n') continue;  // incomplete: no newline
+        const auto rec = uds::parse_record(std::string_view(line, len - 1));
+        if (!rec || rec->kind != 'A' || rec->body.size() < 4) continue;
+        const auto did = uds::parse_hex(rec->body.substr(0, 4));
+        if (!did) continue;
+        bool known = false;
+        for (std::size_t i = 0; i < n; ++i) known |= out[i] == *did;
+        if (!known && n < cap) out[n++] = std::uint16_t(*did);
+    }
+    std::fclose(f);
+    return n;
+}
+
+// ---- the task --------------------------------------------------------------------------------------------------
+uds::Session *session;
+alignas(uds::Session) std::uint8_t session_storage[sizeof(uds::Session)];
+
+void status_line(std::uint64_t now) {
+    std::uint32_t c[7];
+    vgate_link_counters(c);
+    ESP_LOGI(TAG, "SCAN status t_s=%" PRIu64 " phase=%.*s ordinal=%u/%u answered=%u gap_ms=%u replies=%u events_dropped=%u card=%d log=%d scans=%u connects=%u drops=%u",
+             now / 1000, int(uds::name(session->phase()).size()), uds::name(session->phase()).data(),
+             unsigned(session->ordinal()), unsigned(uds::tier_end(session->progress().flags & uds::Progress::Full ? uds::Tier::C : uds::Tier::B)),
+             unsigned(session->answered_count()), unsigned(session->tuner().gap_ms()), unsigned(session->reply_count()),
+             unsigned(session->events_dropped()), card ? 1 : 0, log_file ? 1 : 0, unsigned(c[0]), unsigned(c[1]), unsigned(c[2]));
+}
+
+void handle(const uds::Event &e) {
+    switch (e.kind) {
+    case uds::Event::Kind::Record: emit(e.tag, std::string(e.text()).c_str()); break;
+    case uds::Event::Kind::Answered: {
+        char line[420];
+        const auto n = uds::format_record(line, sizeof line, 'A', seq++, now_ms(), unix_ms(), e.text());
+        if (n && ans_file) { std::fwrite(line, 1, n, ans_file); std::fflush(ans_file); }
+        if (n) { line[n - 1] = '\0'; std::printf("SCAN %s\n", line); if (log_file) { line[n - 1] = '\n'; std::fwrite(line, 1, n, log_file); } }
+        break;
+    }
+    case uds::Event::Kind::Checkpoint: {
+        // Flush to the card first, then move the marker: the marker never gets ahead of the records.
+        sync_files();
+        const auto err = save_progress(e.progress);
+        std::printf("SCAN checkpoint ordinal=%u answered=%u flags=%u gap_level=%u nvs=%s\n", unsigned(e.progress.ordinal),
+                    unsigned(e.progress.answered), unsigned(e.progress.flags), unsigned(e.progress.gap_level), esp_err_to_name(err));
+        break;
+    }
+    case uds::Event::Kind::CloseLog: close_log(); break;
+    case uds::Event::Kind::OpenLog: open_log(session->progress(), true); break;
+    }
+}
+
+void task(void *) {
+    // The card: mounted by the console logger (sd_log.c). Wait for it, but do not depend on it.
+    for (int i = 0; i < 200 && !sd_log_active(); ++i) vTaskDelay(pdMS_TO_TICKS(100));
+    card = sd_log_active();
+    if (card) {
+        mkdir(SCAN_DIR, 0775);
+        ans_file = std::fopen(ANS_PATH, "a");
+        if (ans_file) { std::fputc('\n', ans_file); std::fflush(ans_file); }  // a partial last line cannot merge with the next
+    } else {
+        std::printf("SCAN no card: progress is kept in NVS, the answered list and the log are not\n");
+    }
+    uds::Progress progress;
+    const bool resumed = load_progress(progress);
+    std::uint16_t answered[uds::Session::max_answered];
+    const std::size_t answered_count = card ? load_answered(answered, uds::Session::max_answered) : 0;
+    refresh_clock(now_ms());
+    session = new (session_storage) uds::Session(uds::Config{}, progress, answered, answered_count, resumed);
+    open_log(session->progress(), resumed);
+    std::printf("SCAN start resumed=%d ordinal=%u answered=%u phase=%.*s\n", resumed ? 1 : 0, unsigned(progress.ordinal),
+                unsigned(answered_count), int(uds::name(session->phase()).size()), uds::name(session->phase()).data());
+    vgate_link_attach();
+
+    std::uint32_t current = 0;
+    std::uint64_t next_status = now_ms() + 5000;
+    for (;;) {
+        vTaskDelay(pdMS_TO_TICKS(2));
+        const auto now = now_ms();
+
+        const int asked = request;
+        if (asked != None) {
+            request = None;
+            uds::Progress p = session->progress();
+            p.ordinal = session->ordinal();
+            if (asked == Reset) {
+                erase_progress();
+                if (card) { close_log(); if (ans_file) { std::fclose(ans_file); ans_file = nullptr; } rename(ANS_PATH, "/sdcard/SCAN/ANS.OLD"); }
+                std::printf("SCAN reset: progress erased, answer list moved to ANS.OLD; restarting\n");
+            } else {
+                if (asked == FullOn) p.flags |= uds::Progress::Full;
+                else p.flags &= std::uint8_t(~uds::Progress::Full);
+                p.flags &= std::uint8_t(~uds::Progress::SweepDone);
+                sync_files();
+                save_progress(p);
+                std::printf("SCAN full=%d saved; restarting\n", asked == FullOn ? 1 : 0);
+            }
+            std::fflush(stdout);
+            vTaskDelay(pdMS_TO_TICKS(200));
+            esp_restart();
+        }
+
+        refresh_clock(now);
+        const auto gen = vgate_link_ready();
+        if (gen != current) {
+            if (current) session->link_down(now);
+            current = gen;
+            if (gen) session->link_up(now);
+        }
+        vgate_link_poll(!current);
+
+        char text[256];
+        std::int64_t at_us = 0;
+        if (current && vgate_link_take_reply(text, sizeof text, &at_us)) {
+            // The reply runs up to and including the prompt; the session reads what precedes it.
+            const std::string_view whole(text);
+            const auto prompt = whole.find('>');
+            session->notify(whole.substr(0, prompt), prompt != std::string_view::npos, whole.size() >= sizeof text - 1,
+                            std::max<std::uint64_t>(std::uint64_t(at_us / 1000), now));
+        }
+        session->tick(now);
+        if (current) {
+            if (const auto wire = session->next_write(now)) {
+                const int rc = vgate_link_write(wire->text.data(), wire->size, gen);
+                if (rc) {
+                    ESP_LOGW(TAG, "SCAN tx rc=%d", rc);
+                    session->write_failed(now_ms());
+                }
+            }
+        }
+        if (session->want_drop()) {
+            session->clear_drop();
+            vgate_link_drop("scanner");
+        }
+        uds::Event e;
+        while (session->take_event(e)) handle(e);
+        if (log_file && now - last_sync_ms >= 1000) sync_files();
+        if (now >= next_status) {
+            next_status += 5000;
+            status_line(now);
+        }
+    }
+}
+} // namespace
+
+// ---- console ---------------------------------------------------------------------------------------------------
+extern "C" esp_err_t scanner_command(const char *argument) {
+    if (!argument) argument = "status";
+    if (!std::strcmp(argument, "status")) {
+        if (!session) { std::printf("SCAN not started\n"); return ESP_ERR_INVALID_STATE; }
+        status_line(now_ms());
+        return ESP_OK;
+    }
+    if (!std::strcmp(argument, "reset")) { request = Reset; return ESP_OK; }
+    if (!std::strcmp(argument, "full on")) { request = FullOn; return ESP_OK; }
+    if (!std::strcmp(argument, "full off")) { request = FullOff; return ESP_OK; }
+    std::printf("SCAN usage: scan status | scan full on | scan full off | scan reset | live\n");
+    return ESP_ERR_INVALID_ARG;
+}
+
+// ---- the dashboard's glue, as obd_bench.cpp provides it --------------------------------------------------------
+void obd_bench_init(const Settings &settings, const ClockSettings &clock) {
+    app_lock = xSemaphoreCreateMutex();
+    app = std::make_unique<Application>(now_ms(), settings);
+    app->apply_clock_settings(clock, now_ms());
+}
+
+ApplicationSnapshot obd_bench_snapshot(Timestamp clock) {
+    xSemaphoreTake(app_lock, portMAX_DELAY);
+    const auto now = now_ms();
+    app->set_clock(clock, now);
+    app->tick(now);
+    app->publish();
+    const auto snap = app->latest();
+    xSemaphoreGive(app_lock);
+    return snap;
+}
+
+#ifdef MFD_POD_LISTEN
+std::uint64_t obd_bench_phone_link(bool connected) {
+    xSemaphoreTake(app_lock, portMAX_DELAY);
+    const auto link = app->set_phone(connected, now_ms(), NavFreshness::EveryState);
+    xSemaphoreGive(app_lock);
+    return link;
+}
+
+bool obd_bench_navigation(const NavigationEvent &event) {
+    xSemaphoreTake(app_lock, portMAX_DELAY);
+    const bool ok = app->ingest(event, now_ms());
+    xSemaphoreGive(app_lock);
+    return ok;
+}
+#endif
+
+// Started from vgate_client_start() once cts_bench.c has started the shared NimBLE host.
+extern "C" void obd_bench_supervisor_start(void) {
+    xTaskCreate(task, "scan", 10240, nullptr, 3, nullptr);
+}
+extern "C" void obd_bench_start(void) {}
