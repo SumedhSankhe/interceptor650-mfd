@@ -224,8 +224,7 @@ def main(argv=None):
     sys.stdout.write("# %d valid records, %d discarded (partial or damaged)\n" % (len(records), bad))
     retro = retro_stamp(records)
     if retro:
-        sys.stdout.write("# %d records written before the clock was set were stamped from the boot-relative offset
-" % retro)
+        sys.stdout.write("# %d records written before the clock was set were stamped from the boot-relative offset\n" % retro)
     stamps = [r.unix_ms for r in records if r.unix_ms]
     if not stamps:
         sys.stderr.write("align: no record has a real time: the RE app had not set the board clock in that session\n")

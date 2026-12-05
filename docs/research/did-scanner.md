@@ -214,10 +214,31 @@ This changes the app offsets only for new slots; `live` stays at `0x10000`.
 - `live` (v0.1.0-7-gbf9a7ffb2c50, includes #128) boots from the new table: `Defaulting to factory image`, `SD mount=ok`, no errors.
 - `scanner` command: `ota_0` valid, `set=ESP_OK`, restart, `Loaded app from partition at offset 0x320000`; scanner starts (`SCAN start resumed=0`), card mounted, log file opened, scanning for the adapter (none present). `live` switches back, `scanner` forward again; the board was left on the scanner (the owner's test-phase default).
 
+## Phone and Vgate links (#126), and what the scanner does
+
+The scanner image shares `live`'s BLE stack and Vgate link layer (same NimBLE host, `vgate_bench.c`), so it has the same
+two-link behaviour that #126 reproduced on the real Vgate on 2026-12-05 ([verification-parallel-links.md](../verification-parallel-links.md)):
+
+- **Vgate first, then the phone: fine.** The scanner keeps scanning; the phone can connect and disconnect without
+  affecting the link.
+- **Phone first: the Vgate connect fails** (`rc=519`, about once a second, 27 times in #126) until the phone disconnects.
+  The scanner keeps retrying (`vgate_link_poll` scans whenever no link is ready), so it recovers about 0.3 s after the
+  phone drops, but while the phone stays connected it never reaches the ECU: `SCAN status` stays `phase=idle`,
+  `replies=0`, and the log holds only the `H` record. Not changed here (no fix for #126 in this PR).
+- The board advertises to the phone from about 0.9 s, and a phone that reconnects at once can beat the Vgate scan. So
+  keep the phone's Bluetooth off (or the RE app closed) until the Vgate link is logged.
+
+**Clock before the first record.** The board's clock is read from the RTC every 30 s and extrapolated; the RE app sets it
+once it connects. Records before that carry `unix_ms=0`. `tools/scanner/align.py` stamps them afterwards from the
+boot-relative offset (`unix_ms - mono_ms`, median per boot) of the later records, and says how many it stamped, so the
+RE app can connect after the Vgate link and the first records. If the clock is never set during a boot, those records
+cannot be aligned. (If the RTC still holds an earlier time, records are stamped with that time until the app corrects it; the
+`H` record's `clock=` says `unverified` then, and the correction shows as a step in `unix_ms` between records.)
+
 ## Bike checklist (stationary tests only)
 
-1. Vgate in the OBD port, microSD card in the board. **Ignition on, engine off, bike on its stand**, then power the board (or ignition on first, then power). The board boots into the scanner by itself.
-2. The scanner links to the Vgate, reads stored codes, probes, sweeps tier A then B, then polls. It takes a while to find its rate; nothing to do. The RE app connecting sets the real-time clock: the logs only align once `clock=` in the `H` record is not `unset`, so connect the app first.
+1. Vgate in the OBD port, microSD card in the board, **phone Bluetooth off or the RE app closed**. **Ignition on, engine off, bike on its stand**, then power the board. It boots into the scanner by itself.
+2. **Wait for the Vgate link before the phone connects** (#126: with the phone linked first the Vgate connect fails, see below). With a laptop on the USB console, watch for `VGATE link state=ready` and then `SCAN ... link up` and `ping 0100 alive=1`; without one, give it 30 s (the Vgate linked in 2.3 s in the Vgate-first boots of #126). Only then turn the phone's Bluetooth on or open the RE app so it sets the clock. Records written before the clock is set are stamped afterwards by `align.py`.
 3. When the sweep is done (console `SCAN status ... phase=poll`), run the scenarios in order and note the clock time of each on the phone: **S1** baseline 60 s, nothing touched; **S2** side stand up/down 5 times; **S3** engine off, gears neutral/1/2/..., 10 s each; **S4** engine off, throttle 0, full, 0 slowly, 3 times; **S5** start, idle cold to warm; **S6** warm idle, blip throttle 3 times; **S7** clutch and brake levers in and out, engine off; **S8** (separate session) fuel level before and after a refuel; **S9** ignition on engine off, then idle (battery).
 4. Ignition off ends a session; the scanner saves its place and the next ignition-on resumes. Read stored codes by hand at the end.
 5. Afterwards: `python tools/scanner/align.py --notes notes.txt --tz=-08:00 SC*.LOG` with the files from `/sdcard/SCAN/`. Keep the files private.
