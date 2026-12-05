@@ -86,6 +86,23 @@ After the owner session `live` was built again from `origin/main` `0e3ff64` in a
 - **Integrate optional non-blocking playback with graceful fallback:** the option exists and is measured (this record). Fallbacks for rejected, truncated, empty and corrupt-stream assets and for canvas and strip allocation were exercised on the board and reached the dashboard with the radios running. Caveats to write into the tick: no run-time CRC, real allocator failure not forced, no real adapter.
 - **Owner decision:** enabling the option moves the radios ~4.4 s earlier, costs about 3–6 KB of internal-heap floor (up to 9 KB in the slow case) and +60–90 ms to the first dashboard. Understand the slow case and the `rc=519` failure before enabling it.
 
+## Links task on core 1: 50-boot test (2026-12-05 UTC)
+
+Question from the owner: both radios and the animation's display loop share core 0 while core 1 only decodes; is the slow link start core-0 contention? Test option `MFD_STARTUP_LINKS_CORE` (0 or 1, default 0, only with `MFD_STARTUP_PARALLEL_LINKS`) pins the links task; the NimBLE host, the BLE controller and the main task stay on core 0 (`CONFIG_BT_NIMBLE_PINNED_TO_CORE_0`, `CONFIG_BT_CTRL_PINNED_TO_CORE_0`, `CONFIG_ESP_MAIN_TASK_AFFINITY_CPU0`). Variants `links-core0` and `links-core1` (local only), built from `origin/main` `f90b6c4` plus this change, with the parallel option on and the heap and hand-off log options. SHA-256 `caee17756b2625b1…2702af` (core 0) and `5b38b1f677bb9b3b…741fdd0a` (core 1). 50 boots of core 1, then 30 of core 0 as the control, no phone, one `vgate_sim.py` instance, 12 s per boot, unattended (the owner said nobody needs to be at the board). Per-boot summaries: [evidence/2026-12-05-parallel-links/core-test-summary.txt](evidence/2026-12-05-parallel-links/core-test-summary.txt).
+
+| | links task on core 0 (30 boots) | links task on core 1 (50 boots; 49 logged the `links:` line) |
+|---|---|---|
+| Slow start (`took_us` about 2.76 s) | **7 of 30** (23%) | **0 of 49** |
+| Radio start duration, fast boots | 153 ms | 49–53 ms |
+| Reset → pod advertising | 0.917–0.919 s (3.5 s in one boot) | 0.763–0.772 s |
+| Internal-heap lifetime minimum | 43,344 B (18 boots), 40,080–40,180 B (9), 39,884 B (3) | 43,076 B (34 boots), 45,124–46,100 B (12), 41,288–41,356 B (3), 43,132 B (1) |
+| Animation slip (median / range) | 716 / 682–758 ms | 708 / 703–739 ms |
+| Late frames | 94–100 | 94–98 |
+| First dashboard refresh | 5.29–5.88 s | 5.35–5.90 s |
+| Faults (panic, abort, watchdog, allocation failure) | none | none |
+
+Reading: pinning the links task to core 1 removed the slow start in this test (0 of 49 against 7 of 30; earlier runs had it in about 1 boot in 4 to 1 in 3), made the radio start about three times faster and the pod advertise 150 ms sooner, with the animation unchanged. The low-heap cases that went with the slow start (about 40 KB) did not appear; the floor is 43.1 KB typically and 41.3 KB at worst (3 boots, cause not examined), against 39.9 KB at worst on core 0. This supports the contention hypothesis (the links task waiting for the display loop on core 0) but does not prove the mechanism, and it did not separate core contention from the display lock. Not tested: a phone linked, the real Vgate, any time beyond 12 s per boot, and the Vgate `rc=519` failure, which this does not address. The `live` image is unchanged by this test and keeps the links task on core 0 until the owner decides.
+
 ## Owner decision: enabled in `live` (2026-12-05)
 
 The owner decided on 2026-12-05 that `MFD_STARTUP_PARALLEL_LINKS=ON` goes into the `live` image on `main` ("In live on main", relayed by the coordinating session and confirmed by the owner in this session when merging). It is enabled **despite** two open questions, so that the SD ride logs collect evidence in normal use:
@@ -94,6 +111,10 @@ The owner decided on 2026-12-05 that `MFD_STARTUP_PARALLEL_LINKS=ON` goes into t
 - **Vgate connect with a linked phone** fails with `rc=519` until the phone leaves; present with the option off too, but more likely with it on.
 
 What the `live` SD log shows for these, with no extra logging: the `links:` line (`took_us`, `begin_us`, stack high-water mark, internal-heap lifetime minimum `int_min`) distinguishes the fast and slow start; the `OBD config` line and the first `VGATE link state=connecting` line give the Vgate scan start; `VGATE mem … int_free= int_min= int_largest= dma_min=` lines (periodic, from the Vgate supervisor) give the internal-heap lifetime minimum and largest block (the `min=` in the `mfd: step=` lines is a different, higher figure and must not be used for the floor); `CTS link=` / `POD state` lines give phone connect and disconnect with reasons; `VGATE link … rc=` gives the connect failures. Not in the log without the heap/hand-off options: the heap at animation hold end and the ribbon timings; they are not needed to tell the two start modes apart.
+
+## Owner decision: links task on core 1 in `live` (2026-12-05)
+
+After the 50-against-30-boot result above (0 of 49 slow starts on core 1, 7 of 30 on core 0), the owner decided on 2026-12-05 ("Yes it should", relayed by the coordinating session; asked in this session when merging) that `live` pins the links task to core 1: the `live` row now sets `-DMFD_STARTUP_LINKS_CORE=1`. The `links:` log line now includes `core=`. The NimBLE host, controller and main task stay on core 0. A confirmation run with a phone linked follows the merge (recorded below once done); until then the core-1 result rests on simulator-only boots.
 
 ## Reproduce
 

@@ -1,0 +1,160 @@
+== core1/c1-boot1.txt
+  complete=1 frames=150/150 late=95 slip_ms=705 anim_total_ms=4593 ribbon_ms=905 first_dash_ms=5861 int_min_final=45124 largest_min_sampled=31744 psram_min=5410320 lvp_min=45124 lvp_largest=31744 lvp_dmin=37336 lvp_psmin=5410320 obd_first_valid_ms=None obd_link_up_ms=11641 pod_adv_ms=767 pod_link_ms=None faults=[]
+== core1/c1-boot10.txt
+  complete=1 frames=150/150 late=95 slip_ms=706 anim_total_ms=4594 ribbon_ms=905 first_dash_ms=5861 int_min_final=43076 largest_min_sampled=31744 psram_min=5410320 lvp_min=43076 lvp_largest=31744 lvp_dmin=35288 lvp_psmin=5410320 obd_first_valid_ms=None obd_link_up_ms=11697 pod_adv_ms=764 pod_link_ms=None faults=[]
+== core1/c1-boot11.txt
+  complete=1 frames=150/150 late=95 slip_ms=709 anim_total_ms=4597 ribbon_ms=905 first_dash_ms=5863 int_min_final=45124 largest_min_sampled=31744 psram_min=5410320 lvp_min=45124 lvp_largest=31744 lvp_dmin=37336 lvp_psmin=5410320 obd_first_valid_ms=None obd_link_up_ms=11783 pod_adv_ms=768 pod_link_ms=None faults=[]
+== core1/c1-boot12.txt
+  complete=1 frames=150/150 late=96 slip_ms=706 anim_total_ms=4594 ribbon_ms=905 first_dash_ms=5860 int_min_final=43076 largest_min_sampled=31744 psram_min=5410320 lvp_min=43076 lvp_largest=31744 lvp_dmin=35288 lvp_psmin=5410320 obd_first_valid_ms=None obd_link_up_ms=11939 pod_adv_ms=765 pod_link_ms=None faults=[]
+== core1/c1-boot13.txt
+  complete=1 frames=150/150 late=97 slip_ms=719 anim_total_ms=4607 ribbon_ms=905 first_dash_ms=5874 int_min_final=45124 largest_min_sampled=31744 psram_min=5410320 lvp_min=45124 lvp_largest=31744 lvp_dmin=37336 lvp_psmin=5410320 obd_first_valid_ms=None obd_link_up_ms=None pod_adv_ms=763 pod_link_ms=None faults=[]
+== core1/c1-boot14.txt
+  complete=1 frames=150/150 late=95 slip_ms=713 anim_total_ms=4601 ribbon_ms=905 first_dash_ms=5867 int_min_final=41288 largest_min_sampled=31744 psram_min=5410320 lvp_min=41288 lvp_largest=31744 lvp_dmin=33500 lvp_psmin=5410320 obd_first_valid_ms=None obd_link_up_ms=11838 pod_adv_ms=764 pod_link_ms=None faults=[]
+== core1/c1-boot15.txt
+  complete=1 frames=150/150 late=95 slip_ms=712 anim_total_ms=4600 ribbon_ms=905 first_dash_ms=5866 int_min_final=45124 largest_min_sampled=31744 psram_min=5410320 lvp_min=45124 lvp_largest=31744 lvp_dmin=37336 lvp_psmin=5410320 obd_first_valid_ms=None obd_link_up_ms=None pod_adv_ms=763 pod_link_ms=None faults=[]
+== core1/c1-boot16.txt
+  complete=1 frames=150/150 late=96 slip_ms=706 anim_total_ms=4594 ribbon_ms=905 first_dash_ms=5860 int_min_final=45124 largest_min_sampled=31744 psram_min=5410320 lvp_min=45124 lvp_largest=31744 lvp_dmin=37336 lvp_psmin=5410320 obd_first_valid_ms=None obd_link_up_ms=None pod_adv_ms=763 pod_link_ms=None faults=[]
+== core1/c1-boot17.txt
+  complete=1 frames=150/150 late=96 slip_ms=705 anim_total_ms=4593 ribbon_ms=905 first_dash_ms=5859 int_min_final=43132 largest_min_sampled=31744 psram_min=5410320 lvp_min=43132 lvp_largest=31744 lvp_dmin=35344 lvp_psmin=5410320 obd_first_valid_ms=None obd_link_up_ms=None pod_adv_ms=763 pod_link_ms=None faults=[]
+== core1/c1-boot18.txt
+  complete=1 frames=150/150 late=95 slip_ms=706 anim_total_ms=4594 ribbon_ms=905 first_dash_ms=5860 int_min_final=41296 largest_min_sampled=31744 psram_min=5410320 lvp_min=41296 lvp_largest=31744 lvp_dmin=33508 lvp_psmin=5410320 obd_first_valid_ms=None obd_link_up_ms=None pod_adv_ms=763 pod_link_ms=None faults=[]
+== core1/c1-boot19.txt
+  complete=1 frames=150/150 late=96 slip_ms=705 anim_total_ms=4592 ribbon_ms=905 first_dash_ms=5858 int_min_final=46100 largest_min_sampled=31744 psram_min=5410320 lvp_min=46100 lvp_largest=31744 lvp_dmin=38312 lvp_psmin=5410320 obd_first_valid_ms=None obd_link_up_ms=11939 pod_adv_ms=764 pod_link_ms=None faults=[]
+== core1/c1-boot2.txt
+  complete=1 frames=150/150 late=97 slip_ms=703 anim_total_ms=4591 ribbon_ms=905 first_dash_ms=5857 int_min_final=43076 largest_min_sampled=31744 psram_min=5410320 lvp_min=43076 lvp_largest=31744 lvp_dmin=35288 lvp_psmin=5410320 obd_first_valid_ms=None obd_link_up_ms=11997 pod_adv_ms=764 pod_link_ms=None faults=[]
+== core1/c1-boot20.txt
+  complete=1 frames=150/150 late=95 slip_ms=703 anim_total_ms=4591 ribbon_ms=905 first_dash_ms=5857 int_min_final=43076 largest_min_sampled=31744 psram_min=5410320 lvp_min=43076 lvp_largest=31744 lvp_dmin=35288 lvp_psmin=5410320 obd_first_valid_ms=None obd_link_up_ms=None pod_adv_ms=764 pod_link_ms=None faults=[]
+== core1/c1-boot21.txt
+  complete=1 frames=150/150 late=98 slip_ms=736 anim_total_ms=4623 ribbon_ms=905 first_dash_ms=5356 int_min_final=45124 largest_min_sampled=31744 psram_min=5410320 lvp_min=45124 lvp_largest=31744 lvp_dmin=37336 lvp_psmin=5410320 obd_first_valid_ms=4368 obd_link_up_ms=3501 pod_adv_ms=763 pod_link_ms=None faults=[]
+== core1/c1-boot22.txt
+  complete=1 frames=150/150 late=95 slip_ms=707 anim_total_ms=4595 ribbon_ms=905 first_dash_ms=5862 int_min_final=43076 largest_min_sampled=31744 psram_min=5410320 lvp_min=43076 lvp_largest=31744 lvp_dmin=35288 lvp_psmin=5410320 obd_first_valid_ms=None obd_link_up_ms=None pod_adv_ms=764 pod_link_ms=None faults=[]
+== core1/c1-boot23.txt
+  complete=1 frames=150/150 late=95 slip_ms=704 anim_total_ms=4592 ribbon_ms=905 first_dash_ms=5859 int_min_final=43076 largest_min_sampled=31744 psram_min=5410320 lvp_min=43076 lvp_largest=31744 lvp_dmin=35288 lvp_psmin=5410320 obd_first_valid_ms=None obd_link_up_ms=11641 pod_adv_ms=764 pod_link_ms=None faults=[]
+== core1/c1-boot24.txt
+  complete=1 frames=150/150 late=96 slip_ms=708 anim_total_ms=4596 ribbon_ms=905 first_dash_ms=5862 int_min_final=43076 largest_min_sampled=31744 psram_min=5410320 lvp_min=43076 lvp_largest=31744 lvp_dmin=35288 lvp_psmin=5410320 obd_first_valid_ms=None obd_link_up_ms=11745 pod_adv_ms=772 pod_link_ms=None faults=[]
+== core1/c1-boot25.txt
+  complete=1 frames=150/150 late=96 slip_ms=714 anim_total_ms=4602 ribbon_ms=905 first_dash_ms=5868 int_min_final=43076 largest_min_sampled=31744 psram_min=5410320 lvp_min=43076 lvp_largest=31744 lvp_dmin=35288 lvp_psmin=5410320 obd_first_valid_ms=None obd_link_up_ms=None pod_adv_ms=772 pod_link_ms=None faults=[]
+== core1/c1-boot26.txt
+  complete=1 frames=150/150 late=94 slip_ms=703 anim_total_ms=4591 ribbon_ms=905 first_dash_ms=5859 int_min_final=45124 largest_min_sampled=31744 psram_min=5410320 lvp_min=45124 lvp_largest=31744 lvp_dmin=37336 lvp_psmin=5410320 obd_first_valid_ms=None obd_link_up_ms=11999 pod_adv_ms=767 pod_link_ms=None faults=[]
+== core1/c1-boot27.txt
+  complete=1 frames=150/150 late=96 slip_ms=720 anim_total_ms=4608 ribbon_ms=905 first_dash_ms=5875 int_min_final=43076 largest_min_sampled=31744 psram_min=5410320 lvp_min=43076 lvp_largest=31744 lvp_dmin=35288 lvp_psmin=5410320 obd_first_valid_ms=None obd_link_up_ms=None pod_adv_ms=764 pod_link_ms=None faults=[]
+== core1/c1-boot28.txt
+  complete=1 frames=150/150 late=96 slip_ms=724 anim_total_ms=4611 ribbon_ms=905 first_dash_ms=5879 int_min_final=43076 largest_min_sampled=31744 psram_min=5410320 lvp_min=43076 lvp_largest=31744 lvp_dmin=35288 lvp_psmin=5410320 obd_first_valid_ms=None obd_link_up_ms=None pod_adv_ms=764 pod_link_ms=None faults=[]
+== core1/c1-boot29.txt
+  complete=1 frames=150/150 late=97 slip_ms=726 anim_total_ms=4613 ribbon_ms=905 first_dash_ms=5882 int_min_final=43076 largest_min_sampled=31744 psram_min=5410320 lvp_min=43076 lvp_largest=31744 lvp_dmin=35288 lvp_psmin=5410320 obd_first_valid_ms=None obd_link_up_ms=None pod_adv_ms=764 pod_link_ms=None faults=[]
+== core1/c1-boot3.txt
+  complete=1 frames=150/150 late=96 slip_ms=719 anim_total_ms=4606 ribbon_ms=905 first_dash_ms=5873 int_min_final=43076 largest_min_sampled=31744 psram_min=5410320 lvp_min=43076 lvp_largest=31744 lvp_dmin=35288 lvp_psmin=5410320 obd_first_valid_ms=None obd_link_up_ms=None pod_adv_ms=764 pod_link_ms=None faults=[]
+== core1/c1-boot30.txt
+  complete=1 frames=150/150 late=95 slip_ms=706 anim_total_ms=4594 ribbon_ms=905 first_dash_ms=5861 int_min_final=43076 largest_min_sampled=31744 psram_min=5410320 lvp_min=43076 lvp_largest=31744 lvp_dmin=35288 lvp_psmin=5410320 obd_first_valid_ms=None obd_link_up_ms=11698 pod_adv_ms=765 pod_link_ms=None faults=[]
+== core1/c1-boot31.txt
+  complete=1 frames=150/150 late=97 slip_ms=724 anim_total_ms=4612 ribbon_ms=905 first_dash_ms=5880 int_min_final=45844 largest_min_sampled=31744 psram_min=5410320 lvp_min=45844 lvp_largest=31744 lvp_dmin=38056 lvp_psmin=5410320 obd_first_valid_ms=None obd_link_up_ms=None pod_adv_ms=765 pod_link_ms=None faults=[]
+== core1/c1-boot32.txt
+  complete=1 frames=150/150 late=96 slip_ms=708 anim_total_ms=4595 ribbon_ms=905 first_dash_ms=5862 int_min_final=43076 largest_min_sampled=31744 psram_min=5410320 lvp_min=43076 lvp_largest=31744 lvp_dmin=35288 lvp_psmin=5410320 obd_first_valid_ms=None obd_link_up_ms=None pod_adv_ms=766 pod_link_ms=None faults=[]
+== core1/c1-boot33.txt
+  complete=1 frames=150/150 late=98 slip_ms=730 anim_total_ms=4618 ribbon_ms=906 first_dash_ms=5352 int_min_final=43076 largest_min_sampled=31744 psram_min=5410320 lvp_min=43076 lvp_largest=31744 lvp_dmin=35288 lvp_psmin=5410320 obd_first_valid_ms=4392 obd_link_up_ms=3483 pod_adv_ms=766 pod_link_ms=None faults=[]
+== core1/c1-boot34.txt
+  complete=1 frames=150/150 late=95 slip_ms=707 anim_total_ms=4595 ribbon_ms=905 first_dash_ms=5861 int_min_final=43076 largest_min_sampled=31744 psram_min=5410320 lvp_min=43076 lvp_largest=31744 lvp_dmin=35288 lvp_psmin=5410320 obd_first_valid_ms=None obd_link_up_ms=11942 pod_adv_ms=764 pod_link_ms=None faults=[]
+== core1/c1-boot35.txt
+  complete=1 frames=150/150 late=98 slip_ms=726 anim_total_ms=4613 ribbon_ms=905 first_dash_ms=5879 int_min_final=43076 largest_min_sampled=31744 psram_min=5410320 lvp_min=43076 lvp_largest=31744 lvp_dmin=35288 lvp_psmin=5410320 obd_first_valid_ms=None obd_link_up_ms=None pod_adv_ms=765 pod_link_ms=None faults=[]
+== core1/c1-boot36.txt
+  complete=1 frames=150/150 late=95 slip_ms=712 anim_total_ms=4600 ribbon_ms=905 first_dash_ms=5867 int_min_final=45124 largest_min_sampled=31744 psram_min=5410320 lvp_min=45124 lvp_largest=31744 lvp_dmin=37336 lvp_psmin=5410320 obd_first_valid_ms=None obd_link_up_ms=11939 pod_adv_ms=763 pod_link_ms=None faults=[]
+== core1/c1-boot37.txt
+  complete=1 frames=150/150 late=96 slip_ms=707 anim_total_ms=4595 ribbon_ms=905 first_dash_ms=5862 int_min_final=43076 largest_min_sampled=31744 psram_min=5410320 lvp_min=43076 lvp_largest=31744 lvp_dmin=35288 lvp_psmin=5410320 obd_first_valid_ms=None obd_link_up_ms=11800 pod_adv_ms=766 pod_link_ms=None faults=[]
+== core1/c1-boot38.txt
+  complete=1 frames=150/150 late=97 slip_ms=705 anim_total_ms=4593 ribbon_ms=905 first_dash_ms=5860 int_min_final=43076 largest_min_sampled=31744 psram_min=5410320 lvp_min=43076 lvp_largest=31744 lvp_dmin=35288 lvp_psmin=5410320 obd_first_valid_ms=None obd_link_up_ms=11741 pod_adv_ms=766 pod_link_ms=None faults=[]
+== core1/c1-boot39.txt
+  complete=1 frames=150/150 late=97 slip_ms=735 anim_total_ms=4623 ribbon_ms=905 first_dash_ms=5893 int_min_final=43076 largest_min_sampled=31744 psram_min=5410320 lvp_min=43076 lvp_largest=31744 lvp_dmin=35288 lvp_psmin=5410320 obd_first_valid_ms=None obd_link_up_ms=None pod_adv_ms=765 pod_link_ms=None faults=[]
+== core1/c1-boot4.txt
+  complete=1 frames=150/150 late=96 slip_ms=712 anim_total_ms=4599 ribbon_ms=905 first_dash_ms=5867 int_min_final=43076 largest_min_sampled=31744 psram_min=5410320 lvp_min=43076 lvp_largest=31744 lvp_dmin=35288 lvp_psmin=5410320 obd_first_valid_ms=None obd_link_up_ms=None pod_adv_ms=764 pod_link_ms=None faults=[]
+== core1/c1-boot40.txt
+  complete=1 frames=150/150 late=94 slip_ms=705 anim_total_ms=4592 ribbon_ms=905 first_dash_ms=5861 int_min_final=43076 largest_min_sampled=31744 psram_min=5410320 lvp_min=43076 lvp_largest=31744 lvp_dmin=35288 lvp_psmin=5410320 obd_first_valid_ms=None obd_link_up_ms=None pod_adv_ms=766 pod_link_ms=None faults=[]
+== core1/c1-boot41.txt
+  complete=1 frames=150/150 late=96 slip_ms=709 anim_total_ms=4597 ribbon_ms=905 first_dash_ms=5865 int_min_final=43076 largest_min_sampled=31744 psram_min=5410320 lvp_min=43076 lvp_largest=31744 lvp_dmin=35288 lvp_psmin=5410320 obd_first_valid_ms=None obd_link_up_ms=None pod_adv_ms=766 pod_link_ms=None faults=[]
+== core1/c1-boot42.txt
+  complete=1 frames=150/150 late=96 slip_ms=705 anim_total_ms=4593 ribbon_ms=905 first_dash_ms=5860 int_min_final=43076 largest_min_sampled=31744 psram_min=5410320 lvp_min=43076 lvp_largest=31744 lvp_dmin=35288 lvp_psmin=5410320 obd_first_valid_ms=None obd_link_up_ms=11699 pod_adv_ms=766 pod_link_ms=None faults=[]
+== core1/c1-boot43.txt
+  complete=1 frames=150/150 late=96 slip_ms=708 anim_total_ms=4596 ribbon_ms=905 first_dash_ms=5864 int_min_final=41356 largest_min_sampled=31744 psram_min=5410320 lvp_min=41356 lvp_largest=31744 lvp_dmin=33568 lvp_psmin=5410320 obd_first_valid_ms=None obd_link_up_ms=None pod_adv_ms=766 pod_link_ms=None faults=[]
+== core1/c1-boot44.txt
+  complete=1 frames=150/150 late=96 slip_ms=705 anim_total_ms=4593 ribbon_ms=905 first_dash_ms=5861 int_min_final=43076 largest_min_sampled=31744 psram_min=5410320 lvp_min=43076 lvp_largest=31744 lvp_dmin=35288 lvp_psmin=5410320 obd_first_valid_ms=None obd_link_up_ms=12100 pod_adv_ms=767 pod_link_ms=None faults=[]
+== core1/c1-boot45.txt
+  complete=1 frames=150/150 late=96 slip_ms=712 anim_total_ms=4600 ribbon_ms=905 first_dash_ms=5868 int_min_final=43076 largest_min_sampled=31744 psram_min=5410320 lvp_min=43076 lvp_largest=31744 lvp_dmin=35288 lvp_psmin=5410320 obd_first_valid_ms=None obd_link_up_ms=None pod_adv_ms=766 pod_link_ms=None faults=[]
+== core1/c1-boot46.txt
+  complete=1 frames=150/150 late=95 slip_ms=709 anim_total_ms=4597 ribbon_ms=905 first_dash_ms=5865 int_min_final=43076 largest_min_sampled=31744 psram_min=5410320 lvp_min=43076 lvp_largest=31744 lvp_dmin=35288 lvp_psmin=5410320 obd_first_valid_ms=None obd_link_up_ms=None pod_adv_ms=767 pod_link_ms=None faults=[]
+== core1/c1-boot47.txt
+  complete=1 frames=150/150 late=96 slip_ms=707 anim_total_ms=4595 ribbon_ms=905 first_dash_ms=5863 int_min_final=46100 largest_min_sampled=31744 psram_min=5410320 lvp_min=46100 lvp_largest=31744 lvp_dmin=38312 lvp_psmin=5410320 obd_first_valid_ms=None obd_link_up_ms=11642 pod_adv_ms=766 pod_link_ms=None faults=[]
+== core1/c1-boot48.txt
+  complete=1 frames=150/150 late=98 slip_ms=735 anim_total_ms=4624 ribbon_ms=905 first_dash_ms=5895 int_min_final=43076 largest_min_sampled=31744 psram_min=5410320 lvp_min=43076 lvp_largest=31744 lvp_dmin=35288 lvp_psmin=5410320 obd_first_valid_ms=None obd_link_up_ms=None pod_adv_ms=767 pod_link_ms=None faults=[]
+== core1/c1-boot49.txt
+  complete=1 frames=150/150 late=98 slip_ms=739 anim_total_ms=4625 ribbon_ms=904 first_dash_ms=5359 int_min_final=43076 largest_min_sampled=31744 psram_min=5410320 lvp_min=43076 lvp_largest=31744 lvp_dmin=35288 lvp_psmin=5410320 obd_first_valid_ms=3810 obd_link_up_ms=2945 pod_adv_ms=766 pod_link_ms=None faults=[]
+== core1/c1-boot5.txt
+  complete=1 frames=150/150 late=96 slip_ms=709 anim_total_ms=4596 ribbon_ms=905 first_dash_ms=5862 int_min_final=43076 largest_min_sampled=31744 psram_min=5410320 lvp_min=43076 lvp_largest=31744 lvp_dmin=35288 lvp_psmin=5410320 obd_first_valid_ms=None obd_link_up_ms=None pod_adv_ms=765 pod_link_ms=None faults=[]
+== core1/c1-boot50.txt
+  complete=1 frames=150/150 late=96 slip_ms=725 anim_total_ms=4613 ribbon_ms=905 first_dash_ms=5880 int_min_final=45124 largest_min_sampled=31744 psram_min=5410320 lvp_min=45124 lvp_largest=31744 lvp_dmin=37336 lvp_psmin=5410320 obd_first_valid_ms=None obd_link_up_ms=None pod_adv_ms=768 pod_link_ms=None faults=[]
+== core1/c1-boot6.txt
+  complete=1 frames=150/150 late=96 slip_ms=706 anim_total_ms=4594 ribbon_ms=905 first_dash_ms=5860 int_min_final=43076 largest_min_sampled=31744 psram_min=5410320 lvp_min=43076 lvp_largest=31744 lvp_dmin=35288 lvp_psmin=5410320 obd_first_valid_ms=None obd_link_up_ms=None pod_adv_ms=766 pod_link_ms=None faults=[]
+== core1/c1-boot7.txt
+  complete=1 frames=150/150 late=95 slip_ms=708 anim_total_ms=4595 ribbon_ms=905 first_dash_ms=5860 int_min_final=43076 largest_min_sampled=31744 psram_min=5410320 lvp_min=43076 lvp_largest=31744 lvp_dmin=35288 lvp_psmin=5410320 obd_first_valid_ms=None obd_link_up_ms=None pod_adv_ms=763 pod_link_ms=None faults=[]
+== core1/c1-boot8.txt
+  complete=1 frames=150/150 late=96 slip_ms=703 anim_total_ms=4590 ribbon_ms=905 first_dash_ms=5856 int_min_final=43076 largest_min_sampled=31744 psram_min=5410320 lvp_min=43076 lvp_largest=31744 lvp_dmin=35288 lvp_psmin=5410320 obd_first_valid_ms=None obd_link_up_ms=None pod_adv_ms=766 pod_link_ms=None faults=[]
+== core1/c1-boot9.txt
+  complete=1 frames=150/150 late=96 slip_ms=704 anim_total_ms=4592 ribbon_ms=905 first_dash_ms=5858 int_min_final=43076 largest_min_sampled=31744 psram_min=5410320 lvp_min=43076 lvp_largest=31744 lvp_dmin=35288 lvp_psmin=5410320 obd_first_valid_ms=None obd_link_up_ms=11598 pod_adv_ms=764 pod_link_ms=None faults=[]
+== core0/c0-boot1.txt
+  complete=1 frames=150/150 late=96 slip_ms=717 anim_total_ms=4591 ribbon_ms=904 first_dash_ms=5859 int_min_final=43344 largest_min_sampled=31744 psram_min=5420136 lvp_min=43344 lvp_largest=31744 lvp_dmin=35556 lvp_psmin=5420136 obd_first_valid_ms=None obd_link_up_ms=11774 pod_adv_ms=918 pod_link_ms=None faults=[]
+== core0/c0-boot10.txt
+  complete=1 frames=150/150 late=98 slip_ms=756 anim_total_ms=4629 ribbon_ms=903 first_dash_ms=5362 int_min_final=40140 largest_min_sampled=31744 psram_min=5420152 lvp_min=40140 lvp_largest=31744 lvp_dmin=32352 lvp_psmin=5420152 obd_first_valid_ms=3676 obd_link_up_ms=2810 pod_adv_ms=919 pod_link_ms=None faults=[]
+== core0/c0-boot11.txt
+  complete=1 frames=150/150 late=98 slip_ms=729 anim_total_ms=4602 ribbon_ms=903 first_dash_ms=5870 int_min_final=43344 largest_min_sampled=31744 psram_min=5420152 lvp_min=43344 lvp_largest=31744 lvp_dmin=35556 lvp_psmin=5420152 obd_first_valid_ms=None obd_link_up_ms=None pod_adv_ms=917 pod_link_ms=None faults=[]
+== core0/c0-boot12.txt
+  complete=1 frames=150/150 late=97 slip_ms=733 anim_total_ms=4608 ribbon_ms=904 first_dash_ms=5874 int_min_final=43344 largest_min_sampled=31744 psram_min=5420152 lvp_min=43344 lvp_largest=31744 lvp_dmin=35556 lvp_psmin=5420152 obd_first_valid_ms=None obd_link_up_ms=None pod_adv_ms=918 pod_link_ms=None faults=[]
+== core0/c0-boot13.txt
+  complete=1 frames=150/150 late=95 slip_ms=682 anim_total_ms=4556 ribbon_ms=904 first_dash_ms=5822 int_min_final=40080 largest_min_sampled=31744 psram_min=5419356 lvp_min=40080 lvp_largest=31744 lvp_dmin=32292 lvp_psmin=5419356 obd_first_valid_ms=None obd_link_up_ms=None pod_adv_ms=3519 pod_link_ms=None faults=[]
+== core0/c0-boot14.txt
+  complete=1 frames=150/150 late=100 slip_ms=757 anim_total_ms=4630 ribbon_ms=903 first_dash_ms=5363 int_min_final=40140 largest_min_sampled=31744 psram_min=5420152 lvp_min=40140 lvp_largest=31744 lvp_dmin=32352 lvp_psmin=5420152 obd_first_valid_ms=3679 obd_link_up_ms=2771 pod_adv_ms=919 pod_link_ms=None faults=[]
+== core0/c0-boot15.txt
+  complete=1 frames=150/150 late=97 slip_ms=712 anim_total_ms=4585 ribbon_ms=904 first_dash_ms=5853 int_min_final=43344 largest_min_sampled=31744 psram_min=5420136 lvp_min=43344 lvp_largest=31744 lvp_dmin=35556 lvp_psmin=5420136 obd_first_valid_ms=None obd_link_up_ms=11873 pod_adv_ms=917 pod_link_ms=None faults=[]
+== core0/c0-boot16.txt
+  complete=1 frames=150/150 late=96 slip_ms=712 anim_total_ms=4586 ribbon_ms=904 first_dash_ms=5853 int_min_final=43344 largest_min_sampled=31744 psram_min=5420136 lvp_min=43344 lvp_largest=31744 lvp_dmin=35556 lvp_psmin=5420136 obd_first_valid_ms=None obd_link_up_ms=None pod_adv_ms=919 pod_link_ms=None faults=[]
+== core0/c0-boot17.txt
+  complete=1 frames=150/150 late=96 slip_ms=716 anim_total_ms=4590 ribbon_ms=904 first_dash_ms=5857 int_min_final=43344 largest_min_sampled=31744 psram_min=5420136 lvp_min=43344 lvp_largest=31744 lvp_dmin=35556 lvp_psmin=5420136 obd_first_valid_ms=None obd_link_up_ms=None pod_adv_ms=918 pod_link_ms=None faults=[]
+== core0/c0-boot18.txt
+  complete=1 frames=150/150 late=96 slip_ms=712 anim_total_ms=4585 ribbon_ms=904 first_dash_ms=5854 int_min_final=43344 largest_min_sampled=31744 psram_min=5420136 lvp_min=43344 lvp_largest=31744 lvp_dmin=35556 lvp_psmin=5420136 obd_first_valid_ms=None obd_link_up_ms=11913 pod_adv_ms=918 pod_link_ms=None faults=[]
+== core0/c0-boot19.txt
+  complete=1 frames=150/150 late=96 slip_ms=714 anim_total_ms=4588 ribbon_ms=904 first_dash_ms=5854 int_min_final=43344 largest_min_sampled=31744 psram_min=5420136 lvp_min=43344 lvp_largest=31744 lvp_dmin=35556 lvp_psmin=5420136 obd_first_valid_ms=None obd_link_up_ms=None pod_adv_ms=919 pod_link_ms=None faults=[]
+== core0/c0-boot2.txt
+  complete=1 frames=150/150 late=96 slip_ms=711 anim_total_ms=4584 ribbon_ms=903 first_dash_ms=5851 int_min_final=43344 largest_min_sampled=31744 psram_min=5420136 lvp_min=43344 lvp_largest=31744 lvp_dmin=35556 lvp_psmin=5420136 obd_first_valid_ms=None obd_link_up_ms=11973 pod_adv_ms=921 pod_link_ms=None faults=[]
+== core0/c0-boot20.txt
+  complete=1 frames=150/150 late=98 slip_ms=750 anim_total_ms=4626 ribbon_ms=905 first_dash_ms=5360 int_min_final=39884 largest_min_sampled=31744 psram_min=5420152 lvp_min=39884 lvp_largest=31744 lvp_dmin=32096 lvp_psmin=5420152 obd_first_valid_ms=5437 obd_link_up_ms=4570 pod_adv_ms=920 pod_link_ms=None faults=[]
+== core0/c0-boot21.txt
+  complete=1 frames=150/150 late=97 slip_ms=714 anim_total_ms=4587 ribbon_ms=903 first_dash_ms=5855 int_min_final=43344 largest_min_sampled=31744 psram_min=5420136 lvp_min=43344 lvp_largest=31744 lvp_dmin=35556 lvp_psmin=5420136 obd_first_valid_ms=None obd_link_up_ms=None pod_adv_ms=918 pod_link_ms=None faults=[]
+== core0/c0-boot22.txt
+  complete=1 frames=150/150 late=98 slip_ms=741 anim_total_ms=4616 ribbon_ms=905 first_dash_ms=5883 int_min_final=43344 largest_min_sampled=31744 psram_min=5420152 lvp_min=43344 lvp_largest=31744 lvp_dmin=35556 lvp_psmin=5420152 obd_first_valid_ms=None obd_link_up_ms=None pod_adv_ms=917 pod_link_ms=None faults=[]
+== core0/c0-boot23.txt
+  complete=1 frames=150/150 late=97 slip_ms=735 anim_total_ms=4611 ribbon_ms=904 first_dash_ms=5343 int_min_final=39884 largest_min_sampled=31744 psram_min=5420136 lvp_min=39884 lvp_largest=31744 lvp_dmin=32096 lvp_psmin=5420136 obd_first_valid_ms=4597 obd_link_up_ms=3711 pod_adv_ms=919 pod_link_ms=None faults=[]
+== core0/c0-boot24.txt
+  complete=1 frames=150/150 late=96 slip_ms=717 anim_total_ms=4591 ribbon_ms=904 first_dash_ms=5857 int_min_final=43344 largest_min_sampled=31744 psram_min=5420136 lvp_min=43344 lvp_largest=31744 lvp_dmin=35556 lvp_psmin=5420136 obd_first_valid_ms=None obd_link_up_ms=None pod_adv_ms=919 pod_link_ms=None faults=[]
+== core0/c0-boot25.txt
+  complete=1 frames=150/150 late=96 slip_ms=715 anim_total_ms=4589 ribbon_ms=904 first_dash_ms=5857 int_min_final=43344 largest_min_sampled=31744 psram_min=5420136 lvp_min=43344 lvp_largest=31744 lvp_dmin=35556 lvp_psmin=5420136 obd_first_valid_ms=None obd_link_up_ms=None pod_adv_ms=919 pod_link_ms=None faults=[]
+== core0/c0-boot26.txt
+  complete=1 frames=150/150 late=96 slip_ms=713 anim_total_ms=4588 ribbon_ms=904 first_dash_ms=5855 int_min_final=43344 largest_min_sampled=31744 psram_min=5420136 lvp_min=43344 lvp_largest=31744 lvp_dmin=35556 lvp_psmin=5420136 obd_first_valid_ms=None obd_link_up_ms=11910 pod_adv_ms=918 pod_link_ms=None faults=[]
+== core0/c0-boot27.txt
+  complete=1 frames=150/150 late=97 slip_ms=732 anim_total_ms=4606 ribbon_ms=904 first_dash_ms=5873 int_min_final=43344 largest_min_sampled=31744 psram_min=5420152 lvp_min=43344 lvp_largest=31744 lvp_dmin=35556 lvp_psmin=5420152 obd_first_valid_ms=None obd_link_up_ms=None pod_adv_ms=917 pod_link_ms=None faults=[]
+== core0/c0-boot28.txt
+  complete=1 frames=150/150 late=99 slip_ms=744 anim_total_ms=4619 ribbon_ms=903 first_dash_ms=5352 int_min_final=43344 largest_min_sampled=31744 psram_min=5420120 lvp_min=43344 lvp_largest=31744 lvp_dmin=35556 lvp_psmin=5420120 obd_first_valid_ms=4398 obd_link_up_ms=3510 pod_adv_ms=918 pod_link_ms=None faults=[]
+== core0/c0-boot29.txt
+  complete=1 frames=150/150 late=96 slip_ms=718 anim_total_ms=4591 ribbon_ms=903 first_dash_ms=5860 int_min_final=39884 largest_min_sampled=31744 psram_min=5420136 lvp_min=39884 lvp_largest=31744 lvp_dmin=32096 lvp_psmin=5420136 obd_first_valid_ms=None obd_link_up_ms=11969 pod_adv_ms=921 pod_link_ms=None faults=[]
+== core0/c0-boot3.txt
+  complete=1 frames=150/150 late=94 slip_ms=693 anim_total_ms=4570 ribbon_ms=906 first_dash_ms=5837 int_min_final=40180 largest_min_sampled=31744 psram_min=5418928 lvp_min=40180 lvp_largest=31744 lvp_dmin=32392 lvp_psmin=5418928 obd_first_valid_ms=None obd_link_up_ms=None pod_adv_ms=937 pod_link_ms=None faults=[]
+== core0/c0-boot30.txt
+  complete=1 frames=150/150 late=95 slip_ms=694 anim_total_ms=4569 ribbon_ms=905 first_dash_ms=5838 int_min_final=40180 largest_min_sampled=31744 psram_min=5418928 lvp_min=40180 lvp_largest=31744 lvp_dmin=32392 lvp_psmin=5418928 obd_first_valid_ms=None obd_link_up_ms=None pod_adv_ms=936 pod_link_ms=None faults=[]
+== core0/c0-boot4.txt
+  complete=1 frames=150/150 late=96 slip_ms=693 anim_total_ms=4567 ribbon_ms=903 first_dash_ms=5287 int_min_final=40180 largest_min_sampled=31744 psram_min=5418928 lvp_min=40180 lvp_largest=31744 lvp_dmin=32392 lvp_psmin=5418928 obd_first_valid_ms=6114 obd_link_up_ms=5268 pod_adv_ms=934 pod_link_ms=None faults=[]
+== core0/c0-boot5.txt
+  complete=1 frames=150/150 late=95 slip_ms=691 anim_total_ms=4567 ribbon_ms=906 first_dash_ms=5835 int_min_final=40180 largest_min_sampled=31744 psram_min=5420152 lvp_min=40180 lvp_largest=31744 lvp_dmin=32392 lvp_psmin=5420152 obd_first_valid_ms=None obd_link_up_ms=None pod_adv_ms=933 pod_link_ms=None faults=[]
+== core0/c0-boot6.txt
+  complete=1 frames=150/150 late=99 slip_ms=741 anim_total_ms=4618 ribbon_ms=905 first_dash_ms=5351 int_min_final=43344 largest_min_sampled=31744 psram_min=5419828 lvp_min=43344 lvp_largest=31744 lvp_dmin=35556 lvp_psmin=5419828 obd_first_valid_ms=4377 obd_link_up_ms=3511 pod_adv_ms=917 pod_link_ms=None faults=[]
+== core0/c0-boot7.txt
+  complete=1 frames=150/150 late=94 slip_ms=693 anim_total_ms=4570 ribbon_ms=906 first_dash_ms=5836 int_min_final=40180 largest_min_sampled=31744 psram_min=5420152 lvp_min=40180 lvp_largest=31744 lvp_dmin=32392 lvp_psmin=5420152 obd_first_valid_ms=None obd_link_up_ms=None pod_adv_ms=933 pod_link_ms=None faults=[]
+== core0/c0-boot8.txt
+  complete=1 frames=150/150 late=99 slip_ms=755 anim_total_ms=4629 ribbon_ms=903 first_dash_ms=5364 int_min_final=43344 largest_min_sampled=31744 psram_min=5420152 lvp_min=43344 lvp_largest=31744 lvp_dmin=35556 lvp_psmin=5420152 obd_first_valid_ms=3738 obd_link_up_ms=2811 pod_adv_ms=918 pod_link_ms=None faults=[]
+== core0/c0-boot9.txt
+  complete=1 frames=150/150 late=94 slip_ms=692 anim_total_ms=4565 ribbon_ms=903 first_dash_ms=5834 int_min_final=40180 largest_min_sampled=31744 psram_min=5418928 lvp_min=40180 lvp_largest=31744 lvp_dmin=32392 lvp_psmin=5418928 obd_first_valid_ms=None obd_link_up_ms=None pod_adv_ms=934 pod_link_ms=None faults=[]
