@@ -88,3 +88,21 @@ Sources reviewed: Royal Enfield Euro IV UK owner's manual (RAM00010/A, April 201
 Sensor architecture includes engine and intake temperature, throttle, gear, lambda and wheel-speed signals. Euro IV manual corroborates EOT, MAP and TPS. Sensor presence does not establish diagnostic exposure. Candidate standard requests: 015C oil temperature, 010F IAT, 0142 ECU voltage, 010C RPM; 010B MAP, 0111 throttle, 010D speed, 0104 load, 010E ignition advance, 0106/0107 fuel trims, 012F fuel level, 011F runtime. Validate supported-PID bitmaps, actual values and semantics. No invented oil temperature, no ECU writes. See #2 and #15.
 
 See the [2026-11-28 diagnostic photographs](evidence/2026-11-28/README.md) for the [Bosch 1928405161 marking](evidence/2026-11-28/ecu-connector-1928405161.jpg), [dual ECU housings](evidence/2026-11-28/ecu-dual-connectors.jpg), [diagnostic mating face](evidence/2026-11-28/diagnostic-connector-face.jpg), [wire-entry side](evidence/2026-11-28/diagnostic-connector-wire-entry.jpg), and [fuse-box legend](evidence/2026-11-28/fuse-box-legend.jpg).
+
+## Yellow socket at idle — 2026-12-05 (Pacific)
+
+Owner-reported DC multimeter readings on the motorcycle. The yellow two-pin socket was unplugged throughout.
+
+| Bike state | Probe placement | Reading |
+|---|---|---|
+| Ignition ON, RUN, engine stopped | Across battery posts | 11.95 V |
+| Same | Each F5 test point to battery negative, fuse installed | Approximately 11.65 V at each |
+| Same | Black-wire contact, then other contact, each to battery negative | 0.30 V, then 0 V |
+| After a brief engine run | Battery positive to black-wire contact | 12.4 V; ignition position not explicitly confirmed for this reading |
+| Ignition OFF | Battery positive to black-wire contact, then to red-wire contact | 12.6 V, then 0 V |
+| Ignition ON, engine stopped | Across socket, red probe on red-wire contact, black on black-wire contact | 0 V in RUN; 0 V in STOP |
+| Engine idling | Across socket, same probe arrangement | 13.25 V |
+
+The owner initially described the second contact as yellow and later identified it as red. The connector housing is yellow. Left/right cavity positions were not recorded. These tests establish that voltage was present at idle. The 0 V engine-stopped readings alone do not establish a broken feed. Both F5 points had voltage; the route from F5 to the socket remains unconfirmed.
+
+The owner reports the board and harness powered up on the bench. A crossover at the mating plug is a hypothesis. With the harness unplugged from both the bike and converter, trace the contacts that mate with the bike's positive and return to the leads intended for converter IN+ and IN−, respectively. Record orientation looking into each mating face, latch up. Then verify signed voltage at the converter input and supply/return under a protected representative load. No repair or loaded on-bike result was reported.

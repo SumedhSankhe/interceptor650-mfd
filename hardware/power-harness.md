@@ -64,7 +64,7 @@ Cavity names P/G (bike socket) and P′/G′ (owner's plug) are **our functional
 
 | # | From | To | Function, polarity | Nominal voltage | Conductor | Termination | Label vs. function |
 |---|---|---|---|---|---|---|---|
-| 1 | Bike socket cavity **P** | Owner's plug cavity **P′** | Switched +12 V supply | 12 V (11.8–14.8 V running). Reads 0 V today (#14) | OEM terminal pair | Existing crimp contacts; latched housing (**Joint A, detachable**) | Function inferred: the cavity *without* a ground reference. Confirmed only by the section 9 check after repair |
+| 1 | Bike socket cavity **P** | Owner's plug cavity **P′** | Switched +12 V supply | 12 V (11.8–14.8 V running). Measured across the unloaded socket: 0 V with engine stopped, 13.25 V at idle ([2026-12-05 readings](../docs/diagnostics.md#yellow-socket-at-idle--2026-12-05-pacific), #14) | OEM terminal pair | Existing crimp contacts; latched housing (**Joint A, detachable**) | Function inferred: the cavity *without* a ground reference. Confirm mating-cavity mapping and polarity at converter input |
 | 2 | Bike socket cavity **G** | Owner's plug cavity **G′** | 0 V return | 0 V | OEM terminal pair | As row 1 | Measured ground reference (12.5 V from battery +), unloaded, not load-qualified |
 | 3 | P′ | Input protection decision → red IN | Switched positive | 12 V | Confirm lead gauge | Insulated splice S1 | Section 7 |
 | 5 | G′ | Input-side black | Return | 0 V | Factory converter lead | Insulated splice S2 | Case label |
