@@ -2,8 +2,7 @@
 
   python tools/ribbon_board_capture.py COM3 <out-dir> --boots 6 --seconds 14 --prefix ribbon
 
-Per boot: open the port with DTR and RTS deasserted (no reset on open), pulse RTS to reset the chip (the same pulse as
-esptool's hard reset), reopen the port when it re-enumerates, and write every line with the host UTC time to
+Per boot: open the port with DTR and RTS deasserted (no reset on open), send the console command `restart`, reopen the port when it re-enumerates, and write every line with the host UTC time to
 <out-dir>/<prefix>-bootN.txt. Lines the board prints before the port is reopened are lost; the hand-off lines come about
 3 s after reset, so they are kept (the log shows how many seconds into the boot the first line arrived). Read-only apart
 from the reset. Needs pyserial.
@@ -36,9 +35,10 @@ def open_port(name, timeout):
 def one_boot(name, out, seconds):
     ser = open_port(name, 10)
     ser.reset_input_buffer()
-    ser.rts = True   # EN low
-    time.sleep(0.2)
-    ser.rts = False
+    # The RTS pulse resets the chip only on some boots (2026-12-05: it worked once, then not); the live image's
+    # console "restart" command (cts_bench.c) is reliable, so send that.
+    ser.write(b"\nrestart\n")
+    ser.flush()
     t_reset = time.time()
     try:
         ser.close()
