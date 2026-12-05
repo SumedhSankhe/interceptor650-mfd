@@ -1,6 +1,6 @@
 # Ribbon-away transition: build and emulator record
 
-Status: implemented behind `-DMFD_RIBBON_TRANSITION=ON` (default OFF, in no ordinary image) and measured on the emulator, 2026-12-04. **The board stage has not been run**; see [Board stage](#board-stage-pending). The visual check on the panel is also pending. Emulator timing is informational: QEMU has no PSRAM or cache model and its refresh times are not performance evidence ([PR #114 record](verification-lvgl-psram.md)).
+Status: implemented behind `-DMFD_RIBBON_TRANSITION=ON` (default OFF, in no ordinary image), measured on the emulator and on the board, 2026-12-04. **The visual check on the panel is pending** (owner); see the board stage below. Emulator timing is informational: QEMU has no PSRAM or cache model and its refresh times are not performance evidence ([PR #114 record](verification-lvgl-psram.md)).
 
 ## What it does
 
@@ -33,7 +33,7 @@ python tools/ribbon_frames.py <dump log> <frame dir> --gif out.gif --ms 67
 python tools/ribbon_summary.py <log>...
 ~~~
 
-App SHA-256 of the emulator images: `ribbon-emu-base` `f027977ca4f8e3d855da39791ea3cc677443ac6c255e1beae47fe2f1456bb99a`, `ribbon-emu` `826b4c4de7ad564c656e5d12cb6fb4b3f71ad663d7ecce3351593395b3ad46e6`, `ribbon-emu-dump` `9daec02017bd103a60d62e9abf51be68a077f5512921baa2a4ee648bda73cfcc`, `ribbon-emu-dump30` `ea0a9efeff1b6df049368f9c63f7fda3685358add92ed68ae102c016772958d9`. Board images (not flashed): `ribbon-live-base` `7e6023f46feeda5fd6ccd2e788fc2a84b69550d8f77ba56fb1063b6f3f78a4df`, `ribbon-live` `8a77c1a1f172fe6394d0664dfd7d05c4ba59a60c04c72d0ee5fa65bc58f7027e`.
+App SHA-256 of the emulator images: `ribbon-emu-base` `f027977ca4f8e3d855da39791ea3cc677443ac6c255e1beae47fe2f1456bb99a`, `ribbon-emu` `826b4c4de7ad564c656e5d12cb6fb4b3f71ad663d7ecce3351593395b3ad46e6`, `ribbon-emu-dump` `9daec02017bd103a60d62e9abf51be68a077f5512921baa2a4ee648bda73cfcc`, `ribbon-emu-dump30` `ea0a9efeff1b6df049368f9c63f7fda3685358add92ed68ae102c016772958d9`. Board images (flashed for the board stage, then replaced by `live`): `ribbon-live-base` `7e6023f46feeda5fd6ccd2e788fc2a84b69550d8f77ba56fb1063b6f3f78a4df`, `ribbon-live` `8a77c1a1f172fe6394d0664dfd7d05c4ba59a60c04c72d0ee5fa65bc58f7027e`.
 
 ## Emulator measurements (Espressif QEMU, 8 MiB PSRAM, 2 CPUs; three runs each, ON and OFF run in parallel)
 
@@ -73,6 +73,34 @@ Frame capture (virtual clock, so every refresh is one step of 66.667 ms or 33.33
 - Tearing, flicker and the look of the motion (owner's eyes).
 - SPI/QSPI transfer cost and the radio and OBD tasks running next to it.
 
-## Board stage (pending)
+## Board stage (2026-12-04 evening Pacific, 2026-12-05 UTC)
 
-Not run. It needs the board (app-only flash at 0x10000, NVS kept; `ribbon-live-base` against `ribbon-live`, at least five boots each) and the owner's visual check. The images `ribbon-live-base` and `ribbon-live` are built; the capture script is `tools/ribbon_board_capture.py`. Results will be added here.
+Owner-approved by a `yes` in the session; the owner was away, so **the visual check on the panel is pending**. Images: `ribbon-live-base` (OFF: the cut, plus hand-off log lines) and `ribbon-live` (ON), built from the same commit (`4527c45`, firmware sources identical to this branch's), both with the `live` options including `MFD_GEN3_RETAINED_SPEED`. No Vgate simulator or phone was connected; the OBD link stayed "connecting", which does not affect the hand-off (it happens before the radio starts).
+
+Method: the current app was read back first (3 MiB at 0x10000, SHA-256 `a473dc129c22d54fd167556ea1291a8a43c39a952854f378e70d2d8be9853b02`, kept privately). For each image: app-only flash at 0x10000 (`python -m esptool --chip esp32s3 -p COM3 -b 460800 --after hard_reset write_flash 0x10000 <app>`, hash verified, NVS untouched), then six boots with `python tools/ribbon_board_capture.py COM3 <dir> --boots 6 --seconds 14 --prefix on|off` (the console `restart` command between boots; every boot logged `reset_reason=3`). A first attempt reset the chip with an RTS pulse, which worked only once; those logs were discarded and the runs repeated. No panic, abort, backtrace or watchdog line in any of the 12 logs. Raw logs and summaries: [`evidence/2026-12-04-ribbon/board/`](evidence/2026-12-04-ribbon/board/).
+
+| | OFF (cut), 6 boots | ON (ribbon), 6 boots |
+| --- | --- | --- |
+| Hold end to first full dashboard frame | 45.9–46.0 ms (final full refresh 45.3–45.4 ms) | 951.5–951.8 ms (final full refresh 45.4–45.5 ms) |
+| Transition duration (designed 0.9 s) | n/a | 0.904 s in every boot |
+| Loop iterations during the transition | n/a | 79–80 (56 with pixels to draw, the rest no-ops) |
+| Area queued per drawn frame, median / max | n/a | 50,202 / 217,156 px (the max is the one-off full redraw when the strips are put over the dashboard) |
+| Area queued, total | n/a | 3.507–3.510 million px |
+| Refresh per drawn frame, median / p95 / max | n/a | 12.3 / 46.0 / 54.9 ms (all six boots within ±0.1 ms) |
+| Gap between drawn frames, median / p95 / max | n/a | 12.8 / 46.7 / 55.4 ms (about 78 / 21 / 18 fps) |
+| Frames above 150,000 px (near full-screen, mid-transition) | n/a | 8 per boot; refresh 44.6 ms median, 55.0 ms max (about 22 fps) |
+| The animation itself (unchanged by the option) | `late=94`, `slip_us` 612,7xx–613,2xx | `late=94`, `slip_us` 619,0xx–619,3xx |
+
+Heap (identical in every boot of an image; bytes): ON: internal free 149,183 at hold end, 153,639 with the strips created, 149,287 mid-transition, 157,095 after; internal minimum 96,444 throughout. OFF: 149,663 before, 157,575 after; minimum 96,924. PSRAM free 5,546,952 before, 5,545,880 with the strips (−1,072 B) and during, 5,547,068 after; PSRAM minimum 5,432,184 in both. The ribbon uses no internal heap and about 1.1 KB of PSRAM for ten objects, returned afterwards; the 480 B internal difference between the images is static data, as in the emulator.
+
+Reading of the numbers (measured, not yet seen):
+
+- The transition ends at the designed 0.9 s, because the loop is time-based. Its cost is that 0.9 s: the dashboard is complete 951 ms after the hold ends, against 46 ms for the cut.
+- Partial-area refreshes are much faster than the 45 ms full refresh: the median drawn frame took 12.3 ms. The near-full-screen frames in the middle of the transition (8 per boot) take about 45 ms, about 22 fps, and the one-off full redraw at the start about 55 ms. That is the order of the 12–20 fps the design previews assumed, and better at the start and end, where the strips cover less of the screen.
+- Whether the dropped frames in the middle are visible, and whether there is tearing or flicker on the panel, can only be judged by eye.
+
+**Pending (owner):** watch the transition on the panel, ON against OFF, and say whether the look and the extra 0.9 s are acceptable.
+
+## Board restored
+
+`live` was built from `origin/main` `84d5229` (`firmware/build.sh live`, clean tree, app version `v0.0.0-g84d5229d55c5`, 2,319,568 B, SHA-256 `0b376c0f14b3dde935ca6a5b555527e7ae1a62d8c17fcfc64ad5c77a81d026ab`) and written at 0x10000 with the hash verified and NVS kept. It booted to the dashboard (`startup animation: complete=1 frames=150/150`, `first dashboard refresh` 5,103 ms after reset, the status lines running, no fault). COM3 was released afterwards.
