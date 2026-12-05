@@ -256,7 +256,7 @@ Each 0103 sample with its aligned RPM and MAP (0103 is polled about once a minut
 - **Knock retard.** `010E` is the ECU's current advance. Without the reference calibration's base timing table, a low reading cannot be told apart from planned timing or from knock retard. The low minimums in some cells coincide with transitions, which is not evidence either way.
 - **Whether the long-term trim is frozen or only reported as a stored value.** See interpretation 4.
 - **Which cylinder is bank 1 or 2.**
-- **Whether the calibration is the stock one.** That needs the calibration ID and CVN, which the firmware did not read before the #127 change (Mode 09 `0904`, `0906`).
+- **Whether the calibration is the stock one.** That needs the calibration ID and CVN. Both were read on 2026-12-05 (see the [addendum](#addendum-2026-12-05-mode-09-and-a-stationary-cold-start-pr-128-build)); the CALID matches the ECU label, but without a public stock CVN stock-versus-modified is still open.
 - **Anything about durability or emissions.** This note judges neither.
 
 ## Next data to collect
@@ -264,3 +264,46 @@ Each 0103 sample with its aligned RPM and MAP (0103 is polled about once a minut
 - Mode 09 `0900`, `0904` and `0906` once per boot (the #127 firmware change), to identify the calibration.
 - Trims, loop status, MAP, load, throttle, RPM and timing at a faster and more uniform rate. The ride log paired 10 s trims with 3 s MAP and a 60 s loop status. The #127 change polls the short-term trims and `0103` every 3 s; the long-term trims, which never moved, stay at 10 s.
 - Rides that include a warm-up from a true cold start, a hot day, and 4000 to 5500 rpm in the mid to high load cells. Do not ride to produce data.
+
+## Addendum 2026-12-05: Mode 09 and a stationary cold start (PR #128 build)
+
+First data from the #127 firmware (`live` built from `778d86b`, `elf=4b71002c`), stationary, no riding. Raw SD logs `LOG00232` to `LOG00235` stay private. Times are board seconds from boot unless a wall time is given (the board clock was set by the phone).
+
+### Measurements: Mode 09
+
+- **The ECU answers Mode 09.** In both boots where the Vgate linked (`LOG00233`, `LOG00234`) `0900`, `0904` and `0906` were each requested once, 80 to 120 ms apart, 1.7 s (`LOG00233`: link up 2.28 s, replies from 4.01 s) and 1.0 s (`LOG00234`: link up 35.73 s, replies from 36.74 s) after the OBD link came up. All three had status `ok`, one responder (`7E8`) and the same bytes in both boots.
+- **Format as received (first capture; before this it was unknown):**
+  - `0900`: single frame, bytes `54 40 00 00`. That advertises Mode 09 PIDs `02`, `04`, `06` and `0A`. `02` is the VIN, which the firmware never requests. `0A` (ECU name) is advertised too and is not in the allowlist.
+  - `0904`: first frame plus two consecutive frames, a number-of-data-items byte of `01` and one 16-byte item (layout 1, 17 payload bytes), ASCII with a trailing zero byte.
+  - `0906`: single frame, a number-of-data-items byte of `01` and one 4-byte CVN (layout 1).
+- **Calibration ID against the label.** The CALID read from the ECU is the same string as the ECU label already recorded in [docs/diagnostics.md](../diagnostics.md) (read by eye from the label, 2026-11). Method: string comparison of the logged ASCII with that record. The value itself is not repeated here.
+- **CVN: not compared.** No public stock CVN for this part number is recorded in the repository, and none was looked up: searching for the value would send it to a third party. So stock or modified calibration is **not established**: the CALID only says which calibration the ECU reports, and the CVN is a checksum with nothing here to compare it with.
+
+### Measurements: cold start and idle (`LOG00234`, 11:33:58 to 11:44:16 board time)
+
+- Engine running from 62.5 s to 529.5 s (7.8 min), oil temperature 16 degC at start to 69 degC at 540 s (77 degC maximum), intake air 17 to 18 degC, speed 0. RPM 1200 to 2000 at idle (mostly 1400 to 1590), with blips to 3640 (461 s), 2930 (464 s) and 4020 (511 s). Throttle PID peak 23.1 % (idle 15.7 %), MAP peak 81 kPa with the engine running, calculated load peak 27.8 %. Battery (`ATRV`) 9.3 V while cranking and 13.6 V maximum.
+- Trims, loop status, MAP, load, throttle and timing were read every 3 s as intended: 188 valid samples each over 564 s. Long-term trims every 10 s: 56 samples each.
+- **Long-term trims did not move:** `0107` +0.78 % and `0109` -2.34 % in all 56 samples each, through a cold start and warm-up, as on 2026-12-03.
+- **Loop status `0103`:** `2100` with the engine off (32 samples) and for the first 28 s after the engine started (9 samples, 64 to 88 s); `0200` (closed loop) from 91 s to the end of running (147 samples). Oil temperature at the first `0200` sample was 19 degC. `4400` never appeared (no overrun: the bike was stationary).
+- **Short-term trims while idling, mean % by oil temperature (running samples):**
+
+| oil degC | n | bank 1 mean (min..max) | bank 2 mean (min..max) |
+|---|---|---|---|
+| below 30 | 38 | -3.12 (-8.6..0.0) | +0.64 (-1.6..+2.3) |
+| 30 to 45 | 42 | -1.08 (-4.7..+1.6) | +2.62 (0.0..+4.7) |
+| 45 to 60 | 62 | -0.42 (-3.9..+1.6) | +2.66 (-3.9..+5.5) |
+| 60 to 80 | 14 | -1.95 (-8.6..0.0) | +1.34 (-7.8..+4.7) |
+
+- **Timing advance at idle**, mean degrees before TDC by minute after start: 20.4 (60 to 120 s), 18.8 (120 to 240 s), 16.6 (240 to 360 s), 15.9 (360 to 480 s), 17.7 (480 to 530 s, including the blips).
+- Idle coverage: 51 s at 1200 to 1600 rpm and 50 to 60 kPa, 348 s at 1200 to 1600 rpm and 60 to 70 kPa; nothing above 3560 rpm or 81 kPa.
+
+### Interpretation (hypotheses)
+
+- **Open loop at cold start is short.** Closed loop began about 28 s after the engine started, at 19 degC oil. The raw `0x21` of the first 28 s (and of the engine-off key-on state) is probably the cold open-loop state (`0x01`) with an extra bit (`0x20`) the J1979 table does not define; this is a reading of the raw value, not confirmed.
+- **The long-term trims are frozen or reported as stored values, now twice.** Over a cold start they did not change at all, so the 2026-12-03 observation was not a result of already being warm. The ECU's learned correction is either not active or not readable here.
+- **Idle trims look small and the bank offset repeats.** Bank 2 reads 1 to 3 points above bank 1 at warm idle, as in the ride log (+1.5 vs +0.1 %), and bank 1 is more negative when the oil is cold (-3.1 % below 30 degC). Neither bank leaves about +-5 % apart from single samples. This is consistent with part-load fuelling that the closed loop corrects by a few percent, and says nothing about load above 81 kPa.
+- **Timing falls as the engine warms at roughly the same RPM** (20.4 to 15.9 degrees over six minutes). The ride's warm idle (11.3 degrees at 50 to 60 kPa, 0 to 1200 rpm) is a different RPM and MAP bin, so the two are not directly comparable. Warm-up is not separated from RPM and MAP in this data.
+
+### Still not covered
+
+Only one cold start and 7.8 min of idle with 4 blips. Not covered: sustained warm idle past 77 degC oil, any load or speed, wide-open throttle, intake air above 18 degC. The conclusions in the earlier sections about higher load stand unchanged.
