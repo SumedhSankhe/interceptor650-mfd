@@ -101,6 +101,8 @@ The board ran `live` built from `778d86b` (PR #128; `elf=4b71002c` in every `SD 
 
 **S3 to S6 (idle session, `LOG00234`).** Engine running 11:35:00 to 11:42:47 board time; blips to 3640 (461 s), 2930 (464 s) and 4020 rpm (511 s) at throttle 23 % at most; no fault, refresh or OBD error line during them: `timeouts=0 desyncs=0 late=0 write_fail=0 ev_dropped=0 internal=0` in every status line until the Vgate dropped. Engine off from 529.5 s with ignition on: RPM read 0, `valid`, until about 600 s and the link held for 71 s. The trims, loop status and warm-up are in [ecu-map-fit.md](research/ecu-map-fit.md#addendum-2026-12-05-mode-09-and-a-stationary-cold-start-pr-128-build). Not covered by a log: S5 as a separate warm-idle step (the oil reached 77 degC at most), S7 as a labelled step (the log has one phone disconnect at 548.8 s and a reconnect at 565.4 s with the Vgate linked; whether that was the Bluetooth toggle is for the owner to say; the board re-advertised at once and OBD stayed up), the screens by eye, and anything the owner noted by hand on the phone.
 
+**Owner, by eye (2026-12-05):** S3 (throttle blips) and S5 (warm-idle blips) were "clean visually". The owner kept no times; the log shows one blip group (448 to 512 s of `LOG00234`), so which of the two steps it was is not recorded.
+
 The board was left on this PR build, not restored to `main`'s `live`.
 
 ## Restore
