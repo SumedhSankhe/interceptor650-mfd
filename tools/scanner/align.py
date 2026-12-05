@@ -60,17 +60,33 @@ def format_record(kind, seq, mono_ms, unix_ms, body):
     return "%s*%08X\n" % (text, zlib.crc32(text.encode("latin-1")))
 
 
+CONSOLE_RE = re.compile(r"SCAN ([A-Z],[0-9]+,[0-9]+,[0-9]+,.*[*][0-9A-F]{8})" + chr(36))
+
+
 def read_logs(paths):
-    """All valid records in order, and the number of discarded lines (partial or damaged)."""
+    """All valid records in order, and the number of discarded lines (partial or damaged).
+
+    Two kinds of file: the scanner's own SCnnnnn.LOG (every line is a record) and the console log LOGnnnnn.TXT fetched
+    with tools/bike/fetch.py, which carries each record as "<time> SCAN <record>" among other console lines; there only
+    the SCAN lines count, and a damaged one is discarded like any other.
+    """
     records, bad = [], 0
     for path in paths:
         data = Path(path).read_bytes().decode("latin-1")
+        console = Path(path).name.upper().startswith("LOG")
         lines = data.split("\n")
         tail = lines.pop()  # no newline: a partial last record
-        if tail.strip():
+        if tail.strip() and (not console or "SCAN " in tail):
             bad += 1
         for line in lines:
-            if not line.strip():
+            line = line.rstrip("\r")
+            if console:
+                m = CONSOLE_RE.search(line)
+                if not m:
+                    bad += 1 if re.search(r"SCAN [A-Z],[0-9]+,", line) else 0
+                    continue
+                line = m.group(1)
+            elif not line.strip():
                 continue
             rec = parse_record(line, str(path))
             if rec:
@@ -150,6 +166,44 @@ def retro_stamp(records):
     return stamped
 
 
+def anchor_stamp(records, boot_unix_ms=None, poll_unix_ms=None):
+    """Stamp records with no clock at all (the RTC was never set) from one time the owner noted.
+
+    The RE app only sends the time of day to the board (no date, and the board does not set its RTC from it), so a
+    session can have no real time on any record. The owner then notes the phone time of one board event:
+      boot_unix_ms   the moment the board powered up (monotonic 0), or
+      poll_unix_ms   the moment the screen first showed POLLING (the log's 'dtc read phase=poll' record).
+    Applies to every boot segment that has no stamped record; returns the number of records stamped.
+    """
+    boots, cur, last = [], [], None
+    for r in records:
+        if last is not None and r.mono_ms < last:
+            boots.append(cur)
+            cur = []
+        cur.append(r)
+        last = r.mono_ms
+    if cur:
+        boots.append(cur)
+    stamped = 0
+    for boot in boots:
+        if any(r.unix_ms for r in boot):
+            continue
+        offset = None
+        if poll_unix_ms is not None:
+            for r in boot:
+                if r.kind == "S" and r.body.startswith("dtc read phase=poll"):
+                    offset = poll_unix_ms - r.mono_ms
+                    break
+        if offset is None and boot_unix_ms is not None:
+            offset = boot_unix_ms
+        if offset is None:
+            continue
+        for r in boot:
+            r.unix_ms = r.mono_ms + offset
+            stamped += 1
+    return stamped
+
+
 def series(records):
     """{did: [(unix_ms, data_hex)]} from positive poll ('K') and scan ('Q') records with a real time, in time order."""
     out = defaultdict(list)
@@ -212,6 +266,8 @@ def main(argv=None):
     p.add_argument("--last-step-s", type=float, default=30.0, help="length of the last step")
     p.add_argument("--clock-offset-s", type=float, default=0.0,
                    help="seconds to add to the notes' times (phone clock versus the board's clock)")
+    p.add_argument("--boot-time", help="phone time (HH:MM:SS) the board powered up, when the board's clock was never set")
+    p.add_argument("--poll-time", help="phone time (HH:MM:SS) the screen first showed POLLING, when the clock was never set")
     p.add_argument("--selftest-format", action="store_true")
     args = p.parse_args(argv)
     if args.selftest_format:
@@ -222,6 +278,17 @@ def main(argv=None):
         p.error("give the logs and --notes")
     records, bad = read_logs(args.logs)
     sys.stdout.write("# %d valid records, %d discarded (partial or damaged)\n" % (len(records), bad))
+    tz = parse_tz(args.tz)
+    day = datetime.date.fromisoformat(args.date) if args.date else datetime.datetime.now(tz).date()
+
+    def phone_ms(text):
+        h, mi, *sec = text.split(":")
+        return int(datetime.datetime.combine(day, datetime.time(int(h), int(mi), int(sec[0]) if sec else 0), tz).timestamp() * 1000)
+
+    anchored = anchor_stamp(records, phone_ms(args.boot_time) if args.boot_time else None,
+                            phone_ms(args.poll_time) if args.poll_time else None)
+    if anchored:
+        sys.stdout.write("# %d records had no clock; stamped from the noted phone time (accurate to the note, about a second)\n" % anchored)
     retro = retro_stamp(records)
     if retro:
         sys.stdout.write("# %d records written before the clock was set were stamped from the boot-relative offset\n" % retro)
@@ -229,7 +296,6 @@ def main(argv=None):
     if not stamps:
         sys.stderr.write("align: no record has a real time: the RE app had not set the board clock in that session\n")
         return 2
-    tz = parse_tz(args.tz)
     date = datetime.date.fromisoformat(args.date) if args.date else \
         datetime.datetime.fromtimestamp(stamps[0] / 1000, tz).date()
     steps = parse_notes(Path(args.notes).read_text(encoding="utf-8").splitlines(), tz, date)

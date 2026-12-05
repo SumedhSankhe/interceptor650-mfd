@@ -143,6 +143,42 @@ class Analysis(unittest.TestCase):
         self.assertIn("stamped from the boot-relative offset", buf.getvalue())
         self.assertIn("0102	", buf.getvalue())
 
+    def test_console_log_lines_and_poll_anchor(self):
+        # A console log (LOGnnnnn.TXT as fetched from the card): records ride in "<time> SCAN <record>" lines among others.
+        out = ["+0.9 I (900) boot: something else"]
+        out.append("+1.0 SCAN " + align.format_record("H", 0, 1000, 0, "x").rstrip())
+        out.append("+246.9 SCAN " + align.format_record("S", 1, 246962, 0, "dtc read phase=poll ordinal=3328").rstrip())
+        for t in range(247, 307):
+            out.append("+%d SCAN " % t + align.format_record("K", t, t * 1000, 0, "0102,P,1,%s" % ("01" if 270 <= t < 290 else "00")).rstrip())
+        out.append("+400 SCAN K,9,9,0,0102,P,1,00*DEADBEEF")  # damaged record
+        with tempfile.TemporaryDirectory() as d:
+            log, notes = Path(d) / "LOG00251.TXT", Path(d) / "n.txt"
+            log.write_text("\n".join(out) + "\n", encoding="latin-1")
+            records, bad = align.read_logs([log])
+            self.assertEqual(len(records), 62)
+            self.assertEqual(bad, 1)
+            # Phone time 14:00:00 when POLLING first showed; the switch flips 23 s later (mono 270 s).
+            notes.write_text("14:00:23 S2 side stand up" + "\n" + "14:00:43 S2 side stand down" + "\n", encoding="utf-8")
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                code = align.main(["--notes", str(notes), "--tz=-08:00", "--date", "2026-12-05", "--poll-time", "14:00:00",
+                                   "--window-s", "6", "--last-step-s", "20", str(log)])
+        self.assertEqual(code, 0)
+        self.assertIn("had no clock; stamped from the noted phone time", buf.getvalue())
+        self.assertIn("0102" + chr(9), buf.getvalue())
+
+    def test_anchor_stamp_boot_and_poll(self):
+        recs = [align.parse_record(align.format_record("S", 1, 1000, 0, "link up")),
+                align.parse_record(align.format_record("S", 2, 5000, 0, "dtc read phase=poll ordinal=1"))]
+        self.assertEqual(align.anchor_stamp(recs, boot_unix_ms=T0), 2)
+        self.assertEqual(recs[1].unix_ms, T0 + 5000)
+        recs = [align.parse_record(align.format_record("S", 2, 5000, 0, "dtc read phase=poll ordinal=1")),
+                align.parse_record(align.format_record("K", 3, 6000, 0, "F187,P,1,00"))]
+        self.assertEqual(align.anchor_stamp(recs, poll_unix_ms=T0 + 60000), 2)
+        self.assertEqual(recs[1].unix_ms, T0 + 61000)
+        stamped = [align.parse_record(align.format_record("K", 1, 1000, T0, "F187,P,1,00"))]
+        self.assertEqual(align.anchor_stamp(stamped, boot_unix_ms=T0 + 99), 0)  # already has a clock: untouched
+
     def test_no_real_time_is_reported(self):
         with tempfile.TemporaryDirectory() as d:
             log = Path(d) / "SC00001.LOG"

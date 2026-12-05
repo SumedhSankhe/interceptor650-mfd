@@ -52,7 +52,7 @@ SemaphoreHandle_t app_lock;
 std::uint64_t now_ms() { return std::uint64_t(esp_timer_get_time() / 1000); }
 
 // ---- the console commands ask, the task acts --------------------------------------------------------------------
-enum Request : int { None, Reset, FullOn, FullOff };
+enum Request : int { None, Reset, FullOn, FullOff, Rescan };
 volatile int request = None;
 
 // ---- real time ------------------------------------------------------------------------------------------------
@@ -245,8 +245,14 @@ void draw_ui(lv_timer_t *) {
         std::snprintf(banner, sizeof banner, "SCANNING %u%%", pct); color = lv_color_hex(0x40a0ff);
         break;
     case Phase::Poll:
-        std::snprintf(banner, sizeof banner, "POLLING"); color = lv_color_hex(0x30d060);
-        std::snprintf(hint, sizeof hint, "START SCENARIOS");
+        if (u.answered == 0) {
+            // The sweep finished and nothing answered: polling has nothing to watch, so scenarios would show nothing.
+            std::snprintf(banner, sizeof banner, "NOTHING FOUND"); color = lv_color_hex(0xff4040);
+            std::snprintf(hint, sizeof hint, "0 answered: scenarios useless");
+        } else {
+            std::snprintf(banner, sizeof banner, "POLLING"); color = lv_color_hex(0x30d060);
+            std::snprintf(hint, sizeof hint, "START SCENARIOS");
+        }
         break;
     case Phase::Waiting:
         std::snprintf(banner, sizeof banner, "ECU SILENT"); std::snprintf(hint, sizeof hint, "saved; ignition on?");
@@ -369,6 +375,13 @@ void task(void *) {
                 erase_progress();
                 if (card) { close_log(); if (ans_file) { std::fclose(ans_file); ans_file = nullptr; } rename(ANS_PATH, "/sdcard/SCAN/ANS.OLD"); }
                 std::printf("SCAN reset: progress erased, answer list moved to ANS.OLD; restarting\n");
+            } else if (asked == Rescan) {
+                // Scan tiers A and B again from the start, keeping the answer list (for example with the engine running).
+                p.ordinal = 0;
+                p.flags &= std::uint8_t(~(uds::Progress::SweepDone | uds::Progress::ProbeDone));
+                sync_files();
+                save_progress(p);
+                std::printf("SCAN rescan saved; restarting\n");
             } else {
                 if (asked == FullOn) p.flags |= uds::Progress::Full;
                 else p.flags &= std::uint8_t(~uds::Progress::Full);
@@ -464,9 +477,10 @@ extern "C" esp_err_t scanner_command(const char *argument) {
         return ESP_OK;
     }
     if (!std::strcmp(argument, "reset")) { request = Reset; return ESP_OK; }
+    if (!std::strcmp(argument, "rescan")) { request = Rescan; return ESP_OK; }
     if (!std::strcmp(argument, "full on")) { request = FullOn; return ESP_OK; }
     if (!std::strcmp(argument, "full off")) { request = FullOff; return ESP_OK; }
-    std::printf("SCAN usage: scan status | scan full on | scan full off | scan reset | live\n");
+    std::printf("SCAN usage: scan status | scan rescan | scan full on | scan full off | scan reset | live\n");
     return ESP_ERR_INVALID_ARG;
 }
 

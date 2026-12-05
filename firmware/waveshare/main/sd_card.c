@@ -59,7 +59,11 @@ static esp_err_t mount(bool format, sdmmc_card_t **card) {
         return err;
     const esp_vfs_fat_sdmmc_mount_config_t config = {
         .format_if_mount_failed = format,
+#ifdef MFD_SCANNER
+        .max_files = 6, // the scanner holds three files open; `sd get` needs one more (#130)
+#else
         .max_files = 3,
+#endif
         .allocation_unit_size = 32 * 1024,
     };
     sdmmc_host_t host = SDSPI_HOST_DEFAULT();
