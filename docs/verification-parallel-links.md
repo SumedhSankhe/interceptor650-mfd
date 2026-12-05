@@ -112,6 +112,10 @@ The owner decided on 2026-12-05 that `MFD_STARTUP_PARALLEL_LINKS=ON` goes into t
 
 What the `live` SD log shows for these, with no extra logging: the `links:` line (`took_us`, `begin_us`, stack high-water mark, internal-heap lifetime minimum `int_min`) distinguishes the fast and slow start; the `OBD config` line and the first `VGATE link state=connecting` line give the Vgate scan start; `VGATE mem … int_free= int_min= int_largest= dma_min=` lines (periodic, from the Vgate supervisor) give the internal-heap lifetime minimum and largest block (the `min=` in the `mfd: step=` lines is a different, higher figure and must not be used for the floor); `CTS link=` / `POD state` lines give phone connect and disconnect with reasons; `VGATE link … rc=` gives the connect failures. Not in the log without the heap/hand-off options: the heap at animation hold end and the ribbon timings; they are not needed to tell the two start modes apart.
 
+## Owner decision: links task on core 1 in `live` (2026-12-05)
+
+After the 50-against-30-boot result above (0 of 49 slow starts on core 1, 7 of 30 on core 0), the owner decided on 2026-12-05 ("Yes it should", relayed by the coordinating session; asked in this session when merging) that `live` pins the links task to core 1: the `live` row now sets `-DMFD_STARTUP_LINKS_CORE=1`. The `links:` log line now includes `core=`. The NimBLE host, controller and main task stay on core 0. A confirmation run with a phone linked follows the merge (recorded below once done); until then the core-1 result rests on simulator-only boots.
+
 ## Reproduce
 
 ```
