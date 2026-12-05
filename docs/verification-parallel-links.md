@@ -86,6 +86,15 @@ After the owner session `live` was built again from `origin/main` `0e3ff64` in a
 - **Integrate optional non-blocking playback with graceful fallback:** the option exists and is measured (this record). Fallbacks for rejected, truncated, empty and corrupt-stream assets and for canvas and strip allocation were exercised on the board and reached the dashboard with the radios running. Caveats to write into the tick: no run-time CRC, real allocator failure not forced, no real adapter.
 - **Owner decision:** enabling the option moves the radios ~4.4 s earlier, costs about 3–6 KB of internal-heap floor (up to 9 KB in the slow case) and +60–90 ms to the first dashboard. Understand the slow case and the `rc=519` failure before enabling it.
 
+## Owner decision: enabled in `live` (2026-12-05)
+
+The owner decided on 2026-12-05 that `MFD_STARTUP_PARALLEL_LINKS=ON` goes into the `live` image on `main` ("In live on main", relayed by the coordinating session and confirmed by the owner in this session when merging). It is enabled **despite** two open questions, so that the SD ride logs collect evidence in normal use:
+
+- **Slow link start.** About one boot in three: `cts_bench_start` takes about 2.77 s instead of 153 ms, the Vgate supervisor starts at the end of the animation, and the internal-heap floor reads about 40.2 KB (usual 43.3 KB; 42.1 KB with a phone linked). Cause unknown.
+- **Vgate connect with a linked phone** fails with `rc=519` until the phone leaves; present with the option off too, but more likely with it on.
+
+What the `live` SD log shows for these, with no extra logging: the `links:` line (`took_us`, `begin_us`, stack high-water mark, internal-heap lifetime minimum `int_min`) distinguishes the fast and slow start; the `OBD config` line and the first `VGATE link state=connecting` line give the Vgate scan start; `VGATE mem … int_free= int_min= int_largest= dma_min=` lines (periodic, from the Vgate supervisor) give the internal-heap lifetime minimum and largest block (the `min=` in the `mfd: step=` lines is a different, higher figure and must not be used for the floor); `CTS link=` / `POD state` lines give phone connect and disconnect with reasons; `VGATE link … rc=` gives the connect failures. Not in the log without the heap/hand-off options: the heap at animation hold end and the ribbon timings; they are not needed to tell the two start modes apart.
+
 ## Reproduce
 
 ```

@@ -12,6 +12,8 @@ The owner wants `v0.1.0`, the first release of `live`, as a draft pre-release ([
 
 **Release record (2026-12-04 Pacific).** Tag `v0.1.0` (annotated) on `53df18978c08043100ba4ef9acd530c09446a70d` (#120). Embedded and Host workflows run by hand on `main` at that commit passed (docs-only commits do not trigger Embedded); the Release dry run passed; the Release workflow on the tag created a draft pre-release. App SHA-256 `f1abc1a4b4f0a663918842d0cd28f86e9d213ad7e6693e616f530c4316216e55`. The draft's zip passed `sha256sum -c SHA256SUMS`, and its files, not a local build, were flashed and checked on the board, stationary: [record](verification-release-v0-1-0.md). Not published at the time of writing: publishing is the owner's action.
 
+**Radios during the animation (owner, 2026-12-05).** `live` on `main` now sets `MFD_STARTUP_PARALLEL_LINKS=ON` ([verification-parallel-links.md](verification-parallel-links.md)): NimBLE and both links start during the startup animation. It was enabled with two questions open, on purpose so the SD logs capture them in normal use: the intermittent slow link start (2.77 s instead of 153 ms; internal-heap floor 40.2 KB instead of 43.3 KB) and the Vgate connect failing with `rc=519` while a phone is linked. `v0.1.0` itself did not include this.
+
 **What `v0.1.0` contains.** `live` as built by `firmware/build.sh live` from `main` after the checkpoint PR that adds this section. Its options are `MFD_REDUCED_DRAW_BUFFERS`, `MFD_OBD_PHONE`, `MFD_STARTUP_ANIMATION`, `MFD_POD_LISTEN`, `MFD_SD_CARD`, `MFD_SD_LOG`, `MFD_LVGL_PSRAM`, `MFD_GEN3_RETAINED_SPEED`, `MFD_RIBBON_TRANSITION` and `MFD_GEN3_RETAINED_SCENES`. Relative to the `live` of 2026-12-03 it adds, all merged 2026-12-04 Pacific:
 
 | PR | Change | Record |
