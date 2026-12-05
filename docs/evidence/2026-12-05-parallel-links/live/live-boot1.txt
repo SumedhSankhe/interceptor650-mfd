@@ -1,0 +1,137 @@
+# reset at host 2026-12-05T01:52:11.002398+00:00
+   0.519s I (404) boot: Loaded app from partition at offset 0x10000
+   0.519s I (407) MSPI Timing: Enter psram timing tuning
+   0.519s I (408) esp_psram: Found 8MB PSRAM device
+   0.519s I (408) esp_psram: Speed: 80MHz
+   0.720s I (492) mmu_psram: Read only data copied and mapped to SPIRAM
+   0.720s I (543) mmu_psram: Instructions copied and mapped to SPIRAM
+   0.720s I (543) cpu_start: Multicore app
+   0.937s I (750) esp_psram: SPI SRAM memory test OK
+   0.937s I (759) cpu_start: Pro cpu start user code
+   0.937s I (759) cpu_start: cpu freq: 240000000 Hz
+   0.937s I (759) app_init: Application information:
+   0.937s I (759) app_init: Project name:     interceptor650_mfd
+   0.937s I (759) app_init: App version:      v0.1.0-1-g0e3ff64ae290
+   0.937s I (759) app_init: Compile time:     Dec  5 2026 01:44:00
+   0.937s I (760) app_init: ELF file SHA256:  99ff71c12...
+   0.937s I (760) app_init: ESP-IDF:          v5.5.6
+   0.937s I (760) efuse_init: Min chip rev:     v0.0
+   0.937s I (760) efuse_init: Max chip rev:     v0.99
+   0.937s I (760) efuse_init: Chip rev:         v0.2
+   0.937s I (761) esp_psram: Adding pool of 5952K of PSRAM memory to heap allocator
+   0.937s I (761) esp_psram: Adding pool of 61K of PSRAM memory gap generated due to end address alignment of drom to the heap allocator
+   0.937s I (762) spi_flash: detected chip: generic
+   0.937s I (762) spi_flash: flash io: qio
+   0.937s W (762) i2c: This driver is an old driver, please migrate your application code to adapt `driver/i2c_master.h`
+   0.937s I (763) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+   0.937s I (763) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+   0.937s I (764) main_task: Started on CPU0
+   0.937s I (764) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+   0.937s I (765) main_task: Calling app_main()
+   0.937s E (806) sdmmc_sd: sdmmc_init_sd_if_cond: send_if_cond (1) returned 0x108
+   0.937s E (806) vfs_fat_sdmmc: sdmmc_card_init failed (0x108).
+   0.937s SD mount=fail err=ESP_ERR_INVALID_RESPONSE
+   0.937s SD log=off reason=no-card-or-not-fat
+   1.352s I (1126) lcd_Model: 0xff
+   1.352s I (1126) example: panel selector=0xff
+   1.352s I (1126) example: Initialize SPI bus
+   1.352s I (1126) example: Install panel IO
+   1.352s I (1127) example: Install SH8601 panel driver
+   1.352s I (1127) sh8601: LCD panel create success, version: 2.0.1
+   1.553s I (1380) example: shared I2C 400 kHz: ESP_OK
+   1.553s I (1380) example: Initialize LVGL library
+   1.553s I (1380) example: draw buffers: rows=58 count=1 bytes=54056 where=internal psram_tx=driver-staging internal_used=55300
+   1.553s I (1380) example: Register display driver to LVGL
+   1.553s I (1382) example: Install LVGL tick timer
+   1.553s I (1383) example: Starting LVGL task
+   1.553s I (1422) example: Start MFD mock timeline
+   1.553s I (1463) clock: rtc=oscillator-stopped error=ESP_OK unix=946706004 quality=0 raw=00 00 00 00 a4 53 05 01 06 01 00 us=701192
+   1.553s I (1469) memory: psram_free=6148508 psram_min=6009768
+   6.028s I (1469) mfd: step=0 mode=0 uptime_us=707457 free=165167 min=132620 largest=90112 design=0 first_dashboard_ms=0 reset_reason=3
+   6.028s I (5909) startup: ribbon: strips=10 frames=613 duration_us=901835 inv_px_total=3558396 refresh_us_total=888117 refresh_us_max=55036
+   6.028s I (5909) startup: startup animation: complete=1 frames=150/150 late=94 slip_us=620363 total_us=4440276
+   6.028s I (5910) memory: psram_free=6148460 psram_min=5601236
+   6.028s I (5910) mfd: step=1 mode=0 uptime_us=5148860 free=164299 min=106300 largest=90112 design=0 first_dashboard_ms=0 reset_reason=3
+   6.028s CTS boot us=5149821
+   6.028s CTS nvs=ESP_OK
+   6.028s I (5963) vgate: VGATE ble event=sync own_addr_type=1
+   6.028s CTS identity=stored persist=1 bonds=0 solicit=1805+ancs
+   6.028s CTS advertising=1 rc=0 interval_us=20000 solicit=1805+ancs us=5203388
+   6.028s POD state t_us=5204139 what=adv detail=fast
+   6.028s I (5966) obd: OBD config first_deadline_ms=8000 deadline_ms=2000 grace_ms=2000 poll_ms=1000/1000/1000/1000 max_timeouts=3 correction_v=1.0 stale_ms=3000
+   6.028s CTS init us=47528 free=98211 largest=31744
+   6.028s I (5967) obd: OBD config tiers medium_ms=3000 slow_ms=10000 info_ms=60000 dtc_ms=60000 param_stale_factor=3 param_stale_floor_ms=3000
+   6.028s I (5969) main_task: Returned from app_main()
+   6.231s I (6078) vgate: VGATE link state=connecting rssi=-45 rc=0
+   6.643s I (6409) memory: psram_free=6119508 psram_min=5601236
+   6.643s I (6409) mfd: step=2 mode=0 uptime_us=5648103 free=111151 min=65960 largest=31744 design=0 first_dashboard_ms=0 reset_reason=3
+   7.058s I (6914) memory: psram_free=6119820 psram_min=5601236
+   7.058s I (6915) mfd: step=3 mode=0 uptime_us=6153429 free=111151 min=65960 largest=31744 design=0 first_dashboard_ms=0 reset_reason=3
+   7.058s I (6965) example: first dashboard refresh: uptime_us=6203763 render_ms=50 pixels=217156
+   7.659s I (7409) memory: psram_free=6119820 psram_min=5601236
+   7.659s I (7409) mfd: step=4 mode=0 uptime_us=6648169 free=110095 min=65960 largest=31744 design=0 first_dashboard_ms=6965 reset_reason=3
+   8.075s I (7909) memory: psram_free=6119820 psram_min=5601236
+   8.075s I (7909) mfd: step=5 mode=0 uptime_us=7148140 free=110095 min=65960 largest=31744 design=0 first_dashboard_ms=6965 reset_reason=3
+   8.476s I (8409) memory: psram_free=6119820 psram_min=5601236
+   8.476s I (8409) mfd: step=6 mode=0 uptime_us=7648134 free=110095 min=65960 largest=31744 design=0 first_dashboard_ms=6965 reset_reason=3
+   9.094s I (8909) memory: psram_free=6119820 psram_min=5601236
+   9.094s I (8909) mfd: step=7 mode=0 uptime_us=8148124 free=110095 min=65960 largest=31744 design=0 first_dashboard_ms=6965 reset_reason=3
+   9.512s I (9409) memory: psram_free=6119820 psram_min=5601236
+   9.512s I (9409) mfd: step=8 mode=0 uptime_us=8648129 free=110095 min=65960 largest=31744 design=0 first_dashboard_ms=6965 reset_reason=3
+  10.130s I (9909) memory: psram_free=6119820 psram_min=5601236
+  10.130s I (9909) mfd: step=9 mode=0 uptime_us=9148120 free=110095 min=65960 largest=31744 design=0 first_dashboard_ms=6965 reset_reason=3
+  10.545s I (10409) memory: psram_free=6119820 psram_min=5601236
+  10.545s I (10409) mfd: step=10 mode=0 uptime_us=9648135 free=110095 min=65960 largest=31744 design=0 first_dashboard_ms=6965 reset_reason=3
+  10.962s I (10909) memory: psram_free=6119820 psram_min=5601236
+  10.962s I (10909) mfd: step=11 mode=0 uptime_us=10148133 free=110095 min=65960 largest=31744 design=0 first_dashboard_ms=6965 reset_reason=3
+  11.162s I (10969) obd: OBD status t_s=10 acq=connecting link=0 ecu=0 timeouts=0 desyncs=0 drops_req=0 late=0 old_link=0 unsolicited=0 write_fail=0 ev_dropped=0 internal=0 failed_links=0 scans=1 connects=0 ble_drops=0 conn_fail=0 stuck=0 disc_fail=0 ble_write_err=0 stack_hwm=4248 elf=99ff71c12
+  11.162s I (10975) vgate: VGATE mem phase=periodic int_free=110095 int_min=65960 int_largest=31744 dma_free=102307 dma_min=58172 dma_largest=31744
+  11.564s I (11409) memory: psram_free=6119820 psram_min=5601236
+  11.564s I (11409) mfd: step=12 mode=0 uptime_us=10648129 free=110095 min=65960 largest=31744 design=0 first_dashboard_ms=6965 reset_reason=3
+  11.979s I (11914) memory: psram_free=6119820 psram_min=5601236
+  11.979s I (11915) mfd: step=13 mode=0 uptime_us=11153449 free=110095 min=65960 largest=31744 design=0 first_dashboard_ms=6965 reset_reason=3
+  12.596s I (12409) memory: psram_free=6119820 psram_min=5601236
+  12.596s I (12409) mfd: step=14 mode=0 uptime_us=11648182 free=110095 min=65960 largest=31744 design=0 first_dashboard_ms=6965 reset_reason=3
+  12.996s I (12909) memory: psram_free=6119820 psram_min=5601236
+  12.996s I (12909) mfd: step=15 mode=0 uptime_us=12148159 free=110095 min=65960 largest=31744 design=0 first_dashboard_ms=6965 reset_reason=3
+  13.597s I (13409) memory: psram_free=6119820 psram_min=5601236
+  13.597s I (13409) mfd: step=16 mode=0 uptime_us=12648159 free=110095 min=65960 largest=31744 design=0 first_dashboard_ms=6965 reset_reason=3
+  14.014s I (13909) memory: psram_free=6119820 psram_min=5601236
+  14.014s I (13909) mfd: step=17 mode=0 uptime_us=13148158 free=110095 min=65960 largest=31744 design=0 first_dashboard_ms=6965 reset_reason=3
+  14.214s I (14098) vgate: VGATE link event=connect_stuck action=cancel rc=2 conn_active=0
+  14.214s I (14098) vgate: VGATE link state=idle why=connect_stuck
+  14.616s I (14409) memory: psram_free=6119820 psram_min=5601236
+  14.616s I (14409) mfd: step=18 mode=0 uptime_us=13648169 free=110095 min=65960 largest=31744 design=0 first_dashboard_ms=6965 reset_reason=3
+  15.033s I (14909) memory: psram_free=6119820 psram_min=5601236
+  15.033s I (14909) mfd: step=19 mode=0 uptime_us=14148160 free=110095 min=65960 largest=31744 design=0 first_dashboard_ms=6965 reset_reason=3
+  15.235s I (15179) vgate: VGATE link state=connecting rssi=-44 rc=0
+  15.649s I (15409) memory: psram_free=6119804 psram_min=5601236
+  15.649s I (15409) mfd: step=20 mode=0 uptime_us=14648190 free=110095 min=65960 largest=31744 design=0 first_dashboard_ms=6965 reset_reason=3
+  15.649s I (15469) vgate: VGATE link state=discover conn=3 itvl=40
+  15.649s I (15521) vgate: VGATE link event=mtu status=0 mtu=247
+  16.081s I (15909) memory: psram_free=6119820 psram_min=5601236
+  16.081s I (15910) mfd: step=21 mode=0 uptime_us=15148232 free=110095 min=65960 largest=31744 design=0 first_dashboard_ms=6965 reset_reason=3
+  16.081s I (15979) obd: OBD status t_s=15 acq=connecting link=0 ecu=0 timeouts=0 desyncs=0 drops_req=0 late=0 old_link=0 unsolicited=0 write_fail=0 ev_dropped=0 internal=0 failed_links=0 scans=2 connects=1 ble_drops=0 conn_fail=1 stuck=1 disc_fail=0 ble_write_err=0 stack_hwm=4184 elf=99ff71c12
+  16.081s I (15985) vgate: VGATE mem phase=periodic int_free=110095 int_min=65960 int_largest=31744 dma_free=102307 dma_min=58172 dma_largest=31744
+  16.286s I (16120) vgate: VGATE link state=ready conn=3
+  16.286s I (16121) vgate: VGATE mem phase=ready int_free=110095 int_min=65960 int_largest=31744 dma_free=102307 dma_min=58172 dma_largest=31744
+  16.286s I (16128) obd: OBD link up gen=1 app_link=1
+  16.500s I (16410) memory: psram_free=6119964 psram_min=5601236
+  16.500s I (16411) mfd: step=22 mode=0 uptime_us=15649477 free=110095 min=65960 largest=31744 design=0 first_dashboard_ms=6965 reset_reason=3
+  17.131s I (16914) memory: psram_free=6119628 psram_min=5601236
+  17.131s I (16915) mfd: step=23 mode=0 uptime_us=16153240 free=105871 min=65960 largest=31744 design=0 first_dashboard_ms=6965 reset_reason=3
+  17.535s I (17409) memory: psram_free=6119628 psram_min=5601236
+  17.535s I (17410) mfd: step=24 mode=0 uptime_us=16648595 free=109875 min=65960 largest=31744 design=0 first_dashboard_ms=6965 reset_reason=3
+  17.966s I (17909) memory: psram_free=6119628 psram_min=5601236
+  17.966s I (17910) mfd: step=25 mode=0 uptime_us=17148446 free=107699 min=65960 largest=31744 design=0 first_dashboard_ms=6965 reset_reason=3
+  18.600s I (18409) memory: psram_free=6119628 psram_min=5601236
+  18.600s I (18410) mfd: step=26 mode=0 uptime_us=17648501 free=107699 min=65960 largest=31744 design=0 first_dashboard_ms=6965 reset_reason=3
+  19.017s I (18909) memory: psram_free=6119628 psram_min=5601236
+  19.017s I (18910) mfd: step=27 mode=0 uptime_us=18148292 free=101555 min=65960 largest=31744 design=0 first_dashboard_ms=6965 reset_reason=3
+  19.633s I (19409) memory: psram_free=6119628 psram_min=5601236
+  19.633s I (19410) mfd: step=28 mode=0 uptime_us=18648555 free=101555 min=65960 largest=31744 design=0 first_dashboard_ms=6965 reset_reason=3
+  19.834s I (19594) obd: OBD dtc mode=03 name=stored status=none link=1 t=18832 n=0 overflow=0 layout=1 nrc=00 codes=- ok=1
+  19.834s I (19775) obd: OBD dtc mode=07 name=pending status=none link=1 t=19013 n=0 overflow=0 layout=1 nrc=00 codes=- ok=1
+  20.047s I (19896) obd: OBD dtc mode=0A name=permanent status=none link=1 t=19134 n=0 overflow=0 layout=1 nrc=00 codes=- ok=1
+  20.047s I (19910) memory: psram_free=6119628 psram_min=5601236
+  20.047s I (19911) mfd: step=29 mode=0 uptime_us=19149316 free=101539 min=65960 largest=31744 design=0 first_dashboard_ms=6965 reset_reason=3

@@ -445,6 +445,25 @@ static void monitor_refresh(lv_disp_drv_t *driver, uint32_t elapsed_ms, uint32_t
 #include "sd_log.h"
 #endif
 
+#ifdef MFD_STARTUP_PARALLEL_LINKS
+// Option, default OFF (#75, docs/verification-parallel-links.md): start NimBLE and both links (the Vgate central and
+// the phone/pod peripheral) during the startup animation instead of after it. A one-shot task on core 0, the core the
+// BLE controller and host already use; the decoder stays on core 1. The animation, its timing and the ribbon are
+// unchanged.
+static bool links_in_task = true;
+static void links_task(void *unused)
+{
+    (void)unused;
+    const int64_t begin = esp_timer_get_time();
+    cts_bench_start();
+    ESP_LOGI(TAG, "links: started during playback begin_us=%lld took_us=%lld stack_hwm=%u int_min=%u",
+             (long long)begin, (long long)(esp_timer_get_time() - begin),
+             (unsigned)uxTaskGetStackHighWaterMark(NULL),
+             (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL));
+    vTaskDelete(NULL);
+}
+#endif
+
 void app_main(void)
 {
 #ifdef MFD_SD_LOG
@@ -619,6 +638,12 @@ void app_main(void)
         ESP_ERROR_CHECK(esp_lcd_panel_disp_on_off(panel_handle, true));
 #endif
         dashboard_start();
+#ifdef MFD_STARTUP_PARALLEL_LINKS
+        if (xTaskCreatePinnedToCore(links_task, "links", 6144, NULL, 1, NULL, 0) != pdPASS) {
+            ESP_LOGE(TAG, "links task not created; radios start after the animation");
+            links_in_task = false;
+        }
+#endif
 #ifdef MFD_STARTUP_ANIMATION
         // Covers the face, plays once and reveals the dashboard (#75). The radio starts afterwards, below.
         startup_animation_play();
@@ -648,6 +673,9 @@ void app_main(void)
     rtc_bench_start();
 #endif
 #ifdef MFD_CTS_BENCH
+#ifdef MFD_STARTUP_PARALLEL_LINKS
+    if (!links_in_task)
+#endif
     cts_bench_start();
 #endif
 #ifdef MFD_COEX_BENCH
