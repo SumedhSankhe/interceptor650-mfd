@@ -1108,6 +1108,79 @@ void test_trims_and_loop_status_poll_every_3_seconds() {
     for (const char *cmd : {"010B", "0104", "010E", "010D", "0111"}) assert(b.count(cmd) >= 18 && b.count(cmd) <= 21);
     assert(b.acq.stats().timeouts == 0);
 }
+
+// --- fast profile (#127): the medium group every second ---------------------------------------------
+struct FastResult {
+    double rate[16];  // per second, over the measured window, indexed like `pids`
+    std::uint64_t gap[16];
+    double not_valid_percent[16];
+};
+const unsigned fast_pids[] = {0x0C, 0x5C, 0x0F, 0xFFFF /* ATRV */, 0x0B, 0x11, 0x04, 0x0E, 0x0D, 0x06, 0x08, 0x03};
+constexpr unsigned fast_pid_count = sizeof(fast_pids) / sizeof(fast_pids[0]);
+
+FastResult measure_fast(unsigned lo, unsigned hi, bool report) {
+    Bench b(jittery(interceptor("idle-1"), lo, hi), fast_profile());
+    const std::uint64_t start = 15000, end = 135000;
+    unsigned samples = 0, bad[fast_pid_count] = {};
+    b.run(start);
+    while (b.now < end) {
+        b.run(100);
+        ++samples;
+        for (unsigned i = 0; i < fast_pid_count; ++i) {
+            if (fast_pids[i] == 0xFFFF) continue;
+            bad[i] += b.params.quality(*b.params.find(fast_pids[i]), b.now) != Quality::Valid;
+        }
+    }
+    assert(b.acq.stats().timeouts == 0 && b.acq.stats().drops_requested == 0 && b.acq.stats().events_dropped == 0);
+    FastResult r{};
+    for (unsigned i = 0; i < fast_pid_count; ++i) {
+        const auto times = fast_pids[i] == 0xFFFF ? voltage_times(b) : times_of(b, fast_pids[i]);
+        const auto g = gaps_of(times, start);
+        r.rate[i] = g.count > 1 ? (g.count - 1) / (double(g.last - g.first) / 1000.0) : 0;
+        r.gap[i] = g.max_gap;
+        r.not_valid_percent[i] = fast_pids[i] == 0xFFFF ? 0 : 100.0 * bad[i] / samples;
+        if (report)
+            std::fprintf(stderr, "fast %3u-%3u ms: %s%02X rate=%.3f/s max_gap=%llu ms not_valid=%.1f%%\n", lo, hi,
+                         fast_pids[i] == 0xFFFF ? "ATRV " : "01", fast_pids[i] == 0xFFFF ? 0u : fast_pids[i],
+                         r.rate[i], (unsigned long long)r.gap[i], r.not_valid_percent[i]);
+    }
+    return r;
+}
+
+void test_fast_profile_rates() {
+    // Replies measured on the bike took 62 ms (median) and 123 ms (90th percentile) between back-to-back requests.
+    for (auto span : {std::pair<unsigned, unsigned>{59, 70}, {59, 120}, {60, 250}, {100, 100}, {150, 150}}) {
+        const auto r = measure_fast(span.first, span.second, true);
+        // Whatever the latency, the priority group keeps 1 Hz and is never stale.
+        for (unsigned i = 0; i < 4; ++i) assert(r.rate[i] > 0.95 && r.rate[i] < 1.05 && r.gap[i] <= 2000);
+        for (unsigned i = 0; i < 3; ++i) assert(r.not_valid_percent[i] == 0);
+        // Every medium PID stays inside its staleness window (3 s floor) while the replies average up to 100 ms.
+        const bool fits = span.second <= 120;
+        if (fits) for (unsigned i = 4; i < fast_pid_count; ++i) assert(r.not_valid_percent[i] == 0);
+        // At 62 ms replies all twelve metrics run at 1 Hz. At 90 to 100 ms the key items (010B, 0111, 0103) still do, and
+        // the others (0104, 010E, 010D, 0106, 0108) drop to about 0.55 to 0.67 Hz. Beyond that the link is saturated.
+        const unsigned key[] = {4, 5, 11}, rest[] = {6, 7, 8, 9, 10};
+        if (span.second <= 70) for (unsigned i = 4; i < fast_pid_count; ++i) assert(r.rate[i] > 0.95);
+        if (fits) {
+            for (unsigned i : key) assert(r.rate[i] > 0.95);
+            for (unsigned i : rest) assert(r.rate[i] > 0.5 && r.gap[i] <= 3100);
+        }
+    }
+}
+
+void test_fast_profile_keeps_the_long_term_trims_slow() {
+    Bench b(jittery(interceptor("idle-1"), 59, 70), fast_profile());
+    b.run(60000);
+    for (const char *cmd : {"010B", "0111", "0104", "010E", "010D", "0106", "0108", "0103"})
+        assert(b.count(cmd) >= 55 && b.count(cmd) <= 61);
+    for (const char *cmd : {"0107", "0109"}) assert(b.count(cmd) >= 5 && b.count(cmd) <= 7);
+    for (const char *cmd : {"010C", "015C", "010F", "ATRV"}) assert(b.count(cmd) >= 58 && b.count(cmd) <= 61);
+    // The store's staleness follows the faster interval: the 3 s floor applies to the medium group.
+    assert(b.params.find(0x0B)->def != nullptr);
+    assert(ParameterStore(parameter_config(fast_profile())).stale_after_ms(*find_param(0x0B)) == 3000);
+    assert(ParameterStore(parameter_config(AcquisitionConfig{})).stale_after_ms(*find_param(0x0B)) == 9000);
+    assert(fast_profile().poll_rpm_ms == 1000 && fast_profile().poll_slow_ms == 10000 && fast_profile().poll_medium_ms == 1000);
+}
 } // namespace
 
 int main() {
@@ -1143,5 +1216,7 @@ int main() {
     test_mode09_retries_once_then_gives_up();
     test_mode09_does_not_delay_the_priority_group();
     test_trims_and_loop_status_poll_every_3_seconds();
+    test_fast_profile_rates();
+    test_fast_profile_keeps_the_long_term_trims_slow();
     std::cout << "OBD acquisition assertions passed\n";
 }
