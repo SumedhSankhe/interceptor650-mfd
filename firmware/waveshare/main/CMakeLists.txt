@@ -352,6 +352,14 @@ endif()
 if((MFD_RIBBON_TRANSITION OR MFD_STARTUP_HANDOFF_LOG OR MFD_FRAME_DUMP OR MFD_STARTUP_FAULT_FLASH) AND NOT MFD_STARTUP_ANIMATION)
     message(FATAL_ERROR "MFD_RIBBON_TRANSITION, MFD_STARTUP_HANDOFF_LOG, MFD_FRAME_DUMP and MFD_STARTUP_FAULT_FLASH need MFD_STARTUP_ANIMATION")
 endif()
+if(MFD_OBD_FAST_PROFILE)
+    # Option, default OFF (#127, docs/verification-fast-profile.md): the medium OBD group (MAP, throttle, load, timing,
+    # speed, short-term trims, loop status) is polled every second instead of every three (obd::fast_profile).
+    if(NOT MFD_OBD_PHONE)
+        message(FATAL_ERROR "MFD_OBD_FAST_PROFILE is an addition to the live image (MFD_OBD_PHONE)")
+    endif()
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_OBD_FAST_PROFILE=1)
+endif()
 if(MFD_STARTUP_PARALLEL_LINKS)
     # Option, default OFF (#75, docs/verification-parallel-links.md): NimBLE and both links start during the startup
     # animation (a core 0 task started from app_main), not after it.

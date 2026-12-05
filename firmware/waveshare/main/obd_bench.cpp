@@ -41,7 +41,15 @@ std::unique_ptr<Application> app;
 SemaphoreHandle_t app_lock;
 // Static storage: the state machine holds a 4 KB reply assembler plus the trouble-code workspace, far too large for
 // the 8 KB task stack. The application's stores are heap-allocated by Application::enable_obd (obd_bench_init).
-obd::Acquisition acq;
+// The acquisition settings of this image: the defaults, or the fast profile (MFD_OBD_FAST_PROFILE, #127).
+obd::AcquisitionConfig acquisition_config() {
+    obd::AcquisitionConfig c{};
+#ifdef MFD_OBD_FAST_PROFILE
+    c = obd::fast_profile(c);
+#endif
+    return c;
+}
+obd::Acquisition acq{acquisition_config()};
 char log_line[400];  // one formatted line at a time; supervisor task only, so not on its stack
 std::uint64_t app_ecu_link;  // the application's ECU generation for the current adapter link
 
@@ -108,7 +116,7 @@ void status_line() {
 }
 
 void config_line() {
-    const obd::AcquisitionConfig c{};
+    const obd::AcquisitionConfig c = acquisition_config();
     ESP_LOGI(TAG,
              "OBD config first_deadline_ms=%u deadline_ms=%u grace_ms=%u poll_ms=%u/%u/%u/%u max_timeouts=%u "
              "correction_v=%.1f stale_ms=%u",
@@ -249,7 +257,7 @@ void obd_bench_init(const Settings &settings, const ClockSettings &clock) {
     app_lock = xSemaphoreCreateMutex();
     app = std::make_unique<Application>(now_ms(), settings);
     // Reserve the OBD stores (about 14 KB) before the radio stack runs, with the staleness that matches the poll tiers.
-    if (!app->enable_obd(obd::parameter_config(obd::AcquisitionConfig{}))) ESP_LOGE(TAG, "OBD stores not allocated");
+    if (!app->enable_obd(obd::parameter_config(acquisition_config()))) ESP_LOGE(TAG, "OBD stores not allocated");
     app->apply_clock_settings(clock, now_ms());
 }
 
