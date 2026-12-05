@@ -67,6 +67,7 @@ jobs:
           g++ "${flags[@]}" firmware/test/obd_acquisition_test.cpp -o simulator/build/obd_acquisition_test
           g++ "${flags[@]}" firmware/test/obd_dtc_test.cpp -o simulator/build/obd_dtc_test
           g++ "${flags[@]}" firmware/test/obd_parameters_test.cpp -o simulator/build/obd_parameters_test
+          g++ "${flags[@]}" firmware/test/obd_mode09_test.cpp -o simulator/build/obd_mode09_test
           g++ "${flags[@]}" firmware/test/obd_view_test.cpp -o simulator/build/obd_view_test
           g++ "${flags[@]}" firmware/test/hmi_test.cpp -o simulator/build/hmi_test
           g++ "${flags[@]}" firmware/test/hmi_navigator_test.cpp -o simulator/build/hmi_navigator_test
@@ -91,6 +92,7 @@ jobs:
           simulator/build/obd_acquisition_test
           simulator/build/obd_dtc_test
           simulator/build/obd_parameters_test
+          simulator/build/obd_mode09_test
           simulator/build/obd_view_test
           simulator/build/hmi_test
           simulator/build/hmi_navigator_test

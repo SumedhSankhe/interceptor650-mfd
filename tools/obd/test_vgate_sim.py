@@ -121,7 +121,11 @@ class Bitmaps(unittest.TestCase):
     def test_unsupported_pids_get_no_data(self):
         s = Simulator(1)
         s.respond("ATH1")
-        for cmd in ("0142", "0105", "012F", "011F", "0160", "0900"):
+        for cmd in ("0142", "0105", "012F", "011F", "0160"):
+            self.assertEqual(reply(s, cmd), "NO DATA", cmd)
+        s = Simulator(1, mode09=False)
+        s.respond("ATH1")
+        for cmd in ("0900", "0904", "0906"):
             self.assertEqual(reply(s, cmd), "NO DATA", cmd)
 
 
@@ -189,6 +193,39 @@ class PidReplies(unittest.TestCase):
         self.assertEqual(reply(s, "03"), "7E8 02 43 00")
         self.assertEqual(reply(s, "07"), "7E8 02 47 00")
         self.assertEqual(reply(s, "0A"), "7E8 02 4A 00")
+
+
+class Mode09(unittest.TestCase):
+    """SYNTHETIC replies in the J1979 layout. The real ECU's Mode 09 format had not been captured."""
+
+    def test_bitmap_and_cvn_single_frames(self):
+        s = Simulator(1)
+        s.respond("ATH1")
+        self.assertEqual(reply(s, "0900"), "7E8 06 49 00 14 00 00 00")
+        self.assertEqual(reply(s, "0906"), "7E8 07 49 06 01 53 49 4D 30")
+
+    def test_calid_is_multiframe_with_padding(self):
+        s = Simulator(1)
+        s.respond("ATH1")
+        lines = reply(s, "0904").split(chr(13))
+        self.assertEqual(lines, ["7E8 10 13 49 04 01 53 49 4D", "7E8 21 55 4C 41 54 45 44 2D",
+                                 "7E8 22 43 41 4C 2D 30 30 00"])
+        data = bytes.fromhex(lines[0][10:]) + bytes.fromhex(lines[1][7:]) + bytes.fromhex(lines[2][7:])[:6]
+        self.assertEqual(data, bytes([0x49, 0x04, 0x01]) + b"SIMULATED-CAL-00")
+
+    def test_without_headers_or_when_off_there_is_no_data(self):
+        self.assertEqual(reply(Simulator(1), "0900"), "NO DATA")  # ATH1 not sent yet
+        s = Simulator(1, mode09=False)
+        s.respond("ATH1")
+        for cmd in ("0900", "0904", "0906"):
+            self.assertEqual(reply(s, cmd), "NO DATA")
+
+    def test_vin_and_other_pids_are_refused(self):
+        s = Simulator(1)
+        s.respond("ATH1")
+        for cmd in ("0902", "0901", "0903", "0905", "0908", "090A", "09", "0A04"):
+            self.assertEqual(reply(s, cmd), "?", cmd)
+        self.assertNotIn("0902", sim_mod.WIRE_REQUESTS)
 
 
 class Refusals(unittest.TestCase):

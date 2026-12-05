@@ -14,7 +14,10 @@ inline constexpr View wire_requests[] = {"ATI\r","AT@1\r","ATRV\r","ATE0\r","ATL
     // Added for all-PID acquisition (#15): the remaining Mode 01 PIDs the firmware can decode, and the three
     // read-only trouble-code services 03 (stored), 07 (pending) and 0A (permanent). Never 04 (clear), 02
     // (freeze frame) or 0902 (VIN).
-    "0101\r","0103\r","0108\r","0109\r","0112\r","011C\r","0121\r","03\r","07\r","0A\r"};
+    "0101\r","0103\r","0108\r","0109\r","0112\r","011C\r","0121\r","03\r","07\r","0A\r",
+    // Added for the calibration check (#127): the Mode 09 calibration ID and CVN, read once per boot after 0900.
+    // Mode 09 is otherwise never requested. 0902 (VIN) and every other Mode 09 PID stay refused.
+    "0904\r","0906\r"};
 inline std::optional<View> request(View cmd) {
     for (View wire : wire_requests) {
         if (wire.substr(0, wire.size()-1) == cmd) return wire;

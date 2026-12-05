@@ -25,10 +25,12 @@
 // are served one at a time:
 //   priority  010C, 015C, 010F, ATRV, 1000 ms each. They are always served before anything else that is due, so
 //             their cadence does not depend on how many other PIDs the ECU advertises.
-//   medium    0111 010B 0104 010E 010D 0105 0142, 3000 ms each, in turn: earliest due first. Owner, 2026-12-02:
-//             1 s did not fit the link once replies averaged over about 110 ms; 3 s fits up to 250 ms.
-//   slow      0106 0107 0108 0109 011F 012F, every 10 s after the last read.
-//   info      0101 0103 0112 011C 0121, once per link, then every 60 s after the last read.
+//   medium    0111 010B 0104 010E 010D 0105 0142 and, since #127, 0106 0108 (short-term trims) and 0103 (fuel
+//             system status), 3000 ms each, in turn: earliest due first. Owner, 2026-12-02: 1 s did not fit the link
+//             once replies averaged over about 110 ms. The #127 additions are three more requests per 3 s (the
+//             trims were every 10 s and 0103 every 60 s) so loop status and trim can be binned against MAP and RPM.
+//   slow      0107 0109 (long-term trims, constant in the 2026-12-03 ride) 011F 012F, every 10 s after the last read.
+//   info      0101 0112 011C 0121, once per link, then every 60 s after the last read.
 //   codes     Mode 03, 07, 0A, once per link after the first bitmap was read, then every 60 s after the last read.
 // Everything below the priority group is served earliest-due-first, so a busy bus slows medium PIDs down evenly
 // (their staleness limit is 3 x the interval, floor 3 s, see obd_parameters.hpp) and never starves slow ones.
@@ -38,8 +40,16 @@
 // Read-only. Every command is taken from the constant table `wire_requests` in obd.hpp through request(),
 // which is the exact allowlist shared with tools/ble/obd_discovery.py. No command comes from a caller string.
 // Nothing here resets or stores adapter settings (ATZ, ATSP, ATWS, ATCV, ATPP). The only non-Mode-01 requests
-// are the read-only trouble-code services 03, 07 and 0A. Mode 02, 04 (clear), 08 and 09 (including VIN 0902)
-// are never issued.
+// are the read-only trouble-code services 03, 07 and 0A and, once per boot, the Mode 09 reads 0900, 0904 (CALID)
+// and 0906 (CVN) (obd_mode09.hpp). Mode 02, 04 (clear), 08 and every other Mode 09 PID (above all VIN 0902) are
+// never issued.
+//
+// Mode 09, once per boot (per Acquisition object, so it survives a reconnect). After the first Mode 01 bitmap was
+// read and polling began, 0900 is requested, then 0904 and 0906 only if 0900 advertises them. A request goes out
+// only when no priority item is due, so RPM, oil, IAT and ATRV keep their rate. A definite answer (a reply, NO
+// DATA or a negative response) ends a request; a timeout or a malformed reply is tried once more, then given up
+// for this boot. If 0900 is not answered 0904 and 0906 are not requested. Replies are reported through
+// take_mode09() and logged by the transport.
 //
 // Time. A request has a deadline: first_deadline_ms for 0100 until one has succeeded on the link, otherwise
 // deadline_ms. After a missed deadline the reply is invalidated for good (never yields a value, even if it
@@ -51,6 +61,7 @@
 // reset on each link, and a reply that was not in time is never evidence.
 #include "mfd/obd_decision.hpp"
 #include "mfd/obd_dtc.hpp"
+#include "mfd/obd_mode09.hpp"
 #include "mfd/obd_parameters.hpp"
 
 namespace mfd::obd {
@@ -78,9 +89,9 @@ struct AcquisitionConfig {
     std::uint32_t poll_oil_ms = 1000;
     std::uint32_t poll_intake_ms = 1000;
     std::uint32_t poll_voltage_ms = 1000;     // ATRV
-    std::uint32_t poll_medium_ms = 3000;      // 0111 010B 0104 010E 010D 0105 0142 (owner, 2026-12-02: fits the link at 60-250 ms replies)
-    std::uint32_t poll_slow_ms = 10000;       // 0106 0107 0108 0109 011F 012F
-    std::uint32_t poll_info_ms = 60000;       // 0101 0103 0112 011C 0121; also once per link
+    std::uint32_t poll_medium_ms = 3000;      // 0111 010B 0104 010E 010D 0105 0142 0106 0108 0103 (owner, 2026-12-02: fits the link at 60-250 ms replies; 0106 0108 0103 added for #127)
+    std::uint32_t poll_slow_ms = 10000;       // 0107 0109 011F 012F
+    std::uint32_t poll_info_ms = 60000;       // 0101 0112 011C 0121; also once per link
     std::uint32_t dtc_ms = 60000;             // Modes 03, 07, 0A; also once per link after discovery
     unsigned max_consecutive_timeouts = 3;    // then drop the link and reconnect
     std::uint32_t discovery_retry_ms = 5000;  // retry of a failed bitmap read (for example key off)
@@ -227,6 +238,17 @@ public:
         for (std::size_t i = 0; i < dtc_.size(); ++i) if (dtc_ready_[i]) { dtc_ready_[i] = false; return; }
     }
 
+    // The next undelivered Mode 09 read (0900, 0904 or 0906), oldest first. Its `link` is the acquisition link id.
+    std::optional<Mode09Read> take_mode09() {
+        if (!m09_used_) return {};
+        const auto read = m09_[m09_head_];
+        m09_head_ = (m09_head_ + 1) % m09_.size();
+        --m09_used_;
+        return read;
+    }
+    // True once the Mode 09 sequence is finished for this boot, whatever it found.
+    bool mode09_done() const { return m09_stage_ >= mode09_count; }
+
     std::optional<TelemetryEvent> take_event() {
         if (!events_used_) return {};
         const auto event = events_[events_head_];
@@ -250,7 +272,7 @@ public:
     unsigned failed_links() const { return failures_; }
 
 private:
-    enum class Req : std::uint8_t { Setup, Bitmap, Pid, Voltage, Dtc };
+    enum class Req : std::uint8_t { Setup, Bitmap, Pid, Voltage, Dtc, Mode09 };
     enum class PollKind : std::uint8_t { Pid, Voltage, Dtc };
     struct PollItem { View command; unsigned pid; PollKind kind; DtcMode mode; };
     struct Request {
@@ -315,7 +337,38 @@ private:
         } else if (r.kind == Req::Dtc) {
             DtcRead &out = dtc_slot(static_cast<DtcMode>(r.slot), at);
             out.status = DtcStatus::Timeout;
+        } else if (r.kind == Req::Mode09) {
+            Mode09Read &out = m09_push(static_cast<Mode09Pid>(r.slot), at);
+            out.status = Mode09Status::Timeout;
+            m09_finished(out);
         }
+    }
+    // The next free slot of the Mode 09 queue, reset for a read that happened at `at`. The oldest undelivered read is
+    // dropped (and counted) if the queue is full.
+    Mode09Read &m09_push(Mode09Pid pid, std::uint64_t at) {
+        if (m09_used_ == m09_.size()) {
+            m09_head_ = (m09_head_ + 1) % m09_.size();
+            --m09_used_;
+            ++stats_.events_dropped;
+        }
+        Mode09Read &read = m09_[(m09_head_ + m09_used_) % m09_.size()];
+        ++m09_used_;
+        read.reset(pid, link_, at);
+        return read;
+    }
+    // Moves the once-per-boot sequence on after a request ended. 0904 and 0906 follow only a 0900 reply that
+    // advertises them.
+    void m09_finished(const Mode09Read &read) {
+        const bool definite = read.status == Mode09Status::Ok || read.status == Mode09Status::NoData ||
+                              read.status == Mode09Status::Negative;
+        if (!definite && ++m09_tries_ < 2) return;  // one more try on the next opportunity
+        m09_tries_ = 0;
+        if (read.pid == Mode09Pid::Supported) {
+            if (read.status == Mode09Status::Ok) m09_bitmap_ = read;
+            else { m09_stage_ = mode09_count; return; }  // 0900 unanswered: nothing is known to be supported
+        }
+        do { ++m09_stage_; } while (m09_stage_ < mode09_count &&
+                                    mode09_advertises(m09_bitmap_, mode09_pid(static_cast<Mode09Pid>(m09_stage_))) != true);
     }
     void emit_parameter(unsigned pid, Quality quality, const ParameterReply *reply, std::uint64_t at) {
         if (params_used_ == params_.size()) { ++stats_.events_dropped; return; }
@@ -393,6 +446,7 @@ private:
         events_head_ = events_used_ = 0;
         params_head_ = params_used_ = 0;
         dtc_ready_ = {};
+        m09_head_ = m09_used_ = 0;  // undelivered reads belong to the old link. The once-per-boot stage is kept.
         drop_pending_ = false;
     }
 
@@ -427,11 +481,19 @@ private:
                 }
                 pick = static_cast<int>(i);
             }
-            if (pick < 0) return {};
-            const auto i = static_cast<unsigned>(pick);
-            kind = polls[i].kind == PollKind::Pid ? Req::Pid : polls[i].kind == PollKind::Voltage ? Req::Voltage : Req::Dtc;
-            name = polls[i].command;
-            slot = kind == Req::Dtc ? static_cast<unsigned>(polls[i].mode) : polls[i].pid;
+            // The once-per-boot Mode 09 reads go in front of everything except a due priority item.
+            if (ecu_seen_ && m09_stage_ < mode09_count && (pick < 0 || static_cast<unsigned>(pick) >= priority_items)) {
+                kind = Req::Mode09;
+                slot = m09_stage_;
+                name = mode09_command(static_cast<Mode09Pid>(m09_stage_));
+                pick = -1;
+            } else {
+                if (pick < 0) return {};
+                const auto i = static_cast<unsigned>(pick);
+                kind = polls[i].kind == PollKind::Pid ? Req::Pid : polls[i].kind == PollKind::Voltage ? Req::Voltage : Req::Dtc;
+                name = polls[i].command;
+                slot = kind == Req::Dtc ? static_cast<unsigned>(polls[i].mode) : polls[i].pid;
+            }
         } else {
             return {};
         }
@@ -486,6 +548,13 @@ private:
             dtc_reader_.parse(mode, req_.assembler.text(), headers_, {true, true, req_.assembler.overflow}, out);
             return;
         }
+        if (req_.kind == Req::Mode09) {
+            const auto pid = static_cast<Mode09Pid>(req_.slot);
+            Mode09Read &out = m09_push(pid, at);
+            m09_reader_.parse(pid, req_.assembler.text(), headers_, {true, true, req_.assembler.overflow}, out);
+            m09_finished(out);
+            return;
+        }
         const auto e = evaluate(req_.name, req_.assembler.text(), headers_,
                                 {true, true, req_.assembler.overflow}, support_);
         switch (req_.kind) {
@@ -509,7 +578,7 @@ private:
         case Req::Voltage:
             emit(adapter_voltage(e.outcome == Outcome::Ok ? e.answer : View{}, at));
             break;
-        case Req::Dtc: break;  // handled above
+        case Req::Dtc: case Req::Mode09: break;  // handled above
         }
     }
 
@@ -565,6 +634,13 @@ private:
     DtcReader dtc_reader_{};
     std::array<DtcRead, dtc_mode_count> dtc_{};
     std::array<bool, dtc_mode_count> dtc_ready_{};
+    // Mode 09 (once per boot): the queue of reads, the reassembly workspace, the next request (0 0900, 1 0904,
+    // 2 0906, 3 finished), failed tries of the current request and the 0900 reply once it arrived.
+    std::array<Mode09Read, 4> m09_{};
+    std::size_t m09_head_ = 0, m09_used_ = 0;
+    Mode09Reader m09_reader_{};
+    unsigned m09_stage_ = 0, m09_tries_ = 0;
+    Mode09Read m09_bitmap_{};
     AcquisitionStats stats_{};
 };
 } // namespace mfd::obd
