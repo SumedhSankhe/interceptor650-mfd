@@ -284,11 +284,6 @@ if(MFD_MAINTENANCE)
     target_sources(${COMPONENT_LIB} PRIVATE maint_boot.c maint_server.c maint_screen.c)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_MAINTENANCE=1)
     target_add_binary_data(${COMPONENT_LIB} "${CMAKE_CURRENT_LIST_DIR}/maint_page.html" TEXT)
-    if(MFD_MAINT_TEST_LIMITS)
-        # Test images only: the power-on limit 3 and the total limit off, to check on the board that crashes and USB resets
-        # do not enter maintenance (docs/verification-wifi-maintenance.md).
-        target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_MAINT_TOTAL_LIMIT=0u MFD_MAINT_POWER_CYCLE_LIMIT=3u)
-    endif()
     if(MFD_MAINT_BENCH)
         # Test-file generator for the speed record (`mkbench`); local variant only, never distributed.
         target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_MAINT_BENCH=1)

@@ -179,10 +179,17 @@ void boot_decision() {
     assert(mfd_boot_decide(&in) == MFD_BOOT_NORMAL);
     in = boot_in(true, false, 0);
     assert(mfd_boot_decide(&in) == MFD_BOOT_MAINT_REQUESTED);
-    in = boot_in(false, false, MFD_MAINT_TOTAL_LIMIT - 1);
+    in = boot_in(false, false, 3, MFD_MAINT_CRASH_LIMIT - 1, 0);
     assert(mfd_boot_decide(&in) == MFD_BOOT_NORMAL);
-    in = boot_in(false, false, MFD_MAINT_TOTAL_LIMIT);
+    in = boot_in(false, false, 3, MFD_MAINT_CRASH_LIMIT, 0);
     assert(mfd_boot_decide(&in) == MFD_BOOT_MAINT_FAILED_BOOTS);
+    in = boot_in(false, false, 4, 0, MFD_MAINT_POWER_CYCLE_LIMIT - 1);
+    assert(mfd_boot_decide(&in) == MFD_BOOT_NORMAL);
+    in = boot_in(false, false, 5, 0, MFD_MAINT_POWER_CYCLE_LIMIT);
+    assert(mfd_boot_decide(&in) == MFD_BOOT_MAINT_POWER_CYCLES);
+    // The total is off: any number of "other" resets (software, USB, external) never decides.
+    in = boot_in(false, false, 255, 0, 0);
+    assert(mfd_boot_decide(&in) == MFD_BOOT_NORMAL);
     // A freshly installed image always goes to maintenance, whatever else is set.
     in = boot_in(false, true, 0);
     assert(mfd_boot_decide(&in) == MFD_BOOT_MAINT_UPDATED);
@@ -193,22 +200,39 @@ void boot_decision() {
 
 void counters() {
     // A loop of unhealthy boots: each start stores its counts before running; nothing ever calls "healthy".
-    // Default limits: the total counts every kind of boot (the first prototype's behaviour), the class limits are off.
-    static_assert(MFD_MAINT_TOTAL_LIMIT == 3 && MFD_MAINT_CRASH_LIMIT == 0 && MFD_MAINT_POWER_CYCLE_LIMIT == 0,
-                  "the defaults keep the first prototype's behaviour");
-    for (mfd_reset_class why : {MFD_RESET_POWER_ON, MFD_RESET_CRASH, MFD_RESET_OTHER}) {
+    // Owner's limits (2026-12-06): 3 crashes, 5 power-ons, total off.
+    static_assert(MFD_MAINT_TOTAL_LIMIT == 0 && MFD_MAINT_CRASH_LIMIT == 3 && MFD_MAINT_POWER_CYCLE_LIMIT == 5,
+                  "owner's limits: crash 3, power-on 5, total off");
+    struct { mfd_reset_class why; int expect_boots; } cases[] = {
+        {MFD_RESET_CRASH, 3},    // the fourth boot goes to maintenance
+        {MFD_RESET_POWER_ON, 5}, // the sixth
+        {MFD_RESET_OTHER, -1},   // never: software and USB resets cannot enter maintenance by themselves
+    };
+    for (auto &k : cases) {
         mfd_boot_counts c = mfd_boot_counts_cleared();
         int boots = 0;
-        for (;;) {
+        bool entered = false;
+        for (; boots < 300; ++boots) {
             mfd_boot_input in{};
             in.counts = c;
-            if (mfd_boot_decide(&in) != MFD_BOOT_NORMAL) break;
-            c = mfd_boot_counts_on_normal_start(c, why);
-            ++boots;
-            assert(boots < 10);
+            if (mfd_boot_decide(&in) != MFD_BOOT_NORMAL) { entered = true; break; }
+            c = mfd_boot_counts_on_normal_start(c, k.why);
         }
-        assert(boots == (int)MFD_MAINT_TOTAL_LIMIT);
+        if (k.expect_boots < 0) assert(!entered);
+        else assert(entered && boots == k.expect_boots);
     }
+    // Four quick power cycles do not enter, the fifth boot counted does; two crashes do not, the third does.
+    mfd_boot_counts q = mfd_boot_counts_cleared();
+    for (int i = 0; i < 4; ++i) q = mfd_boot_counts_on_normal_start(q, MFD_RESET_POWER_ON);
+    { mfd_boot_input in{}; in.counts = q; assert(mfd_boot_decide(&in) == MFD_BOOT_NORMAL); }
+    q = mfd_boot_counts_on_normal_start(q, MFD_RESET_POWER_ON);
+    { mfd_boot_input in{}; in.counts = q; assert(mfd_boot_decide(&in) == MFD_BOOT_MAINT_POWER_CYCLES); }
+    // A mix does not add up: two crashes, four power cycles and many others stay below every limit.
+    q = mfd_boot_counts_cleared();
+    for (int i = 0; i < 2; ++i) q = mfd_boot_counts_on_normal_start(q, MFD_RESET_CRASH);
+    for (int i = 0; i < 4; ++i) q = mfd_boot_counts_on_normal_start(q, MFD_RESET_POWER_ON);
+    for (int i = 0; i < 50; ++i) q = mfd_boot_counts_on_normal_start(q, MFD_RESET_OTHER);
+    { mfd_boot_input in{}; in.counts = q; assert(mfd_boot_decide(&in) == MFD_BOOT_NORMAL); }
     // Classes are counted apart: power-on starts raise the power count, crashes the crash count, others neither.
     mfd_boot_counts c = mfd_boot_counts_cleared();
     c = mfd_boot_counts_on_normal_start(c, MFD_RESET_POWER_ON);

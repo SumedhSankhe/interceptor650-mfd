@@ -148,19 +148,20 @@ static inline bool mfd_maint_in_centre(int x, int y, int width, int height, int 
 //      power-on (also brown-out)  an ignition cycle, or the board's supply dropped
 //      crash (panic or watchdog)  the previous run died
 //      other (software, USB reset, external) counted only in the total
-//    Three limits decide when the board goes into maintenance by itself. 0 turns a limit off. The defaults keep the
-//    behaviour of the first prototype: the total counts every unhealthy boot and the two class limits are off. The
-//    owner can set the power-on limit (a deliberate, touch-free way in for an image whose display or touch is dead)
-//    and the crash limit apart, and switch the total off.
+//    Three limits decide when the board goes into maintenance by itself. 0 turns a limit off. Owner's numbers
+//    (2026-12-06): 3 crashes in a row, 5 short power-on boots in a row, and the total off. Five is deliberate: three
+//    quick engine stalls (each a power cycle) must not enter maintenance by accident, while five deliberate power
+//    cycles are the touch-free way in for an image whose display or touch is dead. With the total off, "other"
+//    resets (software restart, USB or external reset) are counted but never enter maintenance by themselves.
 // ---------------------------------------------------------------------------------------------------------------
 #ifndef MFD_MAINT_TOTAL_LIMIT
-#define MFD_MAINT_TOTAL_LIMIT 3u         // consecutive unhealthy normal boots of any kind; PLACEHOLDER, owner to set
+#define MFD_MAINT_TOTAL_LIMIT 0u         // consecutive unhealthy normal boots of any kind; 0 = off (owner, 2026-12-06)
 #endif
 #ifndef MFD_MAINT_CRASH_LIMIT
-#define MFD_MAINT_CRASH_LIMIT 0u         // consecutive boots after a panic or watchdog reset; 0 = off (owner to set)
+#define MFD_MAINT_CRASH_LIMIT 3u         // consecutive boots after a panic or watchdog reset (owner, 2026-12-06)
 #endif
 #ifndef MFD_MAINT_POWER_CYCLE_LIMIT
-#define MFD_MAINT_POWER_CYCLE_LIMIT 0u   // consecutive power-on boots that did not last; 0 = off (owner to set)
+#define MFD_MAINT_POWER_CYCLE_LIMIT 5u   // consecutive power-on boots that did not last (owner, 2026-12-06)
 #endif
 #define MFD_MAINT_FAIL_LIMIT MFD_MAINT_TOTAL_LIMIT
 #define MFD_MAINT_HEALTHY_MS 30000u      // normal uptime after which the boot counts as healthy
