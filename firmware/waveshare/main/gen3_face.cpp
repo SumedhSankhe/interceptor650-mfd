@@ -714,6 +714,7 @@ void bottom_line(const ApplicationSnapshot &s, const NavExtras &x, g3::GuidanceV
     const lv_img_dsc_t *ic = nullptr;
     std::string t;
     unsigned color = p.secondary;
+    bool big = false;
     if (x.warning == pod::PhoneWarning::PhoneBatteryLow) {  // a recent warning wins in every state
         ic = &gen3_icon_lowbat;
         t = g3::text::nav_lowbat;
@@ -730,13 +731,18 @@ void bottom_line(const ApplicationSnapshot &s, const NavExtras &x, g3::GuidanceV
     } else if (view == g3::GuidanceView::Live && x.fresh && x.e.remaining_m) {
         ic = &gen3_icon_flag;
         t = display_distance(*x.e.remaining_m, nav_unit(s, x));
+        big = true;
     } else {
         return;
     }
-    const int wi = ic ? int(ic->header.w) : 0, wt = text_width(t, &gen3_l23);
+    // The route distance is 30 px (owner, 2026-12-06), centred on the same line as the 23 px warnings, which stay
+    // smaller so the longest ("Phone battery low") still fits the circle at the Hybrid bottom line.
+    const lv_font_t *font = big ? &gen3_l30 : &gen3_l23;
+    const int lh = big ? 36 : 30, line_top = top - (lh - 30) / 2;
+    const int wi = ic ? int(ic->header.w) : 0, wt = text_width(t, font);
     const int left = centre - (wi + (wi ? 9 : 0) + wt) / 2;
-    if (ic) icon(ic, left, top + (30 - int(ic->header.h)) / 2, color);
-    text(t, &gen3_l23, left + wi + (wi ? 9 : 0) + wt / 2, top, 30, color);
+    if (ic) icon(ic, left, line_top + (lh - int(ic->header.h)) / 2, color);
+    text(t, font, left + wi + (wi ? 9 : 0) + wt / 2, line_top, lh, color);
 }
 
 void then_icon(Maneuver m, int left, int top, unsigned size, unsigned color) { maneuver_icon(m, left, top, size, color, 1); }

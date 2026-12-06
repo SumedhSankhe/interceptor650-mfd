@@ -14,7 +14,7 @@
 //   MFD_GEN3_DYNAMIC(X)  X(family, size in px, "characters")           characters of values formatted at run time
 
 // Static text. Tile headers are 23 px; the Speed and RPM labels 19 px; the meter letters 23 px Orbitron.
-// Navigation and Hybrid: EXIT, THEN and NEXT (the cruise view's corner label) 19 px, the bottom line 23 px. Their distance numbers use gen2_76, the units
+// Navigation and Hybrid: EXIT, THEN and NEXT (the cruise view's corner label) 19 px, the bottom line's warnings 23 px and its route distance 30 px. Their distance numbers use gen2_76, the units
 // 30 px, and the Hybrid tile values gen2_44 (gen2 fonts already in the image).
 #define MFD_GEN3_TEXT(X) \
     X(nav_exit, L, 19, "EXIT") \
@@ -43,11 +43,12 @@
     X(meter_d, O, 23, "D") \
     X(meter_c, O, 23, "C")
 
-// Characters of values formatted at run time, by family and size: the clock (30), tile values (56, including the
+// Characters of values formatted at run time, by family and size: the clock and the navigation route distance
+// remaining (30, owner 2026-12-06: the bottom line's distance moved up from 23 px), tile values (56, including the
 // dash U+2014, the minus U+2212 of the trims, and the "h" of ride time), the meter voltage (19), and the Orbitron
 // speed (121) and RPM (40) digits.
 #define MFD_GEN3_DYNAMIC(X) \
-    X(L, 30, "0123456789:- AMPmikft") \
+    X(L, 30, "0123456789:-. AMPmikft") \
     X(L, 23, "0123456789. mikft—") \
     X(L, 56, "0123456789.:+h—−") \
     X(L, 19, "0123456789. V—°CF") \
