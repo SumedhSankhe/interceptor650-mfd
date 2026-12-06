@@ -82,7 +82,7 @@ The motion sensor (QMI8658) is not used. It would need a driver: the tree only m
 
 ### Page and server
 
-`GET /` page; `GET /status`; `GET /logs`; `GET /log/<name>` (names `LOG*` upper-case only, `Range` supported); `GET /all.tar`; `POST /clear` (needs header `X-Confirm: clear-logs`, deletes only `LOG` names in `/LOGS`); `POST /update` (a digest is required outside the bench variants); `POST /exit`; `POST /rollback` (boot the other update slot, only when it holds a confirmed image). Every request must have `Host` equal to the board's address, and every `POST` must carry `X-Mfd-Action: maintenance`; a request from a web page on another site cannot add that header without a preflight, which the board never answers. The access point is WPA2-PSK, channel 1, two stations, SSID `MFD-MAINT`, no open network, and **no default gateway is offered by DHCP**, so a client keeps its own internet route (checked on this PC, below). Maintenance mode restarts into normal operation after 180 s without page activity (`MFD_MAINT_IDLE_EXIT_MS`; every transfer chunk counts as activity) or on `POST /exit`. The screen is full amber with black text, "MAINTENANCE MODE", "No bike data" and a restart countdown.
+`GET /` page; `GET /status`; `GET /logs`; `GET /log/<name>` (names `LOG*` upper-case only, `Range` supported); `GET /all.tar`; `POST /clear` (needs header `X-Confirm: clear-logs`, deletes only `LOG` names in `/LOGS`); `POST /update` (a digest is required outside the bench variants); `POST /exit`; `POST /rollback` (boot the other update slot, only when it reads `valid`: after a visit to the scanner it does not, until the next update). Every request must have `Host` equal to the board's address, and every `POST` must carry `X-Mfd-Action: maintenance`; a request from a web page on another site cannot add that header without a preflight, which the board never answers. The access point is WPA2-PSK, channel 1, two stations, SSID `MFD-MAINT`, no open network, and **no default gateway is offered by DHCP**, so a client keeps its own internet route (checked on this PC, below). Maintenance mode restarts into normal operation after 180 s without page activity (`MFD_MAINT_IDLE_EXIT_MS`; every transfer chunk counts as activity) or on `POST /exit`. The screen is full amber with black text, "MAINTENANCE MODE", "No bike data" and a restart countdown.
 
 **Access point password.** Without a stored password, a random 10-character password (look-alike characters removed) is made at every maintenance boot and shown on the screen. That does not help a board whose display is broken. `maint pass <text>` stores a password in NVS (own namespace) for a repeatable one. Which to ship is an owner decision. The password for this test was set and cleared again; none is in the repository or in the evidence files.
 
@@ -91,8 +91,8 @@ The motion sensor (QMI8658) is not used. It would need a driver: the tree only m
 | | Value |
 |---|---|
 | Baseline `live`, main `043699f` | app 2,343,248 B (rebuilt for the floor runs: SHA-256 `a678b25e…6e1d`; the first baseline build was `6ae2c9a2…81e3`) |
-| Prototype `live`, clean build | commit `e021f35e90f581f6dbc20e83e03ffeee98bcbb1b`, `dirty: false`, version `v0.1.0-24-ge021f35e90f5`, app 2,834,992 B (90.1 % of the 3 MiB slot), SHA-256 `def9eb40b9fced8e1de14e2fa483e807ba408e02c926d918ade4dd5a9af3930d`; `firmware/build.sh live`, manifest `mfd-build-manifest.json` (kept private with the images) |
-| Fault images, same commit | `maint-fault-crash` `d1160b13…`, `maint-fault-hang` `2ac42b78…`, `maint-fault-normal` `76683fbf…`; `scanner` (app 2,428,080 B, builds with the new confirm) and `maint-bench` `1f3fd4a7…` (test only, local only) |
+| Prototype `live`, clean build (final) | commit `1e35e38ca309dfb5ec525e40492ce66968b28955`, `dirty: false`, version `v0.1.0-28-g1e35e38ca309`, app 2,835,904 B (90.2 % of the 3 MiB slot), SHA-256 `4be09979c96c2faa602f88d1e50d529df956ee2cb960aa5b073fcd621e4be20c`; `firmware/build.sh live`, manifest `mfd-build-manifest.json` (kept private with the images). The earlier clean build, `e021f35`, passed the same checks and is superseded |
+| Other images, same commit | `scanner` (app 2,428,800 B), `maint-bench`, `maint-fault-crash|hang|normal`, and two test images `maint-limits` and `maint-limits-crash` (the power-on limit 3 and the total limit off, for the counter check; the second also crashes at once). Test only, local only, never distributed |
 
 New variants in `firmware/build.sh`: `live` now carries `-DMFD_MAINTENANCE=ON` and `sdkconfig.maintenance.defaults`; `maint-fault-crash|hang|normal` are bench images. `firmware/third_party_notices.py` gained a package for the prebuilt Espressif Wi-Fi libraries (the notices check refused the build without it). No third-party file was committed, so `NOTICE` is unchanged.
 
@@ -145,10 +145,14 @@ The Wi-Fi tests joined the access point from this PC's own Wi-Fi adapter with a 
 |---|---|
 | Scanner regression (review item 3), QEMU, `qemu_maint` with the stage image installed into `ota_0` and selected the way `boot_switch.c` does | CONFIRMED. A scanner that does not confirm itself starts `pending-verify`, restarts, and the bootloader returns to `factory` (`qemu-S1-scanner-no-confirm.txt`). With the fix (the scanner calls `esp_ota_mark_app_valid_cancel_rollback()` at the top of `app_main`, `MFD_SCANNER` only) the slot is `valid` at every later restart and `ota_0` keeps running (`qemu-S2-scanner-confirms.txt`). The real `scanner` variant builds with the change (2,428,080 B); the scanner itself was not run on the board |
 | Boot-flow scenarios A to D re-run after the reset-class change | PASS (good image confirms; crash and hang roll back; a crashing normal boot reaches maintenance). `reset_class=crash` appears on the crashed boots |
-| `live` console command from an update slot | no longer discards the update: `BOOT switch=live already-running=1` (from the scanner it still goes to `factory`, because the update slot selected before the scanner is not recorded). Not run on the board |
+| `live` console command | from an update slot it no longer discards the update (`BOOT switch=live already-running=1`); from the scanner it returns to the remembered update slot, and to `factory` only when that slot is not confirmed (see the scanner rows). Run on the board from the scanner |
 | Cross-site guards (board, clean image) | every request without the `X-Mfd-Action: maintenance` header on `POST /exit`, `/clear`, `/update`, `/rollback` got 403; a wrong, missing or other-port `Host` got 403 on `GET /status` and on `POST /exit` with a good header; a good `Host` got 200; the board stayed in maintenance after the refused requests |
 | Digest mandatory | an update without `X-Sha256` got `digest-required`; a wrong digest got `digest-mismatch`; the bench variants still accept no digest |
 | Upload, confirm, boot previous | clean `live` uploaded to `ota_1`, pending-verify boot into maintenance, confirmed; second upload to `ota_2`; `POST /rollback` with the other slot valid booted `ota_1` again (state `valid`); with no confirmed other slot it answered 409 |
+| Real scanner image on the board, under the rollback bootloader (final build) | `live` in an update slot, `scanner` typed: it switched to `ota_0` (offset 0x320000), the scanner resumed its own session (`SCAN start resumed=1`), a USB reset while in the scanner kept it in `ota_0`, and `live` typed in the scanner went back to the update slot that was running (`BOOT switch=live remembered=1 return=ota_1`, loaded offset 0x800000) with no maintenance boot and no Wi-Fi on the way back |
+| Return from the scanner, QEMU (`qemu-S3-return-from-scanner.txt`) | update slot, then scanner, then `live`: `ret_slot` remembered, the slot reselected and confirmed directly (`MAINT reselected slot=ota_1 confirmed-directly=ESP_OK`), `maintenance boot` absent, normal boot. The reselect flag is written only after `esp_ota_set_boot_partition` succeeds and counts only if the running slot equals `ret_slot` |
+| State of the update slots after a scanner visit (board) | the scanner image is built without the rollback option, so the slot it reselects is **not** marked pending verification: the board's own direct confirm had nothing to do, the slot booted normally, and its recorded state reads `undefined`, the other slot `no-ota-state`. `POST /rollback` therefore answers 409 until the next update (it needs the other slot to read `valid`). The record keeps this as is; the page text says the other-slot button needs a confirmed image. Building the scanner with the rollback layer would make the direct-confirm path run on the board too |
+| Split counters, board (`maint-limits-crash`, `maint-limits`) | 51 consecutive crashes on the crashing test image (crash limit off, total off): no maintenance boot, `reset_class=crash`, crash count 1 to 51 (saturating at 255); five USB resets on the non-crashing test image (class `other`): no maintenance boot, the crash and power counts did not move. Short **power-on** cycles entering maintenance were **not** tested: this PC cannot interrupt the board's power (it is USB-powered), so that path is left to the owner. It is host-tested |
 | Rollback cases on the clean fault images | crash image: aborted and the board returned to `ota_1` (the other slot shows `aborted`); hang image: `confirm-deadline-expired`, rollback to `ota_1`; normal-boot crash: confirmed in maintenance, three crashed boots (`reset_class=crash`), then `maintenance-failed-boots`, reachable, and recovered by uploading the clean `live` |
 
 ## Speed (phase 1 baseline)
@@ -162,7 +166,7 @@ Method for everything below: client is this Windows PC's Intel Wi-Fi 6E adapter,
 | Small file | 4,096 B (five files) | 21 to 23 ms each | per-request overhead: a new TCP connection, the request and the reply | PC generator, all match |
 | One 10 MB file | 10,000,000 B | 24.4 s, then 20.4 s on a repeat | 400 and 479 KiB/s; first byte after 0.15 to 0.17 s | PC generator, match both times |
 | The set: 329 files, one request each, sequential | 73,337,779 B (median file 69 KB, largest 1.27 MB; a stand-in for the real 329-file, 85 MB set, which was cleared before this build existed) | 172.4 s | 415.5 KiB/s overall; 0.52 s per file on average | PC generator, 329 of 329 match |
-| Real ride log (earlier, `live`-sized image) | 4,158,216 B and 4,732,172 B | 13.4 s each | 304 and 346 KiB/s | first one against the USB copy (match); the second has no second copy |
+| Real ride log (earlier, `live`-sized image, serial read then send, `fread` card path) | 4,158,216 B and 4,732,172 B | 13.4 s each | 304 and 346 KiB/s (superseded by the read() path below) | first one against the USB copy (match); the second has no second copy |
 | Card write by `mkbench` | 10 MB file; the 73 MB set | 9.9 s; 81.2 s | 985 and 881 KiB/s | n/a |
 | Clear | 329 files, 73.3 MB; also 28 files, 11.2 MB | 10.1 s; 0.28 s | about 31 ms per file | the response's free space and a following listing |
 | Firmware upload | 2,825,168 B (`interceptor650_mfd.bin`) | whole request 13.3 s (client 13.8 s) | 208 KiB/s | image header, `esp_ota_end` (its own checksum and hash), SHA-256 against a SHA256SUMS line, all passed |
@@ -241,6 +245,32 @@ Two things changed between the builds besides the code of the review: the Wi-Fi 
 
 Against the phase 1 baseline (serial read then send, dirty tree): 10 MB 23.6 s to about 15.6 s (about 34 % shorter), the 329-file set 172.4 s to 122.4 s (29 % shorter), upload unchanged at about 13 s (flash erase 3.4 s plus write 7.3 s, flash-bound).
 
+### The card read path: `read()` instead of `fread` (the largest gain)
+
+The review's hypothesis, run: every read was `fread` on a `FILE *`, which refills through newlib's 128-byte stdio buffer (`CONFIG_FATFS_VFS_FSTAT_BLKSIZE=0`), so FatFs never saw a multi-sector request. `readbench` (card only, 10 MB file, KiB/s, three rounds interleaved):
+
+| Read call and buffer | Round 1 | Round 2 | Round 3 |
+|---|---:|---:|---:|
+| `fread` into PSRAM, 16 KB | 809 | 791 | 791 |
+| `read()` into PSRAM, 16 KB | 1,506 | 1,496 | 1,494 |
+| `read()` into internal DMA memory, 16 KB | 1,582 | 1,574 | 1,573 |
+| `read()` into internal DMA memory, 32 KB | 1,614 | 1,610 | 1,608 |
+| `read()` into PSRAM, 32 KB | 1,501 | 1,493 | 1,491 |
+| `read()` into PSRAM, 64 KB | 1,458 | 1,458 | 1,267 |
+| `fread` into internal DMA memory, 16 KB | 657 | 652 | 795 |
+
+The call decides, the buffer does not: `read()` into PSRAM is 1.9 times `fread`, and an internal DMA buffer adds only 5 to 8 % for 16 to 32 KB of internal RAM, so the transfer buffers stay in PSRAM. (`setvbuf(_IONBF)` with `fread` is not a usable variant: newlib then asks for one byte at a time and the 10 MB read does not finish.) FatFs settings were not touched, so `live` and the ride logger are unchanged; the change is `open()`/`read()` in the maintenance download and tar readers only.
+
+**Whole download, alternating images, five rounds, 10 MB over Wi-Fi, every download hash-checked against the PC generator:** image A (`fread`): 14.95, 14.99, 17.49, 15.09, 17.59 s (555 to 653 KiB/s); image B (`read()`): 8.81, 8.81, 8.81, 8.81, 8.85 s (1,104 to 1,108 KiB/s). B is 41 to 50 % shorter, with a spread under 1 %. The earlier claims of 13 % and 8 % gains from the pipelined reader (taken as 3 and 5 runs, with one run for the set) are **not established** on their own: the five-run spread of the baseline (19.9 to 30.4 s) covers them. The reader task is kept because it costs nothing in memory (PSRAM buffers, a 4 KB stack with 2,140 to 2,204 bytes never used) and the whole-download figures above include it.
+
+**Overlap follow-up** (five alternating rounds each, same checks): the card alone reads 10 MB in about 6.7 s, yet the pipelined download took 8.8 s. The reader task on core 0 (with the Wi-Fi task) took 8.77 to 8.87 s; on core 1 (with the HTTP task) 7.60 to 7.86 s, which closes about 1.1 s of the 2.1 s gap; a single internal DMA staging buffer (16 KB, copied into the PSRAM ring) 8.40 to 8.48 s and costs 8 KB of internal minimum (67.9 KB). The reader now runs on core 1 for `/log` and `/all.tar`; the staging buffer was dropped.
+
+**Memory and the reader stack on the final `live` image** (not the bench image), two 10 MB downloads from the maintenance mode: 7.91 and 8.21 s (1,235 and 1,189 KiB/s), internal minimum 76,320 and 76,660 B, largest internal block 40,960 and 45,056 B, PSRAM free 5.55 MB, reader stack never used 2,192 of 4,096 B. The minimum is 7.7 KB below an image that reads with `fread`, because the SD driver takes a transient 16 KB internal bounce buffer for a PSRAM destination; the margin over the 56.6 KB the Wi-Fi start needs is 19.7 KB.
+
+**Compression, restated.** Real logs compress 6.9 times (zlib level 1, 76.5 MB to 11.0 MB). With the card at 1.1 to 1.2 MiB/s and the radio at 3.3 MiB/s, the radio is still about three times faster than the card, so sending fewer bytes cannot shorten a download, and the ROM compressor failed anyway. No deflate was written. The card read stays the bound: its next limit is the SD-SPI driver, with the clock capped at 20 MHz on this board.
+
+**`/all.tar` notes.** It has no resume: an interrupted transfer starts again (the page says so; the per-file route keeps `Range`). A log that cannot be opened is archived as an empty member while the announced length still counts it, so the transfer ends short and logs `complete=0`. More than 2,048 logs are refused with a message instead of being dropped without telling the client. The SD-clock hook from the experiment (`MFD_MAINT_SD_KHZ`) is removed.
+
 ## Memory
 
 Same board, no adapter and no phone, card fitted, console capture without reset. `free`, `min`, `largest` are internal 8-bit-capable heap bytes; PSRAM in bytes.
@@ -304,7 +334,7 @@ Margin: during the heaviest operations in maintenance mode the internal minimum 
 | A full cycle with no cable and no card removal | UNTESTED | The steps were each done, not as a ride-download-clear-update-ride cycle |
 | Power removed part-way through an upload, several points | PASS with a USB reset | Five points; a true power cut UNTESTED |
 | Power removed while the SD logger writes | PASS with a USB reset | Six resets; true power cuts UNTESTED |
-| Maintenance on the motorcycle with the engine idling from the accessory socket; 10 MB-class time | UNTESTED | Not on the bike. Bench rate is 304 to 346 KiB/s |
+| Maintenance on the motorcycle with the engine idling from the accessory socket; 10 MB-class time | UNTESTED | Not on the bike. Bench rate is 1.19 to 1.24 MiB/s on the final build (about 8 s for 10 MB) |
 | No-adapter entry: host tests for all four rows; board checks with no adapter and with the Vgate simulator moving | host PASS; board UNTESTED | The press itself was not made (the hold feedback and the refusal text on the panel are also untested). The Vgate simulator ran with the clean `live`, so the link was up with polling and the throttle, speed and RPM readings existed, but nobody pressed the panel |
 | Maintenance on the bench in the housing through its own connector from 12 V | UNTESTED | |
 
