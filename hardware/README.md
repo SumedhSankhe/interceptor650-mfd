@@ -1,14 +1,14 @@
 # Hardware and bill of materials
 
-Last updated: 2026-12-03 (Pacific time). Prices in USD, before taxes and shipping. Procurement status and electrical/mechanical qualification are separate.
+Last updated: 2026-12-05 (Pacific time; diagnostic adapter, cable and socket status brought up to the records). Prices in USD, before taxes and shipping. Procurement status and electrical/mechanical qualification are separate.
 
 ## Installation BOM
 
 | Item | Qty | Price USD | Procurement / qualification |
 |---|---:|---:|---|
 | Waveshare ESP32-S3 1.43-inch AMOLED | 1 | 33.51 | Received. USB, 16 MiB flash, 8 MiB PSRAM and clock display verified. PCB revision pending ([bench record](../docs/verification-waveshare-usb.md), #3) |
-| AMHTDOL RE six-pin to OBD-II passive adapter | 1 | 19.88 | Ordered; cavity mapping and compatibility unverified (#2) |
-| Vgate iCar Pro Bluetooth 4.0 (seller Vgatemall) | 1 | 34.99 | Ordered; exact BLE variant, GATT and diagnostic compatibility unverified (#2/#15) |
+| AMHTDOL RE six-pin to OBD-II passive adapter | 1 | 19.88 | Received. Continuity mapped off-bike; in use on the motorcycle it carries the diagnostic link. The socket pinout was not metered: the owner accepted the cable without it (#2, closed 2026-12-02). See [Diagnostic interface](#diagnostic-interface) |
+| Vgate iCar Pro Bluetooth 4.0 (seller Vgatemall) | 1 | 34.99 | Received. BLE 4.0 variant, GATT layout identified on a bench supply; read-only discovery reached the ECU through it on the motorcycle ([Vgate bench record](../docs/verification-vgate-bench.md), #2, #15). Adapter sleep is untested |
 | Three-port motorcycle USB charger, advertised 78 W, dual PD3.0 USB-C and QC3.0 USB-A | 1 | 15.98 | In cart. Proposed 2026-12-01: optional phone charging only, on its own fused branch, not the display supply ([harness](power-harness.md#3-what-the-owner-already-has-and-what-can-be-reused)). Exact manufacturer/SKU, auto-on, protection and shared-load behavior unverified |
 | Xilaghy right-angle USB-C flat FPC ribbon extension, male to female | 1 | 12.99 | In cart. Proposed 2026-12-01: remove. Not needed with header power ([harness](power-harness.md)) |
 | Existing two-pin RE-compatible connector | 1 | — | Owned; owner reports physical fit with detached yellow Tripper connector. Proposed as harness Joint A, subject to inspection A3: bike-mating half, both cavities with crimped wires, latch holds. Not photographed. Polarity by measurement A1/A2 ([harness](power-harness.md#5-ambiguities-and-the-measurement-that-resolves-each)) |
@@ -17,7 +17,7 @@ Last updated: 2026-12-03 (Pacific time). Prices in USD, before taxes and shippin
 | Display power harness | 1 | ≈30 (proposed) | Not ordered. See the [shopping list](#display-power-harness-shopping-list) |
 | Mounting and housing sealing materials | TBD | Unknown | Pending physical fit; cable-entry parts are in the harness list |
 
-Known installation subtotal: $117.35, including $88.38 ordered and $28.97 in cart. Diagnostic adapter prices are owner-supplied order line items (2026-11-29); charger/ribbon prices are owner-supplied cart line items, not confirmed purchases. Exact retail SKUs are not visible in the supplied abbreviated titles. The proposed display power harness (≈$30) is excluded until ordered.
+Known installation subtotal: $117.35, including $88.38 for the three delivered items and $28.97 in cart. Diagnostic adapter prices are owner-supplied order line items (2026-11-29); charger/ribbon prices are owner-supplied cart line items, not confirmed purchases. Exact retail SKUs are not visible in the supplied abbreviated titles. The proposed display power harness (≈$30) is excluded until ordered.
 
 ## Development and diagnostic equipment
 
@@ -40,7 +40,7 @@ The original housing has a rear cable exit; the display's USB-C faces sideways. 
 
 Owner trial fit, 2026-12-03 (no caliper readings; [bench record](power-harness.md#10-bench-record)): the board seats and runs in the housing on header power. There is no room for vertical pins at J1, so the harness plug is now right-angle. The overhang of a fitted microSD card conflicts with the housing, so a card cannot stay in the closed unit. Options under discussion are a relief pocket in a (preferably spare) housing, a flex extender or remote socket on the header SD lines, or internal-flash logging (#56). Trimming the card itself was set aside: it risks the die and moisture ingress.
 
-[Waveshare board documentation](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.43). Confirm exact board revision and presence of microSD/RTC before assuming features.
+[Waveshare board documentation](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.43). The delivered board has the RTC ([RTC record](../docs/verification-rtc.md)) and a working microSD slot, which the `live` image uses in SPI mode for its development ride log ([target README](../firmware/waveshare/README.md#sd-card-ride-log-development)). The printed PCB revision is still unconfirmed; per-peripheral status is in the [capability matrix](../docs/verification.md#current-waveshare-capability-matrix).
 
 ## Onboard peripherals and exposed connectors
 
@@ -128,7 +128,7 @@ Key constraints, from the Waveshare schematic and documented in the harness file
 - The header has no polarity protection.
 - No Li-ion cell may be fitted on BAT, because its charger could draw 2 A through the header.
 
-Before installation, the #14 repair must pass the loaded ready check, and checklist steps 0–6 must pass. Phone charging, if wanted, is a separate fused branch, priced separately below. The earlier F5 10 A observation did not establish which fuse feeds the socket.
+The unplugged, unloaded socket read 0 V with the engine stopped and 13.25 V at idle ([2026-12-05 readings](../docs/diagnostics.md#yellow-socket-at-idle--2026-12-05-pacific)); #14 was closed on those readings. The feed under load, the route from F5 to the socket and the cavity orientation are not verified. Before installation, the loaded ready check and checklist steps 0–6 must pass (#5). Phone charging, if wanted, is a separate fused branch, priced separately below. The earlier F5 10 A observation did not establish which fuse feeds the socket.
 
 Use integrated module functions once the delivered revision and capabilities are confirmed. The final protected supply is ignition-switched. External circuitry is limited to electrical compatibility and automotive power protection. No main backup battery, supercapacitor, external shutdown controller or custom shutdown circuitry. RTC backup is optional and deferred. Software assumes abrupt power loss and recovers on next boot. Card, RTC, regulator and cutoff behavior remain subject to bench verification.
 
@@ -184,21 +184,27 @@ The owner reports that the yellow socket shares a 15 A fused feed with the auxil
 |---|---:|---:|
 | Three-port USB charger already in cart | 1 | 15.98 |
 | BK/HHL holder + fuse sized to the charger's measured input current | 1 | ≈3.50 |
-| Feed | — | A separate fused source once #14 establishes branch capacity. Not the Tripper socket, whose capacity is unverified |
+| Feed | — | A separate fused source once branch capacity is established (#5). Not the Tripper socket, whose capacity is unverified |
 | **Optional subtotal** | | **≈19.50** + feed wiring |
 
 Removing the Xilaghy ribbon from the cart saves $12.99.
 
-## Diagnostic candidates
+## Diagnostic interface
 
-Six-position capped diagnostic socket with five wires physically identified with very high confidence. Verify exact US-model pinout before mating. Delivered 2026-12 (owner): Vgate iCar Pro BLE 4.0 (advertises `IOS-Vlink`; Feasycom FSC-BT826N BLE module; ELM327 v2.3) and an OBD-II female to 6-position cable. The cable's passive continuity was mapped off-bike: OBD 4+5, 6, 7, 14 and 16 reach five of its six terminals, and one terminal is unwired. See the [Vgate bench record](../docs/verification-vgate-bench.md). BLE (not Classic or Wi-Fi) is required for the selected prototype transport. USB power bank is temporary stationary test equipment, not a permanent backup battery. OEM Tripper connector positive feed suspected missing; #14 tracks repair. See ADR-012 and #2/#15.
+The motorcycle has a six-position capped diagnostic socket with five wires. The delivered parts (owner, 2026-12) are a Vgate iCar Pro BLE 4.0 adapter and an OBD-II female to 6-position cable.
+
+- **Adapter.** It advertises as `IOS-Vlink`, uses a Feasycom FSC-BT826N BLE module and reports `ELM327 v2.3`. ELM327 traffic runs over GATT service `0x18F0` (write `0x2AF1`, notify `0x2AF0`). Bluetooth LE is required: the ESP32-S3 has no Bluetooth Classic.
+- **Cable.** Passive continuity was mapped off-bike: OBD pins 4+5, 6, 7, 14 and 16 reach five of its six terminals, and one terminal is unwired.
+- **On the motorcycle.** Read-only discovery reached the ECU on ISO 15765-4 CAN, 11-bit identifiers at 500 kbit/s, with one responder (`7E8`). The socket pinout works in use but was not metered; the owner accepted the parts without socket metering (#2). A custom wired CAN link would need its own electrical qualification.
+
+Records: the [Vgate bench record](../docs/verification-vgate-bench.md), ADR-012, ADR-016 and ADR-017 in the [decision log](../docs/adr/README.md), and #15. A USB power bank is temporary stationary test equipment, not a permanent backup battery.
 
 ## Deferred items and qualification
 
 - Adjustable current limiting for original Tripper powered test.
-- Diagnostic adapter/cable electrical qualification.
+- Diagnostic adapter and cable electrical qualification beyond use: socket metering, adapter sleep and parked current.
 - Display power harness build and checklist ([power-harness.md](power-harness.md)); optional phone-charger branch qualification if pursued.
 - Mounting spacers and housing perimeter sealing after fit.
-- Endurance microSD only if delivered board supports it, and only with a packaging route: a card in the slot does not fit the closed housing (2026-12-03, #56).
+- Ride-log storage for the sealed unit. The slot works, but a card in it does not fit the closed housing (2026-12-03, #56), so an endurance microSD needs a packaging route first.
 
-Power the Waveshare board over USB initially. Never connect it directly to a motorcycle 12 V supply. No road use until applicable mounting, power and environmental gates pass.
+Power the Waveshare board over USB on the bench, or at 5 V through the step-down converter into header J1, never both at once. Never connect it directly to a motorcycle 12 V supply. No road use until applicable mounting, power and environmental gates pass.

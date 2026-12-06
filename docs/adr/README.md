@@ -1,6 +1,6 @@
 # Architecture decision records
 
-Status: proposed Phase 0 decisions, pending owner review. Supersede with new ADRs rather than silently rewriting accepted history. Each record states context, alternatives, decision, consequences and evidence needed.
+Each record carries its own status. ADR-001 to ADR-010 began as proposed Phase 0 decisions; later records note the owner decision and date where there is one. Supersede with new ADRs rather than silently rewriting accepted history. Each record states context, alternatives, decision, consequences and evidence needed.
 
 ## ADR-001 — Modular, phone-optional instrument
 
@@ -70,7 +70,7 @@ storage-adapter concerns. **Gate:** RT-001/002, V02/V05/V09, Issues #4,
 
 ## ADR-011 — Prefer native Google Maps integration research
 
-**Status:** owner preference recorded 2026-11-28; technical selection unresolved. **Context:** working OEM Tripper shows RE-app navigation, but standalone Google Maps did not forward guidance in the tested configuration. **Decision:** prioritize Google Maps-only feasibility if possible, starting with a native iPhone ANCS experiment after board bring-up. Supersedes ADR-002's research priority, not its provider permission gate. **Alternatives:** permitted Google Navigation SDK companion; non-Google options only if owner revisits preference. **Consequences:** no companion app or live integration yet; ANCS data availability and transport design unverified. Existing host contract remains intact. **Gate:** issue #7, provider terms and V06/V07; see [research](../research/navigation.md).
+**Status:** owner preference recorded 2026-11-28; superseded for guidance by ADR-018 (2026-12-03), after native Google Maps sent no turn-by-turn over ANCS. **Context:** working OEM Tripper shows RE-app navigation, but standalone Google Maps did not forward guidance in the tested configuration. **Decision:** prioritize Google Maps-only feasibility if possible, starting with a native iPhone ANCS experiment after board bring-up. Supersedes ADR-002's research priority, not its provider permission gate. **Alternatives:** permitted Google Navigation SDK companion; non-Google options only if owner revisits preference. **Consequences:** no companion app or live integration yet; ANCS data availability and transport design unverified. Existing host contract remains intact. **Gate:** issue #7, provider terms and V06/V07; see [research](../research/navigation.md).
 
 ## ADR-012 — Independent USB prototype power and staged BLE telemetry
 

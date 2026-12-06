@@ -21,7 +21,7 @@ Bench only: the board on USB, the owner's original Tripper on bench power, the o
    - advertised service `01FF0100-BA5E-F4EE-5CA1-EB1E5E4B1CE0`;
    - GATT: 0x1800, 0x1801 and that service, with one characteristic `01FF0101-…`, Write Without Response only, no Notify.
 3. **PacketLogger traces** (Apple Bluetooth logging profile, live iOS trace) of the official app with the original pod: a resume session, then a fresh pairing.
-4. **`pod` bench image** (`live` + ANCS capture + `MFD_POD_LISTEN`), iterated on the bench until the app completed pairing. The final image was built from `a49df0f` plus the changes this commit adds (manifest `dirty=true`): app 2,095,872 B, SHA-256 `ec2d3aa1fcec0a2ebb07a2b459bad4b71f1b28451144e85f04f795e3bcb31743`, flashed at 0x10000 with `nvs` kept. See [firmware/waveshare/README.md](../firmware/waveshare/README.md#tripper-pod-listen-bench).
+4. **`pod` bench image** (`live` + ANCS capture + `MFD_POD_LISTEN`), iterated on the bench until the app completed pairing. The final image was built from `a49df0f` plus the changes this commit adds (manifest `dirty=true`): app 2,095,872 B, SHA-256 `ec2d3aa1fcec0a2ebb07a2b459bad4b71f1b28451144e85f04f795e3bcb31743`, flashed at 0x10000 with `nvs` kept. See [firmware/waveshare/README.md](../firmware/waveshare/README.md#tripper-pod-in-live).
 
 ## Protocol as observed (official app ↔ owner's pod and board)
 

@@ -1,44 +1,61 @@
-# Firmware architecture
+# Firmware
 
-## Target
+Firmware for the ESP32-S3 round AMOLED display that sits in the original Tripper housing. It reads engine data through a Bluetooth OBD-II adapter and takes navigation and the time from the official Royal Enfield app. The original analogue instruments are unchanged. Telemetry needs no phone.
 
-Standalone ESP32-S3 round AMOLED display in original Tripper housing. No phone or Raspberry Pi required during operation. Original analogue instruments remain unchanged.
+## Layout
 
-## Proposed stack
+| Path | Contents |
+|---|---|
+| [`include/mfd`](include/mfd) | Portable C++17 domain logic, header-only, with no ESP-IDF, LVGL or RTOS dependency |
+| [`test`](test) | Host tests for those headers, run by [`.github/workflows/host.yml`](../.github/workflows/host.yml) |
+| [`host`](host) | File and in-memory storage adapters for the host tests and the simulator |
+| [`waveshare`](waveshare) | The ESP-IDF project for the board: panel, touch, Bluetooth links, LVGL faces and bench images ([target README](waveshare/README.md)) |
+| [`docker`](docker), `build.sh` | The pinned build container and the single build entry point ([builds and manifests](docker/README.md)) |
+| [`virtual`](virtual) | Emulator studies in QEMU and esp-emu ([emulator README](virtual/README.md)) |
 
-PlatformIO, C++, LVGL, FreeRTOS where appropriate. Begin with the exact vendor board example and confirmed pin map. No board configuration or embedded firmware executable is committed until the hardware revision is verified.
+## Stack
 
-Separate telemetry providers, display rendering, connection state and logging. Mock provider first; real diagnostic transport only after validation. Mark stale or missing data explicitly; never show simulated data as live. Favor legible large numerals and conservative display refresh rates.
+ESP-IDF v5.5.6 in a container pinned by digest, the vendor board support fetched at a pinned commit, LVGL 8 and the NimBLE Bluetooth host. There is no PlatformIO configuration. Every board image is built with `firmware/build.sh <variant>`; `live` is the image the board runs on the motorcycle.
 
-## Data sources (candidates, not verified)
+Telemetry acquisition, navigation decoding, application state, rendering and logging are separate. The portable headers hold the logic and take time as an explicit argument, so the same code runs in the host tests, the [simulator](../simulator/README.md) and the board image. A value that is missing, stale or unsupported is shown as such; simulated data is never shown as live.
 
-| Metric | Candidate request | Caveat |
+## Data sources
+
+Read-only discovery on the target motorcycle reached the ECU on ISO 15765-4 CAN, 11-bit identifiers at 500 kbit/s, with one responder, `7E8` ([on-bike results](../docs/verification-vgate-bench.md#on-bike-pid-discovery-results-2026-12-02-utc)).
+
+| Metric | Request | Result on the target motorcycle |
 |---|---|---|
-| Oil temperature | 015C | Availability unverified |
-| Intake air temperature | 010F | Availability unverified |
-| ECU module voltage | 0142 | Availability unverified |
-| Adapter voltage | ATRV | Measures adapter supply, not necessarily battery terminals |
-| Internal engine RPM | 010C | Candidate; compatibility with the target ECU is unverified |
-| MAP | 010B | Optional |
-| Engine load | 0104 | Optional |
+| Engine RPM | `010C` | Supported |
+| Oil temperature | `015C` | Supported |
+| Intake air temperature | `010F` | Supported |
+| Battery voltage | `ATRV` | The adapter's own supply reading, shown with a labelled +1.0 V correction ([ADR-016](../docs/adr/README.md)); the raw value is kept for logs |
+| ECU module voltage | `0142` | Not supported by this ECU |
+| Coolant temperature | `0105` | Not supported by this ECU |
+| Other Mode 01 PIDs | per the ECU's bitmaps | Every advertised PID the firmware can decode is polled ([ADR-017](../docs/adr/README.md)); see [OBD acquisition](#obd-acquisition) |
 
-[RoyalEnfieldObd](https://github.com/moca-owner-dev/RoyalEnfieldObd) is an older Interceptor example; compatibility with 2023 US-spec motorcycle is not established. Identify ECU manufacturer/part number, connector, wiring, protocol and actual supported requests first. Prior discussion noted conflicting CAN/K-line descriptions and possible Bosch/Continental variants. Avoid generic adapter purchase until verified. ESP32-S3 supports Wi-Fi and BLE, not Bluetooth Classic. Consider a verified wired interface or documented Wi-Fi/BLE transport. Use read-only diagnostic requests, no ECU writes or actuator commands.
+The adapter is a Vgate iCar Pro BLE 4.0, reached as a Bluetooth LE central. All requests are read-only: no ECU writes, no actuator commands and no clearing of trouble codes. How the readings compare with independent references is recorded in the [verification records](../docs/verification.md), not here.
 
-## Validation
+## Portable modules
 
-Compare reported voltage against a multimeter at the battery; distinguish adapter and ECU supply. Verify temperature units and plausibility. Log timestamps only with confirmed clock/storage support. Handle power loss safely and ensure no parasitic drain when parked. Validate direct sunlight readability before riding. Auxiliary display is not safety-critical.
+| Header in `include/mfd` | Role |
+|---|---|
+| `telemetry.hpp`, `engine.hpp`, `display_format.hpp` | Readings with source, quality and freshness; the running, stopped or unknown engine state; value formatting |
+| `navigation.hpp` | The provider-independent v1 navigation frame: validation, session ordering and freshness ([protocol](../docs/protocol/navigation-ble.md)) |
+| `pod_navigation.hpp` | Translates the Royal Enfield app's Tripper pod frames into v1 navigation frames ([pod record](../docs/verification-tripper-pod.md), ADR-018) |
+| `application.hpp` | The single-owner reducer: owns telemetry, navigation and the OBD stores, publishes value snapshots and schedules recording work ([runtime contract](../docs/runtime.md)) |
+| `recording.hpp`, `record_format.hpp`, `settings.hpp` | Ride sessions, the versioned record format and persisted settings ([recording contract](../docs/protocol/ride-recording.md)), exercised on the host through the `host` storage adapters |
+| `obd*.hpp` | The OBD parser, acquisition state machine and stores ([OBD acquisition](#obd-acquisition)) |
+| `hmi.hpp`, `hmi_navigator.hpp`, `obd_view.hpp`, `gen2_*.hpp` | Second-generation display logic ([Gen2 display logic](#gen2-display-logic)) |
+| `gen3*.hpp` | Third-generation display logic ([Gen3 display logic](#gen3-display-logic)) |
+| `clock.hpp`, `cts.hpp` | UTC civil time, zone rules and rider clock text; Bluetooth Current Time Service decoding and the trust rule for phone time |
+| `ble_adv_gate.h` | When the phone-side advertiser may run beside the adapter link on the one Bluetooth host ([record](../docs/verification-adv-gate.md)) |
+| `uds_scan.hpp`, `uds_session.hpp` | The read-only identifier scanner used by the separate `scanner` image ([design note](../docs/research/did-scanner.md)) |
 
-## Phase 0 implementation boundaries
+See also the [system architecture](../docs/architecture.md), [requirements](../docs/requirements.md) and [verification plan](../docs/verification.md).
 
-[System architecture](../docs/architecture.md), [requirements](../docs/requirements.md), [BLE proposal](../docs/protocol/navigation-ble.md), [verification](../docs/verification.md).
+## Host tests
 
-The phone is optional for telemetry; navigation requires a phone in the initial design. Candidate portable modules: domain samples and quality, telemetry provider, navigation decoder/state, state reducer, display adapter, bounded session logger and board HAL. The portable models are in `include/mfd/telemetry.hpp` and `include/mfd/navigation.hpp`. Host tests use deterministic fixtures and explicitly supplied monotonic time. GitHub Actions runs host validation. The Waveshare board image variants build with `firmware/build.sh <variant>` in a pinned container, each with a build manifest; see [firmware builds and manifests](docker/README.md).
-
-Navigation provider remains undecided; see [research](../docs/research/navigation.md). The BLE state contract is provider-independent. Do not log proprietary map content or require a network connection for engine monitoring.
-
-## Host implementation
-
-See [simulator](../simulator/README.md) for strict C++17 compilation, portable telemetry tests, the desktop fixture and actual rendered snapshots. The simulator exercises the v1 navigation decoder with synthetic frames. The portable recorder uses RPM, an explicit ECU connectivity signal and a monotonic clock. Host file and memory storage adapters exercise recording and settings independently of navigation. See the [recording contract](../docs/protocol/ride-recording.md). The portable application reducer in `include/mfd/application.hpp` owns both live domains, publishes copies and schedules recording work. See the [runtime contract](../docs/runtime.md) and [Phase 1D evidence](../docs/verification-phase-1d.md). Physical BLE and hardware verification remain open.
+The host workflow compiles every test in [`test`](test) with `g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/include` and runs it, together with the Python tool tests; [`host.yml`](../.github/workflows/host.yml) is the complete list. The [simulator README](../simulator/README.md) has the commands for the simulator's own tests, and the sections below give the commands for the OBD and display tests.
 
 ## OBD acquisition
 
@@ -64,7 +81,7 @@ python3 -m unittest discover -s tools/fonts -p "test_*.py"
 
 ## Gen2 display logic
 
-Portable logic for the second-generation display (design record `docs/research/mfd-hmi-gen2.md`, not yet on main). No LVGL, fonts or palette rendering in the first two headers: they return enums and flags, never label text.
+Portable logic for the second-generation display ([design record](../docs/research/mfd-hmi-gen2.md)). The board's `live` image now draws the third generation; of the gen2 face only the Codes screen is still drawn, but gen3 reuses the value classes, the ECU-stale rule and the theme schedule in `hmi.hpp`. No LVGL, fonts or palette rendering in the first two headers: they return enums and flags, never label text.
 
 - `include/mfd/obd_view.hpp`: `ObdView`, the compact value-owned reduction of the OBD stores that `Application::publish()` puts in `ApplicationSnapshot::obd`: six parameter slots (load `0104`, throttle `0111`, manifold pressure `010B`, ignition advance `010E`, short- and long-term trim `0106` and `0107`) with value, unit, quality and acquisition time, and a trouble-code summary (status unknown, none or present; total; the first three entries tagged stored, pending or permanent; de-duplicated, ordered stored, pending, permanent).
 - `Application` owns the parameter and trouble-code stores on the heap (about 14 KB, allocated by `enable_obd()` or by the first accepted OBD event) and accepts `ingest(const obd::ParameterEvent&, now)` and `ingest(const obd::DtcRead&, now)` under the same ECU link-generation rules as telemetry. `set_ecu()` starts and ends the stores' link. The snapshot never embeds the stores.
@@ -72,6 +89,16 @@ Portable logic for the second-generation display (design record `docs/research/m
 - `include/mfd/hmi_navigator.hpp`: the mode cycle (Telemetry, Hybrid, Navigation, Codes while codes exist) on vertical swipes, the 10 s telemetry page rotation (Oil, Engine, Fuel and ignition) and its hold on Oil. The header comment states every rule.
 - `include/mfd/gen2_text.hpp` and `include/mfd/gen2_format.hpp`: the face's placeholder wording in one table (with the characters of formatted values, from which `tools/fonts/gen2_fonts.py` derives each embedded font's glyph set), value formatting with the dash for an unavailable reading and no tilde on the battery, the code-row rule (three rows, or two and "AND N MORE") and the layout arithmetic that turns the record's line boxes into LVGL positions. The LVGL face that draws them is `waveshare/main/gen2_face.cpp` ([Gen2 face](waveshare/README.md#gen2-face)). `simulator/gen2_fixture.hpp` feeds the fixture images' second and third telemetry pages and the Codes mode through the real `Application` ingest; its values are fixture data, not readings.
 - Tests: `test/obd_view_test.cpp`, `test/hmi_test.cpp`, `test/hmi_navigator_test.cpp`, `test/gen2_test.cpp` (formatting, glyph coverage of formatted text, layout arithmetic and the fixture) and `tools/fonts/test_gen2_fonts.py` (the checked-in fonts carry exactly the glyph sets of the label table). The C++ tests are built and run with the other host tests in `.github/workflows/host.yml`; the LVGL drawing itself has no host test.
+
+## Gen3 display logic
+
+Portable logic for the third-generation display ([design record](../docs/research/mfd-hmi-gen3.md)), which `live` draws for Telemetry, Speed and RPM, Navigation and Hybrid. The LVGL face is `waveshare/main/gen3_face.cpp` ([Gen3 face](waveshare/README.md#gen3-face)).
+
+- `include/mfd/gen3_navigator.hpp`: the mode cycle on vertical swipes (Telemetry, Speed and RPM, Hybrid, Navigation, and Codes while codes exist), the 5 s telemetry page rotation with no holds, and horizontal paging with its pause. The header comment states every rule.
+- `include/mfd/gen3.hpp`: the single "no engine data" state, ride time, the RPM arc segments and the charge needle driven by averaged battery voltage; `GuidanceHold`, the greyed grace that keeps the last instruction through a short phone drop; and `CruiseGate`, which decides when the road-ahead cruise view gives way to the turn arrow. Values the record marks as placeholders are configuration fields.
+- `include/mfd/gen3_text.hpp`: every string the gen3 screens can draw, from which `tools/fonts/gen3_fonts.py` generates the fonts with exactly the glyphs needed. After editing a string, rerun that script and `tools/fonts/test_gen3_fonts.py`.
+- `include/mfd/gen3_retained.hpp` and `include/mfd/gen3_speed_update.hpp`: the retained-scene bookkeeping that lets the face change objects in place and invalidate only what differs ([record](../docs/verification-speedrpm-redraw.md)).
+- Tests: `test/gen3_test.cpp`, `test/gen3_retained_test.cpp`, `test/gen3_speed_update_test.cpp` and three independently written black-box suites (`test/gen3_independent_test.cpp`, `test/gen3_face_independent_test.cpp`, `test/gen3_nav_independent_test.cpp`), all run by the host workflow. The LVGL drawing itself has no host test.
 
 ## OBD replay
 

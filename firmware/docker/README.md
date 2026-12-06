@@ -15,7 +15,7 @@ firmware/build.sh dashboard obd     # several, in order
 firmware/build.sh all               # the images that run on the bike (what CI builds)
 ~~~
 
-**Retired variants (owner decision, 2026-12-02).** `rtc`, `wifi`, `ble-central`, `ble-peripheral`, `ble-dual`, `cts`, `cts-persist`, `vgate`, `vgate-cts` and `coex` are finished qualification benches whose results are in the verification records. They remain in the table and still build when named, so a record's image can be rebuilt, but `all` and CI skip them. Nothing checks that they still compile, and `build.sh` prints a note when one is named. Retiring them cut a CI firmware run from 15 builds (23–37 min in CI on 2026-12-02) to 5.
+**Retired variants (owner decision, 2026-12-02).** `rtc`, `wifi`, `ble-central`, `ble-peripheral`, `ble-dual`, `cts`, `cts-persist`, `vgate`, `vgate-cts` and `coex` are finished qualification benches whose results are in the verification records. They remain in the table and still build when named, so a record's image can be rebuilt, but `all` and CI skip them. Nothing checks that they still compile, and `build.sh` prints a note when one is named. Retiring them cut a CI firmware run from 15 builds (23–37 min in CI on 2026-12-02) to 5; since the later decision that CI builds only bike images, `all` and CI build `live` alone (`CI_IMAGES` in `build.sh`).
 
 Every named variant is attempted; the command fails at the end if any did. Each variant builds from a clean `firmware/waveshare/builds/<variant>/` (ignored by git), with its own
 `sdkconfig` there, and writes `builds/<variant>/mfd-build-manifest.json`. Flash as before, from that
@@ -146,7 +146,7 @@ the host, where Git can read every kind of checkout:
 |---|---|
 | clean, at tag `v0.1.0` | `v0.1.0` |
 | clean, 3 commits after it | `v0.1.0-3-g<12-hex commit>` |
-| no `vX.Y.Z` tag in its history (today, and CI pull-request builds, whose shallow checkout has no tags) | `v0.0.0-g<12-hex commit>` |
+| no `vX.Y.Z` tag in its history (a checkout without tags, such as CI pull-request builds, whose shallow checkout has none) | `v0.0.0-g<12-hex commit>` |
 | any of these with `git status --porcelain` non-empty | the same with `-dirty` |
 
 Only tags of the form `vX.Y.Z` count; tags with a suffix (`v0.2.0-rc1`) are ignored. A version longer than
