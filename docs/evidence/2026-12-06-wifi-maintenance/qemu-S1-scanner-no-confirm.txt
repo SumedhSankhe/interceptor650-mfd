@@ -22,3 +22,4 @@ STUB normal-35s running=factory boot=factory state=no-ota-state version=1
 STUB slot ota_0 state=aborted
 STUB slot ota_1 state=no-ota-state
 STUB slot ota_2 state=no-ota-state
+STUB normal run complete

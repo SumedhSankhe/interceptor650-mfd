@@ -39,6 +39,12 @@ STUB normal running=ota_1 boot=ota_1 state=valid version=1
 STUB slot ota_0 state=valid
 STUB slot ota_1 state=valid
 STUB slot ota_2 state=no-ota-state
+STUB back-from-scanner running=ota_1 boot=ota_1 state=valid version=1
+STUB slot ota_0 state=valid
+STUB slot ota_1 state=valid
+STUB slot ota_2 state=no-ota-state
+STUB install target=ota_2 header=bad-magic
+STUB install of the crashing update failed
 MAINT healthy=1 uptime_ms=30000 counts=0
 STUB normal-35s running=ota_1 boot=ota_1 state=valid version=1
 STUB slot ota_0 state=valid

@@ -48,7 +48,6 @@ STUB install set_boot=ESP_OK
 STUB restarting into the crashing update
 rst:0xc (RTC_SW_CPU_RST),boot:0x4 (SPI_FLASH_BOOT)
 MAINT test-fault=crash-before-confirm
-abort() was called at PC 0x4200966b on core 0
 rst:0xc (RTC_SW_CPU_RST),boot:0x4 (SPI_FLASH_BOOT)
 MAINT boot=normal slot=ota_1 request=0 unhealthy_boots=2 crash=0 power=0 reset_class=other pending_verify=0
 STUB normal running=ota_1 boot=ota_1 state=undefined version=1
@@ -60,3 +59,4 @@ STUB slot ota_0 state=no-ota-state
 STUB slot ota_1 state=undefined
 STUB slot ota_2 state=aborted
 STUB final running=ota_1
+MAINT healthy=1 uptime_ms=30000 counts=0

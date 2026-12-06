@@ -59,3 +59,11 @@ SCANNER restart
 rst:0xc (RTC_SW_CPU_RST),boot:0x4 (SPI_FLASH_BOOT)
 SCANNER mode=2 running=ota_0 state=valid
 SCANNER confirm=ESP_OK
+SCANNER restart
+rst:0xc (RTC_SW_CPU_RST),boot:0x4 (SPI_FLASH_BOOT)
+SCANNER mode=2 running=ota_0 state=valid
+SCANNER confirm=ESP_OK
+SCANNER restart
+rst:0xc (RTC_SW_CPU_RST),boot:0x4 (SPI_FLASH_BOOT)
+SCANNER mode=2 running=ota_0 state=valid
+SCANNER confirm=ESP_OK

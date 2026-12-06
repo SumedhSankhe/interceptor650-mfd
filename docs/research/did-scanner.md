@@ -30,7 +30,8 @@ So no identifier list is invented or copied. The scan order below is a heuristic
 | `factory` | app | `0x10000` | 3 MB | `live` (unchanged address: an app-only flash of `live` still works) |
 | `otadata` | data/ota | `0x310000` | `0x2000` | which slot boots; blank = `factory` |
 | `ota_0` | app | `0x320000` | 3 MB | the **scanner** image |
-| `ota_1` | app | `0x800000` | 3 MB | reserved for #116 (desktop firmware update). Unused here. |
+| `ota_1` | app | `0x800000` | 4 MiB | #116 update slot A (4 MiB since the owner's decision of 2026-12-06; was 3 MB). Unused here. |
+| `ota_2` | app | `0xC00000` | 4 MiB | #116 update slot B, ends at `0x1000000` (the end of the flash). Unused here. |
 
 `0x620000`-`0x7FFFFF` stays free; the startup-fault test image reads a raw flash word at `0x700000`. Sizes today:
 `live` 2,335,264 bytes and `scanner` 2,324,448 bytes, each in a 3,145,728-byte slot (build record below).
