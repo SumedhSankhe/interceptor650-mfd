@@ -1,6 +1,6 @@
 # Host MFD simulator
 
-A 466 × 466 circular SVG display, driven by portable C++17 telemetry and navigation models intended for later embedded integration. The Python standard library and compiled fixture run entirely on loopback. Synthetic v1 packets and explicit link events exercise the same decoder and freshness checks covered by the host tests.
+A 466 × 466 circular SVG display, driven by the same portable C++17 telemetry, navigation and runtime headers the board firmware uses. Its renderer is the Phase 1 baseline face, not the display the board draws today: the current third-generation face is drawn by the firmware, and its browser renders and ride replays are in the [gen3 design record](../docs/research/mfd-hmi-gen3.md) and on the [project site](https://sumedhsankhe.github.io/interceptor650-mfd/). The Python standard library and compiled fixture run entirely on loopback. Synthetic v1 packets and explicit link events exercise the same decoder and freshness checks covered by the host tests.
 
 ## Preview
 
@@ -88,6 +88,9 @@ candidate for owner review. See the [RTC record](../docs/verification-rtc.md).
 - `firmware/include/mfd/clock.hpp` and `firmware/test/clock_test.cpp`: UTC civil time, zone rules, rider clock text and PCF85063A decoding.
 - `firmware/include/mfd/cts.hpp` and `firmware/test/cts_test.cpp`: Bluetooth Current Time Service decoding, local-to-UTC conversion and the trust decision for phone time.
 - `fixture.cpp` and `runtime_fixture.hpp`: deterministic runtime replay and snapshot projection.
+- `gen2_fixture.hpp`: fixture OBD parameters and trouble codes, fed through the real `Application` ingest; the board's mock images use it too.
+- `obd_replay.cpp`: replays an adapter capture through the portable OBD parser and runtime; see "OBD replay" in the [firmware README](../firmware/README.md#obd-replay).
+- `design_gallery/`: the comparative face study (Cool minimalist, Warm minimalist, Instrument-inspired) and the rider clock study.
 - `render.py`: SVG viewport; navigation fixture and telemetry are independently selectable.
 - `server.py` and `index.html`: desktop-only HTTP bridge and controls.
 - `test_render.py`: 168 mode/fixture/unit combinations, invalid selectors and snapshot consistency.
@@ -97,6 +100,6 @@ candidate for owner review. See the [RTC record](../docs/verification-rtc.md).
 
 Local Linux: GCC 14.2.0, Python 3.13.5. Strict C++17 compilation and assertion executable passed; Python renderer suite passed all three test methods, including 96 combinations; local HTTP responses checked against renderer for all 96 combinations, Fahrenheit display and invalid-selector HTTP 400. Three SVG snapshots captured and rasterized to PNG for inspection. The browser environment blocked navigation, so interactive browser controls were not end-to-end tested; verify locally. No embedded build, real sensors, Bluetooth, GPS, or environmental tests run. No temperature or voltage alarm thresholds defined. V02 is partially addressed, not a hardware validation pass.
 
-## Next
+## Relation to the board firmware
 
-Review visual hierarchy at actual 1.43-inch scale. Board-specific LVGL adaptation depends on the exact module revision and vendor example. No paid provider or permanent electrical design selected.
+The LVGL port this simulator prepared for exists: see the [board target README](../firmware/waveshare/README.md). The simulator remains the place to exercise the portable runtime, recording and navigation logic without hardware. The OBD, pod-navigation and gen3 display logic have host tests but no simulator view; the [firmware README](../firmware/README.md) lists them. A desktop viewport is not proof of readability on the 1.43-inch panel.

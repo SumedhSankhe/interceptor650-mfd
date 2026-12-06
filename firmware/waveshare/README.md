@@ -1,9 +1,14 @@
-# Physical mock dashboard
+# Waveshare board target
 
-The flashed face is the second-generation design ([design record](../../docs/research/mfd-hmi-gen2.md)): Telemetry
-(Oil, Engine, Fuel and ignition), Hybrid, Navigation and Codes, in a Night and a Day (paper ground) palette. The
-earlier Cool minimalist, Warm minimalist and Instrument-inspired faces stay in the tree as source only (see
-[Earlier faces](#earlier-faces-source-only)).
+The ESP-IDF project for the Waveshare ESP32-S3 1.43-inch touch AMOLED: the panel and touch drivers, the two
+Bluetooth links, the LVGL faces and the bench images. The portable logic it draws from is in
+[`firmware/include/mfd`](../include/mfd) ([firmware README](../README.md)).
+
+The flashed face is the third-generation design ([design record](../../docs/research/mfd-hmi-gen3.md)): Telemetry
+(Health, Riding and Tuning pages), Speed and RPM, Hybrid and Navigation, in a Night and a Day (paper ground)
+palette; see [Gen3 face](#gen3-face). The Codes screen is still drawn by the second-generation face
+([Gen2 face](#gen2-face)). The earlier Cool minimalist, Warm minimalist and Instrument-inspired faces stay in the
+tree as source only (see [Earlier faces](#earlier-faces-source-only)).
 
 Build every image with `firmware/build.sh <variant>` from the repository root
 (`firmware/build.sh --list` for the variants); see [firmware builds and manifests](../docker/README.md).
@@ -25,14 +30,14 @@ The `idf.py` commands in the sections below are each variant's options, as encod
 
 ## Live image and capturing its log
 
-`firmware/build.sh live` is the base image (owner, 2026-12-02). It runs the Vgate OBD acquisition, the Tripper pod stand-in for the official Royal Enfield app (navigation and the rider clock, folded in on 2026-12-03, ADR-018; see [Tripper pod](#tripper-pod-in-live)), and the gen2 face with touch. The Current Time Service client is still built, but the board no longer starts Bluetooth pairing on the phone link, so CTS time only arrives from an already bonded, encrypted link. It plays the startup animation once at power-on, about 4.4 s with the ribbon, and the radios (NimBLE, the Vgate link and the phone/pod link) start during it, from 2026-12-05 (`-DMFD_STARTUP_PARALLEL_LINKS=ON`, [record](../../docs/verification-parallel-links.md); the animation itself: [record](../../docs/verification-startup-animation.md)); `-DMFD_STARTUP_ANIMATION=ON` is the build option and only `live` sets it. Flash the app only, at 0x10000, and keep the board's `nvs`, which holds its static identity address (what the Royal Enfield app remembers) and any phone bond.
+`firmware/build.sh live` is the base image (owner, 2026-12-02). It runs the Vgate OBD acquisition, the Tripper pod stand-in for the official Royal Enfield app (navigation and the rider clock, folded in on 2026-12-03, ADR-018; see [Tripper pod](#tripper-pod-in-live)), and the gen3 face with touch. The Current Time Service client is still built, but the board no longer starts Bluetooth pairing on the phone link, so CTS time only arrives from an already bonded, encrypted link. It plays the startup animation once at power-on, about 4.4 s with the ribbon, and the radios (NimBLE, the Vgate link and the phone/pod link) start during it, from 2026-12-05 (`-DMFD_STARTUP_PARALLEL_LINKS=ON`, [record](../../docs/verification-parallel-links.md); the animation itself: [record](../../docs/verification-startup-animation.md)); `-DMFD_STARTUP_ANIMATION=ON` is the build option and only `live` sets it. Flash the app only, at 0x10000, and keep the board's `nvs`, which holds its static identity address (what the Royal Enfield app remembers) and any phone bond.
 
-The board stores no logs. Its only diagnostic record is the text it prints on the USB serial port:
+The board's diagnostic record is the text it prints on its console. `live` also writes that text to a microSD card when one is fitted ([SD card ride log](#sd-card-ride-log-development)); without a card it exists only on the USB serial port. The console prints:
 - `OBD status` every 5 s (link state, timeouts, reconnects, heap, `stack_hwm`);
 - `OBD ev`, `OBD param` and `OBD dtc` as values and trouble-code reads arrive, plus an `OBD sum` summary;
 - `CTS` lines for phone time reads and clock sets.
 
-Whatever powers the board over USB must also capture that log. Use `tools/cts/bench.py`:
+Without a card, whatever powers the board over USB must also capture that log. Use `tools/cts/bench.py`:
 - It opens the port with DTR and RTS deasserted, so the board does not reset and the phone stays connected.
 - It stamps every line with the host's UTC time.
 - It reopens the port after a board power cycle.
@@ -147,8 +152,8 @@ The board stands in for a Royal Enfield Tripper navigation pod, so the official 
 - **Security.** The pod link is unencrypted, as on the real pod. The board never starts Bluetooth pairing in this variant: doing so put an iOS system PIN prompt in front of the app's own PIN and the SMP timeout ended the link. No link is dropped for lack of encryption. The iPhone time service (CTS) therefore cannot be read here.
 - **GATT.** The board hosts the pod service with the write-without-response characteristic `01FF0101-...`. As a GATT client it discovers the phone's mirror service and characteristic by UUID once the CTS and ANCS clients are idle, retries with backoff, and writes replies there with Write Without Response.
 - **Replies**, only where the owner's real pod replied: `21 01` makes a random PIN (logged and shown as `PIN nnnnnn` in a small overlay, the only text the overlay ever shows; a correct PIN, a navigation or resume frame, or a disconnect hides it), no reply; `20` plus six digits gives `20 01` (match) or `20 00`; `03 00` gives `03 12 10 01` (captured from the real pod; without it the app drops the link about 40 s later); `30 00` gives `30` plus the 9-character id. Every other frame is logged only. Frames are 20 bytes with CRC-16/CCITT-FALSE over bytes 0-17 (`pod_frame.h`).
-- **Navigation into the face.** Each CRC-valid navigation frame (`10 …`) goes through the portable translator in `firmware/include/mfd/pod_navigation.hpp` (`pod_nav.cpp`) into the live application as a v1 navigation frame. The pod link is the application's phone link, with every-state freshness: whatever the app last sent goes stale 3 s after its last frame (it resends about every 1.3 s), and a disconnect shows the phone as offline at once. Icons and units come from the community-documented table (`community_interpretation`, owner decision 2026-12-03): arrows and distances show in the Navigation and Hybrid modes, `1C` shows "Rerouting", a destination icon at 0 m shows "Arrived", and an unlisted icon or unit shows "No guidance", never a guessed arrow. `live` and `ancs` do not compile this path.
-- **Clock.** The app's set-time frame `50 hh mm` (hour byte bits 7-6 `10` = PM, `01` = AM, bits 5-0 the 12-hour hour; `pod_time_hour24` in `pod_frame.h`) sets a local hours-and-minutes clock, advanced by the monotonic timer and shown on the gen2 face while no trusted time exists (owner, 2026-12-02). It has no date, seconds or zone and is never written to the RTC; it is lost at power-off until the app reconnects.
+- **Navigation into the face.** Each CRC-valid navigation frame (`10 …`) goes through the portable translator in `firmware/include/mfd/pod_navigation.hpp` (`pod_nav.cpp`) into the live application as a v1 navigation frame. The pod link is the application's phone link, with every-state freshness: whatever the app last sent goes stale 3 s after its last frame (it resends about every 1.3 s), and a disconnect shows the phone as offline at once. Icons and units come from the community-documented table (`community_interpretation`, owner decision 2026-12-03): arrows and distances show in the Navigation and Hybrid modes, `1C` shows "Rerouting", a destination icon at 0 m shows "Arrived", and an unlisted icon or unit shows "No guidance", never a guessed arrow.
+- **Clock.** The app's set-time frame `50 hh mm` (hour byte bits 7-6 `10` = PM, `01` = AM, bits 5-0 the 12-hour hour; `pod_time_hour24` in `pod_frame.h`) sets a local hours-and-minutes clock, advanced by the monotonic timer and shown on the face while no trusted time exists (owner, 2026-12-02). It has no date, seconds or zone and is never written to the RTC; it is lost at power-off until the app reconnects.
 
 Console commands (USB serial, via `pod <command>`):
 
@@ -199,15 +204,49 @@ python tools/capture_boot.py COM3 PRIVATE/boot.log --seconds 42
 ~~~
 
 Use an existing private output directory and an unused log filename. A vertical
-swipe changes mode (Telemetry, Hybrid, Navigation, then Codes while codes exist);
-a horizontal swipe and a tap do nothing. Telemetry rotates Oil, Engine, and Fuel
-and ignition every 10 s. The 18-second fixture loops; steps 3–7 include guidance.
+swipe changes mode (Telemetry, Speed and RPM, Hybrid, Navigation, then Codes while
+codes exist). In Telemetry a horizontal swipe pages Health, Riding and Tuning, which
+otherwise rotate every 5 s; a tap does nothing. The 18-second fixture loops; steps 3–7
+include guidance.
 All inputs are simulated and storage is in memory. The checked-in icon masks use
 the desktop SVG paths. Regeneration uses generate_maneuvers.py with resvg-py
 0.5.0 and Pillow 13.0.0; it also writes `main/cruise_glyph.inc`, the gen3 cruise
 view's road-ahead glyph, in the same format.
 
+## Gen3 face
+
+Source: `main/gen3_face.cpp` draws Telemetry, Speed and RPM, Navigation and Hybrid from what the portable logic
+derives (`include/mfd/gen3.hpp`, `gen3_navigator.hpp`, and the value classes and theme schedule in `hmi.hpp`). It
+owns the gen3 navigator, the ride timer and the voltage average, and passes the Codes mode to the gen2 face. The
+design, the owner decisions and the items still marked as placeholders are in the
+[design record](../../docs/research/mfd-hmi-gen3.md).
+
+- **Modes.** A vertical swipe cycles Telemetry, Speed and RPM, Hybrid, Navigation, and Codes while codes exist.
+- **Telemetry.** Three pages of four equal tiles: Health (oil, intake air, battery, ride time), Riding (RPM, speed,
+  load, throttle) and Tuning (manifold pressure, ignition advance, short-term trim for each bank). Pages rotate
+  every 5 s; a horizontal swipe pages by hand and pauses the rotation. Lost engine data shows one ECU-chip icon
+  and dashes; the battery tile keeps its value while only the ECU is silent, because it comes from the adapter.
+- **Speed and RPM.** Speed in blocky digits, RPM digits with a rim arc, and a charge needle driven by averaged
+  battery voltage.
+- **Navigation and Hybrid.** The turn arrow and its distance, a rim proximity ring, the "then" hint, the
+  roundabout exit number, and a bottom line with the route distance remaining and phone-state icons. While the
+  next turn is far away a road-ahead glyph replaces the arrow (the cruise view). A short phone drop keeps the
+  last instruction greyed. Hybrid adds oil and battery tiles under the turn. The data comes from the Royal
+  Enfield app's frames ([Tripper pod](#tripper-pod-in-live)).
+- **Theme.** Night and Day, switched by the rider clock as on gen2; there is no manual switch.
+- **Redraw.** In `live` the scenes are retained (`-DMFD_GEN3_RETAINED_SPEED=ON`, `-DMFD_GEN3_RETAINED_SCENES=ON`):
+  objects are changed in place and only what differs is invalidated
+  ([record](../../docs/verification-speedrpm-redraw.md)).
+- **Wording, fonts and icons.** Strings are in `include/mfd/gen3_text.hpp`. `tools/fonts/gen3_fonts.py` generates
+  `main/gen3_l<size>.c` (Liberation Sans Bold) and `main/gen3_o<size>.c` (Orbitron Black, the Speed and RPM
+  digits) with exactly the glyphs those strings need; sources, hashes and licences are in
+  `main/font-notices.txt`. `tools/icons/gen3_icons.py` generates `main/gen3_icons.c`. A label that needs a glyph
+  its font lacks draws blank, so after editing wording run
+  `python -m unittest discover -s tools/fonts -p "test_*.py"`.
+
 ## Gen2 face
+
+In flashed images the gen2 face now draws only the Codes screen; the gen3 face calls it for that mode. Its Telemetry, Hybrid and Navigation screens remain in the source, and the paragraphs below describe the face as built for all four.
 
 Source: `main/gen2_face.cpp` draws what the portable logic derives (`include/mfd/hmi.hpp`, `hmi_navigator.hpp`) at the
 design record's coordinates. The face rebuilds every LVGL object per render, as the earlier faces did, and the render
