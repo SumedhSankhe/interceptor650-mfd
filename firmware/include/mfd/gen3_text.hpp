@@ -14,17 +14,13 @@
 //   MFD_GEN3_DYNAMIC(X)  X(family, size in px, "characters")           characters of values formatted at run time
 
 // Static text. Tile headers are 23 px; the Speed and RPM labels 19 px; the meter letters 23 px Orbitron.
-// Navigation and Hybrid: EXIT, THEN and NEXT (the cruise view's corner label) 19 px, the bottom line's warnings 23 px and its route distance 30 px. Their distance numbers use gen2_76, the units
+// Navigation and Hybrid: EXIT, THEN and NEXT (the cruise view's corner label) 19 px, the bottom line's route distance 30 px (its phone states are icons only, owner 2026-12-06). Their distance numbers use gen2_76, the units
 // 30 px, and the Hybrid tile values gen2_44 (gen2 fonts already in the image).
 #define MFD_GEN3_TEXT(X) \
     X(nav_exit, L, 19, "EXIT") \
     X(nav_then, L, 19, "THEN") \
     X(nav_next, L, 19, "NEXT") \
     X(nav_call, L, 23, "Incoming call") \
-    X(nav_lowbat, L, 23, "Phone battery low") \
-    X(nav_nodata, L, 23, "No mobile data") \
-    X(nav_reconnecting, L, 23, "Reconnecting") \
-    X(nav_offline, L, 23, "Phone offline") \
     X(unit_c, L, 23, "°C") \
     X(unit_f, L, 23, "°F") \
     X(unit_v, L, 23, "V") \
