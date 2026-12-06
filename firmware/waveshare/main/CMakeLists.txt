@@ -284,6 +284,10 @@ if(MFD_MAINTENANCE)
     target_sources(${COMPONENT_LIB} PRIVATE maint_boot.c maint_server.c maint_screen.c)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_MAINTENANCE=1)
     target_add_binary_data(${COMPONENT_LIB} "${CMAKE_CURRENT_LIST_DIR}/maint_page.html" TEXT)
+    if(MFD_MAINT_BENCH)
+        # Test-file generator for the speed record (`mkbench`); local variant only, never distributed.
+        target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_MAINT_BENCH=1)
+    endif()
     if(DEFINED MFD_MAINT_TEST_FAULT)
         # Test images only (never distribute): 1 = crash before confirming, 2 = hang before confirming,
         # 3 = crash in the normal boot only (maintenance works).

@@ -7,7 +7,7 @@
 #include <iostream>
 
 namespace {
-mfd_maint_entry_input good() { // adapter linked, stationary, engine idling
+mfd_maint_entry_input good() { // adapter linked, stationary, warm idle, throttle closed (0111 about 16 %)
     mfd_maint_entry_input in{};
     in.speed_rpm_screen_shown = true;
     in.in_centre = true;
@@ -17,6 +17,8 @@ mfd_maint_entry_input good() { // adapter linked, stationary, engine idling
     in.uptime_ms = 10 * 60 * 1000;
     in.speed_kmh = {true, 0.0};
     in.rpm = {true, 1100.0};
+    in.throttle_pct = {true, 16.0};
+    in.data_ok_throughout = true;
     return in;
 }
 mfd_maint_entry_input bench() { // adapter never linked since power-on, long after power-on, long press
@@ -29,15 +31,37 @@ mfd_maint_entry_input bench() { // adapter never linked since power-on, long aft
 }
 
 // Row 1: adapter linked.
-void linked_allowed_for_fresh_zero_speed_and_idle_rpm() {
-    auto in = good();
+void linked_allowed_for_zero_speed_and_closed_throttle() {
+    auto in = good(); // warm idle
     assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_ALLOWED);
-    in.rpm.value = 0.0; // engine off is still fine
+    in.rpm.value = 1700.0; // cold fast idle with the throttle closed: no RPM limit
     assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_ALLOWED);
-    in.rpm.value = MFD_MAINT_IDLE_RPM_MAX; // the limit itself is inside
+    in.rpm.value = 0.0; // engine off is fine too
     assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_ALLOWED);
+    in.rpm.value = 9000.0; // RPM has no limit of its own; the throttle and speed rules are what count
+    assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_ALLOWED);
+    in = good();
+    in.throttle_pct.value = MFD_MAINT_CLOSED_THROTTLE_MAX_PCT; // the threshold itself is inside
+    assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_ALLOWED);
+    in = good();
     in.held_ms = 60000;
     assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_ALLOWED);
+}
+
+void throttle_open_refused_at_any_rpm() {
+    for (double rpm : {0.0, 1100.0, 1700.0, 2000.0, 4000.0}) {
+        auto in = good();
+        in.rpm.value = rpm;
+        in.throttle_pct.value = MFD_MAINT_CLOSED_THROTTLE_MAX_PCT + 0.1; // opened to raise the idle
+        assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_THROTTLE_OPEN);
+        in.throttle_pct.value = 60.0;
+        assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_THROTTLE_OPEN);
+    }
+    auto in = good();
+    in.throttle_pct.value = std::nan("");
+    assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_THROTTLE_OPEN);
+    in.throttle_pct.value = -1.0; // not a physical value
+    assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_THROTTLE_OPEN);
 }
 
 // Row 3: linked but values unknown.
@@ -49,27 +73,35 @@ void unknown_is_not_zero() {
     in.rpm = {false, 1000.0}; // a leftover value with fresh_valid false is ignored
     assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_RPM_UNKNOWN);
     in = good();
+    in.throttle_pct = {false, 16.0}; // a stale throttle reading is refused, whatever its last value
+    assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_THROTTLE_UNKNOWN);
+    in = good();
+    in.throttle_pct = {false, 0.0};
     in.speed_kmh = {false, 0.0};
     in.rpm = {false, 0.0};
     assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_SPEED_UNKNOWN);
 }
 
-void linked_refused_when_moving_or_revving() {
+void freshness_must_hold_for_the_whole_press() {
     auto in = good();
+    in.data_ok_throughout = false; // a sample in the middle of the press was stale, although the last one is fine
+    assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_DATA_LOST_DURING_PRESS);
+    in.throttle_pct = {false, 0.0}; // and a stale last sample is reported as such
+    assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_THROTTLE_UNKNOWN);
+    // The per-sample check used during the press is the same value check the gate makes.
+    in = good();
+    assert(mfd_maint_data_check(&in) == MFD_MAINT_ENTRY_ALLOWED);
     in.speed_kmh.value = 0.5;
-    assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_SPEED_NOT_ZERO);
+    assert(mfd_maint_data_check(&in) == MFD_MAINT_ENTRY_SPEED_NOT_ZERO);
     in = good();
     in.speed_kmh.value = std::nan("");
-    assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_SPEED_NOT_ZERO);
-    in = good();
-    in.rpm.value = MFD_MAINT_IDLE_RPM_MAX + 1.0;
-    assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_RPM_ABOVE_IDLE);
-    in.rpm.value = std::nan("");
-    assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_RPM_ABOVE_IDLE);
-    in.rpm.value = -5.0; // not a physical value
-    assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_RPM_ABOVE_IDLE);
+    assert(mfd_maint_data_check(&in) == MFD_MAINT_ENTRY_SPEED_NOT_ZERO);
     in = good();
     in.speed_kmh.value = -0.0; // negative zero is zero
+    assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_ALLOWED);
+    // The bench path does not use the flag.
+    in = bench();
+    in.data_ok_throughout = false;
     assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_ALLOWED);
 }
 
@@ -322,9 +354,10 @@ void passwords() {
 } // namespace
 
 int main() {
-    linked_allowed_for_fresh_zero_speed_and_idle_rpm();
+    linked_allowed_for_zero_speed_and_closed_throttle();
+    throttle_open_refused_at_any_rpm();
     unknown_is_not_zero();
-    linked_refused_when_moving_or_revving();
+    freshness_must_hold_for_the_whole_press();
     no_adapter_path();
     adapter_lost_is_refused();
     gesture_conditions();

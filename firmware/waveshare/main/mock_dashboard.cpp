@@ -150,13 +150,25 @@ unsigned layout_conflicts() {
 // when the OBD link reports speed = 0 and RPM = 0 as fresh, valid values (mfd_maint_entry_gate, host-tested). A refused
 // press prints the reason on the console and does nothing else. No other touch gesture is added.
 struct MaintPress {
-    bool active = false, started_in_centre = false, decided = false;
-    std::int64_t start_ms = 0;
+    bool active = false, started_in_centre = false, decided = false, data_ok = true;
+    std::int64_t start_ms = 0, last_sample_ms = 0;
 } maint_press;
 
 mfd_maint_signal maint_signal(const std::optional<double> &value, Quality quality) {
     const bool ok = value && quality == Quality::Valid && std::isfinite(*value);
     return {ok, ok ? *value : 0.0};
+}
+
+// The readings the gate needs, from one application snapshot (freshness is the application's own: a reading that has
+// aged out of its tier's staleness limit arrives as Quality::Stale and is not "fresh_valid").
+void maint_fill_readings(mfd_maint_entry_input &in) {
+    const auto s = make_snapshot();
+    const auto speed = s.obd.at(ParamSlotId::VehicleSpeed);
+    const auto throttle = s.obd.at(ParamSlotId::ThrottlePosition);
+    const auto &rpm = s.telemetry[unsigned(Metric::Rpm)];
+    in.speed_kmh = maint_signal(speed.value, speed.quality);
+    in.throttle_pct = maint_signal(throttle.value, throttle.quality);
+    in.rpm = maint_signal(rpm.value, rpm.quality);
 }
 
 void maintenance_press_event(lv_event_t *event) {
@@ -169,31 +181,39 @@ void maintenance_press_event(lv_event_t *event) {
     lv_point_t point{};
     lv_indev_get_point(lv_indev_get_act(), &point);
     const bool centre = mfd_maint_in_centre(point.x, point.y, 466, 466, MFD_MAINT_CENTRE_RADIUS_PX);
+    const auto now = std::int64_t(now_ms());
     if (code == LV_EVENT_PRESSED) {
-        maint_press = {true, centre, false, std::int64_t(now_ms())};
+        maint_press = {true, centre, false, true, now, 0};
         return;
     }
     if (!maint_press.active || maint_press.decided) return;
-    const auto held = std::int64_t(now_ms()) - maint_press.start_ms;
+    const auto held = now - maint_press.start_ms;
+    const bool linked = vgate_link_connected();
+    // With the adapter linked, the readings are sampled about every 250 ms during the press: one stale, missing or
+    // out-of-range sample spoils the press (the gate then refuses it with data-lost-during-press).
+    if (linked && now - maint_press.last_sample_ms >= 250) {
+        maint_press.last_sample_ms = now;
+        mfd_maint_entry_input sample{};
+        maint_fill_readings(sample);
+        if (mfd_maint_data_check(&sample) != MFD_MAINT_ENTRY_ALLOWED) maint_press.data_ok = false;
+    }
     if (held < std::int64_t(MFD_MAINT_HOLD_MS)) return;
     // The gate judges the longer no-adapter hold; keep the press open until it could be met, then decide once.
-    if (!vgate_link_connected() && !vgate_link_ever_connected() && held < std::int64_t(MFD_MAINT_NO_ADAPTER_HOLD_MS)) return;
+    if (!linked && !vgate_link_ever_connected() && held < std::int64_t(MFD_MAINT_NO_ADAPTER_HOLD_MS)) return;
     maint_press.decided = true; // one decision per press
-    const auto s = make_snapshot();
-    const auto speed = s.obd.at(ParamSlotId::VehicleSpeed);
-    const auto &rpm = s.telemetry[unsigned(Metric::Rpm)];
     mfd_maint_entry_input in{};
+    maint_fill_readings(in);
     in.speed_rpm_screen_shown = gen3_face_mode() == gen3::Mode::SpeedRpm;
     in.in_centre = maint_press.started_in_centre && centre;
     in.held_ms = std::uint32_t(held);
-    in.adapter_linked_now = vgate_link_connected();      // the real link state, not telemetry
+    in.adapter_linked_now = linked; // the real link state, not telemetry
     in.adapter_ever_linked = vgate_link_ever_connected();
     in.uptime_ms = std::uint64_t(esp_timer_get_time() / 1000);
-    in.speed_kmh = maint_signal(speed.value, speed.quality);
-    in.rpm = maint_signal(rpm.value, rpm.quality);
+    in.data_ok_throughout = maint_press.data_ok;
     const auto verdict = mfd_maint_entry_gate(&in);
-    printf("MAINT entry gate=%s speed_known=%d rpm_known=%d held_ms=%u\n", mfd_maint_entry_name(verdict),
-           in.speed_kmh.fresh_valid, in.rpm.fresh_valid, unsigned(in.held_ms));
+    printf("MAINT entry gate=%s linked=%d speed_known=%d throttle_known=%d rpm_known=%d held_ms=%u\n",
+           mfd_maint_entry_name(verdict), in.adapter_linked_now, in.speed_kmh.fresh_valid, in.throttle_pct.fresh_valid,
+           in.rpm.fresh_valid, unsigned(in.held_ms));
     if (verdict == MFD_MAINT_ENTRY_ALLOWED) maint_request_restart();
 }
 #endif

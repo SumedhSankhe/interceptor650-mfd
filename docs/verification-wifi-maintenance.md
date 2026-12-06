@@ -1,6 +1,6 @@
 # Wi-Fi maintenance mode prototype (#116)
 
-Recorded 2026-12-05 to 2026-12-06 (Pacific evening, UTC 2026-12-06 early hours), from main at `043699f` plus this branch. Prototype for issue #116, started on the owner's go-ahead of 2026-12-05. It includes the owner's later decisions of the same day: entry with the engine idling, entry with no adapter (bench), power loss during an update, and short timeout. Raw serial logs and the flash backup are private and not in the repository; sanitised excerpts are in [evidence/2026-12-06-wifi-maintenance](evidence/2026-12-06-wifi-maintenance/).
+Recorded 2026-12-05 to 2026-12-06 (Pacific evening, UTC 2026-12-06 early hours), from main at `043699f` plus this branch. Prototype for issue #116, started on the owner's go-ahead of 2026-12-05. It includes the owner's later decisions of the same day: entry with the engine idling (closed throttle, not an RPM limit), entry with no adapter (bench), power loss during an update, short timeout, and a speed report. Raw serial logs and the flash backup are private and not in the repository; sanitised excerpts are in [evidence/2026-12-06-wifi-maintenance](evidence/2026-12-06-wifi-maintenance/).
 
 **Status words.** PASS and FAIL are results of a check that was run. UNTESTED was not run, with the reason given.
 
@@ -61,18 +61,20 @@ The automatic rule counts in NVS namespace `mfd_maint` (own namespace, never the
 
 ### Entry gate (`firmware/include/mfd/maintenance.h`, host-tested)
 
-All four rows of the issue's table. The inputs include the real link state, so "never linked" is not inferred from missing telemetry:
+All four rows of the issue's table, with the owner's final on-bike rule (closed throttle, no RPM limit: the idle is raised by opening the throttle). The inputs include the real link state, so "never linked" is not inferred from missing telemetry:
 
 | Situation | Result |
 |---|---|
-| Adapter linked now; speed a fresh, valid zero; RPM fresh, valid, at or below `MFD_MAINT_IDLE_RPM_MAX`; held `MFD_MAINT_HOLD_MS` (3 s) | allowed |
-| Adapter never linked since power-on; at least `MFD_MAINT_NO_ADAPTER_WAIT_MS` since power-on; held `MFD_MAINT_NO_ADAPTER_HOLD_MS` | allowed |
-| Adapter linked; speed or RPM missing, stale, error or unsupported; or speed not zero; or RPM above the limit | refused |
+| Adapter linked now; speed a fresh, valid zero; throttle position (PID `0111`) fresh, valid and at or below `MFD_MAINT_CLOSED_THROTTLE_MAX_PCT`; RPM fresh and valid (any value); every sample during the press passed; held `MFD_MAINT_HOLD_MS` (3 s) | allowed |
+| Adapter never linked since power-on; at least `MFD_MAINT_NO_ADAPTER_WAIT_MS` since power-on; held `MFD_MAINT_NO_ADAPTER_HOLD_MS`; no speed, RPM or throttle needed | allowed |
+| Adapter linked; speed, throttle or RPM missing, stale, error or unsupported; or speed not zero; or throttle open | refused |
 | Adapter linked earlier in this power cycle, now lost | refused |
 
-Placeholders, not measured: `MFD_MAINT_IDLE_RPM_MAX` = 1500, `MFD_MAINT_NO_ADAPTER_WAIT_MS` = 60 s, `MFD_MAINT_NO_ADAPTER_HOLD_MS` = 8 s. The idle limit is to be set from logged idle RPM.
+Placeholders, not measured, to be set from logged data: `MFD_MAINT_CLOSED_THROTTLE_MAX_PCT` = 20 (the records show `0111` at about 16 % with the throttle closed, `docs/verification-vgate-bench.md`; 20 is a guess above that, not a justified figure), `MFD_MAINT_NO_ADAPTER_WAIT_MS` = 60 s, `MFD_MAINT_NO_ADAPTER_HOLD_MS` = 8 s. The old RPM limit constant is gone.
 
-Where the link state comes from: `vgate_bench.c`. "Linked now" is `vgate_link_connected()` (a GAP connection to the adapter). "Ever linked" is a new flag, `vgate_link_ever_connected()`, set when the GAP connect to the adapter succeeds and never cleared. Speed and RPM come from the application snapshot (`s.obd` vehicle speed and `telemetry[Rpm]`, `Quality::Valid` only). The gate runs in the LVGL touch callback (`mock_dashboard.cpp`); it needs the press to start and stay in the centre circle (90 px) on the Speed and RPM screen. A refused press prints `MAINT entry gate=<reason>` and does nothing else. There is no on-screen feedback during the hold (the issue suggests it; not built).
+Where the link state comes from: `vgate_bench.c`. "Linked now" is `vgate_link_connected()` (a GAP connection to the adapter). "Ever linked" is a new flag, `vgate_link_ever_connected()`, set when the GAP connect to the adapter succeeds and never cleared. Speed, throttle and RPM come from the application snapshot (`s.obd` vehicle speed and throttle position, `telemetry[Rpm]`, `Quality::Valid` only), so staleness is the firmware's existing rule. The gate runs in the LVGL touch callback (`mock_dashboard.cpp`); it needs the press to start and stay in the centre circle (90 px) on the Speed and RPM screen. While the finger is down and the adapter is linked, the readings are sampled about every 250 ms, and one sample that is not fresh and in range spoils the whole press (`data-lost-during-press`). A refused press prints `MAINT entry gate=<reason>` and does nothing else. There is no on-screen feedback during the hold (the issue suggests it; not built).
+
+**Is the 3 s throttle poll a problem?** No, by reading the code, not by a test on the bike. `0111` is in the medium tier, polled every 3 s, but a medium reading only goes stale after three poll intervals with a 3 s floor, so 9 s (`obd_parameters.hpp`). A healthy link therefore has a fresh throttle reading throughout a 3 s press. A link with replies slower than about 3 s would spoil presses. Polling `0111` faster while the press is held would be a small change (a one-shot priority read from the press handler into the acquisition queue), but it is not needed for freshness and was not done.
 
 The motion sensor (QMI8658) is not used. It would need a driver: the tree only mentions the part and has no QMI8658 driver, so it is a small but real addition, not a one-line one.
 
@@ -133,6 +135,31 @@ The Wi-Fi tests joined the access point from this PC's own Wi-Fi adapter with a 
 - **Reset during upload.** Using a USB reset (esptool's `hard_reset`) at 1.0, 3.0, 5.0, 7.0 and 9.5 s into a 2.8 MB upload (about 11 s in all): five of five times the client connection was reset, the board booted the previous image normally (`pending_verify=0`), and a following new upload was accepted and confirmed. The target slot alternated between `ota_1` and `ota_2` across the five runs. A USB reset stops the CPU mid-write as a power cut would, but it is not a power cut: the card, supply droop and flash brown-out were not exercised. **A true power cut is UNTESTED.**
 - **SD logger reset.** Six resets at random times 6 to 16 s after boot in normal `live`: the card mounted after every one that reached the mount (five; the third went to maintenance, above), logging resumed in a new file each time, and the four interrupted files read back over USB each ended on a complete line. True power cuts are UNTESTED.
 
+## Speed (phase 1 baseline)
+
+Method for everything below: client is this Windows PC's Intel Wi-Fi 6E adapter, joined to the board's access point (802.11n, channel 1, link rate 150 Mbit/s each way as Windows reports it, signal 99 % by `netsh`; the distance was not measured). The board is powered from this PC's USB port, nothing else running on it. The card is a 64 GB SDHC at 20 MHz SPI. The image is `maint-bench` (`live` plus the `mkbench` test-file generator; same maintenance code). Every figure is one run unless noted; there is no repeat, so treat each as about �10 %.
+
+**How each transferred byte was verified.** The test files are written by the board from a seeded generator (`mkbench`) and the PC regenerates the same bytes (`tools/maint/bench_content.py`, with a host test that the first words match the C generator). Each download is hashed and compared with that regeneration, never with another Wi-Fi copy. The real-log downloads in the first section are compared against copies read earlier over USB with their own CRC.
+
+| Measurement | Size | Duration | Rate | Verification |
+|---|---|---|---|---|
+| Small file | 4,096 B (five files) | 21 to 23 ms each | per-request overhead: a new TCP connection, the request and the reply | PC generator, all match |
+| One 10 MB file | 10,000,000 B | 24.4 s, then 20.4 s on a repeat | 400 and 479 KiB/s; first byte after 0.15 to 0.17 s | PC generator, match both times |
+| The set: 329 files, one request each, sequential | 73,337,779 B (median file 69 KB, largest 1.27 MB; a stand-in for the real 329-file, 85 MB set, which was cleared before this build existed) | 172.4 s | 415.5 KiB/s overall; 0.52 s per file on average | PC generator, 329 of 329 match |
+| Real ride log (earlier, `live`-sized image) | 4,158,216 B and 4,732,172 B | 13.4 s each | 304 and 346 KiB/s | first one against the USB copy (match); the second has no second copy |
+| Card write by `mkbench` | 10 MB file; the 73 MB set | 9.9 s; 81.2 s | 985 and 881 KiB/s | n/a |
+| Clear | 329 files, 73.3 MB; also 28 files, 11.2 MB | 10.1 s; 0.28 s | about 31 ms per file | the response's free space and a following listing |
+| Firmware upload | 2,825,168 B (`interceptor650_mfd.bin`) | whole request 13.3 s (client 13.8 s) | 208 KiB/s | image header, `esp_ota_end` (its own checksum and hash), SHA-256 against a SHA256SUMS line, all passed |
+| Upload, where the time went | | receive 2.42 s, SHA-256 0.18 s, flash write 7.23 s, image verify (`esp_ota_end`) 0.18 s; the other 3.3 s is not timed separately yet (it includes `esp_ota_begin`, which erases the slot) | | |
+| Update to confirmed | | the board restarted 2.5 s after the reply (1.5 s of that is a deliberate delay), the access point was up 1.0 s after boot, and the new image confirmed itself 2.0 s after boot: about 4.5 s from reply to confirmed | | |
+| Entry to joinable | | console `maint` to the access point up: 1.0 s after the restart began booting (`uptime_ms=1012`); Windows then took 6.5 s to join, which includes its scan | | |
+| Entry to page | | first HTTP request served 2.0 s after boot in the confirm case (the board's own self-test); from the PC, after the join, the status page answered at once | | |
+
+What these say: raw throughput is about 400 to 480 KiB/s, well under the link rate; per-file overhead (22 ms) is only 4 % of the set, so many small files are not the problem, the stream is. A 10 MB log takes 20 to 24 s, and the full 85 MB would take about 3.5 minutes at that rate. In an upload, flash writing is 55 % of the request.
+
+Not measured: a phone as the client; distance; other channels; the card at a higher clock; the throughput with the PC's other traffic; memory during the set download (the last readings were with internal minimum 68,724 B).
+
+
 ## Memory
 
 Same board, no adapter and no phone, card fitted, console capture without reset. `free`, `min`, `largest` are internal 8-bit-capable heap bytes; PSRAM in bytes.
@@ -165,8 +192,8 @@ Margin: during the heaviest operations in maintenance mode the internal minimum 
 |---|---|---|
 | Design note or ADR agreed by the owner | UNTESTED | This record is the design note; no owner agreement yet |
 | Partition table with OTA slots adopted with `nvs` kept, verified on the board | PASS for the table | Read back from the board. The phone bond itself is UNTESTED (no phone; `nvs` was never written by any flash step and the NVS flags were in their own namespace) |
-| Entry refused unless speed and RPM are fresh (now: speed zero, RPM at or below idle) | PASS on host, UNTESTED on the board | All four table rows host-tested. The long press was not tried on the panel. The console entry works on the board |
-| Log download from the fitted card to a phone and a desktop browser, hashes match, 10 MB-class time recorded | PARTIAL | Desktop client (Python), hash matches the USB copy; 4.7 MB in 13.4 s. No phone, no browser, no 10 MB log |
+| Entry refused unless speed, throttle and RPM are fresh and speed is zero and the throttle closed | PASS on host, UNTESTED on the board | All four table rows host-tested, including warm idle, cold fast idle, open throttle at any RPM, stale throttle, and a stale sample mid-press. The long press was not tried on the panel. The console entry works on the board |
+| Log download from the fitted card to a phone and a desktop browser, hashes match, 10 MB-class time recorded | PARTIAL | Desktop client (Python), real log matches the USB copy; a generated 10 MB file took 20.4 to 24.4 s and matched the PC generator (see Speed). No phone, no browser, no real 10 MB log |
 | Firmware upload from a desktop, boot into the new slot, rollback on a failed boot | PASS | Upload, boot, confirm; crash and hang rolled back (board); QEMU as well |
 | `live` memory and links unchanged when maintenance is not entered | **FAIL** | −21.4 KB internal free, −11.1 KB floor (see above). Links: idle only |
 | A deliberately broken image is flashed over Wi-Fi and the board recovers with no cable | PASS | Crash and hang images; a normal-boot crash reached maintenance by itself |
@@ -185,7 +212,7 @@ Margin: during the heaviest operations in maintenance mode the internal minimum 
 1. **Single image and its RAM cost.** −21.4 KB internal free in normal `live` for the single-image design. Accept it, or choose a separate maintenance image, or look for static RAM elsewhere. The ride-time floor needs a measurement on the bike or the simulator before accepting.
 2. **Access point password.** Random at each boot and shown on screen, or stored over USB (`maint pass`), or both. Random fails if the display is broken.
 3. **Automatic maintenance.** Three unhealthy boots (30 s window) puts Wi-Fi up with no speed check; and the cranking-dip risk above.
-4. **Placeholders**: idle RPM limit (1500), no-adapter wait (60 s), no-adapter hold (8 s), the idle exit (180 s) and the 3 s on-bike hold.
+4. **Placeholders**: closed-throttle threshold (20 %), no-adapter wait (60 s), no-adapter hold (8 s), the idle exit (180 s) and the 3 s on-bike hold.
 5. **Slot plan and bootloader.** Three update-capable slots plus `factory`, a new `ota_2`, and a rollback bootloader. All need the one USB flash that this board has already had.
 6. The boot-time confirmation uses a loopback request, not a client's, so a bad page is not caught by it.
 
@@ -194,6 +221,8 @@ Margin: during the heaviest operations in maintenance mode the internal minimum 
 ```text
 firmware/build.sh live                      # then flash bootloader, table, app from builds/live (flash_args); keep nvs
 python tools/maint/maint_client.py status | list | get NAME DIR | clear | update IMAGE [--sums SHA256SUMS] | exit
+firmware/build.sh maint-bench               # then on the board console: mkbench file 10000000 | mkbench set
+python tools/maint/speed_bench.py file10 | small | set | clear
 firmware/build.sh maint-fault-crash maint-fault-hang maint-fault-normal      # test images, never distribute
 firmware/virtual/idf.sh firmware/virtual/qemu_maint -B build-factory -DSDKCONFIG=build-factory/sdkconfig build    # and -B build-f1 -DMFD_MAINT_TEST_FAULT=1 etc.
 firmware/virtual/qemu_maint_run.sh firmware/virtual/qemu_maint/build-factory firmware/virtual/qemu_maint/build-f1/mfd_qemu_maint.bin 60 OUT.txt

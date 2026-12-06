@@ -17,18 +17,22 @@ extern "C" {
 // ---------------------------------------------------------------------------------------------------------------
 // 1. Entry gesture gate (issue #116, owner decisions 2026-12-05). A long press in the centre of the Speed and RPM
 //    screen. Two paths, by the real state of the OBD adapter link:
-//      adapter linked now:      speed is a fresh, valid zero AND RPM is fresh, valid and at or below the idle limit
-//                               (the accessory socket is live only while the engine runs, so RPM is not zero);
+//      adapter linked now:      speed is a fresh, valid zero AND throttle position (PID 0111) is fresh, valid and at
+//                               or below a closed-throttle threshold AND RPM is fresh and valid (no RPM limit: the
+//                               idle is raised by opening the throttle, so the throttle, not the RPM, says "idle");
 //      adapter never linked     allowed after MFD_MAINT_NO_ADAPTER_WAIT_MS since power-on and a longer press
-//      since power-on:          (a bench, or a dead adapter: there is no telemetry to lose);
+//      since power-on:          (a bench, or a dead adapter: no speed, RPM or throttle is needed);
 //      linked, values unknown:  refused. "Unknown" (missing, stale, error, unsupported) is not zero.
 //      linked earlier, now lost: refused.
-//    The constants below marked PLACEHOLDER are not measured values; they are to be set by the owner.
+//    "Fresh" must hold for the whole press, not only at its end: the caller samples the readings while the finger is
+//    down and passes data_ok_throughout = false if any sample was stale, missing, or failed the value checks.
+//    The constants marked PLACEHOLDER are not measured values; they are to be set from logged data.
 // ---------------------------------------------------------------------------------------------------------------
 #define MFD_MAINT_HOLD_MS 3000u                 // minimum hold of the long press with the adapter linked
 #define MFD_MAINT_NO_ADAPTER_HOLD_MS 8000u      // PLACEHOLDER: the longer hold of the no-adapter path
 #define MFD_MAINT_NO_ADAPTER_WAIT_MS 60000u     // PLACEHOLDER: time since power-on before the no-adapter path opens
-#define MFD_MAINT_IDLE_RPM_MAX 1500.0           // PLACEHOLDER: highest RPM that counts as idling; set from logged idle RPM
+#define MFD_MAINT_CLOSED_THROTTLE_MAX_PCT 20.0  // PLACEHOLDER: 0111 reads about 16 % with the throttle closed
+                                                // (docs/verification-vgate-bench.md); set from logged data
 #define MFD_MAINT_CENTRE_RADIUS_PX 90 // the press must start and stay within this radius of the panel centre
 
 typedef struct {
@@ -45,6 +49,8 @@ typedef struct {
     uint64_t uptime_ms;          // since power-on
     mfd_maint_signal speed_kmh;
     mfd_maint_signal rpm;
+    mfd_maint_signal throttle_pct;
+    bool data_ok_throughout;     // every sample during the press passed mfd_maint_data_check (linked path only)
 } mfd_maint_entry_input;
 
 typedef enum {
@@ -54,8 +60,10 @@ typedef enum {
     MFD_MAINT_ENTRY_HOLD_TOO_SHORT,
     MFD_MAINT_ENTRY_SPEED_UNKNOWN,
     MFD_MAINT_ENTRY_RPM_UNKNOWN,
+    MFD_MAINT_ENTRY_THROTTLE_UNKNOWN,
     MFD_MAINT_ENTRY_SPEED_NOT_ZERO,
-    MFD_MAINT_ENTRY_RPM_ABOVE_IDLE,
+    MFD_MAINT_ENTRY_THROTTLE_OPEN,
+    MFD_MAINT_ENTRY_DATA_LOST_DURING_PRESS,
     MFD_MAINT_ENTRY_ADAPTER_LOST,    // linked earlier in this power cycle, now gone
     MFD_MAINT_ENTRY_NO_ADAPTER_WAIT, // never linked, but power-on was too recent
 } mfd_maint_entry_result;
@@ -68,12 +76,26 @@ static inline const char *mfd_maint_entry_name(mfd_maint_entry_result r) {
     case MFD_MAINT_ENTRY_HOLD_TOO_SHORT: return "hold-too-short";
     case MFD_MAINT_ENTRY_SPEED_UNKNOWN: return "speed-unknown";
     case MFD_MAINT_ENTRY_RPM_UNKNOWN: return "rpm-unknown";
+    case MFD_MAINT_ENTRY_THROTTLE_UNKNOWN: return "throttle-unknown";
     case MFD_MAINT_ENTRY_SPEED_NOT_ZERO: return "speed-not-zero";
-    case MFD_MAINT_ENTRY_RPM_ABOVE_IDLE: return "rpm-above-idle";
+    case MFD_MAINT_ENTRY_THROTTLE_OPEN: return "throttle-open";
+    case MFD_MAINT_ENTRY_DATA_LOST_DURING_PRESS: return "data-lost-during-press";
     case MFD_MAINT_ENTRY_ADAPTER_LOST: return "adapter-lost";
     case MFD_MAINT_ENTRY_NO_ADAPTER_WAIT: return "no-adapter-wait";
     }
     return "?";
+}
+
+// The value checks of the linked path, without the hold time: used for every sample during the press and again by the
+// gate. Returns MFD_MAINT_ENTRY_ALLOWED when the readings qualify.
+static inline mfd_maint_entry_result mfd_maint_data_check(const mfd_maint_entry_input *in) {
+    if (!in->speed_kmh.fresh_valid) return MFD_MAINT_ENTRY_SPEED_UNKNOWN;
+    if (!in->throttle_pct.fresh_valid) return MFD_MAINT_ENTRY_THROTTLE_UNKNOWN;
+    if (!in->rpm.fresh_valid) return MFD_MAINT_ENTRY_RPM_UNKNOWN;
+    if (!(in->speed_kmh.value == 0.0)) return MFD_MAINT_ENTRY_SPEED_NOT_ZERO; // also NaN
+    if (!(in->throttle_pct.value >= 0.0 && in->throttle_pct.value <= MFD_MAINT_CLOSED_THROTTLE_MAX_PCT))
+        return MFD_MAINT_ENTRY_THROTTLE_OPEN; // also NaN and negative
+    return MFD_MAINT_ENTRY_ALLOWED; // RPM only has to be known
 }
 
 static inline mfd_maint_entry_result mfd_maint_entry_gate(const mfd_maint_entry_input *in) {
@@ -81,10 +103,9 @@ static inline mfd_maint_entry_result mfd_maint_entry_gate(const mfd_maint_entry_
     if (!in->in_centre) return MFD_MAINT_ENTRY_OFF_CENTRE;
     if (in->adapter_linked_now) {
         if (in->held_ms < MFD_MAINT_HOLD_MS) return MFD_MAINT_ENTRY_HOLD_TOO_SHORT;
-        if (!in->speed_kmh.fresh_valid) return MFD_MAINT_ENTRY_SPEED_UNKNOWN;
-        if (!in->rpm.fresh_valid) return MFD_MAINT_ENTRY_RPM_UNKNOWN;
-        if (!(in->speed_kmh.value == 0.0)) return MFD_MAINT_ENTRY_SPEED_NOT_ZERO; // also NaN
-        if (!(in->rpm.value >= 0.0 && in->rpm.value <= MFD_MAINT_IDLE_RPM_MAX)) return MFD_MAINT_ENTRY_RPM_ABOVE_IDLE;
+        const mfd_maint_entry_result now = mfd_maint_data_check(in);
+        if (now != MFD_MAINT_ENTRY_ALLOWED) return now;
+        if (!in->data_ok_throughout) return MFD_MAINT_ENTRY_DATA_LOST_DURING_PRESS;
         return MFD_MAINT_ENTRY_ALLOWED;
     }
     if (in->adapter_ever_linked) return MFD_MAINT_ENTRY_ADAPTER_LOST;

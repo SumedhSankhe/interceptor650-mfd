@@ -192,13 +192,23 @@ static esp_err_t send_json(httpd_req_t *req, const char *status, const char *bod
     return httpd_resp_send(req, body, HTTPD_RESP_USE_STRLEN);
 }
 
+static void note_first_request(const char *what) {
+    static bool seen;
+    if (!seen) {
+        seen = true;
+        printf("MAINT first-request=%s uptime_ms=%lld\n", what, (long long)now_ms());
+    }
+}
+
 static esp_err_t h_page(httpd_req_t *req) {
+    note_first_request("page");
     touch_activity();
     httpd_resp_set_type(req, "text/html; charset=utf-8");
     return httpd_resp_send(req, page_start, page_end - page_start - 1);
 }
 
 static esp_err_t h_status(httpd_req_t *req) {
+    note_first_request("status");
     const esp_app_desc_t *app = esp_app_get_description();
     const esp_partition_t *running = esp_ota_get_running_partition();
     const heap_figures h = heap_now();
@@ -372,6 +382,7 @@ static esp_err_t h_clear(httpd_req_t *req) {
     uint64_t total = 0, free_before = 0, free_after = 0;
     sd_maint_info(&total, &free_before, NULL, 0);
     set_state("Clearing logs");
+    const int64_t clear_t0 = esp_timer_get_time();
     unsigned deleted = 0, failed = 0;
     uint64_t bytes = 0;
     DIR *d = opendir(SD_LOGS);
@@ -398,14 +409,16 @@ static esp_err_t h_clear(httpd_req_t *req) {
     S.card_total = total_after;
     S.card_free = free_after;
     xSemaphoreGive(card_lock);
-    char body[320];
+    const long long clear_ms = (long long)((esp_timer_get_time() - clear_t0) / 1000);
+    char body[360];
     snprintf(body, sizeof(body),
              "{\"ok\":%s,\"deleted\":%u,\"failed\":%u,\"deleted_bytes\":%" PRIu64 ",\"free_before\":%" PRIu64
-             ",\"free_after\":%" PRIu64 ",\"total\":%" PRIu64 "}",
-             failed == 0 && info_ok ? "true" : "false", deleted, failed, bytes, free_before, free_after, total_after);
+             ",\"free_after\":%" PRIu64 ",\"total\":%" PRIu64 ",\"ms\":%lld}",
+             failed == 0 && info_ok ? "true" : "false", deleted, failed, bytes, free_before, free_after, total_after,
+             clear_ms);
     printf("MAINT clear deleted=%u failed=%u deleted_bytes=%" PRIu64 " free_before=%" PRIu64 " free_after=%" PRIu64
-           " total=%" PRIu64 "\n",
-           deleted, failed, bytes, free_before, free_after, total_after);
+           " total=%" PRIu64 " ms=%lld\n",
+           deleted, failed, bytes, free_before, free_after, total_after, clear_ms);
     set_state("Ready");
     return send_json(req, "200 OK", body);
 }
@@ -456,11 +469,14 @@ static esp_err_t h_update(httpd_req_t *req) {
     size_t received = 0;
     const char *fail = NULL;
     const int64_t t0 = esp_timer_get_time();
+    int64_t t_recv = 0, t_hash = 0, t_write = 0;
     set_state("Receiving firmware 0%%");
     while (received < (size_t)total) {
         size_t want = (size_t)total - received;
         if (want > XFER_BYTES) want = XFER_BYTES;
+        const int64_t ta = esp_timer_get_time();
         int n = httpd_req_recv(req, buf, want);
+        t_recv += esp_timer_get_time() - ta;
         if (n == HTTPD_SOCK_ERR_TIMEOUT) { // keep waiting, up to 5 minutes in all
             if (esp_timer_get_time() - t0 > 300LL * 1000000) { fail = "upload-too-slow"; break; }
             continue;
@@ -473,8 +489,13 @@ static esp_err_t h_update(httpd_req_t *req) {
             if (esp_ota_begin(target, (size_t)total, &handle) != ESP_OK) { fail = "ota-begin-failed"; break; }
             begun = true;
         }
+        const int64_t tb = esp_timer_get_time();
         mbedtls_sha256_update(&sha, (const unsigned char *)buf, (size_t)n);
-        if (esp_ota_write(handle, buf, (size_t)n) != ESP_OK) { fail = "flash-write-failed"; break; }
+        const int64_t tc = esp_timer_get_time();
+        const esp_err_t werr = esp_ota_write(handle, buf, (size_t)n);
+        t_hash += tc - tb;
+        t_write += esp_timer_get_time() - tc;
+        if (werr != ESP_OK) { fail = "flash-write-failed"; break; }
         received += (size_t)n;
         touch_activity();
         set_state("Receiving firmware %d%%", (int)(received * 100 / (size_t)total));
@@ -495,8 +516,10 @@ static esp_err_t h_update(httpd_req_t *req) {
         esp_ota_abort(handle);
         return update_fail(req, "400 Bad Request", "digest-mismatch");
     }
+    const int64_t te = esp_timer_get_time();
     if (esp_ota_end(handle) != ESP_OK) // the image's own checksum and hash
         return update_fail(req, "400 Bad Request", "image-validation-failed");
+    const int64_t t_end = esp_timer_get_time() - te;
     esp_app_desc_t desc;
     if (esp_ota_get_partition_description(target, &desc) != ESP_OK)
         return update_fail(req, "400 Bad Request", "no-app-descriptor");
@@ -504,11 +527,15 @@ static esp_err_t h_update(httpd_req_t *req) {
         return update_fail(req, "400 Bad Request", "wrong-project");
     if (esp_ota_set_boot_partition(target) != ESP_OK)
         return update_fail(req, "500 Internal Server Error", "set-boot-failed");
-    char body[300];
+    char body[400];
     snprintf(body, sizeof(body),
              "{\"ok\":true,\"slot\":\"%s\",\"bytes\":%u,\"sha256\":\"%s\",\"digest_checked\":%s,\"version\":\"%.31s\","
-             "\"restarting\":true}",
-             mfd_slot_name(slot_of(target)), (unsigned)received, hex, have_digest ? "true" : "false", desc.version);
+             "\"recv_ms\":%lld,\"hash_ms\":%lld,\"write_ms\":%lld,\"end_verify_ms\":%lld,\"restarting\":true}",
+             mfd_slot_name(slot_of(target)), (unsigned)received, hex, have_digest ? "true" : "false", desc.version,
+             (long long)(t_recv / 1000), (long long)(t_hash / 1000), (long long)(t_write / 1000),
+             (long long)(t_end / 1000));
+    printf("MAINT update timing recv_ms=%lld hash_ms=%lld write_ms=%lld end_verify_ms=%lld\n", (long long)(t_recv / 1000),
+           (long long)(t_hash / 1000), (long long)(t_write / 1000), (long long)(t_end / 1000));
     printf("MAINT update ok=1 slot=%s bytes=%u ms=%lld kbytes_per_s=%lld sha256=%s digest_checked=%d version=%.31s\n",
            mfd_slot_name(slot_of(target)), (unsigned)received, (long long)(us / 1000),
            us > 0 ? (long long)((long long)received * 1000000 / us / 1024) : 0, hex, have_digest, desc.version);
@@ -535,7 +562,7 @@ static void wifi_event(void *arg, esp_event_base_t base, int32_t id, void *data)
     } else if (id == WIFI_EVENT_AP_STACONNECTED) {
         ++S.clients;
         touch_activity();
-        printf("MAINT client=joined clients=%d\n", S.clients);
+        printf("MAINT client=joined clients=%d uptime_ms=%lld\n", S.clients, (long long)now_ms());
     } else if (id == WIFI_EVENT_AP_STADISCONNECTED) {
         if (S.clients > 0)
             --S.clients;
@@ -647,6 +674,78 @@ static bool self_test(void) {
     return ok;
 }
 
+#ifdef MFD_MAINT_BENCH
+// Test files for the speed record (docs/verification-wifi-maintenance.md): `mkbench file <bytes>` writes
+// /LOGS/LOG90000.TXT and `mkbench set` writes 329 files LOG90001..LOG90329 with the size spread of a real ride-log set
+// (about 85 MB). Content is a xorshift32 stream seeded by the file number, so the PC can regenerate any byte
+// independently (tools/maint/bench_content.py) and compare it with what came over Wi-Fi. Never in a release image.
+static uint32_t bench_state(unsigned seed) { return (uint32_t)seed * 0x9E3779B1u + 1u; }
+static uint32_t bench_next(uint32_t *x) {
+    uint32_t v = *x;
+    v ^= v << 13;
+    v ^= v >> 17;
+    v ^= v << 5;
+    return *x = v;
+}
+static uint64_t bench_set_size(unsigned k) { // k = 1..329
+    uint32_t x = bench_state(1000u + k);
+    const uint64_t u = bench_next(&x) >> 16, u2 = u * u, q = (u2 * u2) >> 32;
+    return 4096u + ((q * 1270000ull) >> 32);
+}
+static bool bench_write(const char *name, unsigned seed, uint64_t bytes, uint64_t *written) {
+    char path[48];
+    snprintf(path, sizeof(path), SD_LOGS "/%s", name);
+    FILE *f = fopen(path, "wb");
+    if (!f) return false;
+    static uint8_t *buf;
+    if (!buf) buf = heap_caps_malloc(XFER_BYTES, MALLOC_CAP_SPIRAM);
+    uint32_t x = bench_state(seed);
+    bool ok = buf != NULL;
+    for (uint64_t off = 0; ok && off < bytes;) {
+        const size_t n = bytes - off < XFER_BYTES ? (size_t)(bytes - off) : XFER_BYTES;
+        for (size_t i = 0; i < n; i += 4) {
+            const uint32_t v = bench_next(&x);
+            for (size_t j = 0; j < 4 && i + j < n; ++j) buf[i + j] = (uint8_t)(v >> (8 * j));
+        }
+        ok = fwrite(buf, 1, n, f) == n;
+        off += n;
+        *written += n;
+    }
+    ok = (fclose(f) == 0) && ok;
+    touch_activity();
+    return ok;
+}
+static void bench_command(const char *arg) {
+    card_refresh(true);
+    xSemaphoreTake(card_lock, portMAX_DELAY);
+    mkdir(SD_LOGS, 0775);
+    uint64_t written = 0;
+    unsigned files = 0;
+    const int64_t t0 = esp_timer_get_time();
+    bool ok = S.card_ok;
+    if (ok && !strncmp(arg, "file ", 5)) {
+        ok = bench_write("LOG90000.TXT", 0, strtoull(arg + 5, NULL, 10), &written);
+        files = ok;
+    } else if (ok && !strcmp(arg, "set")) {
+        for (unsigned k = 1; ok && k <= 329; ++k) {
+            char name[16];
+            snprintf(name, sizeof(name), "LOG%05u.TXT", 90000u + k);
+            ok = bench_write(name, k, bench_set_size(k), &written);
+            files += ok;
+        }
+    } else {
+        ok = false;
+    }
+    const int64_t us = esp_timer_get_time() - t0;
+    uint64_t total = 0, free_b = 0;
+    sd_maint_info(&total, &free_b, NULL, 0);
+    S.card_free = free_b;
+    xSemaphoreGive(card_lock);
+    printf("MAINT mkbench ok=%d files=%u bytes=%" PRIu64 " ms=%lld kbytes_per_s=%lld\n", ok, files, written,
+           (long long)(us / 1000), us > 0 ? (long long)(written * 1000000 / us / 1024) : 0);
+}
+#endif
+
 static void console_task(void *arg) {
     (void)arg;
     char line[96];
@@ -673,6 +772,10 @@ static void console_task(void *arg) {
         } else if (!strncmp(line, "pass ", 5)) {
             const esp_err_t err = maint_set_password(line + 5);
             printf("MAINT pass=%s applies-at-next-maintenance-boot=1\n", esp_err_to_name(err));
+#ifdef MFD_MAINT_BENCH
+        } else if (!strncmp(line, "mkbench ", 8)) {
+            bench_command(line + 8);
+#endif
         } else if (!strcmp(line, "showpass")) {
             printf("MAINT ssid=%s password=%s stored=%d\n", S.ssid, S.pass, S.pass_stored);
         }
@@ -744,9 +847,9 @@ void maint_server_start(maint_boot_info info) {
            S.card_ok ? S.card_free : 0);
     const esp_err_t wifi = wifi_ap_start();
     const esp_err_t http = server_start();
-    printf("MAINT ap=%s http=%s ssid=%s ip=%s auth=wpa2-psk password_stored=%d\n", esp_err_to_name(wifi),
-           esp_err_to_name(http), S.ssid, S.ip, S.pass_stored);
+    printf("MAINT ap=%s http=%s ssid=%s ip=%s auth=wpa2-psk password_stored=%d uptime_ms=%lld\n", esp_err_to_name(wifi),
+           esp_err_to_name(http), S.ssid, S.ip, S.pass_stored, (long long)now_ms());
     print_mem("after-wifi-http");
-    xTaskCreate(console_task, "maint_con", 4096, NULL, 1, NULL);
+    xTaskCreate(console_task, "maint_con", 6144, NULL, 1, NULL);
     xTaskCreate(maint_task, "maint", 4096, NULL, 2, NULL);
 }
