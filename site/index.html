@@ -126,7 +126,7 @@
             <div class="section-container">
                 <div class="section-header">
                     <h2 class="section-title" id="ride-title">The first ride, replayed in Gen 3</h2>
-                    <p class="section-description">Each 20-second clip replays five minutes of logged telemetry and navigation at 15× speed. The December 3 ride used Gen 2 firmware. The browser render shows the Gen 3 interface, which has since been checked on the bench. A mounted road test is next.</p>
+                    <p class="section-description">Each 20-second clip replays five minutes of logged telemetry and navigation at 15× speed. The December 3 ride used Gen 2 firmware. The browser render shows the Gen 3 interface, which the board has run since that evening and which is checked on the bench. A mounted road test is next.</p>
                 </div>
                 <div class="gallery gallery-replays">
                     <figure>
@@ -171,10 +171,10 @@
                 <div class="section-header fade-in">
                     <p class="section-label">Why</p>
                     <h2 class="section-title" id="why-title">The numbers the stock dash leaves out</h2>
-                    <p class="section-description">The first logged ride captured oil and intake air temperatures, speed and RPM over read-only OBD. The official Royal Enfield app routes on the iPhone and sends directions to the MFD as a Tripper pod. Displayed voltage comes from the adapter and reference accuracy is still being checked.</p>
+                    <p class="section-description">The first logged ride captured oil and intake air temperatures, speed and RPM over read-only OBD. The firmware reads every value the ECU advertises, and trouble codes, without ever clearing one. The official Royal Enfield app routes on the iPhone and sends directions to the MFD, which answers it the way the original Tripper pod does. Displayed voltage comes from the adapter and reference accuracy is still being checked.</p>
                 </div>
                 <div class="grid-3">
-                    <article class="card fade-in"><h3>Works without a phone</h3><p class="muted">Telemetry and navigation fail independently.</p></article>
+                    <article class="card fade-in"><h3>Works without a phone</h3><p class="muted">Telemetry needs no phone, and navigation needs no engine link. Each fails on its own.</p></article>
                     <article class="card fade-in"><h3>Honest data</h3><p class="muted">Stale or missing values are shown as such, never invented.</p></article>
                     <article class="card fade-in"><h3>Leaves the bike stock</h3><p class="muted">Read-only diagnostics. Factory instruments stay.</p></article>
                 </div>
@@ -206,6 +206,13 @@
                             <img src="assets/renders/gallery-combined-degraded.png" width="1944" height="1096" loading="lazy" alt="Round display faces with dashes in place of missing telemetry.">
                         </button>
                         <figcaption><strong>Degraded states</strong></figcaption>
+                    </figure>
+                    <figure class="contain">
+                        <picture>
+                            <source media="(prefers-reduced-motion: reduce)" srcset="assets/img/startup-still.jpg">
+                            <img src="assets/img/startup-animation.gif" width="466" height="466" loading="lazy" alt="Startup animation: the motorcycle is revealed on the round display above the I650-MFD wordmark.">
+                        </picture>
+                        <figcaption><strong>Startup animation</strong>Rendered from the frames the firmware plays at power-on. Not a recording of the panel.</figcaption>
                     </figure>
                 </div>
                 <h3 class="gallery-label">Photos</h3>
@@ -320,13 +327,13 @@
                             <tr><th scope="row">Display</th><td>466 × 466 AMOLED with LVGL</td><td>Verified</td></tr>
                             <tr><th scope="row">Memory</th><td>16 MiB flash, 8 MiB PSRAM</td><td>Verified</td></tr>
                             <tr><th scope="row">Radios</th><td>Wi-Fi and Bluetooth LE</td><td>Dual BLE tested. Full BLE/Wi-Fi coexistence still needs work.</td></tr>
-                            <tr><th scope="row">Clock</th><td>On-board RTC</td><td>Loses time without backup power. The Royal Enfield app can set it.</td></tr>
+                            <tr><th scope="row">Clock</th><td>On-board RTC</td><td>Loses time without backup power. The display shows the Royal Enfield app's time instead.</td></tr>
                             <tr><th scope="row">Touch</th><td>Capacitive panel</td><td>Swipe to change modes and page through telemetry.</td></tr>
-                            <tr><th scope="row">Diagnostics</th><td>Vgate iCar Pro BLE adapter</td><td>Read-only ECU telemetry logged on the motorcycle</td></tr>
+                            <tr><th scope="row">Diagnostics</th><td>Vgate iCar Pro BLE adapter</td><td>Read-only ECU telemetry and trouble-code reads, logged on the motorcycle</td></tr>
                         </tbody>
                     </table>
                 </div>
-                <p class="mt-note">The display booted in the original Tripper housing on bench power through J1. The final harness, bike feed and enclosure fit remain open. A fitted microSD card conflicts with the housing. <a href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/hardware/power-harness.md#10-bench-record">Read the power and fit notes</a>.</p>
+                <p class="mt-note">The display booted in the original Tripper housing on bench power through the board's J1 header. The bike's accessory socket read 13.25 V at idle with nothing connected (December 5). The feed under load, the final harness and the enclosure fit remain open. A fitted microSD card conflicts with the housing. <a href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/hardware/power-harness.md#10-bench-record">Read the power and fit notes</a>.</p>
             </div>
         </section>
 
@@ -385,6 +392,16 @@
                         <a href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/docs/adr/README.md#adr-015--one-nimble-host-for-the-adapter-and-phone-links">Architecture decisions</a>
                     </figcaption>
                 </figure>
+                <h3 class="gallery-label hood-label">Under the hood</h3>
+                <div class="grid-3">
+                    <article class="card fade-in"><h3>Portable core</h3><p class="muted">The logic is C++17 with no board dependency. 25 host test suites run it in CI, and the desktop simulator runs the same code.</p></article>
+                    <article class="card fade-in"><h3>Two links, one radio</h3><p class="muted">The board is a Bluetooth central to the OBD adapter and a peripheral to the phone at once, on one NimBLE host.</p></article>
+                    <article class="card fade-in"><h3>Read-only by construction</h3><p class="muted">Every byte sent to the adapter comes from one tested allowlist. It has no ECU write and no clear-codes request.</p></article>
+                    <article class="card fade-in"><h3>Retained redraw</h3><p class="muted">Screens change objects in place. On the board, a Speed and RPM refresh fell from 82 ms to 11 ms at the median (December 4).</p></article>
+                    <article class="card fade-in"><h3>Cruise view<span class="mark" aria-hidden="true">*</span><span class="visually-hidden"> (not yet verified on a ride)</span></h3><p class="muted">On a long straight, a road-ahead glyph replaces the turn arrow until about 60 s or 1 mi before the turn.</p></article>
+                    <article class="card fade-in"><h3>Pinned builds</h3><p class="muted">Firmware builds in a container pinned by digest and writes a manifest of hashes. <a href="https://github.com/SumedhSankhe/interceptor650-mfd/releases">v0.1.0 is a pre-release</a>.</p></article>
+                </div>
+                <p class="footnote">* Built and checked on the bench. The hand-over to the turn arrow needs a ride, and both thresholds are placeholders. <a href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/docs/research/mfd-hmi-gen3.md#cruise-view-owner-decisions-2026-12-05">Cruise view decisions</a></p>
             </div>
         </section>
 
@@ -410,6 +427,7 @@
                         <li class="above" style="--y:40.0px;--vx:60.0px"><h3>Mounted road test</h3></li>
                     </ol>
                 </div>
+                <p class="small muted route-legend fade-in">Filled stops have run on the bench or on a ride. The ringed stop is in progress, and hollow stops are still open.</p>
                 <p class="next-cta fade-in"><a class="btn btn-primary" href="https://github.com/SumedhSankhe/interceptor650-mfd">Follow the build on GitHub</a></p>
             </div>
         </section>
@@ -418,7 +436,7 @@
 
     <footer>
         <p><a href="https://sumedhsankhe.github.io/projects.html">← Back to the portfolio</a></p>
-        <p><a href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/LICENSE">Apache-2.0</a> · <a href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/NOTICE">Attribution</a> · <a href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/docs/releases.md">Firmware release process</a></p>
+        <p><a href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/LICENSE">Apache-2.0</a> · <a href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/NOTICE">Attribution</a> · <a href="https://github.com/SumedhSankhe/interceptor650-mfd/releases">Firmware pre-releases</a> · <a href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/docs/releases.md">Release process</a></p>
         <p>Independent project, not affiliated with Royal Enfield. No analytics or cookies.</p>
     </footer>
 

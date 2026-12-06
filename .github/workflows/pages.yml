@@ -11,6 +11,7 @@ on:
       - 'simulator/**'
       - 'firmware/include/**'
       - 'docs/evidence/**'
+      - 'docs/media/**'
       - 'docs/research/mfd-hmi-gen3/ride-demos/**'
       - '.github/workflows/pages.yml'
   push:
@@ -20,6 +21,7 @@ on:
       - 'simulator/**'
       - 'firmware/include/**'
       - 'docs/evidence/**'
+      - 'docs/media/**'
       - 'docs/research/mfd-hmi-gen3/ride-demos/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:

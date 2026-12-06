@@ -1387,6 +1387,15 @@ footer p + p {
     color: var(--link);
 }
 
+.hood-label {
+    margin: 2.5rem 0 1rem;
+}
+
+.route-legend {
+    text-align: center;
+    margin-top: 1.5rem;
+}
+
 /* Asterisk for items not yet verified or implemented, explained by a footnote. */
 .mark {
     color: var(--link);
@@ -1573,7 +1582,7 @@ footer p + p {
 
 @media (min-width: 961px) {
     .gallery-renders {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 
     .gallery-photos {
