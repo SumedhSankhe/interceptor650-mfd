@@ -269,4 +269,59 @@ private:
     std::uint64_t now_ = 0, grace_;
 };
 
+// ---- Cruise view (Navigation and Hybrid) ---------------------------------------------------------------------------
+// Owner decision 2026-12-05: the RE app sends the next maneuver as soon as the last one is done, so after a turn the
+// face showed "right, 9.6 mi" as a big turn arrow for miles of straight road. While the next turn is far away the
+// face draws a road-ahead glyph instead, with the turn in the corner slot; it hands over to the turn arrow at
+// whichever comes first: about 60 s to the turn at the current speed, or about 1 mi. Without a usable speed the
+// distance alone decides. Once a step has shown its turn arrow it keeps it until the app moves to another step, so a
+// change of speed never flips it back. Both thresholds are PLACEHOLDERs pending a ride check.
+// Not cruise: a straight instruction (the app's own arrow already says "keep going"), no distance, or an instruction
+// whose distance the app marks as missing.
+struct CruiseThresholds {
+    std::uint32_t turn_distance_m = 1609;  // PLACEHOLDER: 1 mi
+    double turn_seconds = 60.0;            // PLACEHOLDER
+    double min_speed_kmh = 5.0;            // below this the time rule is not used (stopped or walking pace)
+    std::uint32_t new_step_jump_m = 400;   // a distance that grows by more than this is another step (or a reroute)
+};
+
+class CruiseGate {
+public:
+    explicit CruiseGate(CruiseThresholds t = {}) : t_(t) {}
+
+    // True while the face should draw the cruise view for this instruction. `speed_kmh` is the vehicle speed when
+    // fresh and valid, otherwise nothing.
+    bool update(const NavigationSnapshot &nav, bool distance_missing, std::optional<double> speed_kmh) {
+        if (nav.maneuver == Maneuver::Unknown || nav.maneuver == Maneuver::Straight || !nav.distance_m ||
+            distance_missing) {
+            reset();
+            return false;
+        }
+        const std::uint32_t d = *nav.distance_m;
+        const bool new_step = !step_ || step_->maneuver != nav.maneuver || step_->exit != nav.exit_number ||
+                              (d > step_->distance_m && d - step_->distance_m > t_.new_step_jump_m);
+        if (new_step) step_ = Step{nav.maneuver, nav.exit_number, d, false};
+        step_->distance_m = d;
+        if (!step_->turn_shown) {
+            bool near = d <= t_.turn_distance_m;
+            if (!near && speed_kmh && std::isfinite(*speed_kmh) && *speed_kmh >= t_.min_speed_kmh)
+                near = d / (*speed_kmh / 3.6) <= t_.turn_seconds;
+            step_->turn_shown = near;
+        }
+        return !step_->turn_shown;
+    }
+
+    void reset() { step_.reset(); }
+
+private:
+    struct Step {
+        Maneuver maneuver;
+        std::optional<std::uint8_t> exit;
+        std::uint32_t distance_m;
+        bool turn_shown;
+    };
+    CruiseThresholds t_;
+    std::optional<Step> step_;
+};
+
 } // namespace mfd::gen3

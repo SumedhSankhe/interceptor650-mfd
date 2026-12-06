@@ -40,6 +40,7 @@ namespace {
 using namespace mfd;
 namespace g3 = mfd::gen3;
 #include "maneuvers.inc"
+#include "cruise_glyph.inc"
 
 // ---- Palettes: the gen3 record keeps the gen2 tokens, plus the unlit arc and ring tones of the canvas ---------------
 struct Palette {
@@ -63,12 +64,17 @@ constexpr int arc_r_outer = 221, arc_width = 22, arc_segments = 30;
 constexpr int meter_pivot_y = 525, meter_r = 149, meter_width = 7;
 constexpr double meter_start = 240, meter_end = 300;  // degrees, 0 = 3 o'clock, clockwise (LVGL and SVG agree)
 constexpr int volts_top = 322, volts_lh = 24;
+// Hybrid (owner, 2026-12-05): the turn row grows into the lower band; the rule, oil and battery and the bottom line
+// sit 23 px lower than on the 2026-12-03 canvas (rule 259, headers 276, values 306, bottom line 380).
+constexpr int hybrid_turn_mid = 172, hybrid_glyph_max = 170, hybrid_rule_y = 282;
 
 // ---- State of the face -------------------------------------------------------------------------------------------
 std::optional<g3::Navigator> navigator;
 g3::RideTimer ride_timer;
 g3::VoltageAverage voltage_average;
 g3::GuidanceHold guidance_hold;
+g3::CruiseGate cruise_gate;                  // road-ahead view while the next turn is far away (gen3.hpp)
+bool cruise_held = false;                    // the last live decision, kept for the greyed reconnect screen
 std::vector<lv_obj_t *> texts;               // labels of the latest gen3 render, for the layout check
 std::array<std::array<lv_point_t, 2>, 16> line_points;  // lv_line keeps a pointer to its points
 unsigned lines_used = 0;
@@ -604,6 +610,7 @@ struct NavExtras {
     bool fresh = false;
     pod::Extras e;
     pod::PhoneWarning warning = pod::PhoneWarning::None;
+    bool cruise = false;  // draw the road-ahead glyph, with the turn in the corner slot (g3::CruiseGate)
 };
 
 // The extras of the last live guidance frame, kept for the greyed reconnect screen: its "no distance" and units
@@ -625,7 +632,9 @@ NavExtras nav_extras(std::uint64_t now_ms) {
 }
 
 // The maneuver masks of the earlier faces (120 px, 1 bit), scaled to `size` into one of two buffers per frame.
-void maneuver_icon(Maneuver maneuver, int left, int top, unsigned size, unsigned color, unsigned slot) {
+// `key` identifies the glyph to the retained scene: a Maneuver value, or road_key for the cruise glyph.
+constexpr int road_key = 100;
+void glyph_icon(int key, const uint8_t *source, int left, int top, unsigned size, unsigned color, unsigned slot) {
     constexpr unsigned source_size = 120, max_size = 172;
     static uint8_t masks[2][max_size * ((max_size + 7) / 8)];
     static lv_img_dsc_t icons[2]{};
@@ -633,7 +642,7 @@ void maneuver_icon(Maneuver maneuver, int left, int top, unsigned size, unsigned
 #ifdef MFD_GEN3_RETAINED_SCENES
     if (retain_active) {
         PrimKey k;
-        k.kind = PrimKey::Maneuver, k.v[0] = int(maneuver), k.v[1] = left, k.v[2] = top, k.v[3] = int(size), k.v[4] = int(slot),
+        k.kind = PrimKey::Maneuver, k.v[0] = key, k.v[1] = left, k.v[2] = top, k.v[3] = int(size), k.v[4] = int(slot),
         k.color = color;
         const auto d = scenes.next(k);
         if (d.step != g3::RetainedStep::Rebuild) return;  // the mask and the image already show this
@@ -645,7 +654,6 @@ void maneuver_icon(Maneuver maneuver, int left, int top, unsigned size, unsigned
     lv_img_cache_invalidate_src(&dsc);
     const unsigned stride = (size + 7) / 8;
     std::fill_n(mask, size * stride, 0);
-    const auto &source = glyphs[unsigned(maneuver)];
     for (unsigned y = 0; y < size; ++y) {
         const auto row = (y * source_size / size) * (source_size / 8);
         for (unsigned x = 0; x < size; ++x) {
@@ -666,6 +674,13 @@ void maneuver_icon(Maneuver maneuver, int left, int top, unsigned size, unsigned
     if (retain_active) scenes.attach(image);
 #endif
 }
+
+void maneuver_icon(Maneuver maneuver, int left, int top, unsigned size, unsigned color, unsigned slot) {
+    glyph_icon(int(maneuver), glyphs[unsigned(maneuver)], left, top, size, color, slot);
+}
+
+// The cruise glyph (road ahead) always takes the main slot.
+void road_icon(int left, int top, unsigned size, unsigned color) { glyph_icon(road_key, road_glyph, left, top, size, color, 0); }
 
 // "400 m" -> {"400", "m"}; the dash stays whole.
 std::pair<std::string, std::string> split_distance(const std::string &d) {
@@ -745,10 +760,15 @@ void draw_navigation(const ApplicationSnapshot &s, g3::GuidanceView view, const 
     const auto &nav = *guidance_hold.last();
     const unsigned arrow = grey ? p.dim : p.accent, num = grey ? p.dim : p.primary, sub = grey ? p.dim : p.secondary;
     ring(x.fresh ? x.e.proximity : 0, grey ? p.dim : p.accent, p);
-    const bool rb = nav.maneuver == Maneuver::Roundabout;
+    const bool rb = nav.maneuver == Maneuver::Roundabout && !x.cruise;
     std::optional<Maneuver> then;
-    if (x.fresh && !grey) then = x.e.then;
-    if (rb) {
+    if (x.fresh && !grey && !x.cruise) then = x.e.then;
+    if (x.cruise) {
+        // Cruise: the road ahead where the arrow goes, and the coming turn in the corner slot, labelled NEXT.
+        road_icon(163, 96, 140, sub);
+        then_icon(nav.maneuver, 316, 128, 52, arrow);
+        text(g3::text::nav_next, &gen3_l19, 342, 184, 22, sub);
+    } else if (rb) {
         maneuver_icon(nav.maneuver, 112, 93, 143, arrow, 0);
         text(exit_text(nav), &gen2_76, 300, 100, 84, num);
         text(g3::text::nav_exit, &gen3_l19, 300, 186, 22, sub);
@@ -790,64 +810,78 @@ void draw_hybrid(const ApplicationSnapshot &s, const hmi::Derived &d, g3::Guidan
         const auto &nav = *guidance_hold.last();
         const unsigned arrow = grey ? p.dim : p.accent, num = grey ? p.dim : p.primary, sub = grey ? p.dim : p.secondary;
         ring(x.fresh ? x.e.proximity : 0, grey ? p.dim : p.accent, p);
-        const bool rb = nav.maneuver == Maneuver::Roundabout;
+        const bool rb = nav.maneuver == Maneuver::Roundabout && !x.cruise;
         std::optional<Maneuver> then;
-        if (x.fresh && !grey) then = x.e.then;
+        if (x.fresh && !grey && !x.cruise) then = x.e.then;
         const auto dist = nav_distance(s, nav, x);
-        unsigned a = rb ? 120 : (then ? 130 : 160);
-        const std::string exit = rb ? exit_text(nav) : std::string();
-        const int w_exit = rb ? text_width(exit, &gen2_76) : 0;
         const int w_num = text_width(dist.first, &gen2_76);
         const int w_unit = dist.second.empty() ? 0 : text_width(dist.second, &gen3_l30);
         const int w_dist = w_num + (w_unit ? 6 + w_unit : 0);
-        const int w_then = (!rb && then) ? 44 : 0;
         const int gap = 14, row_max = 360;  // the ring's inner edge is about 398 px wide at the row's centre
-        const int rest = (rb ? gap + w_exit : 0) + gap + w_dist + (w_then ? gap + w_then : 0);
-        if (int(a) + rest > row_max) a = unsigned(std::max(80, row_max - rest));
-        const int total = int(a) + rest;
-        int left = centre - total / 2;
-        const int mid = 160;  // vertical centre of the turn row
-        maneuver_icon(nav.maneuver, left, mid - int(a) / 2, a, arrow, 0);
-        left += int(a) + gap;
+        const int mid = hybrid_turn_mid;    // vertical centre of the turn row
         if (rb) {
+            // Roundabout: arrow, exit number, distance in one row; a following maneuver goes to the bottom line.
+            unsigned a = 120;
+            const std::string exit = exit_text(nav);
+            const int w_exit = text_width(exit, &gen2_76);
+            const int rest = gap + w_exit + gap + w_dist;
+            if (int(a) + rest > row_max) a = unsigned(std::max(80, row_max - rest));
+            int left = centre - (int(a) + rest) / 2;
+            maneuver_icon(nav.maneuver, left, mid - int(a) / 2, a, arrow, 0);
+            left += int(a) + gap;
             text(exit, &gen2_76, left + w_exit / 2, mid - 52, 84, num);
             text(g3::text::nav_exit, &gen3_l19, left + w_exit / 2, mid + 28, 22, sub);
             left += w_exit + gap;
-        }
-        text(dist.first, &gen2_76, left + w_num / 2, mid - 42, 84, num);
-        if (w_unit) text(dist.second, &gen3_l30, left + w_num + 6 + w_unit / 2, mid - 2, 36, sub);
-        left += w_dist + gap;
-        if (w_then) {
-            then_icon(*then, left, mid - 34, 44, sub);
-            text(g3::text::nav_then, &gen3_l19, left + 22, mid + 12, 22, sub);
+            text(dist.first, &gen2_76, left + w_num / 2, mid - 42, 84, num);
+            if (w_unit) text(dist.second, &gen3_l30, left + w_num + 6 + w_unit / 2, mid - 2, 36, sub);
+        } else {
+            // The glyph (turn arrow, or the road ahead in cruise) takes the row's width; the hint (THEN, or the coming
+            // turn labelled NEXT in cruise) stacks under the distance so it does not narrow the glyph.
+            std::optional<Maneuver> hint = x.cruise ? std::optional<Maneuver>(nav.maneuver) : then;
+            const unsigned a = unsigned(std::max(80, std::min(hybrid_glyph_max, row_max - gap - w_dist)));
+            int left = centre - (int(a) + gap + w_dist) / 2;
+            if (x.cruise) road_icon(left, mid - int(a) / 2, a, sub);
+            else maneuver_icon(nav.maneuver, left, mid - int(a) / 2, a, arrow, 0);
+            left += int(a) + gap;
+            const int num_top = mid - (hint ? 70 : 42);
+            text(dist.first, &gen2_76, left + w_num / 2, num_top, 84, num);
+            if (w_unit) text(dist.second, &gen3_l30, left + w_num + 6 + w_unit / 2, num_top + 40, 36, sub);
+            if (hint) {
+                const char *label = x.cruise ? g3::text::nav_next : g3::text::nav_then;
+                const int wl = text_width(label, &gen3_l19), w_hint = 40 + 8 + wl;
+                const int hint_left = left + (w_dist - w_hint) / 2;
+                then_icon(*hint, hint_left, mid + 26, 40, x.cruise ? arrow : sub);
+                text(label, &gen3_l19, hint_left + 48 + wl / 2, mid + 35, 22, sub);
+            }
         }
     }
-    // A thin rule, then oil and battery, secondary.
-    line(93, 259, 373, 259, 2, p.off, false);
+    // A thin rule, then oil and battery, secondary; moved down into the lower band (owner, 2026-12-05).
+    line(93, hybrid_rule_y, 373, hybrid_rule_y, 2, p.off, false);
     const auto unit = s.preferences.temperature;
     const auto &t = s.telemetry;
     const std::array<Tile, 2> tiles = {
         Tile{&gen3_icon_oil_small, temperature_header(unit), g3::temperature_value(t[unsigned(Metric::Oil)], unit), oil_colour(d.oil, p)},
         Tile{&gen3_icon_battery_small, g3::text::unit_v, g3::battery_value(t[unsigned(Metric::Voltage)]), battery_colour(d.battery, p)}};
     for (unsigned i = 0; i < 2; ++i) {
-        const int cx = 171 + int(i) * 124, header_top = 276;
+        const int cx = 171 + int(i) * 124, header_top = hybrid_rule_y + 17;
         const int w_text = text_width(tiles[i].header, &gen3_l19), w = 28 + 6 + w_text, left = cx - w / 2;
         icon(tiles[i].icon, left, header_top, p.secondary);
         text(tiles[i].header, &gen3_l19, left + 28 + 6 + w_text / 2, header_top, 28, p.secondary);
         const bool dash = tiles[i].value == gen2::dash;
-        text(tiles[i].value, &gen2_44, cx, 306, 50, dash ? p.secondary : tiles[i].color);
+        text(tiles[i].value, &gen2_44, cx, hybrid_rule_y + 47, 50, dash ? p.secondary : tiles[i].color);
     }
     // Bottom line; at a roundabout with a following maneuver, the "then" hint takes it (owner-reviewed canvas).
-    const bool rb_then = view == g3::GuidanceView::Live && guidance_hold.last() &&
+    const bool rb_then = view == g3::GuidanceView::Live && guidance_hold.last() && !x.cruise &&
                          guidance_hold.last()->maneuver == Maneuver::Roundabout && x.fresh && x.e.then &&
                          x.warning == pod::PhoneWarning::None;
+    const int bottom_top = hybrid_rule_y + 121;
     if (rb_then) {
         const int wt = text_width(g3::text::nav_then, &gen3_l19);
         const int left = centre - (wt + 9 + 34) / 2;
-        text(g3::text::nav_then, &gen3_l19, left + wt / 2, 386, 22, p.secondary);
-        then_icon(*x.e.then, left + wt + 9, 380, 34, p.secondary);
+        text(g3::text::nav_then, &gen3_l19, left + wt / 2, bottom_top + 6, 22, p.secondary);
+        then_icon(*x.e.then, left + wt + 9, bottom_top, 34, p.secondary);
     } else {
-        bottom_line(s, x, view, 380, p);
+        bottom_line(s, x, view, bottom_top, p);
     }
 }
 
@@ -874,6 +908,16 @@ void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const 
         extras.fresh = true;
         extras.e = *held_extras;
     }
+    // Cruise view: decided on live guidance only; the greyed reconnect screen keeps the last decision.
+    if (view == g3::GuidanceView::Live && guidance_hold.last()) {
+        const auto speed = s.obd.at(ParamSlotId::VehicleSpeed);
+        const std::optional<double> kmh = g3::param_available(speed) ? std::optional<double>(*speed.value) : std::nullopt;
+        cruise_held = cruise_gate.update(*guidance_hold.last(), extras.fresh && extras.e.distance_missing, kmh);
+    } else if (view != g3::GuidanceView::Reconnecting) {
+        cruise_gate.reset();
+        cruise_held = false;
+    }
+    extras.cruise = cruise_held;
     if (nav.mode() == g3::Mode::Codes) {
 #ifdef MFD_GEN3_RETAINED_SPEED
         scene.built = false;

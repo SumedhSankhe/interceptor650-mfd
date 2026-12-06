@@ -204,7 +204,8 @@ a horizontal swipe and a tap do nothing. Telemetry rotates Oil, Engine, and Fuel
 and ignition every 10 s. The 18-second fixture loops; steps 3–7 include guidance.
 All inputs are simulated and storage is in memory. The checked-in icon masks use
 the desktop SVG paths. Regeneration uses generate_maneuvers.py with resvg-py
-0.5.0 and Pillow 13.0.0.
+0.5.0 and Pillow 13.0.0; it also writes `main/cruise_glyph.inc`, the gen3 cruise
+view's road-ahead glyph, in the same format.
 
 ## Gen2 face
 

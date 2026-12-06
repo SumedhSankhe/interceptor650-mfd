@@ -211,6 +211,70 @@ void test_guidance_hold() {
     q.update(active, 0);
     assert(q.update(stale, 1000) == GuidanceView::Reconnecting && q.update(stale, 21000) == GuidanceView::Status);
 }
+
+NavigationSnapshot step(Maneuver m, std::uint32_t metres, std::optional<std::uint8_t> exit = std::nullopt) {
+    NavigationSnapshot n;
+    n.state = NavState::Active;
+    n.maneuver = m;
+    n.distance_m = metres;
+    n.exit_number = exit;
+    return n;
+}
+
+void test_cruise_gate() {
+    const std::optional<double> none;
+    // Far turn, no speed: cruise until the distance reaches 1 mi (1609 m), then the turn arrow.
+    CruiseGate g;
+    assert(g.update(step(Maneuver::Right, 15450), false, none));
+    assert(g.update(step(Maneuver::Right, 1610), false, none));
+    assert(!g.update(step(Maneuver::Right, 1609), false, none));
+    // Latched for the step: a reading back above the threshold (unit rounding) does not return to cruise.
+    assert(!g.update(step(Maneuver::Right, 1770), false, none));
+    // The app moves to the next step (distance jumps up, same maneuver): cruise again.
+    assert(g.update(step(Maneuver::Right, 16000), false, none));
+    // A different maneuver is a new step even at a similar distance.
+    assert(!g.update(step(Maneuver::Left, 900), false, none));
+    assert(g.update(step(Maneuver::Right, 5000), false, none));
+
+    // Time rule: at 113 km/h (70 mph) 60 s is about 1883 m, so the arrow comes before the 1 mi distance.
+    CruiseGate t;
+    assert(t.update(step(Maneuver::Right, 1900), false, 113.0));
+    assert(!t.update(step(Maneuver::Right, 1880), false, 113.0));
+    // Slowing down afterwards does not bring cruise back.
+    assert(!t.update(step(Maneuver::Right, 1870), false, 30.0));
+    // In town (40 km/h) the distance rule comes first: 60 s is 667 m, but 1 mi is reached earlier.
+    CruiseGate town;
+    assert(town.update(step(Maneuver::Left, 1700), false, 40.0));
+    assert(!town.update(step(Maneuver::Left, 1600), false, 40.0));
+    // Speeds below 5 km/h, NaN or missing leave the distance alone.
+    CruiseGate slow;
+    assert(slow.update(step(Maneuver::Right, 100000), false, 1.0));
+    assert(slow.update(step(Maneuver::Right, 99000), false, std::nan("")));
+
+    // Never cruise: straight, unknown, missing distance, the app's "no distance" mark.
+    CruiseGate n;
+    assert(!n.update(step(Maneuver::Straight, 20000), false, none));
+    NavigationSnapshot nodist = step(Maneuver::Right, 0);
+    nodist.distance_m.reset();
+    assert(!n.update(nodist, false, none));
+    assert(!n.update(step(Maneuver::Right, 20000), true, none));
+    assert(!n.update(step(Maneuver::Unknown, 20000), false, none));
+    // After any of those the next far turn starts fresh.
+    assert(n.update(step(Maneuver::Right, 20000), false, none));
+
+    // Roundabouts: the exit is part of the step.
+    CruiseGate r;
+    assert(!r.update(step(Maneuver::Roundabout, 800, 2), false, none));
+    assert(r.update(step(Maneuver::Roundabout, 8000, 3), false, none));
+
+    // Thresholds are configuration.
+    CruiseThresholds k;
+    k.turn_distance_m = 500;
+    k.turn_seconds = 10;
+    CruiseGate c(k);
+    assert(c.update(step(Maneuver::Right, 600), false, 100.0));   // 600 m at 27.8 m/s is 21.6 s
+    assert(!c.update(step(Maneuver::Right, 270), false, 100.0));  // 9.7 s
+}
 } // namespace
 
 int main() {
@@ -223,5 +287,6 @@ int main() {
     test_voltage_average_and_needle();
     test_tile_values();
     test_guidance_hold();
+    test_cruise_gate();
     std::cout << "Gen3 assertions passed\n";
 }
