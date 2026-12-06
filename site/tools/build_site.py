@@ -49,6 +49,7 @@ ASSETS = {
     "assets/ride-replays/night/01-health.mp4": "docs/research/mfd-hmi-gen3/ride-demos/night/01-health.mp4",
     "assets/ride-replays/night/06-navigation.mp4": "docs/research/mfd-hmi-gen3/ride-demos/night/06-navigation.mp4",
     "assets/ride-replays/night/04-speed-rpm.mp4": "docs/research/mfd-hmi-gen3/ride-demos/night/04-speed-rpm.mp4",
+    "assets/img/startup-animation.gif": "docs/media/startup-animation.gif",
     "assets/evidence/board-component-side.jpg": "docs/evidence/waveshare-board/board-component-side.jpg",
     "assets/evidence/tripper-navigation-bench.jpg": "docs/evidence/2026-11-28/tripper-navigation-bench.jpg",
     "assets/evidence/ecu-dual-connectors.jpg": "docs/evidence/2026-11-28/ecu-dual-connectors.jpg",

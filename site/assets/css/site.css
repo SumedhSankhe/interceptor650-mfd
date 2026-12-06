@@ -644,6 +644,137 @@ p + p {
 }
 
 
+/* Front page: the hero fills the first screen and the display plays the startup animation,
+   then the ride. The intro image sits over the clip and fades out when it has played. */
+.hero-tease {
+    min-height: calc(100vh - var(--nav-height));
+    display: grid;
+    align-items: center;
+}
+
+.hero-tease .bezel {
+    width: min(100%, 460px);
+}
+
+.hero-screen {
+    position: relative;
+}
+
+.hero-screen video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.hero-intro {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* The board's hand-off from the startup animation (ribbon_away() in
+   firmware/waveshare/main/startup_animation.c): the last frame is cut into ten horizontal strips
+   that slide off sideways, even strips right and odd strips left, centre strips first. Each strip
+   travels for 495 ms with a cubic ease-in (x = t^3, which is this cubic-bezier exactly) and the
+   outer strips start 405 ms after the centre ones, 0.9 s in all. site.js sets --i and the delay. */
+.hero-ribbon {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.hero-ribbon span {
+    position: absolute;
+    left: 0;
+    top: calc(var(--i) * 10%);
+    width: 100%;
+    height: calc(10% + 1px);
+    background-image: url('../img/startup-still.jpg');
+    background-size: 100% 1000%;
+    background-position: 0 calc(var(--i) * 100% / 9);
+    animation: ribbon-right 495ms cubic-bezier(0.3333, 0, 0.6667, 0) both;
+}
+
+.hero-ribbon span:nth-child(even) {
+    animation-name: ribbon-left;
+}
+
+@keyframes ribbon-right {
+    to { transform: translateX(100%); }
+}
+
+@keyframes ribbon-left {
+    to { transform: translateX(-100%); }
+}
+
+.js .hero-intro {
+    opacity: 1;
+}
+
+.js .hero-screen.intro-done .hero-intro {
+    opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hero-intro {
+        display: none;
+    }
+}
+
+/* Detail page: a compact header with no display beside it. */
+.hero-page {
+    padding: 4rem 2rem 3rem;
+}
+
+.hero-page .hero-inner {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+/* Front page: three plain facts. The one way onward is the button below them. */
+.hooks {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    gap: 2rem;
+}
+
+.hook-label {
+    display: block;
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--link);
+    margin-bottom: 0.5rem;
+}
+
+.hooks p {
+    font-size: 1.125rem;
+    line-height: 1.5;
+    color: var(--dark);
+    margin: 0;
+}
+
+.hooks + .next-cta {
+    margin-top: 3.5rem;
+}
+
+.gallery-replays video {
+    cursor: pointer;
+}
+
+/* Four clips stay on one phone screen as a two-by-two block. */
+@media (max-width: 640px) {
+    .gallery.gallery-replays {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.75rem;
+    }
+}
+
 .hero-caption {
     margin-top: 1.25rem;
     text-align: center;
@@ -1387,6 +1518,15 @@ footer p + p {
     color: var(--link);
 }
 
+.hood-label {
+    margin: 2.5rem 0 1rem;
+}
+
+.route-legend {
+    text-align: center;
+    margin-top: 1.5rem;
+}
+
 /* Asterisk for items not yet verified or implemented, explained by a footnote. */
 .mark {
     color: var(--link);
@@ -1573,7 +1713,7 @@ footer p + p {
 
 @media (min-width: 961px) {
     .gallery-renders {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 
     .gallery-photos {

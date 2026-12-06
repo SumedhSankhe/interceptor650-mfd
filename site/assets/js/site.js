@@ -4,7 +4,7 @@
  * Theme and colourblind preferences use the same localStorage keys and attribute values as
  * sumedhsankhe.github.io ("theme" = light|dark, "colorblindMode" = "true"|"false"). The
  * microsite is served from the same origin, so a choice made on either site carries over.
- * The inline script in index.html applies the saved values before first paint; keep the two
+ * The inline script in each page applies the saved values before first paint; keep them
  * in sync. This page sets no cookies and loads no analytics.
  */
 (function () {
@@ -38,7 +38,8 @@
         return darkQuery && darkQuery.matches ? 'dark' : 'light';
     }
 
-    var rideReplays = Array.from(document.querySelectorAll('.gallery-replays video'), function (video) {
+    // Every clip with a night variant: the ride replays and the display in the hero.
+    var rideReplays = Array.from(document.querySelectorAll('video[data-night-poster]'), function (video) {
         var source = video.querySelector('source');
         return {
             video: video,
@@ -57,8 +58,9 @@
             if (src === replay.source.getAttribute('src')) return;
             replay.video.poster = night ? replay.video.dataset.nightPoster : replay.dayPoster;
             replay.source.src = src;
-            replay.download.href = src;
+            if (replay.download) replay.download.href = src;
             replay.video.load();
+            if (replay.video.dataset.playing === 'true') replay.video.play().catch(function () { /* stays paused */ });
         });
         if (themeIcon) themeIcon.textContent = theme === 'dark' ? '◑' : '◐';
         if (themeToggle) {
@@ -174,6 +176,88 @@
         Array.prototype.forEach.call(fading, function (element) { reveal.observe(element); });
     } else {
         Array.prototype.forEach.call(fading, function (element) { element.classList.add('visible'); });
+    }
+
+    // ----- Moving pictures ---------------------------------------------------------------
+    // The display in the hero does what the board does at power-on: the startup animation, a
+    // short hold on its last frame, the ribbon-away hand-off, then the dashboard (here a ride
+    // clip). Clips play muted while they are on screen; a click pauses or resumes one. With
+    // reduced motion, or without IntersectionObserver, nothing moves by itself and the clips keep
+    // their controls.
+    // Timings from firmware/waveshare/main/startup_animation.c: 150 frames at 60 fps, the last
+    // frame held 350 ms more, then ten strips over 900 ms (the last strip starts 405 ms late).
+    var HOLD_END_MS = 2850;
+    var RIBBON_MS = 900;
+    var RIBBON_STRIPS = 10;
+    var RIBBON_STAGGER_MS = 405;
+    var heroScreen = document.querySelector('.hero-screen');
+    var autoVideos = Array.prototype.slice.call(document.querySelectorAll('.hero-screen video, .gallery-replays video'));
+
+    function playClip(video) {
+        video.dataset.playing = 'true';
+        var started = video.play();
+        if (started && started.catch) started.catch(function () { video.controls = true; });
+    }
+
+    function pauseClip(video) {
+        video.dataset.playing = 'false';
+        video.pause();
+    }
+
+    if (!reduceMotion && 'IntersectionObserver' in window && autoVideos.length) {
+        var introDone = !heroScreen;
+        var inView = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+                var video = entry.target;
+                video.dataset.inView = String(entry.isIntersecting);
+                var waiting = heroScreen && heroScreen.contains(video) && !introDone;
+                if (entry.isIntersecting && !waiting) playClip(video);
+                else pauseClip(video);
+            });
+        }, { threshold: 0.5 });
+        autoVideos.forEach(function (video) {
+            video.controls = false;
+            video.addEventListener('click', function () {
+                if (video.paused) playClip(video);
+                else pauseClip(video);
+            });
+            inView.observe(video);
+        });
+        if (heroScreen) {
+            var intro = heroScreen.querySelector('.hero-intro');
+            var heroVideo = heroScreen.querySelector('video');
+            var still = new Image();
+            still.src = 'assets/img/startup-still.jpg';
+            var endIntro = function () {
+                if (introDone) return;
+                introDone = true;
+                // The strips show the animation's last frame, so they can only run once it has loaded.
+                if (still.complete && still.naturalWidth) {
+                    var ribbon = document.createElement('div');
+                    ribbon.className = 'hero-ribbon';
+                    for (var i = 0; i < RIBBON_STRIPS; i++) {
+                        var strip = document.createElement('span');
+                        var rank = Math.abs(2 * i - (RIBBON_STRIPS - 1));   // 1 for the two centre strips
+                        strip.style.setProperty('--i', i);
+                        strip.style.animationDelay = ((rank - 1) * RIBBON_STAGGER_MS / (RIBBON_STRIPS - 2)) + 'ms';
+                        ribbon.appendChild(strip);
+                    }
+                    heroScreen.appendChild(ribbon);
+                    window.setTimeout(function () { ribbon.remove(); }, RIBBON_MS + 100);
+                }
+                heroScreen.classList.add('intro-done');
+                if (heroVideo && heroVideo.dataset.inView === 'true') playClip(heroVideo);
+            };
+            var startIntro = function () { window.setTimeout(endIntro, HOLD_END_MS); };
+            if (!intro) endIntro();
+            else if (intro.complete && intro.naturalWidth) startIntro();
+            else {
+                intro.addEventListener('load', startIntro);
+                intro.addEventListener('error', endIntro);
+            }
+        }
+    } else if (heroScreen) {
+        heroScreen.classList.add('intro-done');
     }
 
     // ----- Image lightbox (native <dialog>: focus trapping and Escape are built in) --------
