@@ -8,7 +8,8 @@ Recorded 2026-12-05 to 2026-12-06 (Pacific evening, UTC 2026-12-06 early hours),
 
 - The maintenance mode works on the board: a WPA2 access point, a web page, log list and download, log clearing with free space reported, firmware upload into the slot that is not running, confirmation after boot, rollback of a crashing or hanging image, and an automatic maintenance boot after three crashes in a row or five short power-ons in a row (the owner's limits, 2026-12-06).
 - **Normal `live` pays 8.6 KB of static internal RAM** for the single-image design (accepted by the owner, 2026-12-06; no separate maintenance image) (21.2 KB before the review; `CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY` moved 12.7 KB of Wi-Fi state to PSRAM). With the Vgate simulator linked and polling for 330 s, the lifetime internal floor is 42,200 B against 41,560 B on main, and the steady-state free memory is 8.8 KB lower. Details, and what a separate maintenance image would cost, under [Memory](#memory).
-- Not tested: the long-press entry and its on-panel feedback (nobody touched the panel), card removed or corrupt, a phone, a browser (the page's script was syntax-checked and its SHA-256 checked against Node, not run in a browser), the motorcycle, the bench lead, and a true power cut (a USB reset stood in).
+- Owner bench tests on the final build `b15448a`, 2026-12-06, by hand (long-press entry, desktop browser, card removed, five real power-ons, real power cuts during upload and logging): all reported PASS, as pass/fail and slot names only, with no serial log; see [Owner bench tests](#owner-bench-tests-2026-12-06-owner-reported).
+- Still not tested: an unreadable or corrupt card (the owner skipped it), a phone browser, the memory floor with the phone linked, refusal texts with an adapter linked (stale, moving, throttle open, adapter lost), entry on the bike at idle from the accessory socket, and the bench 12 V lead.
 - The bootloader and the partition table on the board were changed, after a full flash backup. The sealed unit cannot take such a change, so the owner must be happy with the layout below before sealing.
 
 ## Design
@@ -339,6 +340,28 @@ Internal: the Wi-Fi and PHY drivers (their static state, 6 static receive buffer
 
 Margin: during the heaviest operations in maintenance mode the internal minimum was 76,076 B, 19 KB more than the 56.6 KB the issue quotes for starting Wi-Fi, and it did not move during a download or an upload (the transfer buffers are in PSRAM). The largest internal block is 34,816 B. What would break first, were memory short: a new internal allocation larger than that block, such as a second HTTP connection with its socket buffers; `httpd_start` already needed `max_open_sockets` lowered to 3 (it returned `ESP_ERR_INVALID_ARG` with 4 against `CONFIG_LWIP_MAX_SOCKETS=6`). PSRAM is never close: 5.5 MB free.
 
+## Owner bench tests (2026-12-06, owner-reported)
+
+Run by hand by the owner on 2026-12-06 on the final build `b15448a`. **These are the owner's reports of pass or fail and of slot names; no serial log was captured and no figures were given.** Setup as reported: board powered over USB, no OBD adapter in range, no phone, a desktop browser on the PC joined to `MFD-MAINT` with the on-screen random password. Nothing below was observed by the agent; it is recorded as told.
+
+| # | Test | Owner's result |
+|---|---|---|
+| 1 | Bench long-press entry (no adapter, after the 60 s wait, 8 s hold on Speed and RPM) | PASS: hold counter shown, maintenance entered |
+| 2 | The same press within the first 60 s | PASS: refused, board stayed in normal mode |
+| 3 | Desktop browser joined `MFD-MAINT`, page at 192.168.4.1 | PASS: page loaded |
+| 4 | One log downloaded in the browser | PASS, as expected |
+| 5 | "Download all logs as one tar", then "Clear all logs" | PASS: list empty afterwards. Usability remark: the owner at first did not see a download-all control, because it is a text link and not a button. No change requested |
+| 6 | Firmware upload from the browser form (`live` `b15448a`, no `SHA256SUMS` file) | PASS: installed, `ota_1` valid. First run of the page's upload script in a real browser |
+| 7 | Card removed | PASS: board ran, "card missing" shown, upload worked, `ota_2` valid |
+| 8 | Unreadable (exFAT) card | SKIPPED by the owner; still untested |
+| 9 | Five short power-ons from a non-PC supply | PASS: the sixth power-on entered maintenance with no touch. Matches `qemu-P1-power-on-limit.txt` |
+| 10 | Power cut during an upload, three points | PASS. (a) About half-way: booted normal, `ota_2` still valid, the next upload gave `ota_1` valid. (b) Within about 2 s of the start (the erase): booted normal, `ota_1` still valid, the next upload gave `ota_2` valid. (c) At the end of the upload: came up in maintenance by itself and confirmed, `ota_1` valid |
+| 11 | Power cut while logging, four runs of about a minute each, then a fifth boot | PASS: card mounted, five files listed, an early file and the latest file downloaded and read cleanly |
+
+The board was left by the owner running `ota_1` (valid), with no stored password.
+
+**Still untested, kept listed:** unreadable or corrupt card; phone browser; memory floor with the phone linked; refusal texts with an adapter linked (stale, moving, throttle open, adapter lost); entry on the bike at idle from the accessory socket; bench 12 V lead.
+
 ## Acceptance (issue #116)
 
 | Item | Result | Notes |
@@ -352,12 +375,12 @@ Margin: during the heaviest operations in maintenance mode the internal minimum 
 | A deliberately broken image is flashed over Wi-Fi and the board recovers with no cable | PASS | Crash and hang images; a normal-boot crash reached maintenance by itself |
 | Maintenance reachable when the normal image's display, touch or OBD is not working | PASS for a crashing normal boot | The automatic path needs none of them; a broken display or touch driver specifically was not injected |
 | Logs cleared over Wi-Fi, free space reported afterwards matching the card | PASS | |
-| Board boots and runs with the card removed and with a corrupt card, shows the card state, accepts an update | UNTESTED | Needs the owner to pull the card; no corrupt card prepared. The code reports `no card found` or `card unreadable (<error>)` and does not format; its failure branch was not run |
+| Board boots and runs with the card removed and with a corrupt card, shows the card state, accepts an update | PASS for the card removed (owner-reported, test 7); corrupt card UNTESTED (owner skipped the exFAT test) | Needs the owner to pull the card; no corrupt card prepared. The code reports `no card found` or `card unreadable (<error>)` and does not format; its failure branch was not run |
 | A full cycle with no cable and no card removal | UNTESTED | The steps were each done, not as a ride-download-clear-update-ride cycle |
-| Power removed part-way through an upload, several points | PASS with a USB reset | Five points; a true power cut UNTESTED |
-| Power removed while the SD logger writes | PASS with a USB reset | Six resets; true power cuts UNTESTED |
+| Power removed part-way through an upload, several points | PASS | Five points with a USB reset; true power cuts at three points by the owner (test 10, owner-reported, no log) |
+| Power removed while the SD logger writes | PASS | Six resets with a USB reset; four true power cuts by the owner then a fifth boot (test 11, owner-reported, no log) |
 | Maintenance on the motorcycle with the engine idling from the accessory socket; 10 MB-class time | UNTESTED | Not on the bike. Bench rate is 1.19 to 1.24 MiB/s on the final build (about 8 s for 10 MB) |
-| No-adapter entry: host tests for all four rows; board checks with no adapter and with the Vgate simulator moving | host PASS; board UNTESTED | The press itself was not made (the hold feedback and the refusal text on the panel are also untested). The Vgate simulator ran with the clean `live`, so the link was up with polling and the throttle, speed and RPM readings existed, but nobody pressed the panel |
+| No-adapter entry: host tests for all four rows; board checks with no adapter and with the Vgate simulator moving | host PASS; board PASS for the no-adapter press and its refusal inside 60 s (owner-reported, tests 1 and 2); refusal texts with an adapter linked UNTESTED | The agent's own run did not make the press (the hold feedback and the refusal text on the panel are also untested). The Vgate simulator ran with the clean `live`, so the link was up with polling and the throttle, speed and RPM readings existed, but nobody pressed the panel |
 | Maintenance on the bench in the housing through its own connector from 12 V | UNTESTED | |
 
 ## Decisions and open items for the owner
