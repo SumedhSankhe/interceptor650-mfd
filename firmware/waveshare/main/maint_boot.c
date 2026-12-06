@@ -139,6 +139,28 @@ maint_boot_info maint_boot_early(void) {
     } else {
         printf("MAINT nvs=%s flags-unavailable=1\n", esp_err_to_name(err));
     }
+    // A slot reselected by boot_switch.c on the way back from the scanner was confirmed before the visit; it starts pending
+    // verification only because esp_ota_set_boot_partition() marks every selected slot so. Confirm it directly and boot
+    // normally: no access point, no maintenance boot. The flag counts only for the slot that was remembered, and is cleared
+    // either way, so a later real update can never be mistaken for a reselect. The unhealthy-boot counts stay the safety net.
+    uint8_t reselect = 0, ret_slot = 0;
+    if (nvs_ok) {
+        get_u8("reselect", &reselect);
+        get_u8("ret_slot", &ret_slot);
+        if (reselect) set_u8("reselect", 0);
+    }
+    if (reselect && info.pending_verify) {
+        const esp_partition_t *now = esp_ota_get_running_partition();
+        const unsigned here = now && now->subtype == ESP_PARTITION_SUBTYPE_APP_OTA_MIN + 1   ? 1u
+                              : now && now->subtype == ESP_PARTITION_SUBTYPE_APP_OTA_MIN + 2 ? 2u
+                                                                                              : 0u;
+        if (here != 0 && here == ret_slot) {
+            const esp_err_t ok = esp_ota_mark_app_valid_cancel_rollback();
+            maint_boot_cancel_deadline();
+            printf("MAINT reselected slot=%s confirmed-directly=%s\n", now->label, esp_err_to_name(ok));
+            if (ok == ESP_OK) info.pending_verify = false;
+        }
+    }
     const mfd_boot_input input = {request != 0, info.pending_verify, counts};
     info.mode = mfd_boot_decide(&input);
     const esp_partition_t *running = esp_ota_get_running_partition();
@@ -165,16 +187,6 @@ maint_boot_info maint_boot_early(void) {
         set_counts(mfd_boot_counts_cleared());
     }
     return info;
-}
-
-// A slot reselected by boot_switch.c (the way back from the scanner) is already known good; it starts pending verification
-// only because esp_ota_set_boot_partition() marks it so. The flag is read and cleared once.
-bool maint_take_reselect(void) {
-    uint8_t v = 0;
-    if (!nvs_ok || !get_u8("reselect", &v) || v == 0)
-        return false;
-    set_u8("reselect", 0);
-    return true;
 }
 
 esp_err_t maint_request_restart(void) {

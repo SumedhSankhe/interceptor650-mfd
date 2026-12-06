@@ -4,7 +4,7 @@
 // ota_1 or ota_2 rather than factory, so before switching to the scanner the running update slot is remembered in NVS
 // (namespace "mfd_maint", never the phone bond), and `live` selects that slot again if it still holds a confirmed image,
 // and the factory image only if not (mfd_return_slot, host-tested). Reselecting marks the slot pending verification, so it
-// starts in maintenance mode, confirms itself and leaves at once (the "reselect" flag, maint_take_reselect()).
+// is confirmed directly at its start (the "reselect" flag, maint_boot_early(): no maintenance boot, no Wi-Fi).
 // esp_ota_set_boot_partition() on the factory slot erases otadata; on any other slot it writes otadata.
 #include "boot_switch.h"
 #include <stdio.h>
@@ -56,13 +56,13 @@ static esp_err_t select_and_restart(const esp_partition_t *part, const char *tar
         printf("BOOT switch=%s error=no-valid-image-in-slot\n", target);
         return ESP_ERR_INVALID_STATE;
     }
-    if (reselect)
-        nvs_put("reselect", 1);
     const esp_err_t err = esp_ota_set_boot_partition(part);
     printf("BOOT switch=%s slot=%s version=%.31s set=%s restart=%d\n", target, part->label, desc.version,
            esp_err_to_name(err), err == ESP_OK);
     if (err != ESP_OK)
-        return err;
+        return err; // nothing was selected, so no flag is left behind
+    if (reselect)
+        nvs_put("reselect", 1); // read by maint_boot_early(), which confirms the slot directly and clears it
     fflush(stdout);
     vTaskDelay(pdMS_TO_TICKS(100));
     esp_restart();

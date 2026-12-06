@@ -32,7 +32,6 @@ esp_err_t maint_set_password(const char *password);
 // the access point and the page answer).
 bool maint_get_password(char *out, size_t size);
 void maint_boot_cancel_deadline(void);
-bool maint_take_reselect(void); // the slot was reselected by `live` after the scanner: leave maintenance once confirmed
 
 // Starts the maintenance server (maint_server.c): the access point, the page, the card and the update. Returns after
 // starting its tasks; the caller keeps the display alive.

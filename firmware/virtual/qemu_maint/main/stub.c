@@ -131,7 +131,6 @@ void app_main(void) {
             const esp_err_t err = esp_ota_mark_app_valid_cancel_rollback();
             maint_boot_cancel_deadline();
             printf("STUB confirmed=%s\n", esp_err_to_name(err));
-            printf("STUB reselect-flag=%d\n", maint_take_reselect());
             report("after-confirm");
         }
         printf("STUB maintenance exit restart=1\n");

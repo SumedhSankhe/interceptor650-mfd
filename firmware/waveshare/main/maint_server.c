@@ -309,6 +309,9 @@ static bool send_all(httpd_req_t *req, const char *buf, size_t len) {
 // The card read and the network send overlap: a reader task fills PSRAM buffers from the card while this task sends the
 // previous one (the card reads at about 0.7 MB/s and the radio sends at about 1.8 MB/s, so in series they add).
 #define DL_BUFS 4
+// The card reader task runs on core 1, with the HTTP task, not core 0 with the Wi-Fi task: five alternating 10 MB downloads took
+// 7.60 to 7.86 s there against 8.77 to 8.87 s on core 0 (docs/verification-wifi-maintenance.md).
+#define MFD_DL_READER_CORE 1
 typedef struct { int idx; size_t len; } dl_item;
 typedef struct {
     int fd; // open()/read(), not fopen()/fread(): a stdio FILE refills through a 128-byte buffer, one sector per FatFs request
@@ -363,7 +366,7 @@ static uint64_t send_file_pipelined(httpd_req_t *req, int fd, uint64_t count, bo
     }
     uint64_t sent = 0;
     *ok = ready;
-    if (ready && xTaskCreatePinnedToCore(dl_reader, "dl_read", 4096, &c, 3, NULL, 0) != pdPASS)
+    if (ready && xTaskCreatePinnedToCore(dl_reader, "dl_read", 4096, &c, 3, NULL, MFD_DL_READER_CORE) != pdPASS)
         ready = *ok = false;
     if (ready) {
         for (int i = 0; i < DL_BUFS; ++i)
@@ -567,7 +570,7 @@ static esp_err_t h_all_tar(httpd_req_t *req) {
     uint64_t sent = 0;
     bool ok = ready && send_all(req, head, (size_t)hl);
     const int64_t t0 = esp_timer_get_time();
-    if (ok && xTaskCreatePinnedToCore(tar_reader, "tar_read", 4096, &t, 3, NULL, 0) != pdPASS) ok = false;
+    if (ok && xTaskCreatePinnedToCore(tar_reader, "tar_read", 4096, &t, 3, NULL, MFD_DL_READER_CORE) != pdPASS) ok = false;
     if (ok) {
         set_state("Sending all logs");
         for (int i = 0; i < DL_BUFS; ++i) xQueueSend(c->freeq, &i, 0);
@@ -1240,10 +1243,6 @@ static void maint_task(void *arg) {
                 printf("MAINT confirmed=%d err=%s ap=%d http=%d\n", S.confirmed, esp_err_to_name(err), S.ap_up,
                        S.http_up);
                 set_state("Update confirmed");
-                if (maint_take_reselect()) {
-                    printf("MAINT reselected-slot confirmed: leaving maintenance\n");
-                    S.exit_requested = true;
-                }
             }
         }
         if (t - last_mem >= 5000) {
