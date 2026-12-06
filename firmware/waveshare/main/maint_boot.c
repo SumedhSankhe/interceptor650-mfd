@@ -167,6 +167,16 @@ maint_boot_info maint_boot_early(void) {
     return info;
 }
 
+// A slot reselected by boot_switch.c (the way back from the scanner) is already known good; it starts pending verification
+// only because esp_ota_set_boot_partition() marks it so. The flag is read and cleared once.
+bool maint_take_reselect(void) {
+    uint8_t v = 0;
+    if (!nvs_ok || !get_u8("reselect", &v) || v == 0)
+        return false;
+    set_u8("reselect", 0);
+    return true;
+}
+
 esp_err_t maint_request_restart(void) {
     if (!nvs_ok)
         return ESP_ERR_INVALID_STATE;

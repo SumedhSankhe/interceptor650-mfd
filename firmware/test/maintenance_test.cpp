@@ -286,6 +286,19 @@ void exit_rules() {
     assert(mfd_maint_should_exit(false, MFD_MAINT_IDLE_EXIT_MS + 100, 100));
 }
 
+void return_slot_after_the_scanner() {
+    assert(mfd_slot_to_stored(MFD_SLOT_OTA1) == 1 && mfd_slot_to_stored(MFD_SLOT_OTA2) == 2);
+    assert(mfd_slot_to_stored(MFD_SLOT_FACTORY) == 0 && mfd_slot_to_stored(MFD_SLOT_OTA0) == 0);
+    assert(mfd_return_slot(1, true, false) == MFD_SLOT_OTA1);
+    assert(mfd_return_slot(2, false, true) == MFD_SLOT_OTA2);
+    assert(mfd_return_slot(2, true, true) == MFD_SLOT_OTA2); // the remembered slot, not the other one
+    assert(mfd_return_slot(1, false, true) == MFD_SLOT_FACTORY); // remembered slot no longer confirmed: factory
+    assert(mfd_return_slot(2, true, false) == MFD_SLOT_FACTORY);
+    assert(mfd_return_slot(0, true, true) == MFD_SLOT_FACTORY);  // the scanner was entered from factory
+    assert(mfd_return_slot(3, true, true) == MFD_SLOT_FACTORY);  // garbage in NVS
+    assert(mfd_return_slot(255, true, true) == MFD_SLOT_FACTORY);
+}
+
 void slot_plan() {
     // Never the running slot, never factory (recovery), never ota_0 (scanner).
     assert(mfd_update_target(MFD_SLOT_FACTORY) == MFD_SLOT_OTA1);
@@ -442,6 +455,7 @@ int main() {
     action_and_host_headers();
     exit_rules();
     slot_plan();
+    return_slot_after_the_scanner();
     upload_checks();
     digest_checks();
     log_names_strict();

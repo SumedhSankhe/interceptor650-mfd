@@ -7,8 +7,10 @@
 #include "esp_system.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "boot_switch.h"
 #include "maint_boot.h"
 #include "nvs.h"
+#include "nvs_flash.h"
 
 static const char *ota_state(const esp_partition_t *p) {
     esp_ota_img_states_t st;
@@ -89,10 +91,15 @@ static bool install_from_stage(void) {
 void app_main(void) {
     const esp_partition_t *run = esp_ota_get_running_partition();
     printf("SCANNER mode=%d running=%s state=%s\n", STUB_SCANNER, run->label, ota_state(run));
-#if STUB_SCANNER == 2
+#if STUB_SCANNER == 2 || STUB_SCANNER == 3
     printf("SCANNER confirm=%s\n", esp_err_to_name(esp_ota_mark_app_valid_cancel_rollback()));
 #endif
     vTaskDelay(pdMS_TO_TICKS(3000));
+#if STUB_SCANNER == 3 // the scanner types `live`: the real boot_switch.c decides where to go
+    nvs_flash_init();
+    printf("SCANNER boot_switch(live)=%s\n", esp_err_to_name(boot_switch("live")));
+    for (;;) vTaskDelay(pdMS_TO_TICKS(1000));
+#endif
     printf("SCANNER restart\n");
     fflush(stdout);
     esp_restart();
@@ -124,6 +131,7 @@ void app_main(void) {
             const esp_err_t err = esp_ota_mark_app_valid_cancel_rollback();
             maint_boot_cancel_deadline();
             printf("STUB confirmed=%s\n", esp_err_to_name(err));
+            printf("STUB reselect-flag=%d\n", maint_take_reselect());
             report("after-confirm");
         }
         printf("STUB maintenance exit restart=1\n");
@@ -131,6 +139,15 @@ void app_main(void) {
         vTaskDelay(pdMS_TO_TICKS(500));
         esp_restart();
     }
+#ifdef STUB_SWITCHER // the installed image types `scanner` once, from its update slot
+    if (esp_ota_get_running_partition()->subtype != ESP_PARTITION_SUBTYPE_APP_FACTORY && phase == 1) {
+        nvs_set_u8(h, "phase", 2);
+        nvs_commit(h);
+        vTaskDelay(pdMS_TO_TICKS(3000));
+        printf("STUB boot_switch(scanner)=%s\n", esp_err_to_name(boot_switch("scanner")));
+        for (;;) vTaskDelay(pdMS_TO_TICKS(1000));
+    }
+#endif
     for (int s = 1; s <= 40; ++s) { // a normal boot: the healthy timer clears the counter at 30 s
         vTaskDelay(pdMS_TO_TICKS(1000));
         if (s == 35) report("normal-35s");

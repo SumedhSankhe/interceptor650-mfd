@@ -153,9 +153,15 @@ static inline bool mfd_maint_in_centre(int x, int y, int width, int height, int 
 //    owner can set the power-on limit (a deliberate, touch-free way in for an image whose display or touch is dead)
 //    and the crash limit apart, and switch the total off.
 // ---------------------------------------------------------------------------------------------------------------
+#ifndef MFD_MAINT_TOTAL_LIMIT
 #define MFD_MAINT_TOTAL_LIMIT 3u         // consecutive unhealthy normal boots of any kind; PLACEHOLDER, owner to set
+#endif
+#ifndef MFD_MAINT_CRASH_LIMIT
 #define MFD_MAINT_CRASH_LIMIT 0u         // consecutive boots after a panic or watchdog reset; 0 = off (owner to set)
+#endif
+#ifndef MFD_MAINT_POWER_CYCLE_LIMIT
 #define MFD_MAINT_POWER_CYCLE_LIMIT 0u   // consecutive power-on boots that did not last; 0 = off (owner to set)
+#endif
 #define MFD_MAINT_FAIL_LIMIT MFD_MAINT_TOTAL_LIMIT
 #define MFD_MAINT_HEALTHY_MS 30000u      // normal uptime after which the boot counts as healthy
 #define MFD_MAINT_IDLE_EXIT_MS 180000u   // no page activity for this long: restart into normal operation (the
@@ -247,6 +253,19 @@ static inline const char *mfd_slot_name(mfd_slot s) {
     case MFD_SLOT_OTA2: return "ota_2";
     }
     return "?";
+}
+
+// Where `live` goes when the scanner (ota_0, #130) hands back. Before switching to the scanner the running update slot is
+// remembered (NVS "ret_slot": 0 none, 1 ota_1, 2 ota_2); on the way back that slot is selected again if it still holds a
+// confirmed image, and the factory image only if not. (The factory image of a sealed unit is the old USB-flashed
+// firmware, so it must not be the default return.)
+static inline mfd_slot mfd_return_slot(unsigned stored, bool ota1_confirmed, bool ota2_confirmed) {
+    if (stored == 1u && ota1_confirmed) return MFD_SLOT_OTA1;
+    if (stored == 2u && ota2_confirmed) return MFD_SLOT_OTA2;
+    return MFD_SLOT_FACTORY;
+}
+static inline unsigned mfd_slot_to_stored(mfd_slot running) {
+    return running == MFD_SLOT_OTA1 ? 1u : running == MFD_SLOT_OTA2 ? 2u : 0u;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
