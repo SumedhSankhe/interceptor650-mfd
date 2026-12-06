@@ -1,4 +1,4 @@
-# SD ride logger under power loss, and the idle RPM limit for maintenance entry
+# SD ride logger under power loss, and the idle rule for maintenance entry
 
 Status: research record, 2026-12-05. Read-only analysis for the sealed-unit gate in #116. No firmware was changed, no board was touched, nothing was flashed. Recommendations are not implemented.
 
@@ -151,7 +151,7 @@ Phase 2 (cycles 31–300): run in batches of 10 with a full check after each bat
 2. A power cut loses at most about 2.5 s of log by design (2 s sync, 0.5 s drain). Corruption beyond that is determined by FatFs's cluster-chain update window (documented, not measured) and by the card's own controller (unmeasurable from firmware). Nothing in the firmware shortens that window, and nothing recovers a corrupted volume.
 3. The most valuable cheap changes are mount retry with a visible card state, exclusive file creation with a safe `next_index`, and an explicit recovery path (format from the maintenance page). Changing the sync cadence is the least useful lever.
 
-## Part 2. Idle RPM limit for maintenance entry
+## Part 2. Idle rule for maintenance entry (RPM evidence and closed-throttle threshold)
 
 ### 2.1 Data
 
@@ -188,40 +188,81 @@ Reading it:
 - Fast idle is visible and continuous, not a step: the first 5-minute stationary period (oil 17–50 °C) has a median of about 1530, and the median falls through about 1385, 1277, 1240 to about 1180 as oil passes 55, 65, 75 and 80 °C. Steady warm idle is about 1050–1340. The longest steady hot stationary period in the ride (about 105 s, oil 115–118 °C) ranged 1112–1342.
 - Everything well above 1700 is short. The 28 distinct episodes above 2000 rpm at zero speed are throttle blips at a stop, or rolling away between speed readings that are about 3 s apart.
 
-### 2.3 Proposed limit
+### 2.3 An RPM limit was proposed and rejected
 
-**Idle limit: 2000 rpm** (the entry rule: speed a fresh zero, RPM fresh and valid and at or below 2000).
+This section first proposed a 2000 rpm idle limit. The owner rejected it (2026-12-06): a limit that high is not idle, it is the throttle being opened to raise the idle. The data in 2.2 shows why no RPM figure works:
 
-Margins:
+- Cold fast idle is automatic (the ECU raises it, not the rider) and reached 1777 rpm in this log.
+- Warm idle is about 1050–1340 rpm.
+- A limit low enough to mean "throttle closed when warm" (about 1400) refuses every cold start; a limit high enough to pass cold fast idle (about 1800 or more) allows a rider who is holding the throttle open to 1800–2000 rpm. One figure cannot be both.
 
-- Highest cold fast-idle sample, 1777 rpm: margin 223 rpm, 12.5%. Strict cold p99 is 1675, margin 19%.
-- Highest steady hot idle, 1342 rpm: margin about 49%.
-- 1800 would be too tight: the highest cold sample is 1777, so it leaves 1.3%.
+The rule recorded in #116 is therefore: speed a fresh zero, throttle position (PID `0111`) fresh and closed, and RPM fresh and valid with no limit of its own. 2.4 is the evidence for the throttle threshold. The tables in 2.2 stay as the evidence against an RPM limit.
 
-How many stationary samples would have been refused at 2000 rpm (RPM above the limit with speed a fresh zero):
+### 2.4 Throttle position at zero speed
 
-| Group | Refused | Of |
+Same ride log, same freshness rules as 2.1. Each stationary RPM sample (engine running, fresh zero speed) is paired with the latest `0111` reading at most 3 s older. n = 1182 samples, as in 2.2. `0111` is polled about every 3 s: the interval between readings is median 3.0 s, p99 3.09 s, maximum 3.23 s.
+
+**The closed value.** `0111` is reported in steps of one count (0.39 %). In this log the closed throttle reads **15.7 % or 16.1 %**, which matches the Vgate bench record (15.7–16.1 %). Of the 1182 samples, 898 read 15.7 % and 221 read 16.1 %, so 94.7% read one of the two. The others are 9 at 16.5 %, 3 at 16.9 % and 51 samples at 18.0 % or more.
+
+| Group | n | min | median | p95 | p99 | max |
+|---|---|---|---|---|---|---|
+| All stationary | 1182 | 15.7 | 15.7 | 16.5 | 27.3 | 29.8 |
+| Cold, oil < 70 °C | 392 | 15.7 | 16.1 | 16.1 | 23.5 | 29.0 |
+| Warm, oil ≥ 70 °C | 790 | 15.7 | 15.7 | 18.0 | 28.2 | 29.8 |
+
+Throttle when RPM is at or below 1800 (idle, cold fast idle included; n = 1110), by oil temperature:
+
+| Oil °C | n | min | median | p95 | max |
+|---|---|---|---|---|---|
+| < 30 | 107 | 15.7 | 15.7 | 16.1 | 16.1 |
+| 30–50 | 178 | 15.7 | 16.1 | 16.1 | 16.1 |
+| 50–70 | 93 | 15.7 | 15.7 | 16.1 | 18.0 |
+| 70–90 | 150 | 15.7 | 15.7 | 15.7 | 16.1 |
+| ≥ 90 | 582 | 15.7 | 15.7 | 16.1 | 28.2 |
+
+Reading it:
+
+- The closed value is stable to within one count, and cold fast idle does not change it: at the highest cold RPM the throttle still reads 15.7–16.1 %. That is what the owner's rule needs.
+- There is a possible one-count shift with temperature: the cold bands sit on 16.1 %, the warm bands on 15.7 %. One log cannot say whether this is temperature, time or the sensor; it is the size of drift to expect and the reason to allow a margin.
+- Samples above 16.1 % at idle-range RPM (the tails, up to 28.2 %) are the throttle being opened, between readings that were closed.
+
+**`0111` during the episodes above 2000 rpm at zero speed.** There are 28 episodes (58 samples).
+
+| Throttle reading in the episode | Episodes |
+|---|---|
+| Every reading in the episode ≤ 16.5 % (closed) | 17 |
+| At least one reading at 18.0 % or more | 11 |
+
+The highest throttle reading per episode in the 11 open episodes runs from 18.0 % to 29.8 %. So a closed-throttle threshold separates idle from those 11 episodes but not from the other 17. In the 17, the RPM was high while every throttle reading near it was closed. The log cannot say why; the likely reasons are a blip that fell between two readings 3 s apart, and RPM still falling after the throttle had closed. Neither can be confirmed without a faster poll.
+
+### 2.5 Proposed closed-throttle threshold
+
+**Throttle at or below 17.0 %** (closed value 15.7–16.1 % plus a margin of 0.9 percentage points, about two counts over the highest steady closed reading, 16.1 %). The next reading up in the data is 18.0 %, so the threshold sits in the gap between 16.9 % and 18.0 %.
+
+| Measure at 17.0 % | Samples | Share |
 |---|---|---|
-| All | 58 | 1182 (4.9%) |
-| Strict | 9 | 1080 (0.8%) |
-| Cold, oil < 70 °C | 10 | 392 (2.6%) |
-| Warm, oil ≥ 70 °C | 48 | 790 (6.1%) |
+| Stationary samples refused | 51 of 1182 | 4.3% |
+| of which cold (oil < 70 °C) | 9 | |
+| of which warm (oil ≥ 70 °C) | 42 | |
+| Refused: all read 18.0 % or more (clearly open) | 51 | |
+| Allowed although above the closed value (16.5 % and 16.9 %) | 12 | |
+| Wrongly allowed: RPM above 2000 with throttle reading closed | 32 of 58 | 55% |
+| Wrongly allowed: RPM above 1800 with throttle reading closed | 39 of 72 | 54% |
 
-For comparison, 2200 would refuse 45 of 1182, 2500 would refuse 23. The 28 episodes above 2000 account for all of the 58.
+Of the 32 allowed samples above 2000 rpm, 27 have an open throttle reading immediately before or after them (a neighbouring poll within about 3 s), which fits a blip between readings. 5 do not (RPM 2054–2443 with the throttle closed on both sides). So a single fresh closed reading still allows entry during or just after a blip about half the time.
 
-Cases to know about:
+Cold fast idle is not wrongly refused: no sample at RPM 1800 or below with oil under 50 °C read above 16.1 %, so none of those would have been refused.
 
-- **Wrongly refused: cold fast idle.** No cold steady-idle sample exceeded 1777, so none of the cold samples that fast idle explains are refused at 2000. The 10 cold refusals above 2000 are blips (2048–2728). A colder start than this ride (intake was 18 °C, so fast idle at 0 °C is unknown) could push fast idle above 2000. That is the reason to keep the limit a single configuration constant and re-check it from the first cold-morning log.
-- **Wrongly allowed: throttle blipping at a stop.** A blip to 1800–2000 passes. A blip above 2000 is refused only if the check happens during it. 4.9% of stationary samples were above the limit, so a single check refuses a rider who is blipping about one time in twenty; a ≥5 s hold evaluated at the end of the hold, or continuously, changes this. That is a design choice for #116, not a measurement.
-- **Engine off, key on** (RPM 0): allowed by "at or below 2000". On the accessory feed this state does not occur, so the rule cannot be met by it. If the rule should also require "engine running", the floor would be about 1000 (lowest steady idle 1050) — one reading, below the observed minimum idle with margin, and below the 350 cranking sample. Recommend a floor only if the owner wants one.
-- **Speed zero is a km/h integer** read about every 3 s. A very slow roll (under 1 km/h) counts as stopped.
-- **Not tested:** warm ambient, hot restart, an engine fault or misfire at idle, or any other bike.
+**Freshness window the rule needs.** With a poll interval of about 3 s and a worst case of 3.23 s, a reading can be up to about 3.3 s old before the next one arrives. The firmware's 3 s stale limit therefore already refuses an occasional healthy reading; the rule needs a window of about 3.5 s, or a faster `0111` poll while the press is held. To make a blip between polls unlikely to pass, require the press to span at least two consecutive closed readings, the one before and the one after the pressed moment (about 6 s). On this ride that rule passes 1023 of 1182 stationary samples, refuses 159, and lets through 5 samples above 2000 rpm (8 above 1800), from 32 and 39 with one reading. Evaluating it at the end of the hold and continuously during it are both possible; that is a design choice for #116.
 
-### 2.4 What I could not determine without more data
+### 2.6 Limits
 
-- The idle RPM in warm weather and from a freezing start.
-- Whether the owner's own tachometer reading agrees with the ECU's; by owner decision the ECU value is the reference, so this is not a gap.
-- The 2026-12-05 on-bike run (accessory feed at 13.25 V), if it was logged.
+- One ride, one motorcycle, one throttle body, intake air 18–30 °C. No warm-weather, freezing-start or second-bike data.
+- The 15.7/16.1 % closed value is the sensor's reading at this idle-speed screw and throttle-body setting. A throttle-body cleaning or adjustment, a sensor replacement or a TPS relearn can move it. A threshold set from this log should be a configuration constant, and the closed value should be re-read from the first logs after any such work.
+- The one-count difference between cold and warm closed readings hints at temperature drift. The margin above covers about two counts and not much more; a larger drift in other conditions would refuse entry (safe, but annoying), not allow a wrong entry.
+- `0111` is not a throttle command. A rider blip faster than the poll interval is invisible to it, as the 17 closed episodes above show.
+- Speed zero is a km/h integer read about every 3 s, as in 2.1.
+- No 2026-12-05 on-bike log was found, so the accessory-feed (13.25 V) run is not covered.
 
 ## References
 
