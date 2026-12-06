@@ -345,7 +345,8 @@ void header_bytes(uint8_t *h, uint8_t chip_lo = 0x09, uint8_t chip_hi = 0x00) {
 }
 
 void upload_checks() {
-    const size_t slot = 3u * 1024 * 1024;
+    const size_t slot = 4u * 1024 * 1024; // ota_1 and ota_2 (owner, 2026-12-06)
+    assert(mfd_upload_check_size(3LL * 1024 * 1024 + 1, slot) == MFD_UPLOAD_OK); // larger than the old 3 MiB slot
     assert(mfd_upload_check_size(-1, slot) == MFD_UPLOAD_UNKNOWN_SIZE);
     assert(mfd_upload_check_size(0, slot) == MFD_UPLOAD_TOO_SMALL);
     assert(mfd_upload_check_size(MFD_IMAGE_MIN_BYTES - 1, slot) == MFD_UPLOAD_TOO_SMALL);
