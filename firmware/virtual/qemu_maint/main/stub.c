@@ -46,8 +46,8 @@ static mfd_slot slot_of(const esp_partition_t *p) {
 }
 
 // The /update handler's sequence (maint_server.c), reading the image from the `stage` partition instead of a socket.
-static bool install_from_stage(void) {
-    const esp_partition_t *stage = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, 0x40, "stage");
+static bool install_from_stage(const char *stage_label) {
+    const esp_partition_t *stage = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, 0x40, stage_label);
 #ifdef STUB_TARGET_OTA0 // as boot_switch.c does for `scanner`: the image goes to ota_0 and that slot is selected
     const mfd_slot want = MFD_SLOT_OTA0;
     const esp_partition_t *target = esp_partition_find_first(ESP_PARTITION_TYPE_APP, ESP_PARTITION_SUBTYPE_APP_OTA_0, NULL);
@@ -116,7 +116,7 @@ void app_main(void) {
         // First boot of the factory image: install the staged image, as the page's upload would, then restart.
         nvs_set_u8(h, "phase", 1);
         nvs_commit(h);
-        if (install_from_stage()) {
+        if (install_from_stage("stage")) {
             printf("STUB restarting into the installed image\n");
             fflush(stdout);
             vTaskDelay(pdMS_TO_TICKS(500));
@@ -144,6 +144,24 @@ void app_main(void) {
         nvs_commit(h);
         vTaskDelay(pdMS_TO_TICKS(3000));
         printf("STUB boot_switch(scanner)=%s\n", esp_err_to_name(boot_switch("scanner")));
+        for (;;) vTaskDelay(pdMS_TO_TICKS(1000));
+    }
+    if (esp_ota_get_running_partition()->subtype != ESP_PARTITION_SUBTYPE_APP_FACTORY && phase == 2) {
+        // Back from the scanner: this slot's recorded state is whatever the scanner left. Now install an update that crashes.
+        nvs_set_u8(h, "phase", 3);
+        nvs_commit(h);
+        report("back-from-scanner");
+        if (install_from_stage("stage2")) {
+            printf("STUB restarting into the crashing update\n");
+            fflush(stdout);
+            vTaskDelay(pdMS_TO_TICKS(500));
+            esp_restart();
+        }
+        printf("STUB install of the crashing update failed\n");
+    }
+    if (esp_ota_get_running_partition()->subtype != ESP_PARTITION_SUBTYPE_APP_FACTORY && phase == 3) {
+        report("after-crashing-update");
+        printf("STUB final running=%s\n", esp_ota_get_running_partition()->label);
         for (;;) vTaskDelay(pdMS_TO_TICKS(1000));
     }
 #endif

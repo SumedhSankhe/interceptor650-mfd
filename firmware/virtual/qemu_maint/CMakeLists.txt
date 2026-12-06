@@ -7,6 +7,9 @@
 #   -DMFD_MAINT_TEST_FAULT=1|2|3 builds the installed image with the fault of the board's maint-fault-* variants.
 cmake_minimum_required(VERSION 3.16)
 set(SDKCONFIG_DEFAULTS "${CMAKE_CURRENT_LIST_DIR}/sdkconfig.maint.defaults")
+if(STUB_NO_ROLLBACK) # an app built as the scanner is: without the rollback option (the bootloader of the flash image keeps it)
+    list(APPEND SDKCONFIG_DEFAULTS "${CMAKE_CURRENT_LIST_DIR}/sdkconfig.norollback.defaults")
+endif()
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 #   -DSTUB_SCANNER=1|2 builds the staged image as the #130 scanner without or with the fix; -DSTUB_TARGET_OTA0=1 makes the
 #   factory stand-in install into ota_0 the way boot_switch.c switches to the scanner.
