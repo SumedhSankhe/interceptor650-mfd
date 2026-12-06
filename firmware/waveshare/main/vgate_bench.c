@@ -35,6 +35,9 @@
 #include "services/gap/ble_svc_gap.h"
 #include "services/gatt/ble_svc_gatt.h"
 #include "vgate_bench.h"
+#if defined(MFD_VGATE_CTS_BENCH) || defined(MFD_OBD_PHONE)
+#include "cts_bench.h" // the phone-side advertiser on the same host (#126)
+#endif
 
 #define TAG "vgate"
 #define LOG(fmt, ...) ESP_LOGI(TAG, "VGATE " fmt, ##__VA_ARGS__)
@@ -101,7 +104,7 @@ static volatile bool adapter_known;
 // Writes and supervisor-initiated drops run on the NimBLE host task, which also clears `conn`, so a
 // connection handle reused by the other link can never receive an adapter command (two-link image).
 static TaskHandle_t supervisor_task;
-static struct ble_npl_event tx_event, drop_event;
+static struct ble_npl_event tx_event, drop_event, connect_end_event;
 // The staged write (tx_*) is handed over under `lock`: the host task claims it or the supervisor
 // cancels it, never both, so a late event can neither write a cancelled command nor a half-staged line.
 static uint8_t tx_line[8];
@@ -114,6 +117,26 @@ static volatile int tx_rc;
 static const char *volatile drop_why;
 
 static int gap_event(struct ble_gap_event *event, void *arg);
+
+bool vgate_link_connected(void) { return conn != BLE_HS_CONN_HANDLE_NONE; }
+
+// The phone-side advertiser is held off while a connect is pending beside a linked phone (#126; cts_bench.c,
+// mfd/ble_adv_gate.h). These run on the host task; images without the phone link have no advertiser beside this link.
+#if defined(MFD_VGATE_CTS_BENCH) || defined(MFD_OBD_PHONE)
+static void adv_connect_begin(void) { cts_adapter_connect_begin(); }
+static void adv_connect_end(void) { cts_adapter_connect_end(); }
+static void adv_link_down(void) { cts_adapter_link_down(); }
+#else
+static void adv_connect_begin(void) {}
+static void adv_connect_end(void) {}
+static void adv_link_down(void) {}
+#endif
+
+// Host task: the supervisor's stuck-connect watchdog released an attempt that ended without an event.
+static void on_connect_end_event(struct ble_npl_event *ev) {
+    if (st != S_CONNECTING)
+        adv_connect_end();
+}
 
 static void mem_line(const char *phase) {
     multi_heap_info_t in = {0}, dma = {0};
@@ -302,10 +325,13 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
             return 0;
         ble_gap_disc_cancel();
         st = S_CONNECTING;
+        adv_connect_begin(); // before the connect: the controller refuses it beside the phone-side advertiser
         int rc = ble_gap_connect(own_addr_type, &event->disc.addr, VGATE_CONNECT_MS, NULL, gap_event, NULL);
         LOG("link state=connecting rssi=%d rc=%d", event->disc.rssi, rc);
-        if (rc)
+        if (rc) {
             ++n_conn_fail, link_lost("connect_rc");
+            adv_connect_end();
+        }
         return 0;
     }
     case BLE_GAP_EVENT_DISC_COMPLETE:
@@ -316,8 +342,10 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
         return 0;
     case BLE_GAP_EVENT_CONNECT:
         if (event->connect.status != 0) {
-            if (st == S_CONNECTING)
+            if (st == S_CONNECTING) {
                 ++n_conn_fail, link_lost("connect_status");
+                adv_connect_end();
+            }
             LOG("link event=connect_fail status=%d", event->connect.status);
             return 0;
         }
@@ -337,6 +365,7 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
             adapter_known = true;
             LOG("link state=discover conn=%u itvl=%u", conn, desc.conn_itvl);
         }
+        adv_connect_end(); // the link is up: the advertiser comes back only if a connection slot is left
         if (ble_gattc_exchange_mtu(conn, on_mtu, NULL) != 0)
             fail_discovery(conn, "mtu_start", -1);
         return 0;
@@ -345,6 +374,7 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
             ++n_drops;
             LOG("link event=disconnect reason=0x%x", event->disconnect.reason);
             link_lost("disconnect");
+            adv_link_down();
         }
         return 0;
 #if defined(MFD_VGATE_CTS_BENCH) || defined(MFD_OBD_PHONE)
@@ -464,6 +494,7 @@ static int send_command(const char *c, uint32_t gen) {
 static void init_events(void) {
     ble_npl_event_init(&tx_event, on_tx_event, NULL);
     ble_npl_event_init(&drop_event, on_drop_event, NULL);
+    ble_npl_event_init(&connect_end_event, on_connect_end_event, NULL);
 }
 
 #ifndef MFD_OBD_BENCH // the fixed command loop only
@@ -545,11 +576,14 @@ static void link_housekeeping(int64_t now, bool allow_scan) {
             const int rc = ble_gap_conn_cancel();
             const int active = ble_gap_conn_active();
             LOG("link event=connect_stuck action=cancel rc=%d conn_active=%d", rc, active);
-            if (rc != 0 && !active && st == S_CONNECTING)
+            if (rc != 0 && !active && st == S_CONNECTING) {
                 ++n_conn_fail, link_lost("connect_stuck");
+                ble_npl_eventq_put(nimble_port_get_dflt_eventq(), &connect_end_event);
+            }
         } else if (st == S_CONNECTING) {
             ++n_conn_fail, link_lost("connect_stuck_no_event");
             LOG("link event=connect_stuck action=release conn_active=%d", ble_gap_conn_active());
+            ble_npl_eventq_put(nimble_port_get_dflt_eventq(), &connect_end_event);
         }
     }
     if (st == S_DISCOVER && now - discover_us > VGATE_DISCOVER_US) {

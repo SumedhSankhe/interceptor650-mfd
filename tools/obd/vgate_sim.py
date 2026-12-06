@@ -344,8 +344,9 @@ class Adapter:
         self.pending = ""
         self.peer_id = None
         self.subscribers = 0
+        self.advertising = False
 
-    async def start(self):
+    async def start(self, advertise=True):
         w = self.w
         created = await w["Provider"].create_async(SERVICE)
         if created.error != w["BluetoothError"].SUCCESS:
@@ -368,15 +369,28 @@ class Adapter:
         rx = self.chars["rx"]
         self.tokens.append((rx.remove_subscribed_clients_changed,
                             rx.add_subscribed_clients_changed(self._on_subscribers)))
-        parameters = w["AdvParameters"]()
+        self.log("adapter event=service_ready")
+        if advertise:
+            self.advertise()
+
+    def advertise(self):
+        parameters = self.w["AdvParameters"]()
         parameters.is_connectable = True
         parameters.is_discoverable = True
-        self.provider.start_advertising_with_parameters(parameters)
+        if not self.advertising:
+            self.provider.start_advertising_with_parameters(parameters)
+            self.advertising = True
         self.log("adapter event=advertising service=%s" % SERVICE)
+
+    def quiet(self):
+        if self.advertising:  # Windows refuses StopAdvertising on a service that is not advertising
+            self.provider.stop_advertising()
+            self.advertising = False
+        self.log("adapter event=advertising_stopped")
 
     def stop(self):
         if self.provider:
-            self.provider.stop_advertising()
+            self.quiet()
             for remove, token in self.tokens:
                 remove(token)
         self.provider, self.tokens = None, []
@@ -525,8 +539,23 @@ async def main(args):
     adapter = Adapter(sim, log)
     tick = asyncio.create_task(ticker(sim))
     try:
-        await adapter.start()
-        await asyncio.Event().wait()  # loop until Ctrl+C
+        await adapter.start(advertise=not args.advertise_on_stdin)
+        if args.advertise_on_stdin:
+            # The GATT service is built once; stdin lines "adv" and "stop" switch its advertising, so one process
+            # serves a whole bench run (tools/ble/order_bench.py, #126). Windows held the service creation back
+            # while it had a link of its own to the board, and kept a killed process's service registered, so
+            # restarting the simulator per boot did not work. End of input ends the simulator.
+            loop = asyncio.get_running_loop()
+            while True:
+                line = await loop.run_in_executor(None, sys.stdin.readline)
+                if not line:
+                    break
+                if line.strip() == "adv":
+                    adapter.advertise()
+                elif line.strip() == "stop":
+                    adapter.quiet()
+        else:
+            await asyncio.Event().wait()  # loop until Ctrl+C
     finally:
         tick.cancel()
         adapter.stop()
@@ -540,6 +569,8 @@ if __name__ == "__main__":
     p.add_argument("--log", help="new log file (must not exist)")
     p.add_argument("--seed", type=int, help="random seed (default: chosen and logged at start)")
     p.add_argument("--no-mode09", action="store_true", help="answer 0900, 0904 and 0906 with NO DATA")
+    p.add_argument("--advertise-on-stdin", action="store_true",
+                   help="build the service, then advertise on stdin \"adv\" and stop on \"stop\" (tools/ble/order_bench.py)")
 
     p.add_argument("--uds-test-data", action="store_true",
                    help="answer service 0x22 with SYNTHETIC test data (not the bike's identifiers)")

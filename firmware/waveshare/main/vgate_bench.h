@@ -31,6 +31,7 @@ bool vgate_link_take_reply(char *out, size_t out_size, int64_t *at_us); // one r
 int vgate_link_write(const char *wire, size_t len, uint32_t gen);      // 0 on success (NimBLE rc otherwise)
 void vgate_link_counters(uint32_t out[7]);       // scans, connects, drops, conn_fail, stuck, disc_fail, write_err
 void vgate_link_mem_line(const char *phase);
+bool vgate_link_connected(void);                 // the adapter link holds a connection (host task)
 
 #ifdef __cplusplus
 }
