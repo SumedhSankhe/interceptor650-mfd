@@ -39,7 +39,9 @@ Settings settings;
 constexpr const char *bench_label = mfd::gen2::text::bench_vgate_cts;
 #elif defined(MFD_VGATE_BENCH)
 constexpr const char *bench_label = mfd::gen2::text::bench_vgate;
-#elif defined(MFD_OBD_BENCH)
+#elif defined(MFD_OBD_BENCH) && !defined(MFD_OBD_PHONE)
+// The live image (MFD_OBD_PHONE) also defines MFD_OBD_BENCH for its acquisition supervisor, but it is the everyday
+// image, not a bench: it draws no footer label (owner, 2026-12-06).
 constexpr const char *bench_label = mfd::gen2::text::bench_obd;
 #else
 constexpr const char *bench_label = nullptr;
