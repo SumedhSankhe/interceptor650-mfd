@@ -146,9 +146,10 @@ unsigned layout_conflicts() {
 #endif
 
 #ifdef MFD_MAINT_LONG_PRESS
-// Entry to Wi-Fi maintenance mode (issue #116): a long press in the centre of the Speed and RPM screen, accepted only
-// when the OBD link reports speed = 0 and RPM = 0 as fresh, valid values (mfd_maint_entry_gate, host-tested). A refused
-// press prints the reason on the console and does nothing else. No other touch gesture is added.
+// Entry to Wi-Fi maintenance mode (issue #116): a long press in the centre of the Speed and RPM screen, judged by
+// mfd_maint_entry_gate (host-tested): with the adapter linked, speed a fresh zero, throttle closed and RPM fresh, all for
+// the whole press; with the adapter never linked since power-on, a longer press after a wait. A refused press prints
+// the reason on the console and shows it on the panel. No other touch gesture is added.
 struct MaintPress {
     bool active = false, started_in_centre = false, decided = false, data_ok = true;
     std::int64_t start_ms = 0, last_sample_ms = 0;
@@ -171,9 +172,41 @@ void maint_fill_readings(mfd_maint_entry_input &in) {
     in.rpm = maint_signal(rpm.value, rpm.quality);
 }
 
+// Feedback on the panel (the issue asks for it): after 0.7 s of a still press in the centre of the Speed and RPM screen a
+// line shows how long to hold; the verdict, and the reason when refused, stays for three seconds. LVGL objects live in PSRAM.
+lv_obj_t *maint_hint = nullptr;
+lv_timer_t *maint_hint_timer = nullptr;
+
+void maint_hint_hide() {
+    if (maint_hint) lv_obj_add_flag(maint_hint, LV_OBJ_FLAG_HIDDEN);
+    if (maint_hint_timer) { lv_timer_del(maint_hint_timer); maint_hint_timer = nullptr; }
+}
+
+void maint_hint_show(const char *text, bool for_a_while) {
+    if (!maint_hint) {
+        maint_hint = lv_label_create(lv_layer_top());
+        lv_obj_set_style_text_font(maint_hint, &lv_font_montserrat_22, 0);
+        lv_obj_set_style_text_color(maint_hint, lv_color_black(), 0);
+        lv_obj_set_style_bg_color(maint_hint, lv_color_hex(0xff9500), 0);
+        lv_obj_set_style_bg_opa(maint_hint, LV_OPA_COVER, 0);
+        lv_obj_set_style_pad_all(maint_hint, 8, 0);
+        lv_obj_set_style_radius(maint_hint, 8, 0);
+        lv_obj_align(maint_hint, LV_ALIGN_BOTTOM_MID, 0, -70);
+    }
+    lv_label_set_text(maint_hint, text);
+    lv_obj_align(maint_hint, LV_ALIGN_BOTTOM_MID, 0, -70);
+    lv_obj_clear_flag(maint_hint, LV_OBJ_FLAG_HIDDEN);
+    if (maint_hint_timer) { lv_timer_del(maint_hint_timer); maint_hint_timer = nullptr; }
+    if (for_a_while) {
+        maint_hint_timer = lv_timer_create([](lv_timer_t *) { maint_hint_hide(); }, 3000, nullptr);
+        lv_timer_set_repeat_count(maint_hint_timer, 1);
+    }
+}
+
 void maintenance_press_event(lv_event_t *event) {
     const auto code = lv_event_get_code(event);
     if (code == LV_EVENT_RELEASED || code == LV_EVENT_PRESS_LOST) {
+        if (maint_press.active && !maint_press.decided) maint_hint_hide();
         maint_press.active = false;
         return;
     }
@@ -197,6 +230,13 @@ void maintenance_press_event(lv_event_t *event) {
         maint_fill_readings(sample);
         if (mfd_maint_data_check(&sample) != MFD_MAINT_ENTRY_ALLOWED) maint_press.data_ok = false;
     }
+    if (held >= 700 && maint_press.started_in_centre && centre && gen3_face_mode() == gen3::Mode::SpeedRpm) {
+        const bool never = !linked && !vgate_link_ever_connected();
+        const double need = double(never ? MFD_MAINT_NO_ADAPTER_HOLD_MS : MFD_MAINT_HOLD_MS) / 1000.0;
+        char hint[48];
+        std::snprintf(hint, sizeof(hint), "Maintenance: hold %.1f of %.0f s", double(held) / 1000.0, need);
+        if (held < std::int64_t(need * 1000.0)) maint_hint_show(hint, false);
+    }
     if (held < std::int64_t(MFD_MAINT_HOLD_MS)) return;
     // The gate judges the longer no-adapter hold; keep the press open until it could be met, then decide once.
     if (!linked && !vgate_link_ever_connected() && held < std::int64_t(MFD_MAINT_NO_ADAPTER_HOLD_MS)) return;
@@ -214,6 +254,7 @@ void maintenance_press_event(lv_event_t *event) {
     printf("MAINT entry gate=%s linked=%d speed_known=%d throttle_known=%d rpm_known=%d held_ms=%u\n",
            mfd_maint_entry_name(verdict), in.adapter_linked_now, in.speed_kmh.fresh_valid, in.throttle_pct.fresh_valid,
            in.rpm.fresh_valid, unsigned(in.held_ms));
+    maint_hint_show(mfd_maint_entry_text(verdict), true);
     if (verdict == MFD_MAINT_ENTRY_ALLOWED) maint_request_restart();
 }
 #endif

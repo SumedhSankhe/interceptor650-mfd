@@ -8,6 +8,14 @@
 cmake_minimum_required(VERSION 3.16)
 set(SDKCONFIG_DEFAULTS "${CMAKE_CURRENT_LIST_DIR}/sdkconfig.maint.defaults")
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
+#   -DSTUB_SCANNER=1|2 builds the staged image as the #130 scanner without or with the fix; -DSTUB_TARGET_OTA0=1 makes the
+#   factory stand-in install into ota_0 the way boot_switch.c switches to the scanner.
+if(DEFINED STUB_SCANNER)
+    idf_build_set_property(COMPILE_DEFINITIONS "STUB_SCANNER=${STUB_SCANNER}" APPEND)
+endif()
+if(STUB_TARGET_OTA0)
+    idf_build_set_property(COMPILE_DEFINITIONS "STUB_TARGET_OTA0=1" APPEND)
+endif()
 if(DEFINED MFD_MAINT_TEST_FAULT)
     idf_build_set_property(COMPILE_DEFINITIONS "MFD_MAINT_TEST_FAULT=${MFD_MAINT_TEST_FAULT}" APPEND)
 endif()

@@ -18,6 +18,16 @@ esp_err_t boot_switch(const char *target) {
         subtype = ESP_PARTITION_SUBTYPE_APP_OTA_0;
     else
         return ESP_ERR_INVALID_ARG;
+    // `live` typed in an image that already is a live image (factory, ota_1 or ota_2) changes nothing: erasing otadata would
+    // return to the factory image and discard an installed update that is running (#116). Only the scanner (ota_0) goes
+    // back to `live`, and then to the factory image: the update slot that was selected before the scanner is not recorded.
+    if (subtype == ESP_PARTITION_SUBTYPE_APP_FACTORY) {
+        const esp_partition_t *now = esp_ota_get_running_partition();
+        if (now && now->subtype != ESP_PARTITION_SUBTYPE_APP_OTA_0) {
+            printf("BOOT switch=live already-running=1 slot=%s\n", now->label);
+            return ESP_OK;
+        }
+    }
     const esp_partition_t *part = esp_partition_find_first(ESP_PARTITION_TYPE_APP, subtype, NULL);
     if (!part) {
         printf("BOOT switch=%s error=no-slot hint=flash-the-partition-table-of-docs/research/did-scanner.md\n", target);

@@ -86,6 +86,25 @@ static inline const char *mfd_maint_entry_name(mfd_maint_entry_result r) {
     return "?";
 }
 
+// What the panel says about a refused press, in plain words (at most 32 characters, so it fits the overlay).
+static inline const char *mfd_maint_entry_text(mfd_maint_entry_result r) {
+    switch (r) {
+    case MFD_MAINT_ENTRY_ALLOWED: return "Starting maintenance";
+    case MFD_MAINT_ENTRY_WRONG_SCREEN: return "Use the Speed and RPM screen";
+    case MFD_MAINT_ENTRY_OFF_CENTRE: return "Press the centre";
+    case MFD_MAINT_ENTRY_HOLD_TOO_SHORT: return "Hold longer";
+    case MFD_MAINT_ENTRY_SPEED_UNKNOWN: return "No speed reading";
+    case MFD_MAINT_ENTRY_RPM_UNKNOWN: return "No RPM reading";
+    case MFD_MAINT_ENTRY_THROTTLE_UNKNOWN: return "No throttle reading";
+    case MFD_MAINT_ENTRY_SPEED_NOT_ZERO: return "Stop the bike first";
+    case MFD_MAINT_ENTRY_THROTTLE_OPEN: return "Close the throttle";
+    case MFD_MAINT_ENTRY_DATA_LOST_DURING_PRESS: return "Readings dropped, try again";
+    case MFD_MAINT_ENTRY_ADAPTER_LOST: return "Adapter lost, not allowed";
+    case MFD_MAINT_ENTRY_NO_ADAPTER_WAIT: return "Wait after power-on";
+    }
+    return "Refused";
+}
+
 // The value checks of the linked path, without the hold time: used for every sample during the press and again by the
 // gate. Returns MFD_MAINT_ENTRY_ALLOWED when the readings qualify.
 static inline mfd_maint_entry_result mfd_maint_data_check(const mfd_maint_entry_input *in) {
@@ -122,10 +141,22 @@ static inline bool mfd_maint_in_centre(int x, int y, int width, int height, int 
 
 // ---------------------------------------------------------------------------------------------------------------
 // 2. Which boot to run. Inputs are persisted by the caller (NVS namespace "mfd_maint", never the Wi-Fi or BLE
-//    namespaces): a one-shot request flag and a count of consecutive normal boots that did not become healthy.
+//    namespaces): a one-shot request flag and counts of consecutive normal boots that did not become healthy.
 //    A normal boot is healthy once the application has run MFD_MAINT_HEALTHY_MS without a reset.
+//
+//    Each normal boot is counted by why it started (esp_reset_reason(), mapped by the caller to mfd_reset_class):
+//      power-on (also brown-out)  an ignition cycle, or the board's supply dropped
+//      crash (panic or watchdog)  the previous run died
+//      other (software, USB reset, external) counted only in the total
+//    Three limits decide when the board goes into maintenance by itself. 0 turns a limit off. The defaults keep the
+//    behaviour of the first prototype: the total counts every unhealthy boot and the two class limits are off. The
+//    owner can set the power-on limit (a deliberate, touch-free way in for an image whose display or touch is dead)
+//    and the crash limit apart, and switch the total off.
 // ---------------------------------------------------------------------------------------------------------------
-#define MFD_MAINT_FAIL_LIMIT 3u          // consecutive unhealthy normal boots before an automatic maintenance boot
+#define MFD_MAINT_TOTAL_LIMIT 3u         // consecutive unhealthy normal boots of any kind; PLACEHOLDER, owner to set
+#define MFD_MAINT_CRASH_LIMIT 0u         // consecutive boots after a panic or watchdog reset; 0 = off (owner to set)
+#define MFD_MAINT_POWER_CYCLE_LIMIT 0u   // consecutive power-on boots that did not last; 0 = off (owner to set)
+#define MFD_MAINT_FAIL_LIMIT MFD_MAINT_TOTAL_LIMIT
 #define MFD_MAINT_HEALTHY_MS 30000u      // normal uptime after which the boot counts as healthy
 #define MFD_MAINT_IDLE_EXIT_MS 180000u   // no page activity for this long: restart into normal operation (the
                                          // engine idles for the whole session and the mode cannot see the bike)
@@ -133,21 +164,32 @@ static inline bool mfd_maint_in_centre(int x, int y, int width, int height, int 
 
 typedef enum {
     MFD_BOOT_NORMAL = 0,
-    MFD_BOOT_MAINT_REQUESTED,   // console command or the gated long press
-    MFD_BOOT_MAINT_UPDATED,     // the image was just installed by an upload and is pending verification
-    MFD_BOOT_MAINT_FAILED_BOOTS // too many normal boots in a row did not become healthy
+    MFD_BOOT_MAINT_REQUESTED,    // console command or the gated long press
+    MFD_BOOT_MAINT_UPDATED,      // the image was just installed by an upload and is pending verification
+    MFD_BOOT_MAINT_FAILED_BOOTS, // too many normal boots in a row did not become healthy (total or crash limit)
+    MFD_BOOT_MAINT_POWER_CYCLES  // too many short power-on boots in a row (the deliberate touch-free entry)
 } mfd_boot_mode;
 
+typedef enum { MFD_RESET_POWER_ON = 0, MFD_RESET_CRASH, MFD_RESET_OTHER } mfd_reset_class;
+
 typedef struct {
-    bool request;             // the one-shot flag
-    bool pending_verify;      // the running image is an OTA image that has not been confirmed yet
-    uint32_t unhealthy_boots; // consecutive normal boots that never reached MFD_MAINT_HEALTHY_MS (this boot excluded)
+    uint32_t total, crash, power; // consecutive unhealthy normal boots, this boot excluded
+} mfd_boot_counts;
+
+typedef struct {
+    bool request;        // the one-shot flag
+    bool pending_verify; // the running image is an OTA image that has not been confirmed yet
+    mfd_boot_counts counts;
 } mfd_boot_input;
+
+static inline bool mfd_limit_hit(uint32_t count, uint32_t limit) { return limit != 0u && count >= limit; }
 
 static inline mfd_boot_mode mfd_boot_decide(const mfd_boot_input *in) {
     if (in->pending_verify) return MFD_BOOT_MAINT_UPDATED;
     if (in->request) return MFD_BOOT_MAINT_REQUESTED;
-    if (in->unhealthy_boots >= MFD_MAINT_FAIL_LIMIT) return MFD_BOOT_MAINT_FAILED_BOOTS;
+    if (mfd_limit_hit(in->counts.power, MFD_MAINT_POWER_CYCLE_LIMIT)) return MFD_BOOT_MAINT_POWER_CYCLES;
+    if (mfd_limit_hit(in->counts.crash, MFD_MAINT_CRASH_LIMIT)) return MFD_BOOT_MAINT_FAILED_BOOTS;
+    if (mfd_limit_hit(in->counts.total, MFD_MAINT_TOTAL_LIMIT)) return MFD_BOOT_MAINT_FAILED_BOOTS;
     return MFD_BOOT_NORMAL;
 }
 
@@ -157,15 +199,27 @@ static inline const char *mfd_boot_name(mfd_boot_mode m) {
     case MFD_BOOT_MAINT_REQUESTED: return "maintenance-requested";
     case MFD_BOOT_MAINT_UPDATED: return "maintenance-update-confirm";
     case MFD_BOOT_MAINT_FAILED_BOOTS: return "maintenance-failed-boots";
+    case MFD_BOOT_MAINT_POWER_CYCLES: return "maintenance-power-cycles";
     }
     return "?";
 }
 
-// The counter to store before a normal boot continues (this boot has not proved itself yet), saturating.
-static inline uint32_t mfd_boot_counter_on_normal_start(uint32_t unhealthy_boots) {
-    return unhealthy_boots < 255u ? unhealthy_boots + 1u : 255u;
+static inline uint32_t mfd_sat_inc(uint32_t v) { return v < 255u ? v + 1u : 255u; }
+
+// The counts to store before a normal boot continues (this boot has not proved itself yet), saturating.
+static inline mfd_boot_counts mfd_boot_counts_on_normal_start(mfd_boot_counts c, mfd_reset_class why) {
+    c.total = mfd_sat_inc(c.total);
+    if (why == MFD_RESET_CRASH) c.crash = mfd_sat_inc(c.crash);
+    else if (why == MFD_RESET_POWER_ON) c.power = mfd_sat_inc(c.power);
+    return c;
 }
-// Entering any maintenance boot clears the counter, so leaving it retries the normal image.
+// Entering any maintenance boot, and a healthy normal boot, clear the counts: leaving maintenance retries the normal image.
+static inline mfd_boot_counts mfd_boot_counts_cleared(void) {
+    mfd_boot_counts c = {0u, 0u, 0u};
+    return c;
+}
+// Compatibility with the first prototype's single counter.
+static inline uint32_t mfd_boot_counter_on_normal_start(uint32_t unhealthy_boots) { return mfd_sat_inc(unhealthy_boots); }
 static inline uint32_t mfd_boot_counter_on_maintenance_start(void) { return 0u; }
 static inline bool mfd_boot_is_healthy(uint32_t uptime_ms) { return uptime_ms >= MFD_MAINT_HEALTHY_MS; }
 
@@ -273,6 +327,30 @@ static inline mfd_upload_result mfd_upload_check_digest(const uint8_t digest[32]
         if (digest[i] != (uint8_t)(h * 16 + l)) return MFD_UPLOAD_DIGEST_MISMATCH;
     }
     return MFD_UPLOAD_OK;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// 4b. Requests that come from a web page the client has open elsewhere. The access point leaves the client's own internet
+//     route alone, so a page on any site can aim a request at the board's address. A state-changing request must carry a
+//     custom header (a browser will not send one across sites without a preflight, which the board never answers), and a
+//     request whose Host header is not the board's own address is refused (DNS rebinding).
+// ---------------------------------------------------------------------------------------------------------------
+#define MFD_MAINT_ACTION_HEADER "X-Mfd-Action"
+#define MFD_MAINT_ACTION_VALUE "maintenance"
+
+static inline bool mfd_str_eq(const char *a, const char *b) {
+    if (!a || !b) return false;
+    while (*a && *a == *b) { ++a; ++b; }
+    return *a == *b;
+}
+static inline bool mfd_action_header_ok(const char *value) { return mfd_str_eq(value, MFD_MAINT_ACTION_VALUE); }
+
+// host is the request's Host header; ip is the board's address as text ("192.168.4.1"). Accepts "ip" and "ip:80" only.
+static inline bool mfd_host_header_ok(const char *host, const char *ip) {
+    if (!host || !ip || !*ip) return false;
+    while (*ip && *host == *ip) { ++host; ++ip; }
+    if (*ip) return false;
+    return *host == '\0' || (host[0] == ':' && host[1] == '8' && host[2] == '0' && host[3] == '\0');
 }
 
 // ---------------------------------------------------------------------------------------------------------------

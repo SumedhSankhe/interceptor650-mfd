@@ -1,5 +1,5 @@
 rst:0x1 (POWERON),boot:0x4 (SPI_FLASH_BOOT)
-MAINT boot=normal slot=factory request=0 unhealthy_boots=0 pending_verify=0
+MAINT boot=normal slot=factory request=0 unhealthy_boots=0 crash=0 power=0 reset_class=power-on pending_verify=0
 STUB normal running=factory boot=factory state=no-ota-state version=1
 STUB slot ota_0 state=no-ota-state
 STUB slot ota_1 state=no-ota-state
@@ -10,14 +10,14 @@ STUB install set_boot=ESP_OK
 STUB restarting into the installed image
 rst:0xc (RTC_SW_CPU_RST),boot:0x4 (SPI_FLASH_BOOT)
 MAINT test-fault=crash-before-confirm
-abort() was called at PC 0x42009657 on core 0
+abort() was called at PC 0x42009667 on core 0
 rst:0xc (RTC_SW_CPU_RST),boot:0x4 (SPI_FLASH_BOOT)
-MAINT boot=normal slot=factory request=0 unhealthy_boots=1 pending_verify=0
+MAINT boot=normal slot=factory request=0 unhealthy_boots=1 crash=0 power=1 reset_class=other pending_verify=0
 STUB normal running=factory boot=factory state=no-ota-state version=1
 STUB slot ota_0 state=no-ota-state
 STUB slot ota_1 state=aborted
 STUB slot ota_2 state=no-ota-state
-MAINT healthy=1 uptime_ms=30000 counter=0
+MAINT healthy=1 uptime_ms=30000 counts=0
 STUB normal-35s running=factory boot=factory state=no-ota-state version=1
 STUB slot ota_0 state=no-ota-state
 STUB slot ota_1 state=aborted

@@ -36,11 +36,49 @@ static esp_err_t set_u8(const char *key, uint8_t value) {
     return err;
 }
 
+static mfd_boot_counts get_counts(void) {
+    uint8_t t = 0, c = 0, p = 0;
+    get_u8("unh_total", &t);
+    get_u8("unh_crash", &c);
+    get_u8("unh_power", &p);
+    const mfd_boot_counts counts = {t, c, p};
+    return counts;
+}
+
+static esp_err_t set_counts(mfd_boot_counts counts) {
+    nvs_handle_t h;
+    esp_err_t err = nvs_open(NS, NVS_READWRITE, &h);
+    if (err != ESP_OK)
+        return err;
+    err = nvs_set_u8(h, "unh_total", (uint8_t)counts.total);
+    if (err == ESP_OK) err = nvs_set_u8(h, "unh_crash", (uint8_t)counts.crash);
+    if (err == ESP_OK) err = nvs_set_u8(h, "unh_power", (uint8_t)counts.power);
+    if (err == ESP_OK) err = nvs_commit(h);
+    nvs_close(h);
+    return err;
+}
+
+// Why this boot started, as the portable decision sees it (mfd/maintenance.h).
+static mfd_reset_class reset_class(esp_reset_reason_t r) {
+    switch (r) {
+    case ESP_RST_POWERON:
+    case ESP_RST_BROWNOUT:
+        return MFD_RESET_POWER_ON;
+    case ESP_RST_PANIC:
+    case ESP_RST_INT_WDT:
+    case ESP_RST_TASK_WDT:
+    case ESP_RST_WDT:
+        return MFD_RESET_CRASH;
+    default:
+        return MFD_RESET_OTHER; // software restart, USB or external reset, deep sleep
+    }
+}
+
 // Normal boots only: the application has run long enough, so this boot counts as healthy.
 static void healthy_timer(void *arg) {
     (void)arg;
-    if (nvs_ok && set_u8("unhealthy", 0) == ESP_OK)
-        printf("MAINT healthy=1 uptime_ms=%d counter=0\n", (int)MFD_MAINT_HEALTHY_MS);
+    if (nvs_ok && set_counts(mfd_boot_counts_cleared()) == ESP_OK)
+        printf("MAINT healthy=1 uptime_ms=%d counts=0\n", (int)MFD_MAINT_HEALTHY_MS);
 }
 
 // A freshly installed image that has not confirmed itself within MFD_MAINT_CONFIRM_MS is reset. The bootloader then
@@ -93,21 +131,25 @@ maint_boot_info maint_boot_early(void) {
     // Never erase NVS automatically: it holds the phone bond. Without it the flags cannot be kept, so boot normally.
     const esp_err_t err = nvs_flash_init();
     nvs_ok = err == ESP_OK;
-    uint8_t request = 0, unhealthy = 0;
+    uint8_t request = 0;
+    mfd_boot_counts counts = {0, 0, 0};
     if (nvs_ok) {
         get_u8("req", &request);
-        get_u8("unhealthy", &unhealthy);
+        counts = get_counts();
     } else {
         printf("MAINT nvs=%s flags-unavailable=1\n", esp_err_to_name(err));
     }
-    const mfd_boot_input input = {request != 0, info.pending_verify, unhealthy};
+    const mfd_boot_input input = {request != 0, info.pending_verify, counts};
     info.mode = mfd_boot_decide(&input);
     const esp_partition_t *running = esp_ota_get_running_partition();
-    printf("MAINT boot=%s slot=%s request=%u unhealthy_boots=%u pending_verify=%d\n", mfd_boot_name(info.mode),
-           running ? running->label : "?", request, unhealthy, info.pending_verify);
+    const mfd_reset_class why = reset_class(esp_reset_reason());
+    printf("MAINT boot=%s slot=%s request=%u unhealthy_boots=%u crash=%u power=%u reset_class=%s pending_verify=%d\n",
+           mfd_boot_name(info.mode), running ? running->label : "?", request, (unsigned)counts.total,
+           (unsigned)counts.crash, (unsigned)counts.power,
+           why == MFD_RESET_POWER_ON ? "power-on" : why == MFD_RESET_CRASH ? "crash" : "other", info.pending_verify);
     if (info.mode == MFD_BOOT_NORMAL) {
         if (nvs_ok)
-            set_u8("unhealthy", (uint8_t)mfd_boot_counter_on_normal_start(unhealthy));
+            set_counts(mfd_boot_counts_on_normal_start(counts, why));
         const esp_timer_create_args_t args = {.callback = healthy_timer, .name = "maint_healthy"};
         esp_timer_handle_t timer;
         if (esp_timer_create(&args, &timer) == ESP_OK)
@@ -120,7 +162,7 @@ maint_boot_info maint_boot_early(void) {
 #endif
     } else if (nvs_ok) {
         set_u8("req", 0);
-        set_u8("unhealthy", (uint8_t)mfd_boot_counter_on_maintenance_start());
+        set_counts(mfd_boot_counts_cleared());
     }
     return info;
 }

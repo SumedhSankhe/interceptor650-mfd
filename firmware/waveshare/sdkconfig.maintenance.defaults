@@ -7,6 +7,10 @@ CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
 # The access point password is never written to the Wi-Fi NVS store.
 CONFIG_ESP_WIFI_NVS_ENABLED=n
 CONFIG_ESP_WIFI_SOFTAP_SUPPORT=y
+# The Wi-Fi, lwIP and wpa_supplicant libraries map their .bss to external RAM when this is on (their linker fragments,
+# `* (extram_bss)`): 12.7 KB less static internal RAM in `live` (.dram0.bss 52,816 to 40,160 B), measured. The earlier
+# Wi-Fi bench (sdkconfig.wifi.defaults) had it; the first version of this layer did not.
+CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY=y
 # Wi-Fi and lwIP buffers in PSRAM where IDF allows it.
 CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y
 # Smaller internal footprint than the defaults (10 static RX buffers, 32 dynamic): one client, a few MB of transfer.

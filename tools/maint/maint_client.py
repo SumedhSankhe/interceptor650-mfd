@@ -9,6 +9,7 @@ Join the board's access point first (its name and password are on the board's sc
     python tools/maint/maint_client.py clear
     python tools/maint/maint_client.py update interceptor650_mfd.bin [--sums SHA256SUMS | --sha256 HEX | --no-digest]
     python tools/maint/maint_client.py exit
+    python tools/maint/maint_client.py rollback                     # boot the other update slot, if it holds a confirmed image
 
 --host defaults to 192.168.4.1. Downloaded logs and anything else this prints may contain private data; keep them
 outside the repository.
@@ -34,9 +35,15 @@ def sums_digest(text: str, name: str = APP_NAME):
     return None
 
 
+PORT = 80
+ACTION = {"X-Mfd-Action": "maintenance"}  # the board refuses any state-changing request without this header
+
+
 def request(host, method, path, body=None, headers=None, timeout=60):
-    conn = http.client.HTTPConnection(host, 80, timeout=timeout)
-    conn.request(method, path, body=body, headers=headers or {})
+    conn = http.client.HTTPConnection(host, PORT, timeout=timeout)
+    h = dict(ACTION) if method == "POST" else {}
+    h.update(headers or {})
+    conn.request(method, path, body=body, headers=h)
     return conn, conn.getresponse()
 
 
@@ -87,6 +94,7 @@ def cmd_update(args):
         expected = args.sha256.lower()
     elif not args.no_digest:
         expected = digest  # the file's own digest: catches transfer damage, not a wrong file
+    # --no-digest is accepted only by the bench image; the board refuses an update without a digest otherwise.
     if expected:
         headers["X-Sha256"] = expected
     print(json.dumps({"image": Path(args.image).name, "bytes": len(data), "sha256": digest, "sent_digest": expected}))
@@ -119,6 +127,7 @@ def main():
     grp.add_argument("--sha256")
     grp.add_argument("--no-digest", action="store_true")
     sub.add_parser("exit")
+    sub.add_parser("rollback")
     args = p.parse_args()
     if args.cmd == "status":
         print(json.dumps(get_json(args.host, "/status")[1], indent=1))
@@ -131,6 +140,9 @@ def main():
         print(resp.status, resp.read().decode())
     elif args.cmd == "update":
         return cmd_update(args)
+    elif args.cmd == "rollback":
+        conn, resp = request(args.host, "POST", "/rollback")
+        print(resp.status, resp.read().decode())
     elif args.cmd == "exit":
         conn, resp = request(args.host, "POST", "/exit")
         print(resp.status, resp.read().decode())

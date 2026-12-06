@@ -166,41 +166,114 @@ void centre_circle() {
     assert(!mfd_maint_in_centre(233 + 70, 233 + 70, 466, 466, MFD_MAINT_CENTRE_RADIUS_PX)); // 99 px away
 }
 
+mfd_boot_input boot_in(bool request, bool pending, uint32_t total, uint32_t crash = 0, uint32_t power = 0) {
+    mfd_boot_input in{};
+    in.request = request;
+    in.pending_verify = pending;
+    in.counts = {total, crash, power};
+    return in;
+}
+
 void boot_decision() {
-    mfd_boot_input in{false, false, 0};
+    auto in = boot_in(false, false, 0);
     assert(mfd_boot_decide(&in) == MFD_BOOT_NORMAL);
-    in.request = true;
+    in = boot_in(true, false, 0);
     assert(mfd_boot_decide(&in) == MFD_BOOT_MAINT_REQUESTED);
-    in = {false, false, MFD_MAINT_FAIL_LIMIT - 1};
+    in = boot_in(false, false, MFD_MAINT_TOTAL_LIMIT - 1);
     assert(mfd_boot_decide(&in) == MFD_BOOT_NORMAL);
-    in.unhealthy_boots = MFD_MAINT_FAIL_LIMIT;
+    in = boot_in(false, false, MFD_MAINT_TOTAL_LIMIT);
     assert(mfd_boot_decide(&in) == MFD_BOOT_MAINT_FAILED_BOOTS);
     // A freshly installed image always goes to maintenance, whatever else is set.
-    in = {false, true, 0};
+    in = boot_in(false, true, 0);
     assert(mfd_boot_decide(&in) == MFD_BOOT_MAINT_UPDATED);
-    in = {true, true, 9};
+    in = boot_in(true, true, 9, 9, 9);
     assert(mfd_boot_decide(&in) == MFD_BOOT_MAINT_UPDATED);
-    // No display, touch or OBD input appears anywhere in the decision: it needs only the stored counters.
+    // No display, touch or OBD input appears anywhere in the decision: it needs only the stored counts.
 }
 
 void counters() {
-    // A crash loop: each start stores count + 1 before running; nothing ever calls "healthy".
-    uint32_t stored = 0;
-    int boots = 0;
-    for (;;) {
-        mfd_boot_input in{false, false, stored};
-        if (mfd_boot_decide(&in) != MFD_BOOT_NORMAL) break;
-        stored = mfd_boot_counter_on_normal_start(stored);
-        ++boots;
-        assert(boots < 10);
+    // A loop of unhealthy boots: each start stores its counts before running; nothing ever calls "healthy".
+    // Default limits: the total counts every kind of boot (the first prototype's behaviour), the class limits are off.
+    static_assert(MFD_MAINT_TOTAL_LIMIT == 3 && MFD_MAINT_CRASH_LIMIT == 0 && MFD_MAINT_POWER_CYCLE_LIMIT == 0,
+                  "the defaults keep the first prototype's behaviour");
+    for (mfd_reset_class why : {MFD_RESET_POWER_ON, MFD_RESET_CRASH, MFD_RESET_OTHER}) {
+        mfd_boot_counts c = mfd_boot_counts_cleared();
+        int boots = 0;
+        for (;;) {
+            mfd_boot_input in{};
+            in.counts = c;
+            if (mfd_boot_decide(&in) != MFD_BOOT_NORMAL) break;
+            c = mfd_boot_counts_on_normal_start(c, why);
+            ++boots;
+            assert(boots < 10);
+        }
+        assert(boots == (int)MFD_MAINT_TOTAL_LIMIT);
     }
-    assert(boots == (int)MFD_MAINT_FAIL_LIMIT);
-    stored = mfd_boot_counter_on_maintenance_start();
-    assert(stored == 0);
-    // A healthy normal boot clears it, so isolated resets (ignition off) never accumulate.
+    // Classes are counted apart: power-on starts raise the power count, crashes the crash count, others neither.
+    mfd_boot_counts c = mfd_boot_counts_cleared();
+    c = mfd_boot_counts_on_normal_start(c, MFD_RESET_POWER_ON);
+    c = mfd_boot_counts_on_normal_start(c, MFD_RESET_CRASH);
+    c = mfd_boot_counts_on_normal_start(c, MFD_RESET_CRASH);
+    c = mfd_boot_counts_on_normal_start(c, MFD_RESET_OTHER);
+    assert(c.total == 4 && c.crash == 2 && c.power == 1);
+    for (int i = 0; i < 400; ++i) c = mfd_boot_counts_on_normal_start(c, MFD_RESET_CRASH);
+    assert(c.total == 255 && c.crash == 255); // saturates, never wraps
+    c = mfd_boot_counts_cleared();
+    assert(c.total == 0 && c.crash == 0 && c.power == 0);
+    // A healthy normal boot clears them, so isolated resets (ignition off) never accumulate.
     assert(!mfd_boot_is_healthy(MFD_MAINT_HEALTHY_MS - 1));
     assert(mfd_boot_is_healthy(MFD_MAINT_HEALTHY_MS));
     assert(mfd_boot_counter_on_normal_start(255) == 255);
+}
+
+// The class limits are compile-time constants, so the tests of their effect use a local copy of the decision with
+// other limits: the same rule written out, to show what an owner's choice of numbers would do.
+mfd_boot_mode decide_with(uint32_t total_limit, uint32_t crash_limit, uint32_t power_limit, mfd_boot_counts c) {
+    if (mfd_limit_hit(c.power, power_limit)) return MFD_BOOT_MAINT_POWER_CYCLES;
+    if (mfd_limit_hit(c.crash, crash_limit)) return MFD_BOOT_MAINT_FAILED_BOOTS;
+    if (mfd_limit_hit(c.total, total_limit)) return MFD_BOOT_MAINT_FAILED_BOOTS;
+    return MFD_BOOT_NORMAL;
+}
+
+void separate_limits_behave_as_documented() {
+    // power-on limit 4, crash limit 2, total off: two crashes enter maintenance, three short power cycles do not.
+    mfd_boot_counts c{3, 0, 3};
+    assert(decide_with(0, 2, 4, c) == MFD_BOOT_NORMAL);
+    c = {4, 0, 4};
+    assert(decide_with(0, 2, 4, c) == MFD_BOOT_MAINT_POWER_CYCLES);
+    c = {2, 2, 0};
+    assert(decide_with(0, 2, 4, c) == MFD_BOOT_MAINT_FAILED_BOOTS);
+    // a mixed run no longer adds up when the total is off
+    c = {3, 1, 2};
+    assert(decide_with(0, 2, 4, c) == MFD_BOOT_NORMAL);
+    assert(decide_with(3, 0, 0, c) == MFD_BOOT_MAINT_FAILED_BOOTS); // the default rule: the total counts them all
+}
+
+void refusal_text_fits_the_panel() {
+    for (int r = MFD_MAINT_ENTRY_ALLOWED; r <= MFD_MAINT_ENTRY_NO_ADAPTER_WAIT; ++r) {
+        const char *t = mfd_maint_entry_text(static_cast<mfd_maint_entry_result>(r));
+        assert(t && std::strlen(t) > 0 && std::strlen(t) <= 32);
+        assert(std::strcmp(mfd_maint_entry_name(static_cast<mfd_maint_entry_result>(r)), "?") != 0);
+    }
+    assert(std::strcmp(mfd_maint_entry_text(MFD_MAINT_ENTRY_THROTTLE_OPEN), "Close the throttle") == 0);
+}
+
+void action_and_host_headers() {
+    assert(mfd_action_header_ok("maintenance"));
+    assert(!mfd_action_header_ok(nullptr));
+    assert(!mfd_action_header_ok(""));
+    assert(!mfd_action_header_ok("Maintenance"));
+    assert(!mfd_action_header_ok("maintenance "));
+    assert(mfd_host_header_ok("192.168.4.1", "192.168.4.1"));
+    assert(mfd_host_header_ok("192.168.4.1:80", "192.168.4.1"));
+    assert(!mfd_host_header_ok("192.168.4.1:8080", "192.168.4.1"));
+    assert(!mfd_host_header_ok("192.168.4.10", "192.168.4.1"));
+    assert(!mfd_host_header_ok("192.168.4", "192.168.4.1"));
+    assert(!mfd_host_header_ok("evil.example", "192.168.4.1"));
+    assert(!mfd_host_header_ok("192.168.4.1.evil.example", "192.168.4.1"));
+    assert(!mfd_host_header_ok("", "192.168.4.1"));
+    assert(!mfd_host_header_ok(nullptr, "192.168.4.1"));
+    assert(!mfd_host_header_ok("192.168.4.1", ""));
 }
 
 void exit_rules() {
@@ -364,6 +437,9 @@ int main() {
     centre_circle();
     boot_decision();
     counters();
+    separate_limits_behave_as_documented();
+    refusal_text_fits_the_panel();
+    action_and_host_headers();
     exit_rules();
     slot_plan();
     upload_checks();

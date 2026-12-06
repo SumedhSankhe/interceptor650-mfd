@@ -41,6 +41,9 @@ extern void obd_bench_start(void);
 #include "lvgl.h"
 #include "esp_heap_caps.h"
 #include "esp_memory_utils.h"
+#ifdef MFD_SCANNER
+#include "esp_ota_ops.h"
+#endif
 #ifdef MFD_FLUSH_TRACE
 #include "flush_trace.h"
 #endif
@@ -474,6 +477,12 @@ static void links_task(void *unused)
 
 void app_main(void)
 {
+#ifdef MFD_SCANNER
+    // The scanner (#130) is switched to by boot_switch.c under the rollback bootloader that `live` needs for updates (#116).
+    // A slot selected that way starts pending verification and would be rolled back at its next reset, so the scanner
+    // confirms itself at once: its sessions are meant to resume across resets.
+    esp_ota_mark_app_valid_cancel_rollback();
+#endif
 #ifdef MFD_MAINTENANCE
     // First of all: decide between the normal boot and a maintenance boot (issue #116). A maintenance boot starts no
     // ride logger (the card is the page's), no NimBLE and no OBD link, and draws a status screen instead of the faces.

@@ -200,7 +200,32 @@ static void note_first_request(const char *what) {
     }
 }
 
+// Every request must name the board's own address in Host (a page on another site, or a rebinding attack, would not), and
+// every request that changes anything must carry the custom action header (a browser cannot add it across sites without a
+// preflight, which this server never answers). See mfd/maintenance.h.
+static bool guard(httpd_req_t *req, bool changing) {
+    char host[48] = {0};
+    if (httpd_req_get_hdr_value_str(req, "Host", host, sizeof(host)) != ESP_OK || !mfd_host_header_ok(host, S.ip)) {
+        printf("MAINT refused request uri=%.40s reason=host\n", req->uri);
+        httpd_resp_send_err(req, HTTPD_403_FORBIDDEN, "wrong host");
+        return false;
+    }
+    if (changing) {
+        char action[24] = {0};
+        if (httpd_req_get_hdr_value_str(req, MFD_MAINT_ACTION_HEADER, action, sizeof(action)) != ESP_OK ||
+            !mfd_action_header_ok(action)) {
+            printf("MAINT refused request uri=%.40s reason=action-header\n", req->uri);
+            httpd_resp_send_err(req, HTTPD_403_FORBIDDEN, "missing action header");
+            return false;
+        }
+    }
+    return true;
+}
+#define GUARD_GET(req) do { if (!guard((req), false)) return ESP_OK; } while (0)
+#define GUARD_POST(req) do { if (!guard((req), true)) return ESP_OK; } while (0)
+
 static esp_err_t h_page(httpd_req_t *req) {
+    GUARD_GET(req);
     note_first_request("page");
     touch_activity();
     httpd_resp_set_type(req, "text/html; charset=utf-8");
@@ -208,24 +233,30 @@ static esp_err_t h_page(httpd_req_t *req) {
 }
 
 static esp_err_t h_status(httpd_req_t *req) {
+    GUARD_GET(req);
     note_first_request("status");
     const esp_app_desc_t *app = esp_app_get_description();
     const esp_partition_t *running = esp_ota_get_running_partition();
     const heap_figures h = heap_now();
-    char body[768];
+    const mfd_slot run_slot = slot_of(running);
+    const bool update_slot = run_slot == MFD_SLOT_OTA1 || run_slot == MFD_SLOT_OTA2;
+    const esp_partition_t *other = update_slot ? partition_of(mfd_update_target(run_slot)) : NULL;
+    char body[820];
     snprintf(body, sizeof(body),
              "{\"ok\":true,\"project\":\"%.31s\",\"version\":\"%.31s\",\"idf\":\"%.31s\",\"slot\":\"%s\","
              "\"ota_state\":\"%s\",\"boot\":\"%s\",\"update_target\":\"%s\",\"confirmed\":%s,\"clients\":%d,"
-             "\"uptime_s\":%lld,\"state\":\"%s\",\"heap\":{\"internal_free\":%u,\"internal_min\":%u,"
+             "\"uptime_s\":%lld,\"state\":\"%s\",\"other_slot\":\"%s\",\"other_state\":\"%s\",\"heap\":{\"internal_free\":%u,\"internal_min\":%u,"
              "\"internal_largest\":%u,\"psram_free\":%u,\"psram_min\":%u,\"psram_largest\":%u}}",
              app->project_name, app->version, app->idf_ver, mfd_slot_name(slot_of(running)), ota_state_name(running),
              mfd_boot_name(S.mode), mfd_slot_name(mfd_update_target(slot_of(running))), S.confirmed ? "true" : "false",
-             S.clients, (long long)(now_ms() / 1000), S.state, (unsigned)h.int_free, (unsigned)h.int_min,
+             S.clients, (long long)(now_ms() / 1000), S.state, other ? mfd_slot_name(slot_of(other)) : "none",
+             other ? ota_state_name(other) : "none", (unsigned)h.int_free, (unsigned)h.int_min,
              (unsigned)h.int_largest, (unsigned)h.ps_free, (unsigned)h.ps_min, (unsigned)h.ps_largest);
     return send_json(req, "200 OK", body);
 }
 
 static esp_err_t h_logs(httpd_req_t *req) {
+    GUARD_GET(req);
     touch_activity();
     card_refresh(false);
     xSemaphoreTake(card_lock, portMAX_DELAY);
@@ -477,6 +508,7 @@ static void tar_reader(void *arg) {
 }
 
 static esp_err_t h_all_tar(httpd_req_t *req) {
+    GUARD_GET(req);
     touch_activity();
     card_refresh(false);
     if (!S.card_ok)
@@ -553,6 +585,7 @@ static esp_err_t h_all_tar(httpd_req_t *req) {
 }
 
 static esp_err_t h_log_get(httpd_req_t *req) {
+    GUARD_GET(req);
     touch_activity();
     const char *uri = req->uri;
     const char prefix[] = "/log/";
@@ -631,6 +664,7 @@ static esp_err_t h_log_get(httpd_req_t *req) {
 }
 
 static esp_err_t h_clear(httpd_req_t *req) {
+    GUARD_POST(req);
     touch_activity();
     char confirm[24] = {0};
     if (httpd_req_get_hdr_value_str(req, "X-Confirm", confirm, sizeof(confirm)) != ESP_OK ||
@@ -691,6 +725,7 @@ static esp_err_t h_clear(httpd_req_t *req) {
 #ifdef MFD_MAINT_BENCH
 // Network-only transfer for the speed record: GET /zero/<bytes> streams <bytes> from a PSRAM buffer, no card involved.
 static esp_err_t h_zero(httpd_req_t *req) {
+    GUARD_GET(req);
     touch_activity();
     const char *n = strrchr(req->uri, '/');
     const uint64_t total = n ? strtoull(n + 1, NULL, 10) : 0;
@@ -746,7 +781,33 @@ static void readbench_command(const char *arg) {
 }
 #endif
 
+// POST /rollback: boot the other update slot, if it holds an image that was confirmed (state valid). The slot that is
+// running is never touched; the choice only changes which image starts next. The previous image comes up in maintenance
+// mode (a selected slot starts pending verification) and confirms itself like an update; leave maintenance afterwards.
+static esp_err_t h_rollback(httpd_req_t *req) {
+    GUARD_POST(req);
+    touch_activity();
+    const esp_partition_t *running = esp_ota_get_running_partition();
+    const mfd_slot run_slot = slot_of(running);
+    if (run_slot != MFD_SLOT_OTA1 && run_slot != MFD_SLOT_OTA2)
+        return send_json(req, "409 Conflict", "{\"ok\":false,\"error\":\"running image is not an update slot\"}");
+    const esp_partition_t *other = partition_of(mfd_update_target(run_slot));
+    esp_ota_img_states_t st;
+    if (!other || esp_ota_get_state_partition(other, &st) != ESP_OK || st != ESP_OTA_IMG_VALID)
+        return send_json(req, "409 Conflict", "{\"ok\":false,\"error\":\"the other slot holds no confirmed image\"}");
+    if (esp_ota_set_boot_partition(other) != ESP_OK)
+        return send_json(req, "500 Internal Server Error", "{\"ok\":false,\"error\":\"set-boot-failed\"}");
+    printf("MAINT rollback to=%s\n", mfd_slot_name(slot_of(other)));
+    send_json(req, "200 OK", "{\"ok\":true,\"restarting\":true}");
+    set_state("Booting %s", mfd_slot_name(slot_of(other)));
+    vTaskDelay(pdMS_TO_TICKS(1000));
+    fflush(stdout);
+    esp_restart();
+    return ESP_OK;
+}
+
 static esp_err_t h_exit(httpd_req_t *req) {
+    GUARD_POST(req);
     send_json(req, "200 OK", "{\"ok\":true,\"restarting\":true}");
     S.exit_requested = true;
     return ESP_OK;
@@ -766,6 +827,7 @@ static esp_err_t update_fail(httpd_req_t *req, const char *status, const char *r
 }
 
 static esp_err_t h_update(httpd_req_t *req) {
+    GUARD_POST(req);
     touch_activity();
     const esp_partition_t *running = esp_ota_get_running_partition();
     const esp_partition_t *target = partition_of(mfd_update_target(slot_of(running)));
@@ -775,6 +837,11 @@ static esp_err_t h_update(httpd_req_t *req) {
         return update_fail(req, "500 Internal Server Error", "target-is-running-slot");
     char expected[72] = {0};
     const bool have_digest = httpd_req_get_hdr_value_str(req, "X-Sha256", expected, sizeof(expected)) == ESP_OK;
+#ifndef MFD_MAINT_BENCH
+    // Outside the bench image the sender must say what image it means to send (a SHA256SUMS line, or the file's own digest).
+    if (!have_digest)
+        return update_fail(req, "400 Bad Request", "digest-required");
+#endif
     if (have_digest && !mfd_hex64_valid(expected))
         return update_fail(req, "400 Bad Request", "bad-digest-format");
     const long long total = req->content_len > 0 ? (long long)req->content_len : -1;
@@ -950,7 +1017,7 @@ static esp_err_t server_start(void) {
     c.stack_size = 8192; // internal: the handlers call flash-write code (esp_ota_write)
     c.core_id = 1;       // the Wi-Fi task is on core 0; BLE never runs in this boot
     c.max_open_sockets = 3; // httpd needs 3 of the CONFIG_LWIP_MAX_SOCKETS for itself; one client plus the self-test
-    c.max_uri_handlers = 10;
+    c.max_uri_handlers = 12;
     c.lru_purge_enable = true;
     c.recv_wait_timeout = 10;
     c.send_wait_timeout = 10;
@@ -967,6 +1034,7 @@ static esp_err_t server_start(void) {
         {.uri = "/clear", .method = HTTP_POST, .handler = h_clear},
         {.uri = "/update", .method = HTTP_POST, .handler = h_update},
         {.uri = "/exit", .method = HTTP_POST, .handler = h_exit},
+        {.uri = "/rollback", .method = HTTP_POST, .handler = h_rollback},
 #ifdef MFD_MAINT_BENCH
         {.uri = "/zero/*", .method = HTTP_GET, .handler = h_zero},
 #endif
@@ -992,9 +1060,10 @@ static bool self_test(void) {
     addr.sin_addr.s_addr = inet_addr(S.ip);
     bool ok = false;
     if (connect(fd, (struct sockaddr *)&addr, sizeof(addr)) == 0) {
-        static const char req[] = "GET /status HTTP/1.0\r\n\r\n";
+        char req[96];
+        const int rl = snprintf(req, sizeof(req), "GET /status HTTP/1.0\r\nHost: %s\r\n\r\n", S.ip);
         char reply[200] = {0};
-        if (send(fd, req, sizeof(req) - 1, 0) > 0) {
+        if (send(fd, req, (size_t)rl, 0) > 0) {
             const int n = recv(fd, reply, sizeof(reply) - 1, 0);
             ok = n > 0 && strstr(reply, "200 OK") != NULL;
         }

@@ -46,11 +46,16 @@ static mfd_slot slot_of(const esp_partition_t *p) {
 // The /update handler's sequence (maint_server.c), reading the image from the `stage` partition instead of a socket.
 static bool install_from_stage(void) {
     const esp_partition_t *stage = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, 0x40, "stage");
+#ifdef STUB_TARGET_OTA0 // as boot_switch.c does for `scanner`: the image goes to ota_0 and that slot is selected
+    const mfd_slot want = MFD_SLOT_OTA0;
+    const esp_partition_t *target = esp_partition_find_first(ESP_PARTITION_TYPE_APP, ESP_PARTITION_SUBTYPE_APP_OTA_0, NULL);
+#else
     const mfd_slot want = mfd_update_target(slot_of(esp_ota_get_running_partition()));
     const esp_partition_t *target = esp_partition_find_first(
         ESP_PARTITION_TYPE_APP,
         want == MFD_SLOT_OTA1 ? ESP_PARTITION_SUBTYPE_APP_OTA_1 : (esp_partition_subtype_t)(ESP_PARTITION_SUBTYPE_APP_OTA_MIN + 2),
         NULL);
+#endif
     static uint8_t buf[4096];
     if (!stage || !target || esp_partition_read(stage, 0, buf, MFD_IMAGE_HEADER_BYTES) != ESP_OK) return false;
     const mfd_upload_result hdr = mfd_upload_check_header(buf, MFD_IMAGE_HEADER_BYTES);
@@ -77,6 +82,22 @@ static bool install_from_stage(void) {
     return set == ESP_OK;
 }
 
+#ifdef STUB_SCANNER
+// The scanner image (#130) has no maintenance layer: it never calls maint_boot_early. STUB_SCANNER=1 plays the scanner as it
+// was (it never confirms itself); STUB_SCANNER=2 plays it with the fix (esp_ota_mark_app_valid_cancel_rollback at start).
+// It restarts every 3 s, to show what the bootloader makes of the slot at each reset.
+void app_main(void) {
+    const esp_partition_t *run = esp_ota_get_running_partition();
+    printf("SCANNER mode=%d running=%s state=%s\n", STUB_SCANNER, run->label, ota_state(run));
+#if STUB_SCANNER == 2
+    printf("SCANNER confirm=%s\n", esp_err_to_name(esp_ota_mark_app_valid_cancel_rollback()));
+#endif
+    vTaskDelay(pdMS_TO_TICKS(3000));
+    printf("SCANNER restart\n");
+    fflush(stdout);
+    esp_restart();
+}
+#else
 void app_main(void) {
     const maint_boot_info info = maint_boot_early();
     report(mfd_boot_name(info.mode));
@@ -117,3 +138,4 @@ void app_main(void) {
     printf("STUB normal run complete\n");
     for (;;) vTaskDelay(pdMS_TO_TICKS(1000));
 }
+#endif
