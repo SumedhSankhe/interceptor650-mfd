@@ -177,11 +177,14 @@ void check_remaining_and_flags() {
         f.r2 = 1;
         CHECK(*extras(f).remaining_m == 10);
     }
-    // 0xFFF6 is "none"; neighbours are not.
-    for (unsigned d : {0u, 1u, 0xFFF5u, 0xFFF6u, 0xFFF7u, 0xFFFFu, 0xF6FFu}) {
-        F f;
-        f.distance = std::uint16_t(d);
-        CHECK(extras(f).distance_missing == (d == 0xFFF6));
+    // Every count from 0xFF00 up is "none" (0xFFF6 and 0xFFE0 seen), in every unit; counts below it are distances.
+    for (unsigned u : {1u, 2u, 3u, 4u}) {
+        for (unsigned d : {0u, 1u, 124u, 950u, 0xF6FFu, 0xFEFFu, 0xFF00u, 0xFFE0u, 0xFFF5u, 0xFFF6u, 0xFFF7u, 0xFFFFu}) {
+            F f;
+            f.unit = std::uint8_t(u);
+            f.distance = std::uint16_t(d);
+            CHECK(extras(f).distance_missing == (d >= 0xFF00));
+        }
     }
     // Imperial iff the main unit is 3 or 4.
     for (unsigned u = 0; u < 256; ++u) {

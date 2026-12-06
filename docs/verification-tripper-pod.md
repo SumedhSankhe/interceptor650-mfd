@@ -173,7 +173,7 @@ The board ran `live` (`e07a1906…`), powered and logged by a MacBook with `tool
 - Next icon `[7]` appears within about 100 m of the current maneuver; otherwise `FF`.
 - Byte `[6]` steps `60`/`50` (far) → `00` (90 m) → `10` → `20` → `30` → `40` (10 m). Byte `[10]` is `11` far and `12` within about 60 m.
 - Distances arrive in steps (700, 650, 450, 300, 250, 150, 100, 90, 70, 60, 50, 30, 10 m; km × 10 beyond).
-- After each reroute, depart `3C` carries distance `0xFFF6`, apparently "none". The face would show about 65.5 km: open, priority 2.
+- After each reroute, depart `3C` carries distance `0xFFF6`, apparently "none". The face would show about 65.5 km. Closed by the [2026-12-05 walk](#walk-with-imperial-units-2026-12-05): every count from `0xFF00` up is now "none".
 
 **Phone link**
 - 10 connections.
@@ -186,3 +186,28 @@ The board ran `live` (`e07a1906…`), powered and logged by a MacBook with `tool
 - `tools/bike/summarize.py` now prints one line per phone connection: gap, ID-reply and first-directions delay, frames, how it ended, stale callbacks, errors.
 - Bench: the image boots and the app reconnects with the ID reply. The race itself was not reproduced on the bench (shielding the phone at close range did not drop the link); the next ride will show it in the per-connection report.
 
+## Walk with imperial units (2026-12-05)
+
+The owner walked a short route in a city (about 0.3 mi on the app's route, 19:04–19:20 Pacific) with `live` (ELF `29cb1e5c`, built 2026-12-06 02:35 UTC) and the RE app set to imperial, on foot, so the Vgate was absent (21 failed adapter scans, as expected). The owner left the suggested route about three times and saw a large distance on the Navigation screen for a moment. Raw log: SD card `LOG00317.TXT`, private, not committed.
+
+**Log facts**
+- One boot, no error or warning lines, internal-heap minimum 41,180 B. One phone connection, ID reply after 1.1 s, still up at the end of the log.
+- 568 navigation frames, all CRC-valid, median spacing 1.02 s, longest gap 3.09 s (at 412 s, longer than the 3 s stale limit; the Telemetry page was showing).
+- Units: feet (`4`) up to 492, then mi × 10 (`3`) at 1–2; remaining distance in mi × 10 (`3`) at 1–5, feet at 0. The 2026-12-03 ride (metric) switched from metres (`1`, largest 950) to km × 10 (`2`). Real counts stayed small in both.
+- Icons: depart `3C` 241, right `15` 258, left `14` 43, straight `09` 24, destination `00` 1, rerouting `1C` 1.
+- Depart `3C` carried distance **`0xFFE0` in feet** on 19 frames, in four runs of 1.8, 2.8, 9 and 7 s, each right after the app started or restarted a route (proximity byte `00`, all other depart frames `41`). The firmware treated only `0xFFF6` as "none", so it converted 65,504 ft to 19,966 m and the face drew 12.4 mi (derived from the code; the owner recalls about 65). This was the large distance.
+- The app restarted guidance twice without a `1C` frame (depart `0xFFE0`, then depart `0`), and sent one explicit `1C` reroute.
+- Once, 11 s after "right in 0.2 mi, nothing after", the app sent destination `00`, distance 0, remaining 0 ft, next icon `3C`, then a new route with 0.5 mi left. The board applied it as "Arrived" for about 1 s. The owner had not arrived. Treating a destination frame whose next icon is depart as a route restart is a hypothesis from this one frame.
+- The last navigation frame came at 893.6 s with 0.5 mi left; the log ran to 961.9 s with the phone still linked. No arrival frame. Why the app stopped sending is not known.
+
+**Route check (not GPS).** The frames carry no position. The app's route was rebuilt from them against OpenStreetMap: every maneuver and distance matched one route (right turn after 42 ft, left turn after 210 ft against "left in 196 ft", 0.17 mi against "right in 0.2 mi", 0.32 mi in all against 0.3–0.4 mi remaining). The places where the owner left the route are known only approximately, from distance-to-turn values that grew or from restarts.
+
+**Fix (this change)**
+- `mfd::pod::distance_is_none`: every main-distance count from `0xFF00` up is "none", in any unit, and draws a dash. Real counts stay far below because the app changes unit first; `0xFF00` in mi × 10 or km × 10 would be about 6,500 mi or km.
+- `tools/bike/summarize.py` labels the app clock of an SD card log as board time, not UTC: the app sets the phone's local time.
+- Tests: `pod_navigation_test` (the walk's `0xFFE0` depart frame is "none"; a real 124 × 0.1 mi turn is a distance, 19,956 m, shown as "12.4 mi"), `gen3_nav_independent_test` (the `0xFF00` boundary in units 1–4), `test_summarize.py`.
+
+**Open**
+- The false "Arrived" on a destination frame that starts a new route.
+- A long imperial distance (several miles) has not been captured; unit 3 is expected from the switching pattern, not yet seen.
+- The 3 s stale limit sits close to the app's longest frame gap (3.09 s).

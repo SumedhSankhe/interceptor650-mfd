@@ -263,7 +263,9 @@ def summarize(lines):
 
     report.append("\nRoyal Enfield app (Tripper pod)")
     report.append(f"  states: {dict(pod_states)}")
-    report += [f"  clock set {t:%H:%M:%S} UTC -> board {d}" for t, d in pod_times[:5]]
+    # Host-stamped logs carry UTC; SD card logs carry the board clock, which the app sets to the phone's local time.
+    report += [f"  clock set {t:%H:%M:%S} {'board time' if t.year == 2000 else 'UTC'} -> board {d}"
+               for t, d in pod_times[:5]]
     report.append(f"  navigation frames: {sum(nav.values())}, applied {dict(nav)}")
     if nav_icons:
         report.append(f"  icons seen: {dict(nav_icons)}")
