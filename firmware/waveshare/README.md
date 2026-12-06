@@ -173,6 +173,10 @@ POD nav t_us=<n> b1=<hex> icon=<hex> dist=<n> unit=<n> b6=<hex> next=<hex> b8_9=
 
 `applied` is the v1 state the application accepted from that frame; `rejected` means the application refused it and `none` that no pod link was open. `op` is always `unk`: the GATT access callback cannot tell a Write Command from a Write Request. The PIN appears in the log and on the display. Raw logs contain the app's frames and stay private (outside the repository).
 
+## Wi-Fi maintenance mode (#116, prototype)
+
+`live` carries a maintenance boot (`-DMFD_MAINTENANCE=ON`, `maint_boot.c`, `maint_server.c`): NimBLE is never started, Wi-Fi is a WPA2 access point (`MFD-MAINT`), and a page lists, downloads and clears ride logs and installs firmware into the update slot that is not running. Enter it with the console command `maint` (`maint pass <8-63 characters>` stores the password; otherwise a random one is shown on the screen), by the gated long press on Speed and RPM, or automatically after three unhealthy boots. Client: `python tools/maint/maint_client.py`. The slot plan needs the partition table with `ota_2` and the rollback bootloader, one USB flash of both; design, memory figures, tests and open decisions are in [verification-wifi-maintenance.md](../../docs/verification-wifi-maintenance.md). The `maint-fault-*` variants are test images that must never be distributed.
+
 ## Full factory recovery
 
 On this Windows bench, use the isolated esptool 5.7.0 environment, close serial

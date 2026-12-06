@@ -1,0 +1,334 @@
+#pragma once
+// Wi-Fi maintenance mode decisions (issue #116): when the board may enter it, which boot to run, where a firmware
+// update goes, whether an uploaded image is acceptable, and the small text rules of the web page. Everything here is
+// a pure function: no I/O, no allocation, no ESP-IDF types, so the host tests (firmware/test/maintenance_test.cpp)
+// run the same code the board runs. C and C++.
+//
+// The design is in docs/verification-wifi-maintenance.md. In short: maintenance mode is a separate boot of the same
+// image (a flag in NVS), in which NimBLE is never started and Wi-Fi comes up as a WPA2 access point.
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+// ---------------------------------------------------------------------------------------------------------------
+// 1. Entry gesture gate (issue #116, owner decisions 2026-12-05). A long press in the centre of the Speed and RPM
+//    screen. Two paths, by the real state of the OBD adapter link:
+//      adapter linked now:      speed is a fresh, valid zero AND RPM is fresh, valid and at or below the idle limit
+//                               (the accessory socket is live only while the engine runs, so RPM is not zero);
+//      adapter never linked     allowed after MFD_MAINT_NO_ADAPTER_WAIT_MS since power-on and a longer press
+//      since power-on:          (a bench, or a dead adapter: there is no telemetry to lose);
+//      linked, values unknown:  refused. "Unknown" (missing, stale, error, unsupported) is not zero.
+//      linked earlier, now lost: refused.
+//    The constants below marked PLACEHOLDER are not measured values; they are to be set by the owner.
+// ---------------------------------------------------------------------------------------------------------------
+#define MFD_MAINT_HOLD_MS 3000u                 // minimum hold of the long press with the adapter linked
+#define MFD_MAINT_NO_ADAPTER_HOLD_MS 8000u      // PLACEHOLDER: the longer hold of the no-adapter path
+#define MFD_MAINT_NO_ADAPTER_WAIT_MS 60000u     // PLACEHOLDER: time since power-on before the no-adapter path opens
+#define MFD_MAINT_IDLE_RPM_MAX 1500.0           // PLACEHOLDER: highest RPM that counts as idling; set from logged idle RPM
+#define MFD_MAINT_CENTRE_RADIUS_PX 90 // the press must start and stay within this radius of the panel centre
+
+typedef struct {
+    bool fresh_valid; // the reading exists, is numeric, valid and not stale (the caller derives this)
+    double value;     // meaningful only when fresh_valid
+} mfd_maint_signal;
+
+typedef struct {
+    bool speed_rpm_screen_shown; // the Speed and RPM mode is on screen
+    bool in_centre;              // the press is inside the centre circle
+    uint32_t held_ms;
+    bool adapter_linked_now;     // the adapter connection is up (the real link state, not telemetry)
+    bool adapter_ever_linked;    // a connection to the adapter has been made at any time since power-on
+    uint64_t uptime_ms;          // since power-on
+    mfd_maint_signal speed_kmh;
+    mfd_maint_signal rpm;
+} mfd_maint_entry_input;
+
+typedef enum {
+    MFD_MAINT_ENTRY_ALLOWED = 0,
+    MFD_MAINT_ENTRY_WRONG_SCREEN,
+    MFD_MAINT_ENTRY_OFF_CENTRE,
+    MFD_MAINT_ENTRY_HOLD_TOO_SHORT,
+    MFD_MAINT_ENTRY_SPEED_UNKNOWN,
+    MFD_MAINT_ENTRY_RPM_UNKNOWN,
+    MFD_MAINT_ENTRY_SPEED_NOT_ZERO,
+    MFD_MAINT_ENTRY_RPM_ABOVE_IDLE,
+    MFD_MAINT_ENTRY_ADAPTER_LOST,    // linked earlier in this power cycle, now gone
+    MFD_MAINT_ENTRY_NO_ADAPTER_WAIT, // never linked, but power-on was too recent
+} mfd_maint_entry_result;
+
+static inline const char *mfd_maint_entry_name(mfd_maint_entry_result r) {
+    switch (r) {
+    case MFD_MAINT_ENTRY_ALLOWED: return "allowed";
+    case MFD_MAINT_ENTRY_WRONG_SCREEN: return "wrong-screen";
+    case MFD_MAINT_ENTRY_OFF_CENTRE: return "off-centre";
+    case MFD_MAINT_ENTRY_HOLD_TOO_SHORT: return "hold-too-short";
+    case MFD_MAINT_ENTRY_SPEED_UNKNOWN: return "speed-unknown";
+    case MFD_MAINT_ENTRY_RPM_UNKNOWN: return "rpm-unknown";
+    case MFD_MAINT_ENTRY_SPEED_NOT_ZERO: return "speed-not-zero";
+    case MFD_MAINT_ENTRY_RPM_ABOVE_IDLE: return "rpm-above-idle";
+    case MFD_MAINT_ENTRY_ADAPTER_LOST: return "adapter-lost";
+    case MFD_MAINT_ENTRY_NO_ADAPTER_WAIT: return "no-adapter-wait";
+    }
+    return "?";
+}
+
+static inline mfd_maint_entry_result mfd_maint_entry_gate(const mfd_maint_entry_input *in) {
+    if (!in->speed_rpm_screen_shown) return MFD_MAINT_ENTRY_WRONG_SCREEN;
+    if (!in->in_centre) return MFD_MAINT_ENTRY_OFF_CENTRE;
+    if (in->adapter_linked_now) {
+        if (in->held_ms < MFD_MAINT_HOLD_MS) return MFD_MAINT_ENTRY_HOLD_TOO_SHORT;
+        if (!in->speed_kmh.fresh_valid) return MFD_MAINT_ENTRY_SPEED_UNKNOWN;
+        if (!in->rpm.fresh_valid) return MFD_MAINT_ENTRY_RPM_UNKNOWN;
+        if (!(in->speed_kmh.value == 0.0)) return MFD_MAINT_ENTRY_SPEED_NOT_ZERO; // also NaN
+        if (!(in->rpm.value >= 0.0 && in->rpm.value <= MFD_MAINT_IDLE_RPM_MAX)) return MFD_MAINT_ENTRY_RPM_ABOVE_IDLE;
+        return MFD_MAINT_ENTRY_ALLOWED;
+    }
+    if (in->adapter_ever_linked) return MFD_MAINT_ENTRY_ADAPTER_LOST;
+    if (in->uptime_ms < MFD_MAINT_NO_ADAPTER_WAIT_MS) return MFD_MAINT_ENTRY_NO_ADAPTER_WAIT;
+    if (in->held_ms < MFD_MAINT_NO_ADAPTER_HOLD_MS) return MFD_MAINT_ENTRY_HOLD_TOO_SHORT;
+    return MFD_MAINT_ENTRY_ALLOWED;
+}
+
+// True when (x, y) is within radius_px of the centre of a width x height panel.
+static inline bool mfd_maint_in_centre(int x, int y, int width, int height, int radius_px) {
+    const long dx = (long)x - width / 2, dy = (long)y - height / 2;
+    return dx * dx + dy * dy <= (long)radius_px * radius_px;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// 2. Which boot to run. Inputs are persisted by the caller (NVS namespace "mfd_maint", never the Wi-Fi or BLE
+//    namespaces): a one-shot request flag and a count of consecutive normal boots that did not become healthy.
+//    A normal boot is healthy once the application has run MFD_MAINT_HEALTHY_MS without a reset.
+// ---------------------------------------------------------------------------------------------------------------
+#define MFD_MAINT_FAIL_LIMIT 3u          // consecutive unhealthy normal boots before an automatic maintenance boot
+#define MFD_MAINT_HEALTHY_MS 30000u      // normal uptime after which the boot counts as healthy
+#define MFD_MAINT_IDLE_EXIT_MS 180000u   // no page activity for this long: restart into normal operation (the
+                                         // engine idles for the whole session and the mode cannot see the bike)
+#define MFD_MAINT_CONFIRM_MS 90000u      // an image that has not confirmed itself by then is reset (rollback)
+
+typedef enum {
+    MFD_BOOT_NORMAL = 0,
+    MFD_BOOT_MAINT_REQUESTED,   // console command or the gated long press
+    MFD_BOOT_MAINT_UPDATED,     // the image was just installed by an upload and is pending verification
+    MFD_BOOT_MAINT_FAILED_BOOTS // too many normal boots in a row did not become healthy
+} mfd_boot_mode;
+
+typedef struct {
+    bool request;             // the one-shot flag
+    bool pending_verify;      // the running image is an OTA image that has not been confirmed yet
+    uint32_t unhealthy_boots; // consecutive normal boots that never reached MFD_MAINT_HEALTHY_MS (this boot excluded)
+} mfd_boot_input;
+
+static inline mfd_boot_mode mfd_boot_decide(const mfd_boot_input *in) {
+    if (in->pending_verify) return MFD_BOOT_MAINT_UPDATED;
+    if (in->request) return MFD_BOOT_MAINT_REQUESTED;
+    if (in->unhealthy_boots >= MFD_MAINT_FAIL_LIMIT) return MFD_BOOT_MAINT_FAILED_BOOTS;
+    return MFD_BOOT_NORMAL;
+}
+
+static inline const char *mfd_boot_name(mfd_boot_mode m) {
+    switch (m) {
+    case MFD_BOOT_NORMAL: return "normal";
+    case MFD_BOOT_MAINT_REQUESTED: return "maintenance-requested";
+    case MFD_BOOT_MAINT_UPDATED: return "maintenance-update-confirm";
+    case MFD_BOOT_MAINT_FAILED_BOOTS: return "maintenance-failed-boots";
+    }
+    return "?";
+}
+
+// The counter to store before a normal boot continues (this boot has not proved itself yet), saturating.
+static inline uint32_t mfd_boot_counter_on_normal_start(uint32_t unhealthy_boots) {
+    return unhealthy_boots < 255u ? unhealthy_boots + 1u : 255u;
+}
+// Entering any maintenance boot clears the counter, so leaving it retries the normal image.
+static inline uint32_t mfd_boot_counter_on_maintenance_start(void) { return 0u; }
+static inline bool mfd_boot_is_healthy(uint32_t uptime_ms) { return uptime_ms >= MFD_MAINT_HEALTHY_MS; }
+
+// Maintenance exit: an explicit action on the page, or no activity for the idle period. Times in ms, same clock.
+static inline bool mfd_maint_should_exit(bool exit_requested, uint64_t now_ms, uint64_t last_activity_ms) {
+    if (exit_requested) return true;
+    return now_ms >= last_activity_ms && now_ms - last_activity_ms >= MFD_MAINT_IDLE_EXIT_MS;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// 3. Slot plan (partitions.csv). factory = the USB-flashed recovery image, never written by an update.
+//    ota_0 = the #130 scanner (local), never written by an update. ota_1 and ota_2 alternate as update targets:
+//    an update always writes the one that is not running, so the running (known-good) image is never overwritten.
+// ---------------------------------------------------------------------------------------------------------------
+typedef enum { MFD_SLOT_FACTORY = 0, MFD_SLOT_OTA0, MFD_SLOT_OTA1, MFD_SLOT_OTA2 } mfd_slot;
+
+static inline mfd_slot mfd_update_target(mfd_slot running) {
+    return running == MFD_SLOT_OTA1 ? MFD_SLOT_OTA2 : MFD_SLOT_OTA1;
+}
+static inline const char *mfd_slot_name(mfd_slot s) {
+    switch (s) {
+    case MFD_SLOT_FACTORY: return "factory";
+    case MFD_SLOT_OTA0: return "ota_0";
+    case MFD_SLOT_OTA1: return "ota_1";
+    case MFD_SLOT_OTA2: return "ota_2";
+    }
+    return "?";
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// 4. Upload validation. The first bytes of the body are checked as an ESP-IDF application image header before
+//    anything is written; the whole-image SHA-256 is compared after the last byte (the page sends the digest it
+//    computed from the release SHA256SUMS or the file).
+// ---------------------------------------------------------------------------------------------------------------
+#define MFD_IMAGE_MIN_BYTES 65536u    // smaller than any real image
+#define MFD_IMAGE_HEADER_BYTES 24u
+#define MFD_IMAGE_MAGIC 0xE9u
+#define MFD_IMAGE_CHIP_ESP32S3 0x0009u
+#define MFD_IMAGE_MAX_SEGMENTS 16u
+
+typedef enum {
+    MFD_UPLOAD_OK = 0,
+    MFD_UPLOAD_UNKNOWN_SIZE, // no usable Content-Length
+    MFD_UPLOAD_TOO_SMALL,
+    MFD_UPLOAD_TOO_LARGE,
+    MFD_UPLOAD_SHORT_HEADER,
+    MFD_UPLOAD_BAD_MAGIC,
+    MFD_UPLOAD_BAD_CHIP,
+    MFD_UPLOAD_BAD_SEGMENTS,
+    MFD_UPLOAD_BAD_DIGEST_FORMAT,
+    MFD_UPLOAD_DIGEST_MISMATCH,
+} mfd_upload_result;
+
+static inline const char *mfd_upload_name(mfd_upload_result r) {
+    switch (r) {
+    case MFD_UPLOAD_OK: return "ok";
+    case MFD_UPLOAD_UNKNOWN_SIZE: return "unknown-size";
+    case MFD_UPLOAD_TOO_SMALL: return "too-small";
+    case MFD_UPLOAD_TOO_LARGE: return "too-large";
+    case MFD_UPLOAD_SHORT_HEADER: return "short-header";
+    case MFD_UPLOAD_BAD_MAGIC: return "bad-magic";
+    case MFD_UPLOAD_BAD_CHIP: return "wrong-chip";
+    case MFD_UPLOAD_BAD_SEGMENTS: return "bad-segment-count";
+    case MFD_UPLOAD_BAD_DIGEST_FORMAT: return "bad-digest-format";
+    case MFD_UPLOAD_DIGEST_MISMATCH: return "digest-mismatch";
+    }
+    return "?";
+}
+
+// Size checks that need no body bytes. content_length < 0 means unknown.
+static inline mfd_upload_result mfd_upload_check_size(long long content_length, size_t slot_bytes) {
+    if (content_length < 0) return MFD_UPLOAD_UNKNOWN_SIZE;
+    if (content_length < (long long)MFD_IMAGE_MIN_BYTES) return MFD_UPLOAD_TOO_SMALL;
+    if ((unsigned long long)content_length > (unsigned long long)slot_bytes) return MFD_UPLOAD_TOO_LARGE;
+    return MFD_UPLOAD_OK;
+}
+
+// The first MFD_IMAGE_HEADER_BYTES bytes of the body (esp_image_header_t, little-endian).
+static inline mfd_upload_result mfd_upload_check_header(const uint8_t *data, size_t len) {
+    if (len < MFD_IMAGE_HEADER_BYTES) return MFD_UPLOAD_SHORT_HEADER;
+    if (data[0] != MFD_IMAGE_MAGIC) return MFD_UPLOAD_BAD_MAGIC;
+    if (data[1] == 0 || data[1] > MFD_IMAGE_MAX_SEGMENTS) return MFD_UPLOAD_BAD_SEGMENTS;
+    const unsigned chip = (unsigned)data[12] | ((unsigned)data[13] << 8);
+    if (chip != MFD_IMAGE_CHIP_ESP32S3) return MFD_UPLOAD_BAD_CHIP;
+    return MFD_UPLOAD_OK;
+}
+
+// A SHA-256 as 64 hexadecimal characters (either case).
+static inline bool mfd_hex64_valid(const char *s) {
+    if (!s) return false;
+    for (int i = 0; i < 64; ++i) {
+        const char c = s[i];
+        if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F'))) return false;
+    }
+    return s[64] == '\0';
+}
+
+// Compares a computed digest (32 bytes) with the expected 64-character hex string.
+static inline mfd_upload_result mfd_upload_check_digest(const uint8_t digest[32], const char *expected_hex) {
+    if (!mfd_hex64_valid(expected_hex)) return MFD_UPLOAD_BAD_DIGEST_FORMAT;
+    for (int i = 0; i < 32; ++i) {
+        const char hi = expected_hex[2 * i], lo = expected_hex[2 * i + 1];
+        const int h = hi <= '9' ? hi - '0' : (hi | 0x20) - 'a' + 10;
+        const int l = lo <= '9' ? lo - '0' : (lo | 0x20) - 'a' + 10;
+        if (digest[i] != (uint8_t)(h * 16 + l)) return MFD_UPLOAD_DIGEST_MISMATCH;
+    }
+    return MFD_UPLOAD_OK;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// 5. Page rules: log file names, byte ranges, the access point password.
+// ---------------------------------------------------------------------------------------------------------------
+
+// LOGnnnnn.TXT as the ride logger writes them (sd_log.c): 3 letters, up to 5 digits then ".TXT", or a legacy short
+// form. Only upper-case letters, digits and one dot, no path separators, so a name can never leave /sdcard/LOGS.
+static inline bool mfd_log_name_valid(const char *name) {
+    if (!name) return false;
+    size_t n = 0;
+    while (name[n]) ++n;
+    if (n < 5 || n > 12) return false;
+    if (name[0] != 'L' || name[1] != 'O' || name[2] != 'G') return false;
+    int dots = 0;
+    for (size_t i = 0; i < n; ++i) {
+        const char c = name[i];
+        if (c == '.') ++dots;
+        else if (!((c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z'))) return false;
+    }
+    return dots <= 1;
+}
+
+// "bytes=a-b", "bytes=a-" or "bytes=-n" (one range only) against a file of `size` bytes. On success returns true and
+// sets [*first, *last] inclusive, last < size. false: unsupported or unsatisfiable (the caller answers 416 or sends
+// the whole file for a header it does not understand).
+static inline bool mfd_parse_range(const char *header, uint64_t size, uint64_t *first, uint64_t *last) {
+    if (!header || size == 0) return false;
+    const char prefix[] = "bytes=";
+    for (size_t i = 0; i < sizeof(prefix) - 1; ++i)
+        if (header[i] != prefix[i]) return false;
+    const char *p = header + sizeof(prefix) - 1;
+    uint64_t a = 0, b = 0;
+    bool has_a = false, has_b = false;
+    while (*p >= '0' && *p <= '9') {
+        if (a > (UINT64_MAX - 9) / 10) return false;
+        a = a * 10 + (uint64_t)(*p++ - '0');
+        has_a = true;
+    }
+    if (*p++ != '-') return false;
+    while (*p >= '0' && *p <= '9') {
+        if (b > (UINT64_MAX - 9) / 10) return false;
+        b = b * 10 + (uint64_t)(*p++ - '0');
+        has_b = true;
+    }
+    if (*p != '\0') return false; // a second range, spaces or junk
+    if (!has_a && !has_b) return false;
+    if (!has_a) { // suffix: the last b bytes
+        if (b == 0) return false;
+        *first = b >= size ? 0 : size - b;
+        *last = size - 1;
+        return true;
+    }
+    if (a >= size) return false;
+    if (!has_b || b >= size) b = size - 1;
+    if (b < a) return false;
+    *first = a;
+    *last = b;
+    return true;
+}
+
+// Access point password: WPA2-PSK passphrase, 8 to 63 printable ASCII characters.
+static inline bool mfd_ap_password_valid(const char *s) {
+    if (!s) return false;
+    size_t n = 0;
+    for (; s[n]; ++n)
+        if ((unsigned char)s[n] < 0x20 || (unsigned char)s[n] > 0x7e) return false;
+    return n >= 8 && n <= 63;
+}
+
+// A generated password character from one random byte, from an alphabet without look-alike characters
+// (no 0/O, 1/l/I). 32 symbols, so a byte maps without bias (256 / 32).
+static inline char mfd_ap_password_char(uint8_t random_byte) {
+    static const char alphabet[32 + 1] = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    return alphabet[random_byte & 31u];
+}
+
+#ifdef __cplusplus
+}
+#endif

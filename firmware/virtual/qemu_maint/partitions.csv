@@ -1,0 +1,9 @@
+# The board layout of firmware/waveshare/partitions.csv plus a data partition `stage` that holds the image to install.
+nvs,      data, nvs,     0x9000,   0x6000,
+phy_init, data, phy,     0xf000,   0x1000,
+factory,  app,  factory, 0x10000,  3M,
+otadata,  data, ota,     0x310000, 0x2000,
+ota_0,    app,  ota_0,   0x320000, 3M,
+ota_1,    app,  ota_1,   0x800000, 3M,
+ota_2,    app,  ota_2,   0xB00000, 3M,
+stage,    data, 0x40,    0xE00000, 1M,

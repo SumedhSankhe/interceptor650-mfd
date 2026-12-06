@@ -1,0 +1,752 @@
+// Wi-Fi maintenance mode, server side (issue #116). See maint_boot.h and docs/verification-wifi-maintenance.md.
+//
+// A maintenance boot runs this instead of the dashboard links: no NimBLE, no OBD, no ride logger. It brings up a
+// WPA2 access point and a small web page: image and card status, ride-log list and download (with Range), log
+// clearing with the card's free space reported afterwards, and a firmware upload into the OTA slot that is not
+// running. Everything the page does is also reported on the USB console as "MAINT ..." lines.
+//
+// Memory: the Wi-Fi and lwIP buffers go to PSRAM (CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP); the file-transfer and upload
+// buffers are PSRAM; the display has a small internal draw buffer (panel.c). What stays internal is what must: the
+// Wi-Fi/PHY driver's own needs, the DMA-capable SD and panel buffers, the HTTP task stack and the tasks that call
+// flash-write code.
+#include <ctype.h>
+#include <dirent.h>
+#include <errno.h>
+#include <inttypes.h>
+#include <stdarg.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/socket.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#include "bootloader_random.h"
+#include "driver/usb_serial_jtag.h"
+#include "driver/usb_serial_jtag_vfs.h"
+#include "esp_app_desc.h"
+#include "esp_event.h"
+#include "esp_heap_caps.h"
+#include "esp_http_server.h"
+#include "esp_log.h"
+#include "esp_netif.h"
+#include "esp_ota_ops.h"
+#include "esp_random.h"
+#include "esp_system.h"
+#include "esp_timer.h"
+#include "esp_wifi.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
+#include "freertos/task.h"
+#include "mbedtls/sha256.h"
+#include "lwip/inet.h"
+#include "maint_boot.h"
+#include "sd_card.h"
+
+#define SD_LOGS SD_MOUNT_POINT "/LOGS"
+#define XFER_BYTES (16 * 1024)
+#define AP_SSID "MFD-MAINT"
+
+extern const char page_start[] asm("_binary_maint_page_html_start");
+extern const char page_end[] asm("_binary_maint_page_html_end");
+
+static const char *TAG = "maint";
+
+static struct {
+    char ssid[33];
+    char pass[64];
+    bool pass_stored;
+    char ip[16];
+    volatile int clients;
+    mfd_boot_mode mode;
+    bool pending_verify;
+    volatile bool confirmed;
+    volatile bool ap_up, http_up;
+    volatile bool exit_requested;
+    volatile int64_t last_activity_ms;
+    char state[48]; // what the board is doing, for the screen
+    char card_state[40];
+    bool card_ok;
+    uint64_t card_total, card_free;
+    char card_name[9];
+    int64_t card_try_ms;
+} S;
+
+static SemaphoreHandle_t card_lock;
+static httpd_handle_t server;
+static esp_netif_t *ap_netif;
+
+static int64_t now_ms(void) { return esp_timer_get_time() / 1000; }
+static void touch_activity(void) { S.last_activity_ms = now_ms(); }
+
+static void set_state(const char *fmt, ...) {
+    va_list args;
+    va_start(args, fmt);
+    vsnprintf(S.state, sizeof(S.state), fmt, args);
+    va_end(args);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// The card. Never formatted here. Mounted on demand (the page's list request retries a failed mount at most every
+// 3 s), so a card inserted after boot, or a corrupt one, is reported and does not stop anything else.
+// ---------------------------------------------------------------------------------------------------------------
+static void card_refresh_locked(bool force_retry) {
+    if (!S.card_ok) {
+        if (!force_retry && now_ms() - S.card_try_ms < 3000)
+            return;
+        S.card_try_ms = now_ms();
+        const esp_err_t err = sd_maint_mount();
+        if (err != ESP_OK) {
+            // ESP_ERR_TIMEOUT: nothing answered on the bus (no card, or not seated). Other errors: a card answered
+            // but its file system did not mount (corrupt, or exFAT, which FatFs here does not support).
+            snprintf(S.card_state, sizeof(S.card_state), "%s (%s)",
+                     err == ESP_ERR_TIMEOUT ? "no card found" : "card unreadable", esp_err_to_name(err));
+            return;
+        }
+        S.card_ok = true;
+    }
+    if (sd_maint_info(&S.card_total, &S.card_free, S.card_name, sizeof(S.card_name))) {
+        snprintf(S.card_state, sizeof(S.card_state), "ok");
+    } else {
+        S.card_ok = false;
+        sd_maint_unmount();
+        snprintf(S.card_state, sizeof(S.card_state), "card unreadable (info)");
+    }
+}
+
+static void card_refresh(bool force) {
+    xSemaphoreTake(card_lock, portMAX_DELAY);
+    card_refresh_locked(force);
+    xSemaphoreGive(card_lock);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Memory figures, as the verification record needs them.
+// ---------------------------------------------------------------------------------------------------------------
+typedef struct {
+    size_t int_free, int_min, int_largest, ps_free, ps_min, ps_largest;
+} heap_figures;
+
+static heap_figures heap_now(void) {
+    heap_figures h;
+    h.int_free = heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    h.int_min = heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    h.int_largest = heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    h.ps_free = heap_caps_get_free_size(MALLOC_CAP_SPIRAM);
+    h.ps_min = heap_caps_get_minimum_free_size(MALLOC_CAP_SPIRAM);
+    h.ps_largest = heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM);
+    return h;
+}
+
+static void print_mem(const char *tag) {
+    const heap_figures h = heap_now();
+    printf("MAINT mem tag=%s internal_free=%u internal_min=%u internal_largest=%u psram_free=%u psram_min=%u "
+           "psram_largest=%u clients=%d state=\"%s\" uptime_ms=%lld\n",
+           tag, (unsigned)h.int_free, (unsigned)h.int_min, (unsigned)h.int_largest, (unsigned)h.ps_free,
+           (unsigned)h.ps_min, (unsigned)h.ps_largest, S.clients, S.state, (long long)now_ms());
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Slots.
+// ---------------------------------------------------------------------------------------------------------------
+static mfd_slot slot_of(const esp_partition_t *p) {
+    if (!p) return MFD_SLOT_FACTORY;
+    switch (p->subtype) {
+    case ESP_PARTITION_SUBTYPE_APP_OTA_0: return MFD_SLOT_OTA0;
+    case ESP_PARTITION_SUBTYPE_APP_OTA_1: return MFD_SLOT_OTA1;
+    case ESP_PARTITION_SUBTYPE_APP_OTA_MIN + 2: return MFD_SLOT_OTA2;
+    default: return MFD_SLOT_FACTORY;
+    }
+}
+
+static const esp_partition_t *partition_of(mfd_slot slot) {
+    esp_partition_subtype_t subtype = ESP_PARTITION_SUBTYPE_APP_FACTORY;
+    switch (slot) {
+    case MFD_SLOT_OTA0: subtype = ESP_PARTITION_SUBTYPE_APP_OTA_0; break;
+    case MFD_SLOT_OTA1: subtype = ESP_PARTITION_SUBTYPE_APP_OTA_1; break;
+    case MFD_SLOT_OTA2: subtype = (esp_partition_subtype_t)(ESP_PARTITION_SUBTYPE_APP_OTA_MIN + 2); break;
+    default: break;
+    }
+    return esp_partition_find_first(ESP_PARTITION_TYPE_APP, subtype, NULL);
+}
+
+static const char *ota_state_name(const esp_partition_t *p) {
+    esp_ota_img_states_t st;
+    if (esp_ota_get_state_partition(p, &st) != ESP_OK) return "no-ota-state";
+    switch (st) {
+    case ESP_OTA_IMG_NEW: return "new";
+    case ESP_OTA_IMG_PENDING_VERIFY: return "pending-verify";
+    case ESP_OTA_IMG_VALID: return "valid";
+    case ESP_OTA_IMG_INVALID: return "invalid";
+    case ESP_OTA_IMG_ABORTED: return "aborted";
+    default: return "undefined";
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// HTTP handlers.
+// ---------------------------------------------------------------------------------------------------------------
+static esp_err_t send_json(httpd_req_t *req, const char *status, const char *body) {
+    httpd_resp_set_status(req, status);
+    httpd_resp_set_type(req, "application/json");
+    httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+    return httpd_resp_send(req, body, HTTPD_RESP_USE_STRLEN);
+}
+
+static esp_err_t h_page(httpd_req_t *req) {
+    touch_activity();
+    httpd_resp_set_type(req, "text/html; charset=utf-8");
+    return httpd_resp_send(req, page_start, page_end - page_start - 1);
+}
+
+static esp_err_t h_status(httpd_req_t *req) {
+    const esp_app_desc_t *app = esp_app_get_description();
+    const esp_partition_t *running = esp_ota_get_running_partition();
+    const heap_figures h = heap_now();
+    char body[768];
+    snprintf(body, sizeof(body),
+             "{\"ok\":true,\"project\":\"%.31s\",\"version\":\"%.31s\",\"idf\":\"%.31s\",\"slot\":\"%s\","
+             "\"ota_state\":\"%s\",\"boot\":\"%s\",\"update_target\":\"%s\",\"confirmed\":%s,\"clients\":%d,"
+             "\"uptime_s\":%lld,\"state\":\"%s\",\"heap\":{\"internal_free\":%u,\"internal_min\":%u,"
+             "\"internal_largest\":%u,\"psram_free\":%u,\"psram_min\":%u,\"psram_largest\":%u}}",
+             app->project_name, app->version, app->idf_ver, mfd_slot_name(slot_of(running)), ota_state_name(running),
+             mfd_boot_name(S.mode), mfd_slot_name(mfd_update_target(slot_of(running))), S.confirmed ? "true" : "false",
+             S.clients, (long long)(now_ms() / 1000), S.state, (unsigned)h.int_free, (unsigned)h.int_min,
+             (unsigned)h.int_largest, (unsigned)h.ps_free, (unsigned)h.ps_min, (unsigned)h.ps_largest);
+    return send_json(req, "200 OK", body);
+}
+
+static esp_err_t h_logs(httpd_req_t *req) {
+    touch_activity();
+    card_refresh(false);
+    xSemaphoreTake(card_lock, portMAX_DELAY);
+    char head[256];
+    snprintf(head, sizeof(head),
+             "{\"card\":{\"ok\":%s,\"state\":\"%s\",\"name\":\"%s\",\"total\":%" PRIu64 ",\"free\":%" PRIu64
+             "},\"files\":[",
+             S.card_ok ? "true" : "false", S.card_state, S.card_ok ? S.card_name : "", S.card_ok ? S.card_total : 0,
+             S.card_ok ? S.card_free : 0);
+    httpd_resp_set_type(req, "application/json");
+    httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+    httpd_resp_send_chunk(req, head, HTTPD_RESP_USE_STRLEN);
+    if (S.card_ok) {
+        DIR *d = opendir(SD_LOGS);
+        bool first = true;
+        for (struct dirent *e; d && (e = readdir(d));) {
+            if (!mfd_log_name_valid(e->d_name))
+                continue;
+            char path[sizeof(SD_LOGS) + 2 + sizeof(e->d_name)];
+            struct stat st;
+            snprintf(path, sizeof(path), SD_LOGS "/%s", e->d_name);
+            if (stat(path, &st) != 0 || !S_ISREG(st.st_mode))
+                continue;
+            char item[sizeof(((struct dirent *)0)->d_name) + 48];
+            snprintf(item, sizeof(item), "%s{\"name\":\"%s\",\"bytes\":%ld}", first ? "" : ",", e->d_name,
+                     (long)st.st_size);
+            first = false;
+            httpd_resp_send_chunk(req, item, HTTPD_RESP_USE_STRLEN);
+        }
+        if (d)
+            closedir(d);
+    }
+    xSemaphoreGive(card_lock);
+    httpd_resp_send_chunk(req, "]}", HTTPD_RESP_USE_STRLEN);
+    return httpd_resp_send_chunk(req, NULL, 0);
+}
+
+static bool send_all(httpd_req_t *req, const char *buf, size_t len) {
+    while (len) {
+        const int n = httpd_send(req, buf, len);
+        if (n <= 0)
+            return false;
+        buf += n;
+        len -= (size_t)n;
+    }
+    return true;
+}
+
+static esp_err_t h_log_get(httpd_req_t *req) {
+    touch_activity();
+    const char *uri = req->uri;
+    const char prefix[] = "/log/";
+    if (strncmp(uri, prefix, sizeof(prefix) - 1) != 0)
+        return httpd_resp_send_err(req, HTTPD_404_NOT_FOUND, "no such file");
+    char name[24];
+    const char *n = uri + sizeof(prefix) - 1;
+    size_t len = strcspn(n, "?");
+    if (len >= sizeof(name))
+        return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "bad name");
+    memcpy(name, n, len);
+    name[len] = '\0';
+    if (!mfd_log_name_valid(name))
+        return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "bad name");
+    card_refresh(false);
+    if (!S.card_ok)
+        return httpd_resp_send_err(req, HTTPD_404_NOT_FOUND, "no card");
+    char path[64];
+    snprintf(path, sizeof(path), SD_LOGS "/%s", name);
+    struct stat st;
+    xSemaphoreTake(card_lock, portMAX_DELAY);
+    FILE *f = stat(path, &st) == 0 && S_ISREG(st.st_mode) ? fopen(path, "rb") : NULL;
+    if (!f) {
+        xSemaphoreGive(card_lock);
+        return httpd_resp_send_err(req, HTTPD_404_NOT_FOUND, "no such file");
+    }
+    const uint64_t size = (uint64_t)st.st_size;
+    uint64_t first = 0, last = size ? size - 1 : 0;
+    bool partial = false;
+    char range[64];
+    if (httpd_req_get_hdr_value_str(req, "Range", range, sizeof(range)) == ESP_OK) {
+        if (mfd_parse_range(range, size, &first, &last)) {
+            partial = true;
+        } else if (size > 0) { // unsatisfiable or unsupported form
+            fclose(f);
+            xSemaphoreGive(card_lock);
+            char h416[160];
+            snprintf(h416, sizeof(h416),
+                     "HTTP/1.1 416 Range Not Satisfiable\r\nContent-Range: bytes */%" PRIu64
+                     "\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+                     size);
+            send_all(req, h416, strlen(h416));
+            return ESP_OK;
+        }
+    }
+    char *buf = heap_caps_malloc(XFER_BYTES, MALLOC_CAP_SPIRAM);
+    if (!buf) {
+        fclose(f);
+        xSemaphoreGive(card_lock);
+        return httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "no memory");
+    }
+    const uint64_t count = size ? last - first + 1 : 0;
+    char head[300];
+    int hl;
+    if (partial)
+        hl = snprintf(head, sizeof(head),
+                      "HTTP/1.1 206 Partial Content\r\nContent-Type: application/octet-stream\r\nContent-Length: %" PRIu64
+                      "\r\nContent-Range: bytes %" PRIu64 "-%" PRIu64 "/%" PRIu64
+                      "\r\nAccept-Ranges: bytes\r\nContent-Disposition: attachment; filename=\"%s\"\r\n"
+                      "Connection: close\r\n\r\n",
+                      count, first, last, size, name);
+    else
+        hl = snprintf(head, sizeof(head),
+                      "HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: %" PRIu64
+                      "\r\nAccept-Ranges: bytes\r\nContent-Disposition: attachment; filename=\"%s\"\r\n"
+                      "Connection: close\r\n\r\n",
+                      count, name);
+    const int64_t t0 = esp_timer_get_time();
+    bool ok = send_all(req, head, (size_t)hl) && fseek(f, (long)first, SEEK_SET) == 0;
+    uint64_t sent = 0;
+    set_state("Sending %s", name);
+    while (ok && sent < count) {
+        const size_t want = count - sent < XFER_BYTES ? (size_t)(count - sent) : XFER_BYTES;
+        const size_t got = fread(buf, 1, want, f);
+        if (got == 0) { ok = false; break; }
+        ok = send_all(req, buf, got);
+        sent += got;
+        touch_activity();
+    }
+    const int64_t us = esp_timer_get_time() - t0;
+    fclose(f);
+    xSemaphoreGive(card_lock);
+    heap_caps_free(buf);
+    printf("MAINT download name=%s bytes=%" PRIu64 " range=%d complete=%d ms=%lld kbytes_per_s=%lld\n", name, sent,
+           partial, ok && sent == count, (long long)(us / 1000), us > 0 ? (long long)(sent * 1000000 / us / 1024) : 0);
+    print_mem("download-end");
+    set_state("Ready");
+    return ESP_OK;
+}
+
+static esp_err_t h_clear(httpd_req_t *req) {
+    touch_activity();
+    char confirm[24] = {0};
+    if (httpd_req_get_hdr_value_str(req, "X-Confirm", confirm, sizeof(confirm)) != ESP_OK ||
+        strcmp(confirm, "clear-logs") != 0)
+        return send_json(req, "400 Bad Request", "{\"ok\":false,\"error\":\"missing confirmation\"}");
+    card_refresh(true);
+    xSemaphoreTake(card_lock, portMAX_DELAY);
+    if (!S.card_ok) {
+        char body[160];
+        snprintf(body, sizeof(body), "{\"ok\":false,\"error\":\"card: %s\"}", S.card_state);
+        xSemaphoreGive(card_lock);
+        return send_json(req, "409 Conflict", body);
+    }
+    uint64_t total = 0, free_before = 0, free_after = 0;
+    sd_maint_info(&total, &free_before, NULL, 0);
+    set_state("Clearing logs");
+    unsigned deleted = 0, failed = 0;
+    uint64_t bytes = 0;
+    DIR *d = opendir(SD_LOGS);
+    // Only names the ride logger writes (mfd_log_name_valid) are ever deleted; nothing else on the card is touched.
+    for (struct dirent *e; d && (e = readdir(d));) {
+        if (!mfd_log_name_valid(e->d_name))
+            continue;
+        char path[sizeof(SD_LOGS) + 2 + sizeof(e->d_name)];
+        struct stat st;
+        snprintf(path, sizeof(path), SD_LOGS "/%s", e->d_name);
+        if (stat(path, &st) != 0 || !S_ISREG(st.st_mode))
+            continue;
+        if (unlink(path) == 0) {
+            ++deleted;
+            bytes += (uint64_t)st.st_size;
+        } else {
+            ++failed;
+        }
+    }
+    if (d)
+        closedir(d);
+    uint64_t total_after = 0;
+    const bool info_ok = sd_maint_info(&total_after, &free_after, NULL, 0);
+    S.card_total = total_after;
+    S.card_free = free_after;
+    xSemaphoreGive(card_lock);
+    char body[320];
+    snprintf(body, sizeof(body),
+             "{\"ok\":%s,\"deleted\":%u,\"failed\":%u,\"deleted_bytes\":%" PRIu64 ",\"free_before\":%" PRIu64
+             ",\"free_after\":%" PRIu64 ",\"total\":%" PRIu64 "}",
+             failed == 0 && info_ok ? "true" : "false", deleted, failed, bytes, free_before, free_after, total_after);
+    printf("MAINT clear deleted=%u failed=%u deleted_bytes=%" PRIu64 " free_before=%" PRIu64 " free_after=%" PRIu64
+           " total=%" PRIu64 "\n",
+           deleted, failed, bytes, free_before, free_after, total_after);
+    set_state("Ready");
+    return send_json(req, "200 OK", body);
+}
+
+static esp_err_t h_exit(httpd_req_t *req) {
+    send_json(req, "200 OK", "{\"ok\":true,\"restarting\":true}");
+    S.exit_requested = true;
+    return ESP_OK;
+}
+
+// POST /update: the body is the application image, as the release file interceptor650_mfd.bin. Order of checks:
+// size against the slot, image header (ESP32-S3 application), then every byte is written to the slot that is not
+// running and hashed, esp_ota_end() verifies the image's own checksum and hash, the project name must match this
+// firmware, and the SHA-256 (header X-Sha256, from SHA256SUMS) must match if given. Only then is the slot selected for
+// the next boot; the running image is never written.
+static esp_err_t update_fail(httpd_req_t *req, const char *status, const char *reason) {
+    char body[200];
+    snprintf(body, sizeof(body), "{\"ok\":false,\"error\":\"%s\"}", reason);
+    printf("MAINT update ok=0 reason=%s\n", reason);
+    set_state("Ready (update refused)");
+    return send_json(req, status, body);
+}
+
+static esp_err_t h_update(httpd_req_t *req) {
+    touch_activity();
+    const esp_partition_t *running = esp_ota_get_running_partition();
+    const esp_partition_t *target = partition_of(mfd_update_target(slot_of(running)));
+    if (!target)
+        return update_fail(req, "500 Internal Server Error", "no-target-slot");
+    if (target == running)
+        return update_fail(req, "500 Internal Server Error", "target-is-running-slot");
+    char expected[72] = {0};
+    const bool have_digest = httpd_req_get_hdr_value_str(req, "X-Sha256", expected, sizeof(expected)) == ESP_OK;
+    if (have_digest && !mfd_hex64_valid(expected))
+        return update_fail(req, "400 Bad Request", "bad-digest-format");
+    const long long total = req->content_len > 0 ? (long long)req->content_len : -1;
+    const mfd_upload_result size_ok = mfd_upload_check_size(total, target->size);
+    if (size_ok != MFD_UPLOAD_OK)
+        return update_fail(req, "400 Bad Request", mfd_upload_name(size_ok));
+    char *buf = heap_caps_malloc(XFER_BYTES, MALLOC_CAP_SPIRAM);
+    if (!buf)
+        return update_fail(req, "500 Internal Server Error", "no-memory");
+    esp_ota_handle_t handle = 0;
+    mbedtls_sha256_context sha;
+    mbedtls_sha256_init(&sha);
+    mbedtls_sha256_starts(&sha, 0);
+    bool begun = false;
+    size_t received = 0;
+    const char *fail = NULL;
+    const int64_t t0 = esp_timer_get_time();
+    set_state("Receiving firmware 0%%");
+    while (received < (size_t)total) {
+        size_t want = (size_t)total - received;
+        if (want > XFER_BYTES) want = XFER_BYTES;
+        int n = httpd_req_recv(req, buf, want);
+        if (n == HTTPD_SOCK_ERR_TIMEOUT) { // keep waiting, up to 5 minutes in all
+            if (esp_timer_get_time() - t0 > 300LL * 1000000) { fail = "upload-too-slow"; break; }
+            continue;
+        }
+        if (n <= 0) { fail = "connection-lost"; break; }
+        if (!begun) {
+            // The first read carries at least the 24-byte header unless the sender splits it absurdly small.
+            const mfd_upload_result hdr = mfd_upload_check_header((const uint8_t *)buf, (size_t)n);
+            if (hdr != MFD_UPLOAD_OK) { fail = mfd_upload_name(hdr); break; }
+            if (esp_ota_begin(target, (size_t)total, &handle) != ESP_OK) { fail = "ota-begin-failed"; break; }
+            begun = true;
+        }
+        mbedtls_sha256_update(&sha, (const unsigned char *)buf, (size_t)n);
+        if (esp_ota_write(handle, buf, (size_t)n) != ESP_OK) { fail = "flash-write-failed"; break; }
+        received += (size_t)n;
+        touch_activity();
+        set_state("Receiving firmware %d%%", (int)(received * 100 / (size_t)total));
+    }
+    heap_caps_free(buf);
+    uint8_t digest[32] = {0};
+    mbedtls_sha256_finish(&sha, digest);
+    mbedtls_sha256_free(&sha);
+    char hex[65];
+    for (int i = 0; i < 32; ++i) snprintf(hex + 2 * i, 3, "%02x", digest[i]);
+    const int64_t us = esp_timer_get_time() - t0;
+    if (fail) {
+        if (begun) esp_ota_abort(handle);
+        printf("MAINT update bytes=%u of=%lld ms=%lld\n", (unsigned)received, total, (long long)(us / 1000));
+        return update_fail(req, "400 Bad Request", fail);
+    }
+    if (have_digest && mfd_upload_check_digest(digest, expected) != MFD_UPLOAD_OK) {
+        esp_ota_abort(handle);
+        return update_fail(req, "400 Bad Request", "digest-mismatch");
+    }
+    if (esp_ota_end(handle) != ESP_OK) // the image's own checksum and hash
+        return update_fail(req, "400 Bad Request", "image-validation-failed");
+    esp_app_desc_t desc;
+    if (esp_ota_get_partition_description(target, &desc) != ESP_OK)
+        return update_fail(req, "400 Bad Request", "no-app-descriptor");
+    if (strncmp(desc.project_name, esp_app_get_description()->project_name, sizeof(desc.project_name)) != 0)
+        return update_fail(req, "400 Bad Request", "wrong-project");
+    if (esp_ota_set_boot_partition(target) != ESP_OK)
+        return update_fail(req, "500 Internal Server Error", "set-boot-failed");
+    char body[300];
+    snprintf(body, sizeof(body),
+             "{\"ok\":true,\"slot\":\"%s\",\"bytes\":%u,\"sha256\":\"%s\",\"digest_checked\":%s,\"version\":\"%.31s\","
+             "\"restarting\":true}",
+             mfd_slot_name(slot_of(target)), (unsigned)received, hex, have_digest ? "true" : "false", desc.version);
+    printf("MAINT update ok=1 slot=%s bytes=%u ms=%lld kbytes_per_s=%lld sha256=%s digest_checked=%d version=%.31s\n",
+           mfd_slot_name(slot_of(target)), (unsigned)received, (long long)(us / 1000),
+           us > 0 ? (long long)((long long)received * 1000000 / us / 1024) : 0, hex, have_digest, desc.version);
+    print_mem("update-end");
+    send_json(req, "200 OK", body);
+    set_state("Installed %s; restarting", mfd_slot_name(slot_of(target)));
+    vTaskDelay(pdMS_TO_TICKS(1500)); // let the response reach the browser
+    fflush(stdout);
+    esp_restart();
+    return ESP_OK;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Access point and server.
+// ---------------------------------------------------------------------------------------------------------------
+static void wifi_event(void *arg, esp_event_base_t base, int32_t id, void *data) {
+    (void)arg;
+    (void)base;
+    (void)data;
+    if (id == WIFI_EVENT_AP_START) {
+        S.ap_up = true;
+    } else if (id == WIFI_EVENT_AP_STOP) {
+        S.ap_up = false;
+    } else if (id == WIFI_EVENT_AP_STACONNECTED) {
+        ++S.clients;
+        touch_activity();
+        printf("MAINT client=joined clients=%d\n", S.clients);
+    } else if (id == WIFI_EVENT_AP_STADISCONNECTED) {
+        if (S.clients > 0)
+            --S.clients;
+        printf("MAINT client=left clients=%d\n", S.clients);
+    }
+}
+
+static void make_password(void) {
+    S.pass_stored = maint_get_password(S.pass, sizeof(S.pass));
+    if (S.pass_stored)
+        return;
+    uint8_t random[10];
+    bootloader_random_enable(); // a true random source before the radio runs
+    esp_fill_random(random, sizeof(random));
+    bootloader_random_disable();
+    for (size_t i = 0; i < sizeof(random); ++i)
+        S.pass[i] = mfd_ap_password_char(random[i]);
+    S.pass[sizeof(random)] = '\0';
+}
+
+static esp_err_t wifi_ap_start(void) {
+    ESP_ERROR_CHECK(esp_netif_init());
+    ESP_ERROR_CHECK(esp_event_loop_create_default());
+    ap_netif = esp_netif_create_default_wifi_ap();
+    wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
+    ESP_ERROR_CHECK(esp_wifi_init(&cfg));
+    ESP_ERROR_CHECK(esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID, wifi_event, NULL));
+    ESP_ERROR_CHECK(esp_wifi_set_storage(WIFI_STORAGE_RAM));
+    ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_AP));
+    wifi_config_t ap = {0};
+    snprintf(S.ssid, sizeof(S.ssid), "%s", AP_SSID);
+    memcpy(ap.ap.ssid, S.ssid, strlen(S.ssid));
+    ap.ap.ssid_len = (uint8_t)strlen(S.ssid);
+    memcpy(ap.ap.password, S.pass, strlen(S.pass));
+    ap.ap.channel = 1;
+    ap.ap.max_connection = 2;
+    ap.ap.authmode = WIFI_AUTH_WPA2_PSK; // never an open network
+    ap.ap.pairwise_cipher = WIFI_CIPHER_TYPE_CCMP;
+    ap.ap.pmf_cfg.required = false;
+    ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_AP, &ap));
+    ESP_ERROR_CHECK(esp_wifi_start());
+    // Do not offer a default gateway: this network leads nowhere, and a client must keep its own internet path.
+    for (int i = 0; i < 40; ++i) {
+        esp_netif_dhcp_status_t st;
+        if (esp_netif_dhcps_get_status(ap_netif, &st) == ESP_OK && st == ESP_NETIF_DHCP_STARTED) break;
+        vTaskDelay(pdMS_TO_TICKS(50));
+    }
+    uint8_t offer_router = 0;
+    esp_netif_dhcps_stop(ap_netif);
+    esp_netif_dhcps_option(ap_netif, ESP_NETIF_OP_SET, ESP_NETIF_ROUTER_SOLICITATION_ADDRESS, &offer_router, sizeof(offer_router));
+    esp_netif_dhcps_start(ap_netif);
+    esp_netif_ip_info_t ip;
+    if (esp_netif_get_ip_info(ap_netif, &ip) == ESP_OK)
+        snprintf(S.ip, sizeof(S.ip), IPSTR, IP2STR(&ip.ip));
+    return ESP_OK;
+}
+
+static esp_err_t server_start(void) {
+    httpd_config_t c = HTTPD_DEFAULT_CONFIG();
+    c.stack_size = 8192; // internal: the handlers call flash-write code (esp_ota_write)
+    c.core_id = 1;       // the Wi-Fi task is on core 0; BLE never runs in this boot
+    c.max_open_sockets = 3; // httpd needs 3 of the CONFIG_LWIP_MAX_SOCKETS for itself; one client plus the self-test
+    c.max_uri_handlers = 8;
+    c.lru_purge_enable = true;
+    c.recv_wait_timeout = 10;
+    c.send_wait_timeout = 10;
+    c.uri_match_fn = httpd_uri_match_wildcard;
+    const esp_err_t err = httpd_start(&server, &c);
+    if (err != ESP_OK)
+        return err;
+    static const httpd_uri_t uris[] = {
+        {.uri = "/", .method = HTTP_GET, .handler = h_page},
+        {.uri = "/status", .method = HTTP_GET, .handler = h_status},
+        {.uri = "/logs", .method = HTTP_GET, .handler = h_logs},
+        {.uri = "/log/*", .method = HTTP_GET, .handler = h_log_get},
+        {.uri = "/clear", .method = HTTP_POST, .handler = h_clear},
+        {.uri = "/update", .method = HTTP_POST, .handler = h_update},
+        {.uri = "/exit", .method = HTTP_POST, .handler = h_exit},
+    };
+    for (size_t i = 0; i < sizeof(uris) / sizeof(uris[0]); ++i)
+        httpd_register_uri_handler(server, &uris[i]);
+    S.http_up = true;
+    return ESP_OK;
+}
+
+// An installed update confirms itself only after the access point is up and the page answers a request made through
+// the TCP/IP stack to the board's own address: the point at which maintenance mode is available again.
+static bool self_test(void) {
+    if (!S.ap_up || !S.http_up || !S.ip[0])
+        return false;
+    const int fd = socket(AF_INET, SOCK_STREAM, 0);
+    if (fd < 0)
+        return false;
+    struct timeval tv = {.tv_sec = 3};
+    setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+    setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
+    struct sockaddr_in addr = {.sin_family = AF_INET, .sin_port = htons(80)};
+    addr.sin_addr.s_addr = inet_addr(S.ip);
+    bool ok = false;
+    if (connect(fd, (struct sockaddr *)&addr, sizeof(addr)) == 0) {
+        static const char req[] = "GET /status HTTP/1.0\r\n\r\n";
+        char reply[200] = {0};
+        if (send(fd, req, sizeof(req) - 1, 0) > 0) {
+            const int n = recv(fd, reply, sizeof(reply) - 1, 0);
+            ok = n > 0 && strstr(reply, "200 OK") != NULL;
+        }
+    }
+    close(fd);
+    return ok;
+}
+
+static void console_task(void *arg) {
+    (void)arg;
+    char line[96];
+    size_t used = 0;
+    for (;;) {
+        char ch;
+        if (usb_serial_jtag_read_bytes(&ch, 1, portMAX_DELAY) != 1)
+            continue;
+        if (ch == '\r')
+            continue;
+        if (ch != '\n') {
+            if (isprint((unsigned char)ch) && used + 1 < sizeof(line))
+                line[used++] = ch;
+            continue;
+        }
+        line[used] = '\0';
+        used = 0;
+        if (!strcmp(line, "exit") || !strcmp(line, "live") || !strcmp(line, "restart")) {
+            S.exit_requested = true;
+        } else if (!strcmp(line, "status")) {
+            print_mem("console");
+            printf("MAINT status ap=%d http=%d clients=%d confirmed=%d card=\"%s\" ssid=%s ip=%s\n", S.ap_up,
+                   S.http_up, S.clients, S.confirmed, S.card_state, S.ssid, S.ip);
+        } else if (!strncmp(line, "pass ", 5)) {
+            const esp_err_t err = maint_set_password(line + 5);
+            printf("MAINT pass=%s applies-at-next-maintenance-boot=1\n", esp_err_to_name(err));
+        } else if (!strcmp(line, "showpass")) {
+            printf("MAINT ssid=%s password=%s stored=%d\n", S.ssid, S.pass, S.pass_stored);
+        }
+        fflush(stdout);
+    }
+}
+
+void maint_status_text(char *out, size_t size) {
+    char card[48];
+    if (S.card_ok)
+        snprintf(card, sizeof(card), "Card %.1f of %.1f GB free", (double)S.card_free / 1e9, (double)S.card_total / 1e9);
+    else
+        snprintf(card, sizeof(card), "Card: %s", S.card_state[0] ? S.card_state : "checking");
+    const esp_partition_t *running = esp_ota_get_running_partition();
+    int64_t left = ((int64_t)MFD_MAINT_IDLE_EXIT_MS - (now_ms() - S.last_activity_ms)) / 1000;
+    if (left < 0) left = 0;
+    snprintf(out, size,
+             "MAINTENANCE MODE\nNo bike data. Restarts in %d:%02d\nWi-Fi  %s\nPassword  %s\nhttp://%s\n%s\n%s\nslot %s  %d client%s",
+             (int)(left / 60), (int)(left % 60), S.ssid, S.pass, S.ip[0] ? S.ip : "...", S.state, card,
+             running ? running->label : "?", S.clients, S.clients == 1 ? "" : "s");
+}
+
+static void maint_task(void *arg) {
+    (void)arg;
+    int64_t last_mem = 0, last_selftest = 0;
+    print_mem("maintenance-idle-start");
+    for (;;) {
+        vTaskDelay(pdMS_TO_TICKS(500));
+        const int64_t t = now_ms();
+        if (S.http_up && !strcmp(S.state, "Starting"))
+            set_state("Ready");
+        if (S.pending_verify && !S.confirmed && t - last_selftest >= 2000) {
+            last_selftest = t;
+            if (self_test()) {
+                const esp_err_t err = esp_ota_mark_app_valid_cancel_rollback();
+                maint_boot_cancel_deadline();
+                S.confirmed = err == ESP_OK;
+                printf("MAINT confirmed=%d err=%s ap=%d http=%d\n", S.confirmed, esp_err_to_name(err), S.ap_up,
+                       S.http_up);
+                set_state("Update confirmed");
+            }
+        }
+        if (t - last_mem >= 5000) {
+            last_mem = t;
+            print_mem("periodic");
+        }
+        if (mfd_maint_should_exit(S.exit_requested, (uint64_t)t, (uint64_t)S.last_activity_ms)) {
+            printf("MAINT exit reason=%s restart=1\n", S.exit_requested ? "requested" : "idle-timeout");
+            fflush(stdout);
+            vTaskDelay(pdMS_TO_TICKS(800)); // let the page's reply go out
+            esp_restart();
+        }
+    }
+}
+
+void maint_server_start(maint_boot_info info) {
+    S.mode = info.mode;
+    S.pending_verify = info.pending_verify;
+    set_state("Starting");
+    touch_activity();
+    card_lock = xSemaphoreCreateMutex();
+    usb_serial_jtag_driver_config_t usb = USB_SERIAL_JTAG_DRIVER_CONFIG_DEFAULT();
+    if (usb_serial_jtag_driver_install(&usb) == ESP_OK)
+        usb_serial_jtag_vfs_use_driver();
+    print_mem("before-wifi");
+    make_password();
+    card_refresh(true); // report the card state at once; a failure changes nothing else
+    printf("MAINT card=\"%s\" total=%" PRIu64 " free=%" PRIu64 "\n", S.card_state, S.card_ok ? S.card_total : 0,
+           S.card_ok ? S.card_free : 0);
+    const esp_err_t wifi = wifi_ap_start();
+    const esp_err_t http = server_start();
+    printf("MAINT ap=%s http=%s ssid=%s ip=%s auth=wpa2-psk password_stored=%d\n", esp_err_to_name(wifi),
+           esp_err_to_name(http), S.ssid, S.ip, S.pass_stored);
+    print_mem("after-wifi-http");
+    xTaskCreate(console_task, "maint_con", 4096, NULL, 1, NULL);
+    xTaskCreate(maint_task, "maint", 4096, NULL, 2, NULL);
+}

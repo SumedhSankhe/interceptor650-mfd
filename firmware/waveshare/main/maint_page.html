@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Interceptor 650 MFD maintenance</title>
+<style>
+body{font:15px/1.4 system-ui,sans-serif;margin:0;padding:12px;background:#10151b;color:#e6edf3;max-width:720px}
+h1{font-size:19px;margin:0 0 8px}h2{font-size:16px;margin:18px 0 6px;border-top:1px solid #2b3540;padding-top:10px}
+table{border-collapse:collapse;width:100%}td,th{padding:3px 6px;text-align:left;border-bottom:1px solid #222c36}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+button,input[type=file]{font:inherit;margin:4px 6px 4px 0}button{padding:6px 12px}
+pre{background:#0b0f14;padding:8px;overflow:auto;margin:6px 0}.warn{color:#ffb454}.ok{color:#7ee787}.bad{color:#ff7b72}
+progress{width:100%;height:14px}
+</style></head><body>
+<h1>Maintenance mode</h1>
+<div id="st">loading...</div>
+<h2>Ride logs</h2>
+<div id="card"></div>
+<table id="logs"></table>
+<button id="clear">Clear all logs</button><button id="reload">Refresh list</button>
+<pre id="clearout"></pre>
+<h2>Firmware update</h2>
+<div>Firmware file (interceptor650_mfd.bin): <input type="file" id="bin" accept=".bin"></div>
+<div>Optional SHA256SUMS from the release: <input type="file" id="sums"></div>
+<button id="up">Upload and install</button>
+<progress id="pg" value="0" max="1" hidden></progress>
+<pre id="upout"></pre>
+<p class="warn">The board restarts into the new image, confirms it, and returns to the previous image on its own if it does not come up.</p>
+<h2>Leave maintenance</h2>
+<button id="exit">Restart into normal operation</button>
+<script>
+const $=id=>document.getElementById(id);
+const fmt=n=>n>=1048576?(n/1048576).toFixed(2)+' MB':n>=1024?(n/1024).toFixed(1)+' kB':n+' B';
+async function status(){try{const s=await (await fetch('/status')).json();
+$('st').innerHTML=`<table><tr><td>Version</td><td>${s.version}</td></tr><tr><td>Running slot</td><td>${s.slot} (${s.ota_state}), boot: ${s.boot}</td></tr>`+
+`<tr><td>Next update goes to</td><td>${s.update_target}</td></tr>`+
+`<tr><td>Internal RAM</td><td>free ${s.heap.internal_free}, min ${s.heap.internal_min}, largest ${s.heap.internal_largest}</td></tr>`+
+`<tr><td>PSRAM</td><td>free ${s.heap.psram_free}, min ${s.heap.psram_min}</td></tr>`+
+`<tr><td>Uptime</td><td>${s.uptime_s} s; Wi-Fi clients ${s.clients}; confirmed ${s.confirmed}</td></tr></table>`;
+}catch(e){$('st').textContent='board not reachable: '+e}}
+async function logs(){const r=await (await fetch('/logs')).json();const c=r.card;
+$('card').innerHTML=c.ok?`Card ${c.name}: free ${fmt(c.free)} of ${fmt(c.total)}`:`<span class="bad">Card: ${c.state}</span>`;
+$('logs').innerHTML='<tr><th>File</th><th class="n">Size</th></tr>'+r.files.map(f=>`<tr><td><a href="/log/${f.name}">${f.name}</a></td><td class="n">${fmt(f.bytes)}</td></tr>`).join('')}
+$('reload').onclick=logs;
+$('clear').onclick=async()=>{if(!confirm('Delete every ride log on the card? This cannot be undone.'))return;
+const r=await fetch('/clear',{method:'POST',headers:{'X-Confirm':'clear-logs'}});const j=await r.json();
+$('clearout').textContent=JSON.stringify(j,null,1);logs()};
+$('exit').onclick=async()=>{await fetch('/exit',{method:'POST'});$('st').textContent='restarting...'};
+$('up').onclick=()=>{const f=$('bin').files[0];if(!f){$('upout').textContent='choose the .bin first';return}
+const go=sum=>{const x=new XMLHttpRequest();x.open('POST','/update');if(sum)x.setRequestHeader('X-Sha256',sum);
+$('pg').hidden=false;x.upload.onprogress=e=>{$('pg').value=e.loaded;$('pg').max=e.total};
+x.onload=()=>{$('upout').textContent=x.status+' '+x.responseText};x.onerror=()=>{$('upout').textContent='connection lost (expected if the board is restarting)'};
+$('upout').textContent='uploading '+fmt(f.size)+'...';x.send(f)};
+const s=$('sums').files[0];if(!s){go(null);return}
+s.text().then(t=>{const m=t.match(/^([0-9a-fA-F]{64})[ \t]+\*?interceptor650_mfd\.bin[ \t]*$/m);
+if(!m){$('upout').textContent='no interceptor650_mfd.bin line in SHA256SUMS';return}go(m[1])})};
+status();logs();setInterval(status,3000);
+</script></body></html>

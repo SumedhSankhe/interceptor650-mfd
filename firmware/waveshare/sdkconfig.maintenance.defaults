@@ -1,0 +1,29 @@
+# Wi-Fi maintenance mode (issue #116): layered on the live image. The same image serves both boots, so everything here
+# applies to normal operation too; docs/verification-wifi-maintenance.md has the before/after memory figures.
+#
+# Rollback: the bootloader returns to the previous app slot when an installed update is reset before it has confirmed
+# itself (esp_ota_mark_app_valid_cancel_rollback). Needs one USB flash of the bootloader to adopt.
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
+# The access point password is never written to the Wi-Fi NVS store.
+CONFIG_ESP_WIFI_NVS_ENABLED=n
+CONFIG_ESP_WIFI_SOFTAP_SUPPORT=y
+# Wi-Fi and lwIP buffers in PSRAM where IDF allows it.
+CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y
+# Smaller internal footprint than the defaults (10 static RX buffers, 32 dynamic): one client, a few MB of transfer.
+CONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM=6
+CONFIG_ESP_WIFI_DYNAMIC_RX_BUFFER_NUM=16
+CONFIG_ESP_WIFI_DYNAMIC_TX_BUFFER_NUM=16
+CONFIG_ESP_WIFI_RX_BA_WIN=6
+CONFIG_ESP_WIFI_IRAM_OPT=n
+CONFIG_ESP_WIFI_RX_IRAM_OPT=n
+CONFIG_ESP_PHY_IRAM_OPT=n
+# WPA2 access point only: no WPA3, no enterprise (code size).
+CONFIG_ESP_WIFI_ENABLE_WPA3_SAE=n
+CONFIG_ESP_WIFI_ENABLE_SAE_PK=n
+CONFIG_ESP_WIFI_ENABLE_SAE_H2E=n
+CONFIG_ESP_WIFI_SOFTAP_SAE_SUPPORT=n
+CONFIG_ESP_WIFI_ENABLE_WPA3_OWE_STA=n
+# A bigger TCP window for the log download; one client, one connection at a time.
+CONFIG_LWIP_TCP_SND_BUF_DEFAULT=11680
+CONFIG_LWIP_TCP_WND_DEFAULT=11680
+CONFIG_LWIP_MAX_SOCKETS=6

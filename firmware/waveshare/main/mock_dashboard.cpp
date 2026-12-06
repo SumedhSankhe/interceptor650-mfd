@@ -23,6 +23,11 @@ extern "C" void scanner_screen_init(void);
 #endif
 
 extern "C" uint32_t dashboard_boot_ms(void);
+#if defined(MFD_MAINTENANCE) && !defined(MFD_LEGACY_FACES) && !defined(MFD_ENDURANCE)
+#define MFD_MAINT_LONG_PRESS 1
+#include "maint_boot.h"
+#include "vgate_bench.h"
+#endif
 
 namespace {
 using namespace mfd;
@@ -140,6 +145,59 @@ unsigned layout_conflicts() {
 }
 #endif
 
+#ifdef MFD_MAINT_LONG_PRESS
+// Entry to Wi-Fi maintenance mode (issue #116): a long press in the centre of the Speed and RPM screen, accepted only
+// when the OBD link reports speed = 0 and RPM = 0 as fresh, valid values (mfd_maint_entry_gate, host-tested). A refused
+// press prints the reason on the console and does nothing else. No other touch gesture is added.
+struct MaintPress {
+    bool active = false, started_in_centre = false, decided = false;
+    std::int64_t start_ms = 0;
+} maint_press;
+
+mfd_maint_signal maint_signal(const std::optional<double> &value, Quality quality) {
+    const bool ok = value && quality == Quality::Valid && std::isfinite(*value);
+    return {ok, ok ? *value : 0.0};
+}
+
+void maintenance_press_event(lv_event_t *event) {
+    const auto code = lv_event_get_code(event);
+    if (code == LV_EVENT_RELEASED || code == LV_EVENT_PRESS_LOST) {
+        maint_press.active = false;
+        return;
+    }
+    if (code != LV_EVENT_PRESSED && code != LV_EVENT_PRESSING) return;
+    lv_point_t point{};
+    lv_indev_get_point(lv_indev_get_act(), &point);
+    const bool centre = mfd_maint_in_centre(point.x, point.y, 466, 466, MFD_MAINT_CENTRE_RADIUS_PX);
+    if (code == LV_EVENT_PRESSED) {
+        maint_press = {true, centre, false, std::int64_t(now_ms())};
+        return;
+    }
+    if (!maint_press.active || maint_press.decided) return;
+    const auto held = std::int64_t(now_ms()) - maint_press.start_ms;
+    if (held < std::int64_t(MFD_MAINT_HOLD_MS)) return;
+    // The gate judges the longer no-adapter hold; keep the press open until it could be met, then decide once.
+    if (!vgate_link_connected() && !vgate_link_ever_connected() && held < std::int64_t(MFD_MAINT_NO_ADAPTER_HOLD_MS)) return;
+    maint_press.decided = true; // one decision per press
+    const auto s = make_snapshot();
+    const auto speed = s.obd.at(ParamSlotId::VehicleSpeed);
+    const auto &rpm = s.telemetry[unsigned(Metric::Rpm)];
+    mfd_maint_entry_input in{};
+    in.speed_rpm_screen_shown = gen3_face_mode() == gen3::Mode::SpeedRpm;
+    in.in_centre = maint_press.started_in_centre && centre;
+    in.held_ms = std::uint32_t(held);
+    in.adapter_linked_now = vgate_link_connected();      // the real link state, not telemetry
+    in.adapter_ever_linked = vgate_link_ever_connected();
+    in.uptime_ms = std::uint64_t(esp_timer_get_time() / 1000);
+    in.speed_kmh = maint_signal(speed.value, speed.quality);
+    in.rpm = maint_signal(rpm.value, rpm.quality);
+    const auto verdict = mfd_maint_entry_gate(&in);
+    printf("MAINT entry gate=%s speed_known=%d rpm_known=%d held_ms=%u\n", mfd_maint_entry_name(verdict),
+           in.speed_kmh.fresh_valid, in.rpm.fresh_valid, unsigned(in.held_ms));
+    if (verdict == MFD_MAINT_ENTRY_ALLOWED) maint_request_restart();
+}
+#endif
+
 void render() {
 #ifdef MFD_LEGACY_FACES
 #ifdef MFD_VGATE_BENCH
@@ -243,6 +301,10 @@ extern "C" void dashboard_start(void) {
 #endif
         render();
     },LV_EVENT_GESTURE,nullptr);
+#ifdef MFD_MAINT_LONG_PRESS
+    for (auto code : {LV_EVENT_PRESSED, LV_EVENT_PRESSING, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST})
+        lv_obj_add_event_cb(lv_scr_act(), maintenance_press_event, code, nullptr);
+#endif
 #endif
     render();
     lv_timer_create([](lv_timer_t *) {

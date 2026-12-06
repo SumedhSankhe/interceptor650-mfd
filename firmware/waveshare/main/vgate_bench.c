@@ -119,6 +119,10 @@ static const char *volatile drop_why;
 static int gap_event(struct ble_gap_event *event, void *arg);
 
 bool vgate_link_connected(void) { return conn != BLE_HS_CONN_HANDLE_NONE; }
+// A connection to the adapter has been made at any time since power-on (set by the host task, never cleared). Read by the
+// maintenance entry gate (#116): "never linked" is this flag, not missing telemetry.
+static volatile bool adapter_ever_linked;
+bool vgate_link_ever_connected(void) { return adapter_ever_linked; }
 
 // The phone-side advertiser is held off while a connect is pending beside a linked phone (#126; cts_bench.c,
 // mfd/ble_adv_gate.h). These run on the host task; images without the phone link have no advertiser beside this link.
@@ -357,6 +361,7 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
         discover_us = esp_timer_get_time();
         h_rx = h_tx = h_cccd = 0;
         conn = event->connect.conn_handle;
+        adapter_ever_linked = true;
         st = S_DISCOVER;
         ++n_connects;
         if (ble_gap_conn_find(conn, &desc) == 0) {

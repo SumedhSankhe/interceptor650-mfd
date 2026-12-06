@@ -52,6 +52,11 @@ extern void obd_bench_start(void);
 #include "gen3_mode.h"
 #endif
 extern void dashboard_start(void);
+#ifdef MFD_MAINTENANCE
+#include "maint_boot.h"
+extern void maint_screen_create(void);
+#define MAINT_DRAW_ROWS 16 // maintenance boot: a small status screen needs no large internal draw buffer
+#endif
 #ifdef MFD_STARTUP_ANIMATION
 #include "startup_animation.h"
 #endif
@@ -469,8 +474,17 @@ static void links_task(void *unused)
 
 void app_main(void)
 {
+#ifdef MFD_MAINTENANCE
+    // First of all: decide between the normal boot and a maintenance boot (issue #116). A maintenance boot starts no
+    // ride logger (the card is the page's), no NimBLE and no OBD link, and draws a status screen instead of the faces.
+    const maint_boot_info maint = maint_boot_early();
+    const bool maint_boot = maint.mode != MFD_BOOT_NORMAL;
+#else
+    const bool maint_boot = false;
+#endif
 #ifdef MFD_SD_LOG
-    sd_log_start(); // first: every later console line is also written to the card
+    if (!maint_boot)
+        sd_log_start(); // first: every later console line is also written to the card
 #endif
     READ_LCD_ID = read_lcd_id();
     ESP_LOGI(TAG, "panel selector=0x%02x", READ_LCD_ID);
@@ -561,7 +575,15 @@ void app_main(void)
     // alloc draw buffers used by LVGL
     // it's recommended to choose the size of the draw buffer(s) to be at least 1/10 screen sized
     const size_t internal_before = heap_caps_get_free_size(MALLOC_CAP_INTERNAL);
+#ifdef MFD_MAINTENANCE
+    size_t draw_pixels = (size_t)EXAMPLE_LCD_H_RES * EXAMPLE_LVGL_BUF_HEIGHT;
+    lv_color_t *buf1 = maint_boot ? heap_caps_malloc((size_t)EXAMPLE_LCD_H_RES * MAINT_DRAW_ROWS * sizeof(lv_color_t), MALLOC_CAP_DMA)
+                                  : DRAW_BUF_ALLOC();
+    if (maint_boot)
+        draw_pixels = (size_t)EXAMPLE_LCD_H_RES * MAINT_DRAW_ROWS;
+#else
     lv_color_t *buf1 = DRAW_BUF_ALLOC();
+#endif
     assert(buf1);
 #ifdef MFD_SINGLE_DRAW_BUFFER
     lv_color_t *buf2 = NULL;
@@ -580,7 +602,11 @@ void app_main(void)
     flush_trace_buffers(buf1, buf2, DRAW_BUF_BYTES);
 #endif
     // initialize LVGL draw buffers
+#ifdef MFD_MAINTENANCE
+    lv_disp_draw_buf_init(&disp_buf, buf1, buf2, draw_pixels);
+#else
     lv_disp_draw_buf_init(&disp_buf, buf1, buf2, EXAMPLE_LCD_H_RES * EXAMPLE_LVGL_BUF_HEIGHT);
+#endif
 
     ESP_LOGI(TAG, "Register display driver to LVGL");
     lv_disp_drv_init(&disp_drv);
@@ -639,6 +665,15 @@ void app_main(void)
             taskYIELD();
         }
         ESP_ERROR_CHECK(esp_lcd_panel_disp_on_off(panel_handle, true));
+#endif
+#ifdef MFD_MAINTENANCE
+        if (maint_boot) {
+            maint_screen_create();
+            dashboard_ready = true;
+            example_lvgl_unlock();
+            maint_server_start(maint); // the access point, the page, the card and the update; no radio links
+            return;
+        }
 #endif
         dashboard_start();
 #ifdef MFD_STARTUP_PARALLEL_LINKS

@@ -1,0 +1,342 @@
+// Tests for mfd/maintenance.h (issue #116): the entry gate, the boot decision and counters, the slot plan, upload
+// validation, and the web page's text rules.
+#include "mfd/maintenance.h"
+#include <cassert>
+#include <cmath>
+#include <cstring>
+#include <iostream>
+
+namespace {
+mfd_maint_entry_input good() { // adapter linked, stationary, engine idling
+    mfd_maint_entry_input in{};
+    in.speed_rpm_screen_shown = true;
+    in.in_centre = true;
+    in.held_ms = MFD_MAINT_HOLD_MS;
+    in.adapter_linked_now = true;
+    in.adapter_ever_linked = true;
+    in.uptime_ms = 10 * 60 * 1000;
+    in.speed_kmh = {true, 0.0};
+    in.rpm = {true, 1100.0};
+    return in;
+}
+mfd_maint_entry_input bench() { // adapter never linked since power-on, long after power-on, long press
+    mfd_maint_entry_input in{};
+    in.speed_rpm_screen_shown = true;
+    in.in_centre = true;
+    in.held_ms = MFD_MAINT_NO_ADAPTER_HOLD_MS;
+    in.uptime_ms = MFD_MAINT_NO_ADAPTER_WAIT_MS;
+    return in;
+}
+
+// Row 1: adapter linked.
+void linked_allowed_for_fresh_zero_speed_and_idle_rpm() {
+    auto in = good();
+    assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_ALLOWED);
+    in.rpm.value = 0.0; // engine off is still fine
+    assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_ALLOWED);
+    in.rpm.value = MFD_MAINT_IDLE_RPM_MAX; // the limit itself is inside
+    assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_ALLOWED);
+    in.held_ms = 60000;
+    assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_ALLOWED);
+}
+
+// Row 3: linked but values unknown.
+void unknown_is_not_zero() {
+    auto in = good();
+    in.speed_kmh = {false, 0.0}; // stale, missing, error or unsupported carry no value: never zero
+    assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_SPEED_UNKNOWN);
+    in = good();
+    in.rpm = {false, 1000.0}; // a leftover value with fresh_valid false is ignored
+    assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_RPM_UNKNOWN);
+    in = good();
+    in.speed_kmh = {false, 0.0};
+    in.rpm = {false, 0.0};
+    assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_SPEED_UNKNOWN);
+}
+
+void linked_refused_when_moving_or_revving() {
+    auto in = good();
+    in.speed_kmh.value = 0.5;
+    assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_SPEED_NOT_ZERO);
+    in = good();
+    in.speed_kmh.value = std::nan("");
+    assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_SPEED_NOT_ZERO);
+    in = good();
+    in.rpm.value = MFD_MAINT_IDLE_RPM_MAX + 1.0;
+    assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_RPM_ABOVE_IDLE);
+    in.rpm.value = std::nan("");
+    assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_RPM_ABOVE_IDLE);
+    in.rpm.value = -5.0; // not a physical value
+    assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_RPM_ABOVE_IDLE);
+    in = good();
+    in.speed_kmh.value = -0.0; // negative zero is zero
+    assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_ALLOWED);
+}
+
+// Row 2: adapter never linked since power-on.
+void no_adapter_path() {
+    auto in = bench();
+    assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_ALLOWED);
+    in.uptime_ms = MFD_MAINT_NO_ADAPTER_WAIT_MS - 1;
+    assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_NO_ADAPTER_WAIT);
+    in = bench();
+    in.held_ms = MFD_MAINT_NO_ADAPTER_HOLD_MS - 1;
+    assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_HOLD_TOO_SHORT);
+    // The on-bike hold is not enough here.
+    in.held_ms = MFD_MAINT_HOLD_MS;
+    assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_HOLD_TOO_SHORT);
+    assert(MFD_MAINT_NO_ADAPTER_HOLD_MS > MFD_MAINT_HOLD_MS);
+    // Telemetry values play no part: with no adapter there are none, and stray ones are not trusted either way.
+    in = bench();
+    in.speed_kmh = {true, 50.0};
+    in.rpm = {true, 5000.0};
+    assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_ALLOWED);
+}
+
+// Row 4: linked earlier in this power cycle, then lost.
+void adapter_lost_is_refused() {
+    auto in = bench();
+    in.adapter_ever_linked = true;
+    assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_ADAPTER_LOST);
+    in.uptime_ms = 24ull * 3600 * 1000;
+    in.held_ms = 60000;
+    assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_ADAPTER_LOST);
+    // Linked now implies linked before: the first row applies instead.
+    in = good();
+    in.adapter_ever_linked = true;
+    assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_ALLOWED);
+}
+
+void gesture_conditions() {
+    auto in = good();
+    in.speed_rpm_screen_shown = false;
+    assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_WRONG_SCREEN);
+    in = bench();
+    in.speed_rpm_screen_shown = false;
+    assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_WRONG_SCREEN);
+    in = good();
+    in.in_centre = false;
+    assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_OFF_CENTRE);
+    in = good();
+    in.held_ms = MFD_MAINT_HOLD_MS - 1;
+    assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_HOLD_TOO_SHORT);
+    in = good();
+    in.held_ms = 0;
+    in.speed_kmh = {false, 0.0};
+    assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_HOLD_TOO_SHORT); // a short press never reveals data state
+}
+
+void centre_circle() {
+    assert(mfd_maint_in_centre(233, 233, 466, 466, MFD_MAINT_CENTRE_RADIUS_PX));
+    assert(mfd_maint_in_centre(233 + 90, 233, 466, 466, MFD_MAINT_CENTRE_RADIUS_PX));
+    assert(!mfd_maint_in_centre(233 + 91, 233, 466, 466, MFD_MAINT_CENTRE_RADIUS_PX));
+    assert(!mfd_maint_in_centre(0, 0, 466, 466, MFD_MAINT_CENTRE_RADIUS_PX));
+    assert(!mfd_maint_in_centre(233 + 70, 233 + 70, 466, 466, MFD_MAINT_CENTRE_RADIUS_PX)); // 99 px away
+}
+
+void boot_decision() {
+    mfd_boot_input in{false, false, 0};
+    assert(mfd_boot_decide(&in) == MFD_BOOT_NORMAL);
+    in.request = true;
+    assert(mfd_boot_decide(&in) == MFD_BOOT_MAINT_REQUESTED);
+    in = {false, false, MFD_MAINT_FAIL_LIMIT - 1};
+    assert(mfd_boot_decide(&in) == MFD_BOOT_NORMAL);
+    in.unhealthy_boots = MFD_MAINT_FAIL_LIMIT;
+    assert(mfd_boot_decide(&in) == MFD_BOOT_MAINT_FAILED_BOOTS);
+    // A freshly installed image always goes to maintenance, whatever else is set.
+    in = {false, true, 0};
+    assert(mfd_boot_decide(&in) == MFD_BOOT_MAINT_UPDATED);
+    in = {true, true, 9};
+    assert(mfd_boot_decide(&in) == MFD_BOOT_MAINT_UPDATED);
+    // No display, touch or OBD input appears anywhere in the decision: it needs only the stored counters.
+}
+
+void counters() {
+    // A crash loop: each start stores count + 1 before running; nothing ever calls "healthy".
+    uint32_t stored = 0;
+    int boots = 0;
+    for (;;) {
+        mfd_boot_input in{false, false, stored};
+        if (mfd_boot_decide(&in) != MFD_BOOT_NORMAL) break;
+        stored = mfd_boot_counter_on_normal_start(stored);
+        ++boots;
+        assert(boots < 10);
+    }
+    assert(boots == (int)MFD_MAINT_FAIL_LIMIT);
+    stored = mfd_boot_counter_on_maintenance_start();
+    assert(stored == 0);
+    // A healthy normal boot clears it, so isolated resets (ignition off) never accumulate.
+    assert(!mfd_boot_is_healthy(MFD_MAINT_HEALTHY_MS - 1));
+    assert(mfd_boot_is_healthy(MFD_MAINT_HEALTHY_MS));
+    assert(mfd_boot_counter_on_normal_start(255) == 255);
+}
+
+void exit_rules() {
+    assert(mfd_maint_should_exit(true, 0, 0));
+    assert(!mfd_maint_should_exit(false, 1000, 0));
+    assert(!mfd_maint_should_exit(false, MFD_MAINT_IDLE_EXIT_MS - 1, 0));
+    assert(mfd_maint_should_exit(false, MFD_MAINT_IDLE_EXIT_MS, 0));
+    assert(!mfd_maint_should_exit(false, 100, 200)); // clock before the last activity never exits
+    assert(!mfd_maint_should_exit(false, MFD_MAINT_IDLE_EXIT_MS + 50, 100));
+    assert(mfd_maint_should_exit(false, MFD_MAINT_IDLE_EXIT_MS + 100, 100));
+}
+
+void slot_plan() {
+    // Never the running slot, never factory (recovery), never ota_0 (scanner).
+    assert(mfd_update_target(MFD_SLOT_FACTORY) == MFD_SLOT_OTA1);
+    assert(mfd_update_target(MFD_SLOT_OTA0) == MFD_SLOT_OTA1);
+    assert(mfd_update_target(MFD_SLOT_OTA1) == MFD_SLOT_OTA2);
+    assert(mfd_update_target(MFD_SLOT_OTA2) == MFD_SLOT_OTA1);
+    for (int s = 0; s < 4; ++s) {
+        const auto t = mfd_update_target(static_cast<mfd_slot>(s));
+        assert(t != static_cast<mfd_slot>(s) && t != MFD_SLOT_FACTORY && t != MFD_SLOT_OTA0);
+    }
+    assert(!std::strcmp(mfd_slot_name(MFD_SLOT_OTA2), "ota_2"));
+}
+
+void header_bytes(uint8_t *h, uint8_t chip_lo = 0x09, uint8_t chip_hi = 0x00) {
+    std::memset(h, 0, 24);
+    h[0] = 0xE9;
+    h[1] = 6;
+    h[12] = chip_lo;
+    h[13] = chip_hi;
+}
+
+void upload_checks() {
+    const size_t slot = 3u * 1024 * 1024;
+    assert(mfd_upload_check_size(-1, slot) == MFD_UPLOAD_UNKNOWN_SIZE);
+    assert(mfd_upload_check_size(0, slot) == MFD_UPLOAD_TOO_SMALL);
+    assert(mfd_upload_check_size(MFD_IMAGE_MIN_BYTES - 1, slot) == MFD_UPLOAD_TOO_SMALL);
+    assert(mfd_upload_check_size(MFD_IMAGE_MIN_BYTES, slot) == MFD_UPLOAD_OK);
+    assert(mfd_upload_check_size((long long)slot, slot) == MFD_UPLOAD_OK);
+    assert(mfd_upload_check_size((long long)slot + 1, slot) == MFD_UPLOAD_TOO_LARGE);
+    assert(mfd_upload_check_size(1LL << 40, slot) == MFD_UPLOAD_TOO_LARGE);
+
+    uint8_t h[24];
+    header_bytes(h);
+    assert(mfd_upload_check_header(h, 24) == MFD_UPLOAD_OK);
+    assert(mfd_upload_check_header(h, 23) == MFD_UPLOAD_SHORT_HEADER);
+    h[0] = 0x7f; // an ELF file or text
+    assert(mfd_upload_check_header(h, 24) == MFD_UPLOAD_BAD_MAGIC);
+    header_bytes(h, 0x00, 0x00); // ESP32
+    assert(mfd_upload_check_header(h, 24) == MFD_UPLOAD_BAD_CHIP);
+    header_bytes(h, 0x09, 0x01);
+    assert(mfd_upload_check_header(h, 24) == MFD_UPLOAD_BAD_CHIP);
+    header_bytes(h);
+    h[1] = 0;
+    assert(mfd_upload_check_header(h, 24) == MFD_UPLOAD_BAD_SEGMENTS);
+    h[1] = 17;
+    assert(mfd_upload_check_header(h, 24) == MFD_UPLOAD_BAD_SEGMENTS);
+}
+
+void digest_checks() {
+    uint8_t d[32];
+    for (int i = 0; i < 32; ++i) d[i] = (uint8_t)(i * 7 + 3);
+    char hex[65];
+    static const char *digits = "0123456789abcdef";
+    for (int i = 0; i < 32; ++i) {
+        hex[2 * i] = digits[d[i] >> 4];
+        hex[2 * i + 1] = digits[d[i] & 15];
+    }
+    hex[64] = 0;
+    assert(mfd_upload_check_digest(d, hex) == MFD_UPLOAD_OK);
+    char upper[65];
+    for (int i = 0; i < 65; ++i) upper[i] = (hex[i] >= 'a' && hex[i] <= 'f') ? char(hex[i] - 32) : hex[i];
+    assert(mfd_upload_check_digest(d, upper) == MFD_UPLOAD_OK);
+    char bad[65];
+    std::memcpy(bad, hex, 65);
+    bad[63] = bad[63] == '0' ? '1' : '0';
+    assert(mfd_upload_check_digest(d, bad) == MFD_UPLOAD_DIGEST_MISMATCH);
+    assert(mfd_upload_check_digest(d, "abc") == MFD_UPLOAD_BAD_DIGEST_FORMAT);
+    assert(mfd_upload_check_digest(d, nullptr) == MFD_UPLOAD_BAD_DIGEST_FORMAT);
+    char longer[80];
+    std::memcpy(longer, hex, 65);
+    longer[64] = 'a';
+    longer[65] = 0;
+    assert(mfd_upload_check_digest(d, longer) == MFD_UPLOAD_BAD_DIGEST_FORMAT);
+    bad[10] = 'g';
+    assert(mfd_upload_check_digest(d, bad) == MFD_UPLOAD_BAD_DIGEST_FORMAT);
+}
+
+void log_names_strict() {
+    assert(mfd_log_name_valid("LOG00001.TXT"));
+    assert(mfd_log_name_valid("LOG1.TXT"));
+    assert(mfd_log_name_valid("LOG00234.TXT"));
+    assert(!mfd_log_name_valid(nullptr));
+    assert(!mfd_log_name_valid(""));
+    assert(!mfd_log_name_valid("../LOG0001.TXT"));
+    assert(!mfd_log_name_valid("LOG/0001.TXT"));
+    assert(!mfd_log_name_valid("LOG0001.TXT/"));
+    assert(!mfd_log_name_valid("log00001.txt")); // lower case is never written by the logger
+    assert(!mfd_log_name_valid("LOG00001.TXT.TXT")); // two dots (and too long)
+    assert(!mfd_log_name_valid("LOG%2e1.TXT"));
+    assert(!mfd_log_name_valid("MFDTEST.TXT"));
+    assert(!mfd_log_name_valid("LOG000000001.TXT")); // 16 characters
+}
+
+void ranges() {
+    uint64_t a = 0, b = 0;
+    assert(mfd_parse_range("bytes=0-99", 1000, &a, &b) && a == 0 && b == 99);
+    assert(mfd_parse_range("bytes=500-", 1000, &a, &b) && a == 500 && b == 999);
+    assert(mfd_parse_range("bytes=500-5000", 1000, &a, &b) && a == 500 && b == 999);
+    assert(mfd_parse_range("bytes=-100", 1000, &a, &b) && a == 900 && b == 999);
+    assert(mfd_parse_range("bytes=-5000", 1000, &a, &b) && a == 0 && b == 999);
+    assert(!mfd_parse_range("bytes=1000-", 1000, &a, &b));      // unsatisfiable
+    assert(!mfd_parse_range("bytes=5-4", 1000, &a, &b));
+    assert(!mfd_parse_range("bytes=0-1,5-9", 1000, &a, &b));    // one range only
+    assert(!mfd_parse_range("bytes=-", 1000, &a, &b));
+    assert(!mfd_parse_range("bytes=-0", 1000, &a, &b));
+    assert(!mfd_parse_range("items=0-1", 1000, &a, &b));
+    assert(!mfd_parse_range("bytes=0-1", 0, &a, &b));           // empty file
+    assert(!mfd_parse_range(nullptr, 1000, &a, &b));
+    assert(!mfd_parse_range("bytes=99999999999999999999999-", 1000, &a, &b)); // overflow
+    assert(!mfd_parse_range("bytes= 0-1", 1000, &a, &b));
+}
+
+void passwords() {
+    assert(mfd_ap_password_valid("abcdefgh"));
+    assert(mfd_ap_password_valid("a b c d e f"));
+    assert(!mfd_ap_password_valid("short"));
+    assert(!mfd_ap_password_valid("1234567"));
+    assert(!mfd_ap_password_valid(nullptr));
+    assert(!mfd_ap_password_valid("tab\there1234"));
+    assert(!mfd_ap_password_valid("caf\xc3\xa9password"));
+    char long64[65];
+    std::memset(long64, 'x', 64);
+    long64[64] = 0;
+    assert(!mfd_ap_password_valid(long64));
+    long64[63] = 0;
+    assert(mfd_ap_password_valid(long64));
+    // Generated characters are in the look-alike-free alphabet, all 32 reachable, none ambiguous.
+    bool seen[256] = {};
+    for (int i = 0; i < 256; ++i) seen[(unsigned char)mfd_ap_password_char((uint8_t)i)] = true;
+    int distinct = 0;
+    for (int c = 0; c < 256; ++c) distinct += seen[c];
+    assert(distinct == 32);
+    for (const char bad : {'0', 'O', '1', 'l', 'I'}) assert(!seen[(unsigned char)bad]);
+    char gen[11];
+    for (int i = 0; i < 10; ++i) gen[i] = mfd_ap_password_char((uint8_t)(i * 37));
+    gen[10] = 0;
+    assert(mfd_ap_password_valid(gen));
+}
+} // namespace
+
+int main() {
+    linked_allowed_for_fresh_zero_speed_and_idle_rpm();
+    unknown_is_not_zero();
+    linked_refused_when_moving_or_revving();
+    no_adapter_path();
+    adapter_lost_is_refused();
+    gesture_conditions();
+    centre_circle();
+    boot_decision();
+    counters();
+    exit_rules();
+    slot_plan();
+    upload_checks();
+    digest_checks();
+    log_names_strict();
+    ranges();
+    passwords();
+    std::cout << "maintenance tests passed\n";
+}
