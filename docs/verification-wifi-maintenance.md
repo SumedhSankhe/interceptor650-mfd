@@ -7,8 +7,8 @@ Recorded 2026-12-05 to 2026-12-06 (Pacific evening, UTC 2026-12-06 early hours),
 ## Summary
 
 - The maintenance mode works on the board: a WPA2 access point, a web page, log list and download, log clearing with free space reported, firmware upload into the slot that is not running, confirmation after boot, rollback of a crashing or hanging image, and an automatic maintenance boot after three failed normal boots.
-- **One requirement fails: normal `live` loses internal RAM.** Linking Wi-Fi, lwIP and the HTTP server into the same image costs 21.2 KB of static internal RAM, so idle internal free memory falls from 101,387 B to 79,999 B and the floor from 41,648 B to 30,516 B (20,532 B in one boot). Details and the alternative are under [Memory](#memory).
-- Not tested: the long-press entry (nobody touched the panel), card removed or corrupt, a phone, a browser (the page's script was only syntax-checked), the motorcycle, the bench lead, and a true power cut (a USB reset stood in).
+- **Normal `live` still pays 8.6 KB of static internal RAM** for the single-image design (21.2 KB before the review; `CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY` moved 12.7 KB of Wi-Fi state to PSRAM). With the Vgate simulator linked and polling for 330 s, the lifetime internal floor is 42,200 B against 41,560 B on main, and the steady-state free memory is 8.8 KB lower. Details, and what a separate maintenance image would cost, under [Memory](#memory).
+- Not tested: the long-press entry and its on-panel feedback (nobody touched the panel), card removed or corrupt, a phone, a browser (the page's script was syntax-checked and its SHA-256 checked against Node, not run in a browser), the motorcycle, the bench lead, and a true power cut (a USB reset stood in).
 - The bootloader and the partition table on the board were changed, after a full flash backup. The sealed unit cannot take such a change, so the owner must be happy with the layout below before sealing.
 
 ## Design
@@ -50,10 +50,12 @@ An update always goes to the one of `ota_1` and `ota_2` that is not running (`mf
 |---|---|
 | USB console `maint` (and `maint pass <8-63 chars>`, which stores the access point password) | USB only; the bench path |
 | Gated long press on the Speed and RPM screen | display, touch, and the entry rules below; **not tested on the board** |
-| Automatic: three consecutive normal boots that did not run for 30 s (`MFD_MAINT_FAIL_LIMIT`, `MFD_MAINT_HEALTHY_MS`) | nothing: no display, touch or OBD |
+| Automatic: consecutive normal boots that did not run for 30 s, counted apart by why they started (`esp_reset_reason()`): a total of any kind, crashes (panic, watchdog) and power-ons. Limits `MFD_MAINT_TOTAL_LIMIT` (3), `MFD_MAINT_CRASH_LIMIT` (0, off) and `MFD_MAINT_POWER_CYCLE_LIMIT` (0, off); 0 turns one off. The defaults keep the first prototype's behaviour, so the owner only has to choose numbers | nothing: no display, touch or OBD |
 | Automatic: a freshly installed image | nothing |
 
-The automatic rule counts in NVS namespace `mfd_maint` (own namespace, never the phone bond's). Entering any maintenance boot clears the counter, so leaving maintenance retries the normal image.
+The counts live in NVS namespace `mfd_maint` (own namespace, never the phone bond's). Entering any maintenance boot, and a normal boot that runs 30 s, clears them, so leaving maintenance retries the normal image.
+
+**The touch-free way in for an image that runs but has a dead display or touch** is the power-cycle limit: a few short power-ons in a row. It exists today only through the total limit, which also fires on crashes; the separate limits let the owner make it deliberate (a power-on limit and nothing else), or leave crash handling alone. Host-tested (`firmware/test/maintenance_test.cpp`); the reset class showed `crash` for the faulty images on the board and in QEMU, and `power-on` on the first boot after a USB power cycle. With no stored password the access point password exists only on the screen, so for a sealed unit with a dead display a **stored password looks necessary, not optional** (decision 2 below).
 
 **Hazard seen in testing.** Six resets 6 to 16 s after boot (the SD power-cut test) hit the limit on the third and put the board into maintenance (`maintenance-failed-boots`). On the bike, three starts in a row that each lose power within 30 s, such as cranking dips, would do the same; the mode times out after 3 minutes and returns to normal. Whether the limit and the 30 s window are right is an owner decision.
 
@@ -72,7 +74,7 @@ All four rows of the issue's table, with the owner's final on-bike rule (closed 
 
 Placeholders, not measured, to be set from logged data: `MFD_MAINT_CLOSED_THROTTLE_MAX_PCT` = 20 (the records show `0111` at about 16 % with the throttle closed, `docs/verification-vgate-bench.md`; 20 is a guess above that, not a justified figure), `MFD_MAINT_NO_ADAPTER_WAIT_MS` = 60 s, `MFD_MAINT_NO_ADAPTER_HOLD_MS` = 8 s. The old RPM limit constant is gone.
 
-Where the link state comes from: `vgate_bench.c`. "Linked now" is `vgate_link_connected()` (a GAP connection to the adapter). "Ever linked" is a new flag, `vgate_link_ever_connected()`, set when the GAP connect to the adapter succeeds and never cleared. Speed, throttle and RPM come from the application snapshot (`s.obd` vehicle speed and throttle position, `telemetry[Rpm]`, `Quality::Valid` only), so staleness is the firmware's existing rule. The gate runs in the LVGL touch callback (`mock_dashboard.cpp`); it needs the press to start and stay in the centre circle (90 px) on the Speed and RPM screen. While the finger is down and the adapter is linked, the readings are sampled about every 250 ms, and one sample that is not fresh and in range spoils the whole press (`data-lost-during-press`). A refused press prints `MAINT entry gate=<reason>` and does nothing else. There is no on-screen feedback during the hold (the issue suggests it; not built).
+Where the link state comes from: `vgate_bench.c`. "Linked now" is `vgate_link_connected()` (a GAP connection to the adapter). "Ever linked" is a new flag, `vgate_link_ever_connected()`, set when the GAP connect to the adapter succeeds and never cleared. Speed, throttle and RPM come from the application snapshot (`s.obd` vehicle speed and throttle position, `telemetry[Rpm]`, `Quality::Valid` only), so staleness is the firmware's existing rule. The gate runs in the LVGL touch callback (`mock_dashboard.cpp`); it needs the press to start and stay in the centre circle (90 px) on the Speed and RPM screen. While the finger is down and the adapter is linked, the readings are sampled about every 250 ms, and one sample that is not fresh and in range spoils the whole press (`data-lost-during-press`). A refused press prints `MAINT entry gate=<reason>` on the console and shows the reason on the panel in plain words (`mfd_maint_entry_text`, host-tested to fit). After 0.7 s of a still press in the centre of the Speed and RPM screen, a line "Maintenance: hold 1.4 of 3 s" (8 s on the no-adapter path) shows the progress. The overlay is an LVGL label on the top layer and is not clickable. It is **not tested on the panel**.
 
 **Is the 3 s throttle poll a problem?** No, by reading the code, not by a test on the bike. `0111` is in the medium tier, polled every 3 s, but a medium reading only goes stale after three poll intervals with a 3 s floor, so 9 s (`obd_parameters.hpp`). A healthy link therefore has a fresh throttle reading throughout a 3 s press. A link with replies slower than about 3 s would spoil presses. Polling `0111` faster while the press is held would be a small change (a one-shot priority read from the press handler into the acquisition queue), but it is not needed for freshness and was not done.
 
@@ -80,7 +82,7 @@ The motion sensor (QMI8658) is not used. It would need a driver: the tree only m
 
 ### Page and server
 
-`GET /` page; `GET /status`; `GET /logs`; `GET /log/<name>` (names `LOG*` upper-case only, `Range` supported); `POST /clear` (needs header `X-Confirm: clear-logs`, deletes only `LOG` names in `/LOGS`); `POST /update`; `POST /exit`. The access point is WPA2-PSK, channel 1, two stations, SSID `MFD-MAINT`, no open network, and **no default gateway is offered by DHCP**, so a client keeps its own internet route (checked on this PC, below). Maintenance mode restarts into normal operation after 180 s without page activity (`MFD_MAINT_IDLE_EXIT_MS`; every transfer chunk counts as activity) or on `POST /exit`. The screen is full amber with black text, "MAINTENANCE MODE", "No bike data" and a restart countdown.
+`GET /` page; `GET /status`; `GET /logs`; `GET /log/<name>` (names `LOG*` upper-case only, `Range` supported); `GET /all.tar`; `POST /clear` (needs header `X-Confirm: clear-logs`, deletes only `LOG` names in `/LOGS`); `POST /update` (a digest is required outside the bench variants); `POST /exit`; `POST /rollback` (boot the other update slot, only when it holds a confirmed image). Every request must have `Host` equal to the board's address, and every `POST` must carry `X-Mfd-Action: maintenance`; a request from a web page on another site cannot add that header without a preflight, which the board never answers. The access point is WPA2-PSK, channel 1, two stations, SSID `MFD-MAINT`, no open network, and **no default gateway is offered by DHCP**, so a client keeps its own internet route (checked on this PC, below). Maintenance mode restarts into normal operation after 180 s without page activity (`MFD_MAINT_IDLE_EXIT_MS`; every transfer chunk counts as activity) or on `POST /exit`. The screen is full amber with black text, "MAINTENANCE MODE", "No bike data" and a restart countdown.
 
 **Access point password.** Without a stored password, a random 10-character password (look-alike characters removed) is made at every maintenance boot and shown on the screen. That does not help a board whose display is broken. `maint pass <text>` stores a password in NVS (own namespace) for a repeatable one. Which to ship is an owner decision. The password for this test was set and cleared again; none is in the repository or in the evidence files.
 
@@ -88,11 +90,13 @@ The motion sensor (QMI8658) is not used. It would need a driver: the tree only m
 
 | | Value |
 |---|---|
-| Baseline `live`, main `043699f` | app 2,343,248 B, SHA-256 `6ae2c9a2…81e3` |
-| Prototype `live` | app 2,822,528 B (89.7 % of the 3 MiB slot), SHA-256 `5679869cddf67f080d572b6040aa9aabbdcbb975ed6dffe74d6104001de48102`, version `v0.1.0-19-g043699f96d05-dirty` (built from a dirty tree) |
-| Fault images | `maint-fault-crash` `3cdee728…`, `maint-fault-hang` `a0295515…`, `maint-fault-normal` `10fd491d…` (test only, local only) |
+| Baseline `live`, main `043699f` | app 2,343,248 B (rebuilt for the floor runs: SHA-256 `a678b25e…6e1d`; the first baseline build was `6ae2c9a2…81e3`) |
+| Prototype `live`, clean build | commit `e021f35e90f581f6dbc20e83e03ffeee98bcbb1b`, `dirty: false`, version `v0.1.0-24-ge021f35e90f5`, app 2,834,992 B (90.1 % of the 3 MiB slot), SHA-256 `def9eb40b9fced8e1de14e2fa483e807ba408e02c926d918ade4dd5a9af3930d`; `firmware/build.sh live`, manifest `mfd-build-manifest.json` (kept private with the images) |
+| Fault images, same commit | `maint-fault-crash` `d1160b13…`, `maint-fault-hang` `2ac42b78…`, `maint-fault-normal` `76683fbf…`; `scanner` (app 2,428,080 B, builds with the new confirm) and `maint-bench` `1f3fd4a7…` (test only, local only) |
 
 New variants in `firmware/build.sh`: `live` now carries `-DMFD_MAINTENANCE=ON` and `sdkconfig.maintenance.defaults`; `maint-fault-crash|hang|normal` are bench images. `firmware/third_party_notices.py` gained a package for the prebuilt Espressif Wi-Fi libraries (the notices check refused the build without it). No third-party file was committed, so `NOTICE` is unchanged.
+
+The earlier measurements in the Speed and Performance sections were taken on dirty-tree builds of the same code (`v0.1.0-19..21-g…-dirty`); the board checks in the next section were repeated on the clean images.
 
 Board: the full 16 MiB flash was read first (private, SHA-256 `7c2be93a…bfb5d`), and the table on the board matched the earlier `partitions.csv`. Then bootloader, partition table, `otadata` and app were written with `write-flash @flash_args`; `nvs` was not written. The table was read back afterwards and matches the new `partitions.csv`.
 
@@ -134,6 +138,18 @@ The Wi-Fi tests joined the access point from this PC's own Wi-Fi adapter with a 
 - **Broken images.** `maint-fault-crash` uploaded over Wi-Fi: it aborted before confirming, the bootloader returned to the previous slot, normal `live` ran, with no cable action. `maint-fault-hang`: 90 s later the deadline restarted the board and it rolled back (restart at 08:09:55, previous slot booted 08:09:56). `maint-fault-normal`: maintenance confirmed it, a normal boot crashed three times, then the board came up in maintenance mode on its own, reachable over Wi-Fi, and a good image was uploaded and confirmed.
 - **Reset during upload.** Using a USB reset (esptool's `hard_reset`) at 1.0, 3.0, 5.0, 7.0 and 9.5 s into a 2.8 MB upload (about 11 s in all): five of five times the client connection was reset, the board booted the previous image normally (`pending_verify=0`), and a following new upload was accepted and confirmed. The target slot alternated between `ota_1` and `ota_2` across the five runs. A USB reset stops the CPU mid-write as a power cut would, but it is not a power cut: the card, supply droop and flash brown-out were not exercised. **A true power cut is UNTESTED.**
 - **SD logger reset.** Six resets at random times 6 to 16 s after boot in normal `live`: the card mounted after every one that reached the mount (five; the third went to maintenance, above), logging resumed in a new file each time, and the four interrupted files read back over USB each ended on a complete line. True power cuts are UNTESTED.
+
+### Review items, on the clean build (2026-12-06)
+
+| Check | Result |
+|---|---|
+| Scanner regression (review item 3), QEMU, `qemu_maint` with the stage image installed into `ota_0` and selected the way `boot_switch.c` does | CONFIRMED. A scanner that does not confirm itself starts `pending-verify`, restarts, and the bootloader returns to `factory` (`qemu-S1-scanner-no-confirm.txt`). With the fix (the scanner calls `esp_ota_mark_app_valid_cancel_rollback()` at the top of `app_main`, `MFD_SCANNER` only) the slot is `valid` at every later restart and `ota_0` keeps running (`qemu-S2-scanner-confirms.txt`). The real `scanner` variant builds with the change (2,428,080 B); the scanner itself was not run on the board |
+| Boot-flow scenarios A to D re-run after the reset-class change | PASS (good image confirms; crash and hang roll back; a crashing normal boot reaches maintenance). `reset_class=crash` appears on the crashed boots |
+| `live` console command from an update slot | no longer discards the update: `BOOT switch=live already-running=1` (from the scanner it still goes to `factory`, because the update slot selected before the scanner is not recorded). Not run on the board |
+| Cross-site guards (board, clean image) | every request without the `X-Mfd-Action: maintenance` header on `POST /exit`, `/clear`, `/update`, `/rollback` got 403; a wrong, missing or other-port `Host` got 403 on `GET /status` and on `POST /exit` with a good header; a good `Host` got 200; the board stayed in maintenance after the refused requests |
+| Digest mandatory | an update without `X-Sha256` got `digest-required`; a wrong digest got `digest-mismatch`; the bench variants still accept no digest |
+| Upload, confirm, boot previous | clean `live` uploaded to `ota_1`, pending-verify boot into maintenance, confirmed; second upload to `ota_2`; `POST /rollback` with the other slot valid booted `ota_1` again (state `valid`); with no confirmed other slot it answered 409 |
+| Rollback cases on the clean fault images | crash image: aborted and the board returned to `ota_1` (the other slot shows `aborted`); hang image: `confirm-deadline-expired`, rollback to `ota_1`; normal-boot crash: confirmed in maintenance, three crashed boots (`reset_class=crash`), then `maintenance-failed-boots`, reachable, and recovered by uploading the clean `live` |
 
 ## Speed (phase 1 baseline)
 
@@ -220,11 +236,31 @@ Same board, no adapter and no phone, card fitted, console capture without reset.
 | During a 4.7 MB log download (end of transfer) | 111,759 | 76,076 | 34,816 | 5,573,728 (5,527,236) |
 | During a firmware upload (end of transfer) | 111,567 | 76,076 | 34,816 | 5,576,840 (5,525,544) |
 
-### Normal `live` loses 21.4 KB of internal RAM (FAIL)
+### Normal `live`: static cost 8.6 KB (was 21.2 KB), floor unchanged
 
-Linking the Wi-Fi libraries, lwIP and the HTTP server adds 21.2 KB of static internal RAM to every boot, used or not: `.dram0.bss` 39,792 B to 52,744 B (+12,952), `.dram0.data` 19,700 B to 23,852 B (+4,152), `.iram0.text` 131,691 B to 135,683 B (+3,992). The largest bss growth is the Wi-Fi libraries' own state (`g_cnxMgr` 3,880 B, `s_wifi_nvs` 1,356 B, `TxRxCxt` 960 B, `gWpaSm` 816 B, and many smaller ones), which cannot be placed in PSRAM. `CONFIG_ESP_WIFI_IRAM_OPT`, `RX_IRAM_OPT` and `ESP_PHY_IRAM_OPT` are off in the new layer and the static buffer count is lower than IDF's default, so the figure is already below what the defaults would cost. The cost was not reduced further.
+The review was right that the Wi-Fi state can go to PSRAM. The linker fragments of `esp_wifi` (for `libnet80211.a` and the other Wi-Fi archives), `lwip` and `wpa_supplicant` all map `* (extram_bss)` when `CONFIG_ESP_ALLOW_BSS_SEG_EXTERNAL_MEMORY` is set, and that turns on with `CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY=y`, which `sdkconfig.wifi.defaults` had and the first version of the maintenance layer left out. The record's earlier statement that the Wi-Fi libraries' state cannot go to PSRAM was wrong. Static internal sections of `live`, from `xtensa-esp32s3-elf-size`:
 
-Effect on the links: free memory after the NimBLE start (`CTS init`) was 73,727 B before and 52,343 B now. `live` ran idle for minutes on the prototype with no error, but only the idle floor (no adapter, no phone, no ride) was measured, and the largest block is unchanged at 31,744 B. The ride-time floor with the adapter and phone connected, which was already 40 to 49 KB, was **not measured** and would be about 21 KB lower by this arithmetic. The owner must decide whether `live` can lose this margin. The alternative is a separate maintenance image: `live` stays as it is, at the price of the slot and update-chain questions above. Another is to find static RAM elsewhere in `live`; nothing was tried.
+| Section | Main (baseline) | First prototype | With the option (clean build) |
+|---|---:|---:|---:|
+| `.iram0.text` | 131,691 | 135,683 | 135,683 |
+| `.dram0.data` | 19,700 | 23,852 | 23,964 |
+| `.dram0.bss` | 39,792 | 52,744 | 40,168 |
+| Static total | 191,183 | 212,279 | 199,815 |
+| Cost against main | | +21,096 | **+8,632** |
+
+Other settings tried on the same elf (disabling `ESP_WIFI_ENTERPRISE_SUPPORT`, `ESP_WIFI_GMAC_SUPPORT` and `ESP_WIFI_MBEDTLS_TLS_CLIENT`) changed none of the three sections, so they were not adopted. The remaining 8.6 KB is Wi-Fi library code and data that must be in internal RAM (+4.0 KB IRAM, +4.3 KB data, +0.4 KB bss).
+
+**Floor with the Vgate simulator linked and polling** (`tools/obd/vgate_sim.py --seed 42`, one instance, the real Vgate unpowered, card fitted and the SD logger on, no USB download, no phone; 330 s of console from boot; `OBD status` showed `link=1 ecu=1 acq=polling`, zero timeouts and desyncs in both runs):
+
+| | Main (rebuilt from `043699f`) | Prototype `live`, clean build |
+|---|---:|---:|
+| Internal lifetime minimum (the floor) | 41,560 B | 42,200 B |
+| Internal free, lowest after 60 s / highest | 92,151 / 101,643 B | 83,307 / 92,803 B |
+| Largest internal block, minimum after 60 s | 31,744 B | 31,744 B |
+
+So the floor, which is set during start-up, did not move (the 640 B difference is run-to-run), and the steady-state free memory is 8.8 KB lower, matching the static cost. The procedure follows `docs/verification-lvgl-psram.md` for conditions, but it is one 330 s run per image, not the several-minute series of that record, and the RE app was not linked. The old figure (42 to 49 KB) and these runs agree on the floor.
+
+**If the owner wants no cost at all**, a separate maintenance image would leave `live` byte-identical to main. In the current slot plan that image has to live somewhere: `factory`, `ota_1` and `ota_2` hold `live`, and `ota_0` holds the scanner. Options: (1) replace the scanner in `ota_0` (the #130 scanner then needs its own slot or is dropped); (2) a new slot in the free 2 MiB at 0xE00000, which fits an image of up to 2 MiB (the Wi-Fi bench image was 1.66 MB) but not a 3 MiB slot, and needs one more table change (frozen at sealing); (3) the image would also need its own update path, because a running image cannot rewrite its own slot, so maintenance could not update itself without a third copy. The single image avoids all three. The cost of the single image is the 8.6 KB above.
 
 ### Where memory sits in maintenance mode
 
@@ -241,7 +277,7 @@ Margin: during the heaviest operations in maintenance mode the internal minimum 
 | Entry refused unless speed, throttle and RPM are fresh and speed is zero and the throttle closed | PASS on host, UNTESTED on the board | All four table rows host-tested, including warm idle, cold fast idle, open throttle at any RPM, stale throttle, and a stale sample mid-press. The long press was not tried on the panel. The console entry works on the board |
 | Log download from the fitted card to a phone and a desktop browser, hashes match, 10 MB-class time recorded | PARTIAL | Desktop client (Python), real log matches the USB copy; a generated 10 MB file took 20.4 to 24.4 s and matched the PC generator (see Speed). No phone, no browser, no real 10 MB log |
 | Firmware upload from a desktop, boot into the new slot, rollback on a failed boot | PASS | Upload, boot, confirm; crash and hang rolled back (board); QEMU as well |
-| `live` memory and links unchanged when maintenance is not entered | **FAIL** | −21.4 KB internal free, −11.1 KB floor (see above). Links: idle only |
+| `live` memory and links unchanged when maintenance is not entered | PARTIAL | Static internal RAM +8.6 KB (21.2 KB before the review); floor with the simulator linked 42,200 B against 41,560 B on main; steady-state free −8.8 KB; links ran with zero timeouts for 330 s. Not unchanged: the owner decides whether 8.6 KB is acceptable |
 | A deliberately broken image is flashed over Wi-Fi and the board recovers with no cable | PASS | Crash and hang images; a normal-boot crash reached maintenance by itself |
 | Maintenance reachable when the normal image's display, touch or OBD is not working | PASS for a crashing normal boot | The automatic path needs none of them; a broken display or touch driver specifically was not injected |
 | Logs cleared over Wi-Fi, free space reported afterwards matching the card | PASS | |
@@ -250,16 +286,17 @@ Margin: during the heaviest operations in maintenance mode the internal minimum 
 | Power removed part-way through an upload, several points | PASS with a USB reset | Five points; a true power cut UNTESTED |
 | Power removed while the SD logger writes | PASS with a USB reset | Six resets; true power cuts UNTESTED |
 | Maintenance on the motorcycle with the engine idling from the accessory socket; 10 MB-class time | UNTESTED | Not on the bike. Bench rate is 304 to 346 KiB/s |
-| No-adapter entry: host tests for all four rows; board checks with no adapter and with the Vgate simulator moving | host PASS; board UNTESTED | The board has no adapter powered, so the no-adapter condition held, but the touch hold was not made and the Vgate simulator was not run |
+| No-adapter entry: host tests for all four rows; board checks with no adapter and with the Vgate simulator moving | host PASS; board UNTESTED | The press itself was not made (the hold feedback and the refusal text on the panel are also untested). The Vgate simulator ran with the clean `live`, so the link was up with polling and the throttle, speed and RPM readings existed, but nobody pressed the panel |
 | Maintenance on the bench in the housing through its own connector from 12 V | UNTESTED | |
 
 ## Decisions and open items for the owner
 
-1. **Single image and its RAM cost.** −21.4 KB internal free in normal `live` for the single-image design. Accept it, or choose a separate maintenance image, or look for static RAM elsewhere. The ride-time floor needs a measurement on the bike or the simulator before accepting.
-2. **Access point password.** Random at each boot and shown on screen, or stored over USB (`maint pass`), or both. Random fails if the display is broken.
-3. **Automatic maintenance.** Three unhealthy boots (30 s window) puts Wi-Fi up with no speed check; and the cranking-dip risk above.
+1. **Single image and its RAM cost.** +8.6 KB of static internal RAM in normal `live`, floor unchanged in the 330 s simulator run. Accept it, or choose a separate maintenance image (the cost is under Memory). A ride-time floor with the phone linked was not measured.
+2. **Access point password.** Random at each boot and shown on screen, or stored over USB (`maint pass`), or both. Random fails if the display is broken, so a sealed unit needs a stored password (or a derived one the owner can compute); this is a decision, not an option.
+3. **Automatic maintenance and the deliberate power-cycle entry.** The three limits (total 3, crash 0, power-on 0 by default) and the 30 s healthy window are the owner's numbers to choose. Three short power cycles, with the defaults, put Wi-Fi up with no speed check; the cranking-dip risk above applies to the power-on limit.
 4. **Placeholders**: closed-throttle threshold (20 %), no-adapter wait (60 s), no-adapter hold (8 s), the idle exit (180 s) and the 3 s on-bike hold.
 5. **Slot plan and bootloader.** Three update-capable slots plus `factory`, a new `ota_2`, and a rollback bootloader. All need the one USB flash that this board has already had.
+7. **Slot sizes.** The clean `live` is 2,834,992 B in a 3 MiB (3,145,728 B) slot: 90.1 %, about 300 KB of headroom for every future update, and sizes cannot change after sealing. Options, none applied: (a) keep 3 MiB; (b) 4 MiB for `ota_1` and `ota_2`: `ota_1` 0x800000 to 0xC00000 and `ota_2` 0xC00000 to 0x1000000, which fits the 16 MiB flash exactly and leaves no spare flash, and changes the `ota_2` offset used by this prototype; `factory` stays 3 MiB (USB only); (c) shrink the image (the fonts and the startup animation dominate); (d) give up `ota_0` (the scanner) and re-cut. Each costs one more table flash before sealing; nothing changes after.
 6. The boot-time confirmation uses a loopback request, not a client's, so a bad page is not caught by it.
 
 ## Reproduce
