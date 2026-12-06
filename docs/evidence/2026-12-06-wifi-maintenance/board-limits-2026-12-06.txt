@@ -1,0 +1,29 @@
+Board check of the owner's limits (crash 3, power-on 5, total off), 2026-12-06. Build: live and maint-fault-normal at
+commit e01a1c33c574 (clean, dirty false), flashed with the clean live as the factory slot, blank otadata.
+Lines are the MAINT boot lines of the serial log, in order, with the test steps between (nothing else removed).
+
+--- (b) after flashing: first boot, then six USB resets 8 s apart (esptool hard_reset, class "other")
+MAINT boot=normal slot=factory request=0 unhealthy_boots=1 crash=0 power=0 reset_class=other pending_verify=0
+MAINT boot=normal slot=factory request=0 unhealthy_boots=2 crash=0 power=0 reset_class=other pending_verify=0
+MAINT boot=normal slot=factory request=0 unhealthy_boots=3 crash=0 power=0 reset_class=other pending_verify=0
+MAINT boot=normal slot=factory request=0 unhealthy_boots=4 crash=0 power=0 reset_class=other pending_verify=0
+MAINT boot=normal slot=factory request=0 unhealthy_boots=5 crash=0 power=0 reset_class=other pending_verify=0
+MAINT boot=normal slot=factory request=0 unhealthy_boots=6 crash=0 power=0 reset_class=other pending_verify=0
+MAINT boot=normal slot=factory request=0 unhealthy_boots=7 crash=0 power=0 reset_class=other pending_verify=0
+
+--- maintenance entered by the console command (maint), maint-fault-normal uploaded and confirmed in maintenance, then exit
+MAINT boot=maintenance-requested slot=factory request=1 unhealthy_boots=8 crash=0 power=0 reset_class=other pending_verify=0
+MAINT boot=maintenance-update-confirm slot=ota_1 request=0 unhealthy_boots=0 crash=0 power=0 reset_class=other pending_verify=1
+
+--- (a) the normal boot of that image aborts every time (MFD_MAINT_TEST_FAULT=3): crash count by boot
+MAINT boot=normal slot=ota_1 request=0 unhealthy_boots=0 crash=0 power=0 reset_class=other pending_verify=0
+MAINT test-fault=crash-in-normal-boot
+MAINT boot=normal slot=ota_1 request=0 unhealthy_boots=1 crash=0 power=0 reset_class=crash pending_verify=0
+MAINT test-fault=crash-in-normal-boot
+MAINT boot=normal slot=ota_1 request=0 unhealthy_boots=2 crash=1 power=0 reset_class=crash pending_verify=0
+MAINT test-fault=crash-in-normal-boot
+MAINT boot=normal slot=ota_1 request=0 unhealthy_boots=3 crash=2 power=0 reset_class=crash pending_verify=0
+MAINT test-fault=crash-in-normal-boot
+MAINT boot=maintenance-failed-boots slot=ota_1 request=0 unhealthy_boots=4 crash=3 power=0 reset_class=crash pending_verify=0
+
+--- Result: six USB resets did not enter maintenance (counts: total rises, crash 0, power 0); the crashing image crashed four times (its first boot came from the software restart after the update, class other; the next three were crash-class) and the fifth boot, the fourth crash-class boot, found crash=3 and entered maintenance, not before; the page was reachable with no other input; the clean live was then uploaded and confirmed (slot ota_2).

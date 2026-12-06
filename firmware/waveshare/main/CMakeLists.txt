@@ -272,6 +272,31 @@ endif()
 if(MFD_SCANNER AND (NOT MFD_OBD_PHONE OR NOT MFD_SD_LOG))
     message(FATAL_ERROR "MFD_SCANNER is a variant of the live image (MFD_OBD_PHONE) and needs MFD_SD_LOG")
 endif()
+if(MFD_MAINTENANCE)
+    # Wi-Fi maintenance mode (issue #116, docs/verification-wifi-maintenance.md): a flag-gated boot of the live image in
+    # which NimBLE is never started and Wi-Fi runs as a WPA2 access point with a web page for ride logs and firmware
+    # updates. Part of `live`; needs the rollback bootloader and the OTA partition table (sdkconfig.maintenance.defaults,
+    # partitions.csv). Wi-Fi is never started outside that boot.
+    if(NOT MFD_OBD_PHONE OR MFD_SCANNER OR NOT MFD_SD_CARD OR NOT MFD_REDUCED_DRAW_BUFFERS OR MFD_ENDURANCE
+       OR NOT CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE OR CONFIG_ESP_WIFI_NVS_ENABLED OR NOT CONFIG_ESP_WIFI_SOFTAP_SUPPORT)
+        message(FATAL_ERROR "MFD_MAINTENANCE is part of the live image (MFD_OBD_PHONE, MFD_SD_CARD, the 58-row draw buffers, no scanner) and needs sdkconfig.maintenance.defaults")
+    endif()
+    target_sources(${COMPONENT_LIB} PRIVATE maint_boot.c maint_server.c maint_screen.c)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_MAINTENANCE=1)
+    target_add_binary_data(${COMPONENT_LIB} "${CMAKE_CURRENT_LIST_DIR}/maint_page.html" TEXT)
+    if(MFD_MAINT_BENCH)
+        # Test-file generator for the speed record (`mkbench`); local variant only, never distributed.
+        target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_MAINT_BENCH=1)
+    endif()
+    if(DEFINED MFD_MAINT_TEST_FAULT)
+        # Test images only (never distribute): 1 = crash before confirming, 2 = hang before confirming,
+        # 3 = crash in the normal boot only (maintenance works).
+        target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_MAINT_TEST_FAULT=${MFD_MAINT_TEST_FAULT})
+    endif()
+endif()
+if(MFD_MAINT_TEST_FAULT AND NOT MFD_MAINTENANCE)
+    message(FATAL_ERROR "MFD_MAINT_TEST_FAULT needs MFD_MAINTENANCE")
+endif()
 if(MFD_ANCS_CAPTURE)
     # ANCS capture bench (docs/research/native-google-maps-ios/validation-plan.md, stages B-D): the live image plus
     # ancs_capture.c on the phone link. Local-only variant `ancs`; capture is off at every boot.

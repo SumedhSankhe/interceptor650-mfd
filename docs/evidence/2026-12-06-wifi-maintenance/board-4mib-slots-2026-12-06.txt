@@ -1,0 +1,61 @@
+Board checks on the 4 MiB update slots, 2026-12-06. Final build: commit b15448a7c3fa (clean, dirty false); live app SHA-256 1d8ca97e878f1724d82857b7c13abdab595c3f59b0d4ce4430db03a79dc920be.
+Table flashed over USB (0x8000); nvs (0x9000, 0x6000) read before and after the flash: identical, SHA-256 5f918605081d2d2c698cadc57e26bbf6562f80c0cfb0a00745c489c2871d5b16; table read back and compared.
+
+--- verify run (guards, uploads into both slots, boot previous, crash/hang/normal-crash rollback, recovery)
+start => v0.1.0-34-gb15448a7c3fa slot=factory boot=maintenance-requested other=none/none
+POST /exit no header => 403
+POST /clear no action header => 403
+POST /update no action header => 403
+POST /rollback no action header => 403
+GET /status wrong Host => 403
+GET /status Host with other port => 403
+GET /status no Host (HTTP/1.1 client omitting it) => 403
+POST /exit action header but wrong Host => 403
+GET /status good Host => 200
+still in maintenance after refused requests => maintenance-requested
+update without digest => 400 {"ok":false,"error":"digest-required"}
+update with wrong digest => 400 {"ok":false,"error":"digest-mismatch"}
+update (clean live) => 200 ota_1 v0.1.0-34-gb15448a7c3fa
+after update => slot=ota_1 ota_state=valid boot=maintenance-update-confirm confirmed=True version=v0.1.0-34-gb15448a7c3fa other=ota_2/no-ota-state
+rollback while the other slot holds nothing confirmed => 409
+second update => slot=ota_2 confirmed=True other=ota_1/valid
+rollback request (other slot valid) => 200
+after rollback => slot=ota_1 ota_state=valid boot=maintenance-update-confirm confirmed=True
+upload crash image => 200
+after crash image => []
+maintenance again => slot=ota_1 valid other=ota_2/aborted
+upload hang image => 200
+after hang image (110 s) => []
+maintenance again => slot=ota_1 valid
+upload normal-crash image => 200
+normal-crash image confirmed in maintenance => slot=ota_2 confirmed=True
+boots after exit => [('maintenance-failed-boots', 'ota_2', '4', '3', '0', 'crash')]
+reached automatically => boot=maintenance-failed-boots slot=ota_2
+recovered by uploading the clean live => slot=ota_1 confirmed=True version=v0.1.0-34-gb15448a7c3fa
+
+--- scanner round trip (real scanner image in ota_0, built without the rollback option), run twice
+Run 1 (update slot ota_1):
+install live into the update slot => 200
+maintenance in update slot => ota_1 valid confirmed=True
+after `scanner` => BOOT switch=scanner slot=ota_0 ... set=ESP_OK restart=1; loaded app offset 0x320000; SCAN start resumed=1
+after USB reset in the scanner, loaded offset => 0x320000
+after `live` => BOOT switch=live remembered=1 return=ota_1; MAINT boot=normal slot=ota_1; loaded offset 0x800000
+maintenance boot on the way back? => False
+status after the scanner visit => slot=ota_1 undefined other=ota_2/no-ota-state
+Run 2 (update slot ota_2, now at 0xC00000):
+maintenance in update slot => ota_2 valid confirmed=True
+after `scanner` => loaded app offset 0x320000; SCAN start resumed=1
+after USB reset in the scanner, loaded offset => 0x320000
+after `live` => BOOT switch=live remembered=2 return=ota_2; MAINT boot=normal slot=ota_2; loaded offset 0xc00000
+maintenance boot on the way back? => False
+status after the scanner visit => slot=ota_2 undefined other=ota_1/no-ota-state
+POST /rollback after the visit => 409
+
+--- upload timing into each slot, and body sizes (serial "MAINT update" lines; server-side ms and client seconds)
+upload 1 to ota_1 => 200 client 11.57 s: begin_ms=3443 recv_ms=170 hash_ms=177 write_ms=7254 end_verify_ms=178; ok=1 ms=11063
+upload 2 to ota_2 => 200 client 11.54 s: begin_ms=3454 recv_ms=173 hash_ms=178 write_ms=7267 end_verify_ms=179; ok=1 ms=11090
+upload 3 to ota_1 => 200 client 12.94 s: begin_ms=3448 recv_ms=1555 hash_ms=180 write_ms=7252 end_verify_ms=185; ok=1 ms=12452
+upload 4 to ota_2 => 200 client 13.16 s: begin_ms=3471 recv_ms=1797 hash_ms=180 write_ms=7246 end_verify_ms=178; ok=1 ms=12712
+each: slot confirmed (valid, confirmed=True) after the update
+3,670,016 B (live padded with 0xFF to 3.5 MiB, larger than the old 3 MiB slot) => 200, ota_1, client 14.48 s: begin_ms=4145 recv_ms=224 hash_ms=231 write_ms=9396 end_verify_ms=178; image confirmed (valid)
+4,198,400 B (over 4 MiB) => 400 {"ok":false,"error":"too-large"}

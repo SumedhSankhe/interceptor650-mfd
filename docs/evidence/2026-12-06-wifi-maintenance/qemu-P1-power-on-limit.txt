@@ -1,0 +1,594 @@
+=== launch 1 (power-on)
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0x4 (SPI_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x13ec
+load:0x403c8700,len:0xccc
+load:0x403cb700,len:0x2f34
+entry 0x403c8918
+I (12) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (13) boot: compile time Dec  6 2026 13:07:22
+I (14) boot: chip revision: v0.3
+I (15) boot.esp32s3: Boot SPI Speed : 80MHz
+I (15) boot.esp32s3: SPI Mode       : SLOW READ
+I (15) boot.esp32s3: SPI Flash Size : 16MB
+I (18) boot: Partition Table:
+I (18) boot: ## Label            Usage          Type ST Offset   Length
+I (18) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (18) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (18) boot:  2 factory          factory app      00 00 00010000 00300000
+I (18) boot:  3 otadata          OTA data         01 00 00310000 00002000
+I (18) boot:  4 ota_0            OTA app          00 10 00320000 00300000
+I (18) boot:  5 ota_1            OTA app          00 11 00800000 00300000
+I (19) boot:  6 ota_2            OTA app          00 12 00b00000 00300000
+I (19) boot:  7 stage            Unknown data     01 40 00e00000 00100000
+I (19) boot:  8 stage2           Unknown data     01 40 00f00000 00100000
+I (20) boot: Defaulting to factory image
+I (20) esp_image: segment 0: paddr=00010020 vaddr=3c020020 size=0b748h ( 46920) map
+I (23) esp_image: segment 1: paddr=0001b770 vaddr=3fc93200 size=03058h ( 12376) load
+I (25) esp_image: segment 2: paddr=0001e7d0 vaddr=40374000 size=01848h (  6216) load
+I (25) esp_image: segment 3: paddr=00020020 vaddr=42000020 size=1af88h (110472) map
+I (32) esp_image: segment 4: paddr=0003afb0 vaddr=40375848 size=0d988h ( 55688) load
+I (35) esp_image: segment 5: paddr=00048940 vaddr=50000000 size=00020h (    32) load
+I (36) boot: Loaded app from partition at offset 0x10000
+W (89) rtcinit: o_code calibration fail
+
+I (46) cpu_start: Multicore app
+I (56) cpu_start: GPIO 44 and 43 are used as console UART I/O pins
+I (57) cpu_start: Pro cpu start user code
+I (57) cpu_start: cpu freq: 160000000 Hz
+I (57) app_init: Application information:
+I (57) app_init: Project name:     mfd_qemu_maint
+I (57) app_init: App version:      1
+I (57) app_init: Compile time:     Dec  6 2026 13:07:13
+I (57) app_init: ELF file SHA256:  6519b0501...
+I (57) app_init: ESP-IDF:          v5.5.6
+I (57) efuse_init: Min chip rev:     v0.0
+I (57) efuse_init: Max chip rev:     v0.99 
+I (57) efuse_init: Chip rev:         v0.3
+I (58) heap_init: Initializing. RAM available for dynamic allocation:
+I (58) heap_init: At 3FC97B78 len 00051B98 (326 KiB): RAM
+I (58) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (58) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (58) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (60) spi_flash: detected chip: issi
+I (60) spi_flash: flash io: dio
+I (60) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (60) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (61) main_task: Started on CPU0
+I (61) main_task: Calling app_main()
+MAINT boot=normal slot=factory request=0 unhealthy_boots=0 crash=0 power=0 reset_class=power-on pending_verify=0
+STUB normal running=factory boot=factory state=no-ota-state version=1
+STUB slot ota_0 state=no-ota-state
+STUB slot ota_1 state=no-ota-state
+STUB slot ota_2 state=no-ota-state
+STUB install target=ota_1 header=bad-magic
+STUB install failed
+=== launch 2 (power-on)
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0x4 (SPI_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x13ec
+load:0x403c8700,len:0xccc
+load:0x403cb700,len:0x2f34
+entry 0x403c8918
+I (12) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (12) boot: compile time Dec  6 2026 13:07:22
+I (14) boot: chip revision: v0.3
+I (14) boot.esp32s3: Boot SPI Speed : 80MHz
+I (15) boot.esp32s3: SPI Mode       : SLOW READ
+I (15) boot.esp32s3: SPI Flash Size : 16MB
+I (17) boot: Partition Table:
+I (17) boot: ## Label            Usage          Type ST Offset   Length
+I (17) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (17) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (17) boot:  2 factory          factory app      00 00 00010000 00300000
+I (17) boot:  3 otadata          OTA data         01 00 00310000 00002000
+I (18) boot:  4 ota_0            OTA app          00 10 00320000 00300000
+I (18) boot:  5 ota_1            OTA app          00 11 00800000 00300000
+I (18) boot:  6 ota_2            OTA app          00 12 00b00000 00300000
+I (18) boot:  7 stage            Unknown data     01 40 00e00000 00100000
+I (18) boot:  8 stage2           Unknown data     01 40 00f00000 00100000
+I (19) boot: Defaulting to factory image
+I (19) esp_image: segment 0: paddr=00010020 vaddr=3c020020 size=0b748h ( 46920) map
+I (23) esp_image: segment 1: paddr=0001b770 vaddr=3fc93200 size=03058h ( 12376) load
+I (24) esp_image: segment 2: paddr=0001e7d0 vaddr=40374000 size=01848h (  6216) load
+I (25) esp_image: segment 3: paddr=00020020 vaddr=42000020 size=1af88h (110472) map
+I (32) esp_image: segment 4: paddr=0003afb0 vaddr=40375848 size=0d988h ( 55688) load
+I (35) esp_image: segment 5: paddr=00048940 vaddr=50000000 size=00020h (    32) load
+I (36) boot: Loaded app from partition at offset 0x10000
+W (88) rtcinit: o_code calibration fail
+
+I (46) cpu_start: Multicore app
+I (55) cpu_start: GPIO 44 and 43 are used as console UART I/O pins
+I (57) cpu_start: Pro cpu start user code
+I (57) cpu_start: cpu freq: 160000000 Hz
+I (57) app_init: Application information:
+I (57) app_init: Project name:     mfd_qemu_maint
+I (57) app_init: App version:      1
+I (57) app_init: Compile time:     Dec  6 2026 13:07:13
+I (57) app_init: ELF file SHA256:  6519b0501...
+I (57) app_init: ESP-IDF:          v5.5.6
+I (57) efuse_init: Min chip rev:     v0.0
+I (57) efuse_init: Max chip rev:     v0.99 
+I (57) efuse_init: Chip rev:         v0.3
+I (57) heap_init: Initializing. RAM available for dynamic allocation:
+I (57) heap_init: At 3FC97B78 len 00051B98 (326 KiB): RAM
+I (57) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (58) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (58) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (60) spi_flash: detected chip: issi
+I (61) spi_flash: flash io: dio
+I (61) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (61) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (62) main_task: Started on CPU0
+I (62) main_task: Calling app_main()
+MAINT boot=normal slot=factory request=0 unhealthy_boots=1 crash=0 power=1 reset_class=power-on pending_verify=0
+STUB normal running=factory boot=factory state=no-ota-state version=1
+STUB slot ota_0 state=no-ota-state
+STUB slot ota_1 state=no-ota-state
+STUB slot ota_2 state=no-ota-state
+=== launch 3 (power-on)
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0x4 (SPI_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x13ec
+load:0x403c8700,len:0xccc
+load:0x403cb700,len:0x2f34
+entry 0x403c8918
+I (12) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (13) boot: compile time Dec  6 2026 13:07:22
+I (15) boot: chip revision: v0.3
+I (15) boot.esp32s3: Boot SPI Speed : 80MHz
+I (15) boot.esp32s3: SPI Mode       : SLOW READ
+I (15) boot.esp32s3: SPI Flash Size : 16MB
+I (17) boot: Partition Table:
+I (18) boot: ## Label            Usage          Type ST Offset   Length
+I (18) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (18) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (18) boot:  2 factory          factory app      00 00 00010000 00300000
+I (18) boot:  3 otadata          OTA data         01 00 00310000 00002000
+I (18) boot:  4 ota_0            OTA app          00 10 00320000 00300000
+I (18) boot:  5 ota_1            OTA app          00 11 00800000 00300000
+I (18) boot:  6 ota_2            OTA app          00 12 00b00000 00300000
+I (18) boot:  7 stage            Unknown data     01 40 00e00000 00100000
+I (19) boot:  8 stage2           Unknown data     01 40 00f00000 00100000
+I (19) boot: Defaulting to factory image
+I (20) esp_image: segment 0: paddr=00010020 vaddr=3c020020 size=0b748h ( 46920) map
+I (24) esp_image: segment 1: paddr=0001b770 vaddr=3fc93200 size=03058h ( 12376) load
+I (25) esp_image: segment 2: paddr=0001e7d0 vaddr=40374000 size=01848h (  6216) load
+I (26) esp_image: segment 3: paddr=00020020 vaddr=42000020 size=1af88h (110472) map
+I (33) esp_image: segment 4: paddr=0003afb0 vaddr=40375848 size=0d988h ( 55688) load
+I (38) esp_image: segment 5: paddr=00048940 vaddr=50000000 size=00020h (    32) load
+I (39) boot: Loaded app from partition at offset 0x10000
+W (95) rtcinit: o_code calibration fail
+
+I (50) cpu_start: Multicore app
+I (59) cpu_start: GPIO 44 and 43 are used as console UART I/O pins
+I (60) cpu_start: Pro cpu start user code
+I (60) cpu_start: cpu freq: 160000000 Hz
+I (61) app_init: Application information:
+I (61) app_init: Project name:     mfd_qemu_maint
+I (61) app_init: App version:      1
+I (61) app_init: Compile time:     Dec  6 2026 13:07:13
+I (61) app_init: ELF file SHA256:  6519b0501...
+I (61) app_init: ESP-IDF:          v5.5.6
+I (61) efuse_init: Min chip rev:     v0.0
+I (61) efuse_init: Max chip rev:     v0.99 
+I (61) efuse_init: Chip rev:         v0.3
+I (61) heap_init: Initializing. RAM available for dynamic allocation:
+I (61) heap_init: At 3FC97B78 len 00051B98 (326 KiB): RAM
+I (61) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (61) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (61) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (64) spi_flash: detected chip: issi
+I (64) spi_flash: flash io: dio
+I (64) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (65) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (66) main_task: Started on CPU0
+I (66) main_task: Calling app_main()
+MAINT boot=normal slot=factory request=0 unhealthy_boots=2 crash=0 power=2 reset_class=power-on pending_verify=0
+STUB normal running=factory boot=factory state=no-ota-state version=1
+STUB slot ota_0 state=no-ota-state
+STUB slot ota_1 state=no-ota-state
+STUB slot ota_2 state=no-ota-state
+=== launch 4 (power-on)
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0x4 (SPI_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x13ec
+load:0x403c8700,len:0xccc
+load:0x403cb700,len:0x2f34
+entry 0x403c8918
+I (12) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (13) boot: compile time Dec  6 2026 13:07:22
+I (14) boot: chip revision: v0.3
+I (15) boot.esp32s3: Boot SPI Speed : 80MHz
+I (15) boot.esp32s3: SPI Mode       : SLOW READ
+I (15) boot.esp32s3: SPI Flash Size : 16MB
+I (17) boot: Partition Table:
+I (17) boot: ## Label            Usage          Type ST Offset   Length
+I (17) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (18) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (18) boot:  2 factory          factory app      00 00 00010000 00300000
+I (18) boot:  3 otadata          OTA data         01 00 00310000 00002000
+I (18) boot:  4 ota_0            OTA app          00 10 00320000 00300000
+I (18) boot:  5 ota_1            OTA app          00 11 00800000 00300000
+I (18) boot:  6 ota_2            OTA app          00 12 00b00000 00300000
+I (18) boot:  7 stage            Unknown data     01 40 00e00000 00100000
+I (18) boot:  8 stage2           Unknown data     01 40 00f00000 00100000
+I (19) boot: Defaulting to factory image
+I (20) esp_image: segment 0: paddr=00010020 vaddr=3c020020 size=0b748h ( 46920) map
+I (23) esp_image: segment 1: paddr=0001b770 vaddr=3fc93200 size=03058h ( 12376) load
+I (25) esp_image: segment 2: paddr=0001e7d0 vaddr=40374000 size=01848h (  6216) load
+I (26) esp_image: segment 3: paddr=00020020 vaddr=42000020 size=1af88h (110472) map
+I (33) esp_image: segment 4: paddr=0003afb0 vaddr=40375848 size=0d988h ( 55688) load
+I (37) esp_image: segment 5: paddr=00048940 vaddr=50000000 size=00020h (    32) load
+I (38) boot: Loaded app from partition at offset 0x10000
+W (93) rtcinit: o_code calibration fail
+
+I (48) cpu_start: Multicore app
+I (57) cpu_start: GPIO 44 and 43 are used as console UART I/O pins
+I (58) cpu_start: Pro cpu start user code
+I (58) cpu_start: cpu freq: 160000000 Hz
+I (58) app_init: Application information:
+I (58) app_init: Project name:     mfd_qemu_maint
+I (58) app_init: App version:      1
+I (59) app_init: Compile time:     Dec  6 2026 13:07:13
+I (59) app_init: ELF file SHA256:  6519b0501...
+I (59) app_init: ESP-IDF:          v5.5.6
+I (59) efuse_init: Min chip rev:     v0.0
+I (59) efuse_init: Max chip rev:     v0.99 
+I (59) efuse_init: Chip rev:         v0.3
+I (59) heap_init: Initializing. RAM available for dynamic allocation:
+I (59) heap_init: At 3FC97B78 len 00051B98 (326 KiB): RAM
+I (59) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (59) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (59) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (61) spi_flash: detected chip: issi
+I (61) spi_flash: flash io: dio
+I (62) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (62) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (63) main_task: Started on CPU0
+I (63) main_task: Calling app_main()
+MAINT boot=normal slot=factory request=0 unhealthy_boots=3 crash=0 power=3 reset_class=power-on pending_verify=0
+STUB normal running=factory boot=factory state=no-ota-state version=1
+STUB slot ota_0 state=no-ota-state
+STUB slot ota_1 state=no-ota-state
+STUB slot ota_2 state=no-ota-state
+=== launch 5 (power-on)
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0x4 (SPI_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x13ec
+load:0x403c8700,len:0xccc
+load:0x403cb700,len:0x2f34
+entry 0x403c8918
+I (12) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (12) boot: compile time Dec  6 2026 13:07:22
+I (14) boot: chip revision: v0.3
+I (14) boot.esp32s3: Boot SPI Speed : 80MHz
+I (14) boot.esp32s3: SPI Mode       : SLOW READ
+I (14) boot.esp32s3: SPI Flash Size : 16MB
+I (17) boot: Partition Table:
+I (17) boot: ## Label            Usage          Type ST Offset   Length
+I (17) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (17) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (17) boot:  2 factory          factory app      00 00 00010000 00300000
+I (17) boot:  3 otadata          OTA data         01 00 00310000 00002000
+I (17) boot:  4 ota_0            OTA app          00 10 00320000 00300000
+I (17) boot:  5 ota_1            OTA app          00 11 00800000 00300000
+I (17) boot:  6 ota_2            OTA app          00 12 00b00000 00300000
+I (17) boot:  7 stage            Unknown data     01 40 00e00000 00100000
+I (18) boot:  8 stage2           Unknown data     01 40 00f00000 00100000
+I (18) boot: Defaulting to factory image
+I (19) esp_image: segment 0: paddr=00010020 vaddr=3c020020 size=0b748h ( 46920) map
+I (22) esp_image: segment 1: paddr=0001b770 vaddr=3fc93200 size=03058h ( 12376) load
+I (23) esp_image: segment 2: paddr=0001e7d0 vaddr=40374000 size=01848h (  6216) load
+I (24) esp_image: segment 3: paddr=00020020 vaddr=42000020 size=1af88h (110472) map
+I (31) esp_image: segment 4: paddr=0003afb0 vaddr=40375848 size=0d988h ( 55688) load
+I (35) esp_image: segment 5: paddr=00048940 vaddr=50000000 size=00020h (    32) load
+I (36) boot: Loaded app from partition at offset 0x10000
+W (88) rtcinit: o_code calibration fail
+
+I (46) cpu_start: Multicore app
+I (55) cpu_start: GPIO 44 and 43 are used as console UART I/O pins
+I (56) cpu_start: Pro cpu start user code
+I (56) cpu_start: cpu freq: 160000000 Hz
+I (56) app_init: Application information:
+I (56) app_init: Project name:     mfd_qemu_maint
+I (56) app_init: App version:      1
+I (56) app_init: Compile time:     Dec  6 2026 13:07:13
+I (56) app_init: ELF file SHA256:  6519b0501...
+I (56) app_init: ESP-IDF:          v5.5.6
+I (56) efuse_init: Min chip rev:     v0.0
+I (56) efuse_init: Max chip rev:     v0.99 
+I (56) efuse_init: Chip rev:         v0.3
+I (56) heap_init: Initializing. RAM available for dynamic allocation:
+I (56) heap_init: At 3FC97B78 len 00051B98 (326 KiB): RAM
+I (56) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (56) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (56) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (58) spi_flash: detected chip: issi
+I (59) spi_flash: flash io: dio
+I (59) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (59) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (60) main_task: Started on CPU0
+I (60) main_task: Calling app_main()
+MAINT boot=normal slot=factory request=0 unhealthy_boots=4 crash=0 power=4 reset_class=power-on pending_verify=0
+STUB normal running=factory boot=factory state=no-ota-state version=1
+STUB slot ota_0 state=no-ota-state
+STUB slot ota_1 state=no-ota-state
+STUB slot ota_2 state=no-ota-state
+=== launch 6 (power-on)
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0x4 (SPI_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x13ec
+load:0x403c8700,len:0xccc
+load:0x403cb700,len:0x2f34
+entry 0x403c8918
+I (12) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (12) boot: compile time Dec  6 2026 13:07:22
+I (14) boot: chip revision: v0.3
+I (14) boot.esp32s3: Boot SPI Speed : 80MHz
+I (15) boot.esp32s3: SPI Mode       : SLOW READ
+I (15) boot.esp32s3: SPI Flash Size : 16MB
+I (17) boot: Partition Table:
+I (17) boot: ## Label            Usage          Type ST Offset   Length
+I (17) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (17) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (17) boot:  2 factory          factory app      00 00 00010000 00300000
+I (17) boot:  3 otadata          OTA data         01 00 00310000 00002000
+I (18) boot:  4 ota_0            OTA app          00 10 00320000 00300000
+I (18) boot:  5 ota_1            OTA app          00 11 00800000 00300000
+I (18) boot:  6 ota_2            OTA app          00 12 00b00000 00300000
+I (18) boot:  7 stage            Unknown data     01 40 00e00000 00100000
+I (18) boot:  8 stage2           Unknown data     01 40 00f00000 00100000
+I (19) boot: Defaulting to factory image
+I (19) esp_image: segment 0: paddr=00010020 vaddr=3c020020 size=0b748h ( 46920) map
+I (23) esp_image: segment 1: paddr=0001b770 vaddr=3fc93200 size=03058h ( 12376) load
+I (24) esp_image: segment 2: paddr=0001e7d0 vaddr=40374000 size=01848h (  6216) load
+I (25) esp_image: segment 3: paddr=00020020 vaddr=42000020 size=1af88h (110472) map
+I (32) esp_image: segment 4: paddr=0003afb0 vaddr=40375848 size=0d988h ( 55688) load
+I (36) esp_image: segment 5: paddr=00048940 vaddr=50000000 size=00020h (    32) load
+I (36) boot: Loaded app from partition at offset 0x10000
+W (90) rtcinit: o_code calibration fail
+
+I (46) cpu_start: Multicore app
+I (56) cpu_start: GPIO 44 and 43 are used as console UART I/O pins
+I (57) cpu_start: Pro cpu start user code
+I (57) cpu_start: cpu freq: 160000000 Hz
+I (57) app_init: Application information:
+I (57) app_init: Project name:     mfd_qemu_maint
+I (57) app_init: App version:      1
+I (57) app_init: Compile time:     Dec  6 2026 13:07:13
+I (57) app_init: ELF file SHA256:  6519b0501...
+I (57) app_init: ESP-IDF:          v5.5.6
+I (57) efuse_init: Min chip rev:     v0.0
+I (57) efuse_init: Max chip rev:     v0.99 
+I (57) efuse_init: Chip rev:         v0.3
+I (57) heap_init: Initializing. RAM available for dynamic allocation:
+I (57) heap_init: At 3FC97B78 len 00051B98 (326 KiB): RAM
+I (57) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (57) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (57) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (59) spi_flash: detected chip: issi
+I (60) spi_flash: flash io: dio
+I (60) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (60) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (61) main_task: Started on CPU0
+I (61) main_task: Calling app_main()
+MAINT boot=maintenance-power-cycles slot=factory request=0 unhealthy_boots=5 crash=0 power=5 reset_class=power-on pending_verify=0
+STUB maintenance-power-cycles running=factory boot=factory state=no-ota-state version=1
+STUB slot ota_0 state=no-ota-state
+STUB slot ota_1 state=no-ota-state
+STUB slot ota_2 state=no-ota-state
+STUB maintenance exit restart=1
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x4 (SPI_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x13ec
+load:0x403c8700,len:0xccc
+load:0x403cb700,len:0x2f34
+entry 0x403c8918
+I (1904) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (1904) boot: compile time Dec  6 2026 13:07:22
+I (1906) boot: chip revision: v0.3
+I (1907) boot.esp32s3: Boot SPI Speed : 80MHz
+I (1907) boot.esp32s3: SPI Mode       : SLOW READ
+I (1907) boot.esp32s3: SPI Flash Size : 16MB
+I (1909) boot: Partition Table:
+I (1909) boot: ## Label            Usage          Type ST Offset   Length
+I (1910) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (1910) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (1910) boot:  2 factory          factory app      00 00 00010000 00300000
+I (1910) boot:  3 otadata          OTA data         01 00 00310000 00002000
+I (1910) boot:  4 ota_0            OTA app          00 10 00320000 00300000
+I (1910) boot:  5 ota_1            OTA app          00 11 00800000 00300000
+I (1910) boot:  6 ota_2            OTA app          00 12 00b00000 00300000
+I (1911) boot:  7 stage            Unknown data     01 40 00e00000 00100000
+I (1911) boot:  8 stage2           Unknown data     01 40 00f00000 00100000
+I (1911) boot: Defaulting to factory image
+I (1912) esp_image: segment 0: paddr=00010020 vaddr=3c020020 size=0b748h ( 46920) map
+I (1915) esp_image: segment 1: paddr=0001b770 vaddr=3fc93200 size=03058h ( 12376) load
+I (1916) esp_image: segment 2: paddr=0001e7d0 vaddr=40374000 size=01848h (  6216) load
+I (1918) esp_image: segment 3: paddr=00020020 vaddr=42000020 size=1af88h (110472) map
+I (1924) esp_image: segment 4: paddr=0003afb0 vaddr=40375848 size=0d988h ( 55688) load
+I (1934) esp_image: segment 5: paddr=00048940 vaddr=50000000 size=00020h (    32) load
+I (1935) boot: Loaded app from partition at offset 0x10000
+I (1938) cpu_start: Multicore app
+I (1946) cpu_start: GPIO 44 and 43 are used as console UART I/O pins
+I (1947) cpu_start: Pro cpu start user code
+I (1947) cpu_start: cpu freq: 160000000 Hz
+I (1947) app_init: Application information:
+I (1947) app_init: Project name:     mfd_qemu_maint
+I (1947) app_init: App version:      1
+I (1947) app_init: Compile time:     Dec  6 2026 13:07:13
+I (1947) app_init: ELF file SHA256:  6519b0501...
+I (1947) app_init: ESP-IDF:          v5.5.6
+I (1947) efuse_init: Min chip rev:     v0.0
+I (1947) efuse_init: Max chip rev:     v0.99 
+I (1947) efuse_init: Chip rev:         v0.3
+I (1947) heap_init: Initializing. RAM available for dynamic allocation:
+I (1947) heap_init: At 3FC97B78 len 00051B98 (326 KiB): RAM
+I (1947) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (1947) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (1947) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (1948) spi_flash: detected chip: issi
+I (1949) spi_flash: flash io: dio
+I (1949) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (1949) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (1950) main_task: Started on CPU0
+I (1950) main_task: Calling app_main()
+MAINT boot=normal slot=factory request=0 unhealthy_boots=0 crash=0 power=0 reset_class=other pending_verify=0
+STUB normal running=factory boot=factory state=no-ota-state version=1
+STUB slot ota_0 state=no-ota-state
+STUB slot ota_1 state=no-ota-state
+STUB slot ota_2 state=no-ota-state
+=== launch 7 (power-on)
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0x4 (SPI_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x13ec
+load:0x403c8700,len:0xccc
+load:0x403cb700,len:0x2f34
+entry 0x403c8918
+I (12) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (12) boot: compile time Dec  6 2026 13:07:22
+I (14) boot: chip revision: v0.3
+I (15) boot.esp32s3: Boot SPI Speed : 80MHz
+I (15) boot.esp32s3: SPI Mode       : SLOW READ
+I (15) boot.esp32s3: SPI Flash Size : 16MB
+I (17) boot: Partition Table:
+I (17) boot: ## Label            Usage          Type ST Offset   Length
+I (17) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (17) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (18) boot:  2 factory          factory app      00 00 00010000 00300000
+I (18) boot:  3 otadata          OTA data         01 00 00310000 00002000
+I (18) boot:  4 ota_0            OTA app          00 10 00320000 00300000
+I (18) boot:  5 ota_1            OTA app          00 11 00800000 00300000
+I (18) boot:  6 ota_2            OTA app          00 12 00b00000 00300000
+I (18) boot:  7 stage            Unknown data     01 40 00e00000 00100000
+I (18) boot:  8 stage2           Unknown data     01 40 00f00000 00100000
+I (19) boot: Defaulting to factory image
+I (19) esp_image: segment 0: paddr=00010020 vaddr=3c020020 size=0b748h ( 46920) map
+I (23) esp_image: segment 1: paddr=0001b770 vaddr=3fc93200 size=03058h ( 12376) load
+I (24) esp_image: segment 2: paddr=0001e7d0 vaddr=40374000 size=01848h (  6216) load
+I (25) esp_image: segment 3: paddr=00020020 vaddr=42000020 size=1af88h (110472) map
+I (32) esp_image: segment 4: paddr=0003afb0 vaddr=40375848 size=0d988h ( 55688) load
+I (36) esp_image: segment 5: paddr=00048940 vaddr=50000000 size=00020h (    32) load
+I (37) boot: Loaded app from partition at offset 0x10000
+W (91) rtcinit: o_code calibration fail
+
+I (47) cpu_start: Multicore app
+I (56) cpu_start: GPIO 44 and 43 are used as console UART I/O pins
+I (57) cpu_start: Pro cpu start user code
+I (57) cpu_start: cpu freq: 160000000 Hz
+I (57) app_init: Application information:
+I (57) app_init: Project name:     mfd_qemu_maint
+I (57) app_init: App version:      1
+I (57) app_init: Compile time:     Dec  6 2026 13:07:13
+I (58) app_init: ELF file SHA256:  6519b0501...
+I (58) app_init: ESP-IDF:          v5.5.6
+I (58) efuse_init: Min chip rev:     v0.0
+I (58) efuse_init: Max chip rev:     v0.99 
+I (58) efuse_init: Chip rev:         v0.3
+I (58) heap_init: Initializing. RAM available for dynamic allocation:
+I (58) heap_init: At 3FC97B78 len 00051B98 (326 KiB): RAM
+I (58) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (58) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (58) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (60) spi_flash: detected chip: issi
+I (60) spi_flash: flash io: dio
+I (60) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (61) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (61) main_task: Started on CPU0
+I (61) main_task: Calling app_main()
+MAINT boot=normal slot=factory request=0 unhealthy_boots=1 crash=0 power=0 reset_class=power-on pending_verify=0
+STUB normal running=factory boot=factory state=no-ota-state version=1
+STUB slot ota_0 state=no-ota-state
+STUB slot ota_1 state=no-ota-state
+STUB slot ota_2 state=no-ota-state
+=== launch 8 (power-on)
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0x4 (SPI_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x13ec
+load:0x403c8700,len:0xccc
+load:0x403cb700,len:0x2f34
+entry 0x403c8918
+I (12) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (12) boot: compile time Dec  6 2026 13:07:22
+I (14) boot: chip revision: v0.3
+I (14) boot.esp32s3: Boot SPI Speed : 80MHz
+I (14) boot.esp32s3: SPI Mode       : SLOW READ
+I (15) boot.esp32s3: SPI Flash Size : 16MB
+I (17) boot: Partition Table:
+I (17) boot: ## Label            Usage          Type ST Offset   Length
+I (17) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (17) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (17) boot:  2 factory          factory app      00 00 00010000 00300000
+I (17) boot:  3 otadata          OTA data         01 00 00310000 00002000
+I (17) boot:  4 ota_0            OTA app          00 10 00320000 00300000
+I (18) boot:  5 ota_1            OTA app          00 11 00800000 00300000
+I (18) boot:  6 ota_2            OTA app          00 12 00b00000 00300000
+I (18) boot:  7 stage            Unknown data     01 40 00e00000 00100000
+I (18) boot:  8 stage2           Unknown data     01 40 00f00000 00100000
+I (19) boot: Defaulting to factory image
+I (19) esp_image: segment 0: paddr=00010020 vaddr=3c020020 size=0b748h ( 46920) map
+I (23) esp_image: segment 1: paddr=0001b770 vaddr=3fc93200 size=03058h ( 12376) load
+I (24) esp_image: segment 2: paddr=0001e7d0 vaddr=40374000 size=01848h (  6216) load
+I (25) esp_image: segment 3: paddr=00020020 vaddr=42000020 size=1af88h (110472) map
+I (31) esp_image: segment 4: paddr=0003afb0 vaddr=40375848 size=0d988h ( 55688) load
+I (35) esp_image: segment 5: paddr=00048940 vaddr=50000000 size=00020h (    32) load
+I (36) boot: Loaded app from partition at offset 0x10000
+W (88) rtcinit: o_code calibration fail
+
+I (46) cpu_start: Multicore app
+I (55) cpu_start: GPIO 44 and 43 are used as console UART I/O pins
+I (56) cpu_start: Pro cpu start user code
+I (57) cpu_start: cpu freq: 160000000 Hz
+I (57) app_init: Application information:
+I (57) app_init: Project name:     mfd_qemu_maint
+I (57) app_init: App version:      1
+I (57) app_init: Compile time:     Dec  6 2026 13:07:13
+I (57) app_init: ELF file SHA256:  6519b0501...
+I (57) app_init: ESP-IDF:          v5.5.6
+I (57) efuse_init: Min chip rev:     v0.0
+I (57) efuse_init: Max chip rev:     v0.99 
+I (57) efuse_init: Chip rev:         v0.3
+I (57) heap_init: Initializing. RAM available for dynamic allocation:
+I (57) heap_init: At 3FC97B78 len 00051B98 (326 KiB): RAM
+I (57) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (57) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (57) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (60) spi_flash: detected chip: issi
+I (60) spi_flash: flash io: dio
+I (61) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (61) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (62) main_task: Started on CPU0
+I (62) main_task: Calling app_main()
+MAINT boot=normal slot=factory request=0 unhealthy_boots=2 crash=0 power=1 reset_class=power-on pending_verify=0
+STUB normal running=factory boot=factory state=no-ota-state version=1
+STUB slot ota_0 state=no-ota-state
+STUB slot ota_1 state=no-ota-state
+STUB slot ota_2 state=no-ota-state
