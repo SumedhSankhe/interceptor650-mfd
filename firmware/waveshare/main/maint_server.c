@@ -274,6 +274,284 @@ static bool send_all(httpd_req_t *req, const char *buf, size_t len) {
     return true;
 }
 
+// The card read and the network send overlap: a reader task fills PSRAM buffers from the card while this task sends the
+// previous one (the card reads at about 0.7 MB/s and the radio sends at about 1.8 MB/s, so in series they add).
+#define DL_BUFS 4
+typedef struct { int idx; size_t len; } dl_item;
+typedef struct {
+    FILE *f;
+    uint64_t remaining;
+    char *buf[DL_BUFS];
+    QueueHandle_t freeq, fullq;
+    SemaphoreHandle_t done;
+    int64_t us_read, us_wait, us_send; // where the time goes (reader: card; sender: waiting for data, sending)
+} dl_ctx;
+
+static void dl_reader(void *arg) {
+    dl_ctx *c = (dl_ctx *)arg;
+    for (;;) {
+        int idx;
+        dl_item item = {-1, 0};
+        if (xQueueReceive(c->freeq, &idx, portMAX_DELAY) != pdTRUE) break;
+        if (idx < 0 || c->remaining == 0) {
+            xQueueSend(c->fullq, &item, portMAX_DELAY);
+            break;
+        }
+        const size_t want = c->remaining < XFER_BYTES ? (size_t)c->remaining : XFER_BYTES;
+        const int64_t tr = esp_timer_get_time();
+        const size_t got = fread(c->buf[idx], 1, want, c->f);
+        c->us_read += esp_timer_get_time() - tr;
+        if (got == 0) {
+            xQueueSend(c->fullq, &item, portMAX_DELAY);
+            break;
+        }
+        c->remaining -= got;
+        item.idx = idx;
+        item.len = got;
+        xQueueSend(c->fullq, &item, portMAX_DELAY);
+    }
+    xSemaphoreGive(c->done);
+    vTaskDelete(NULL);
+}
+
+// Sends `count` bytes from the open file at its current position. Returns the bytes sent; *ok is false on a failed send
+// or a short read.
+static uint64_t send_file_pipelined(httpd_req_t *req, FILE *f, uint64_t count, bool *ok) {
+    dl_ctx c = {.f = f, .remaining = count};
+    c.freeq = xQueueCreate(DL_BUFS + 1, sizeof(int));
+    c.fullq = xQueueCreate(DL_BUFS + 1, sizeof(dl_item));
+    c.done = xSemaphoreCreateBinary();
+    bool ready = c.freeq && c.fullq && c.done;
+    for (int i = 0; i < DL_BUFS && ready; ++i) {
+        c.buf[i] = heap_caps_malloc(XFER_BYTES, MALLOC_CAP_SPIRAM);
+        ready = c.buf[i] != NULL;
+    }
+    uint64_t sent = 0;
+    *ok = ready;
+    if (ready && xTaskCreatePinnedToCore(dl_reader, "dl_read", 4096, &c, 3, NULL, 0) != pdPASS)
+        ready = *ok = false;
+    if (ready) {
+        for (int i = 0; i < DL_BUFS; ++i)
+            xQueueSend(c.freeq, &i, 0);
+        bool failed = false;
+        for (;;) {
+            dl_item item;
+            const int64_t tw = esp_timer_get_time();
+            xQueueReceive(c.fullq, &item, portMAX_DELAY);
+            c.us_wait += esp_timer_get_time() - tw;
+            if (item.idx < 0)
+                break;
+            if (!failed) {
+                const int64_t ts = esp_timer_get_time();
+                failed = !send_all(req, c.buf[item.idx], item.len);
+                c.us_send += esp_timer_get_time() - ts;
+                if (!failed) {
+                    sent += item.len;
+                    touch_activity();
+                } else {
+                    *ok = false;
+                }
+            }
+            int give = failed ? -1 : item.idx; // after a failure the reader is told to stop
+            xQueueSend(c.freeq, &give, portMAX_DELAY);
+        }
+        xSemaphoreTake(c.done, portMAX_DELAY);
+        if (sent < count) *ok = false;
+        printf("MAINT download split read_ms=%lld wait_ms=%lld send_ms=%lld\n", (long long)(c.us_read / 1000),
+               (long long)(c.us_wait / 1000), (long long)(c.us_send / 1000));
+    }
+    for (int i = 0; i < DL_BUFS; ++i)
+        heap_caps_free(c.buf[i]);
+    if (c.freeq) vQueueDelete(c.freeq);
+    if (c.fullq) vQueueDelete(c.fullq);
+    if (c.done) vSemaphoreDelete(c.done);
+    return sent;
+}
+
+// GET /all.tar: every ride log in one request, as a ustar archive (names LOGnnnnn.TXT, mode 0644, the file's size).
+// One TCP connection and one request instead of one per file, and the Content-Length is known up front because every
+// size is read first. No compression: the card read, not the radio, is the limit (see the speed record).
+typedef struct {
+    char name[16];
+    uint32_t size;
+} tar_entry;
+typedef struct {
+    dl_ctx c;
+    tar_entry *list;
+    unsigned count;
+} tar_ctx;
+
+static void tar_header(uint8_t *h, const char *name, uint32_t size) {
+    memset(h, 0, 512);
+    snprintf((char *)h, 100, "%s", name);
+    snprintf((char *)h + 100, 8, "%07o", 0644);
+    snprintf((char *)h + 108, 8, "%07o", 0);
+    snprintf((char *)h + 116, 8, "%07o", 0);
+    snprintf((char *)h + 124, 12, "%011lo", (unsigned long)size);
+    snprintf((char *)h + 136, 12, "%011o", 0);
+    memset(h + 148, ' ', 8);
+    h[156] = '0';
+    memcpy(h + 257, "ustar", 5);
+    memcpy(h + 263, "00", 2);
+    unsigned sum = 0;
+    for (int i = 0; i < 512; ++i) sum += h[i];
+    snprintf((char *)h + 148, 7, "%06o", sum);
+    h[154] = 0;
+    h[155] = ' ';
+}
+
+static void tar_reader(void *arg) {
+    tar_ctx *t = (tar_ctx *)arg;
+    dl_ctx *c = &t->c;
+    int idx = -1;
+    size_t fill = 0; // bytes in the buffer being built
+    bool stop = false;
+    dl_item item = {-1, 0};
+    // Take a free buffer; a negative index from the sender means stop.
+#define TAR_GET()                                                                    \
+    do {                                                                             \
+        if (xQueueReceive(c->freeq, &idx, portMAX_DELAY) != pdTRUE || idx < 0) { stop = true; } \
+        fill = 0;                                                                    \
+    } while (0)
+#define TAR_FLUSH()                                                                  \
+    do {                                                                             \
+        if (!stop && fill) {                                                         \
+            item.idx = idx; item.len = fill;                                         \
+            xQueueSend(c->fullq, &item, portMAX_DELAY);                              \
+            idx = -1; fill = 0;                                                      \
+        }                                                                            \
+    } while (0)
+    TAR_GET();
+    for (unsigned k = 0; k < t->count && !stop; ++k) {
+        char path[48];
+        snprintf(path, sizeof(path), SD_LOGS "/%s", t->list[k].name);
+        FILE *f = fopen(path, "rb");
+        uint32_t size = t->list[k].size;
+        // A file that cannot be opened is archived as empty, so the length announced up front still holds.
+        if (!f) size = 0;
+        uint8_t header[512];
+        tar_header(header, t->list[k].name, size);
+        // header
+        for (size_t off = 0; off < 512 && !stop;) {
+            const size_t n = 512 - off < XFER_BYTES - fill ? 512 - off : XFER_BYTES - fill;
+            memcpy(c->buf[idx] + fill, header + off, n);
+            fill += n; off += n;
+            if (fill == XFER_BYTES) { TAR_FLUSH(); TAR_GET(); }
+        }
+        // data
+        uint32_t left = size;
+        while (left && !stop) {
+            const size_t room = XFER_BYTES - fill;
+            const size_t want = left < room ? left : room;
+            const int64_t tr = esp_timer_get_time();
+            const size_t got = f ? fread(c->buf[idx] + fill, 1, want, f) : 0;
+            c->us_read += esp_timer_get_time() - tr;
+            if (got == 0) { stop = true; c->remaining = 1; break; } // short file: the archive is damaged, flag it
+            fill += got; left -= (uint32_t)got;
+            if (fill == XFER_BYTES) { TAR_FLUSH(); TAR_GET(); }
+        }
+        if (f) fclose(f);
+        // padding to 512
+        size_t pad = (512 - (size % 512)) % 512;
+        while (pad && !stop) {
+            const size_t n = pad < XFER_BYTES - fill ? pad : XFER_BYTES - fill;
+            memset(c->buf[idx] + fill, 0, n);
+            fill += n; pad -= n;
+            if (fill == XFER_BYTES) { TAR_FLUSH(); TAR_GET(); }
+        }
+        touch_activity();
+    }
+    // end of archive: two zero blocks
+    size_t endpad = 1024;
+    while (endpad && !stop) {
+        const size_t n = endpad < XFER_BYTES - fill ? endpad : XFER_BYTES - fill;
+        memset(c->buf[idx] + fill, 0, n);
+        fill += n; endpad -= n;
+        if (fill == XFER_BYTES) { TAR_FLUSH(); TAR_GET(); }
+    }
+    TAR_FLUSH();
+    item.idx = -1; item.len = 0;
+    xQueueSend(c->fullq, &item, portMAX_DELAY);
+    xSemaphoreGive(c->done);
+    vTaskDelete(NULL);
+}
+
+static esp_err_t h_all_tar(httpd_req_t *req) {
+    touch_activity();
+    card_refresh(false);
+    if (!S.card_ok)
+        return httpd_resp_send_err(req, HTTPD_404_NOT_FOUND, "no card");
+    xSemaphoreTake(card_lock, portMAX_DELAY);
+    tar_entry *list = heap_caps_malloc(sizeof(tar_entry) * 2048, MALLOC_CAP_SPIRAM);
+    unsigned count = 0;
+    uint64_t total = 1024;
+    DIR *d = list ? opendir(SD_LOGS) : NULL;
+    for (struct dirent *e; d && count < 2048 && (e = readdir(d));) {
+        if (!mfd_log_name_valid(e->d_name)) continue;
+        char path[sizeof(SD_LOGS) + 2 + sizeof(e->d_name)];
+        struct stat st;
+        snprintf(path, sizeof(path), SD_LOGS "/%s", e->d_name);
+        if (stat(path, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size < 0 || (uint64_t)st.st_size > 0x7fffffffull) continue;
+        snprintf(list[count].name, sizeof(list[count].name), "%.15s", e->d_name); // valid names are at most 12 characters
+        list[count].size = (uint32_t)st.st_size;
+        total += 512 + (((uint64_t)st.st_size + 511) / 512) * 512;
+        ++count;
+    }
+    if (d) closedir(d);
+    static tar_ctx t;
+    memset(&t, 0, sizeof(t));
+    t.list = list;
+    t.count = count;
+    dl_ctx *c = &t.c;
+    c->freeq = xQueueCreate(DL_BUFS + 1, sizeof(int));
+    c->fullq = xQueueCreate(DL_BUFS + 1, sizeof(dl_item));
+    c->done = xSemaphoreCreateBinary();
+    bool ready = list && c->freeq && c->fullq && c->done;
+    for (int i = 0; i < DL_BUFS && ready; ++i) {
+        c->buf[i] = heap_caps_malloc(XFER_BYTES, MALLOC_CAP_SPIRAM);
+        ready = c->buf[i] != NULL;
+    }
+    char head[220];
+    const int hl = snprintf(head, sizeof(head),
+                            "HTTP/1.1 200 OK\r\nContent-Type: application/x-tar\r\nContent-Length: %" PRIu64
+                            "\r\nContent-Disposition: attachment; filename=\"mfd-logs.tar\"\r\nConnection: close\r\n\r\n",
+                            total);
+    uint64_t sent = 0;
+    bool ok = ready && send_all(req, head, (size_t)hl);
+    const int64_t t0 = esp_timer_get_time();
+    if (ok && xTaskCreatePinnedToCore(tar_reader, "tar_read", 4096, &t, 3, NULL, 0) != pdPASS) ok = false;
+    if (ok) {
+        set_state("Sending all logs");
+        for (int i = 0; i < DL_BUFS; ++i) xQueueSend(c->freeq, &i, 0);
+        bool failed = false;
+        for (;;) {
+            dl_item item;
+            xQueueReceive(c->fullq, &item, portMAX_DELAY);
+            if (item.idx < 0) break;
+            if (!failed) {
+                failed = !send_all(req, c->buf[item.idx], item.len);
+                if (!failed) { sent += item.len; touch_activity(); }
+            }
+            int give = failed ? -1 : item.idx;
+            xQueueSend(c->freeq, &give, portMAX_DELAY);
+        }
+        xSemaphoreTake(c->done, portMAX_DELAY);
+        ok = !failed && sent == total && c->remaining == 0;
+    }
+    const int64_t us = esp_timer_get_time() - t0;
+    for (int i = 0; i < DL_BUFS; ++i) heap_caps_free(c->buf[i]);
+    if (c->freeq) vQueueDelete(c->freeq);
+    if (c->fullq) vQueueDelete(c->fullq);
+    if (c->done) vSemaphoreDelete(c->done);
+    heap_caps_free(list);
+    xSemaphoreGive(card_lock);
+    printf("MAINT download-all files=%u bytes=%" PRIu64 " announced=%" PRIu64 " complete=%d ms=%lld kbytes_per_s=%lld\n", count,
+           sent, total, ok, (long long)(us / 1000), us > 0 ? (long long)(sent * 1000000 / us / 1024) : 0);
+    print_mem("download-all-end");
+    set_state("Ready");
+    return ESP_OK;
+}
+
 static esp_err_t h_log_get(httpd_req_t *req) {
     touch_activity();
     const char *uri = req->uri;
@@ -320,12 +598,6 @@ static esp_err_t h_log_get(httpd_req_t *req) {
             return ESP_OK;
         }
     }
-    char *buf = heap_caps_malloc(XFER_BYTES, MALLOC_CAP_SPIRAM);
-    if (!buf) {
-        fclose(f);
-        xSemaphoreGive(card_lock);
-        return httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "no memory");
-    }
     const uint64_t count = size ? last - first + 1 : 0;
     char head[300];
     int hl;
@@ -346,18 +618,11 @@ static esp_err_t h_log_get(httpd_req_t *req) {
     bool ok = send_all(req, head, (size_t)hl) && fseek(f, (long)first, SEEK_SET) == 0;
     uint64_t sent = 0;
     set_state("Sending %s", name);
-    while (ok && sent < count) {
-        const size_t want = count - sent < XFER_BYTES ? (size_t)(count - sent) : XFER_BYTES;
-        const size_t got = fread(buf, 1, want, f);
-        if (got == 0) { ok = false; break; }
-        ok = send_all(req, buf, got);
-        sent += got;
-        touch_activity();
-    }
+    if (ok)
+        sent = send_file_pipelined(req, f, count, &ok);
     const int64_t us = esp_timer_get_time() - t0;
     fclose(f);
     xSemaphoreGive(card_lock);
-    heap_caps_free(buf);
     printf("MAINT download name=%s bytes=%" PRIu64 " range=%d complete=%d ms=%lld kbytes_per_s=%lld\n", name, sent,
            partial, ok && sent == count, (long long)(us / 1000), us > 0 ? (long long)(sent * 1000000 / us / 1024) : 0);
     print_mem("download-end");
@@ -423,6 +688,64 @@ static esp_err_t h_clear(httpd_req_t *req) {
     return send_json(req, "200 OK", body);
 }
 
+#ifdef MFD_MAINT_BENCH
+// Network-only transfer for the speed record: GET /zero/<bytes> streams <bytes> from a PSRAM buffer, no card involved.
+static esp_err_t h_zero(httpd_req_t *req) {
+    touch_activity();
+    const char *n = strrchr(req->uri, '/');
+    const uint64_t total = n ? strtoull(n + 1, NULL, 10) : 0;
+    char *buf = heap_caps_malloc(XFER_BYTES, MALLOC_CAP_SPIRAM);
+    if (!buf || total == 0) {
+        heap_caps_free(buf);
+        return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "bytes");
+    }
+    memset(buf, 0x5a, XFER_BYTES);
+    char head[160];
+    const int hl = snprintf(head, sizeof(head),
+                            "HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: %" PRIu64
+                            "\r\nConnection: close\r\n\r\n", total);
+    const int64_t t0 = esp_timer_get_time();
+    bool ok = send_all(req, head, (size_t)hl);
+    uint64_t sent = 0;
+    while (ok && sent < total) {
+        const size_t c = total - sent < XFER_BYTES ? (size_t)(total - sent) : XFER_BYTES;
+        ok = send_all(req, buf, c);
+        sent += c;
+        touch_activity();
+    }
+    const int64_t us = esp_timer_get_time() - t0;
+    heap_caps_free(buf);
+    printf("MAINT zero bytes=%" PRIu64 " ok=%d ms=%lld kbytes_per_s=%lld\n", sent, ok, (long long)(us / 1000),
+           us > 0 ? (long long)(sent * 1000000 / us / 1024) : 0);
+    return ESP_OK;
+}
+
+// Card-read-only timing: `readbench <name> [chunk_kb]` reads the file with a PSRAM buffer and no network.
+static void readbench_command(const char *arg) {
+    char name[24] = {0};
+    unsigned kb = 16;
+    char where[8] = "psram";
+    sscanf(arg, "%23s %u %7s", name, &kb, where);
+    const bool internal = !strcmp(where, "dma");
+    if (!mfd_log_name_valid(name) || kb < 1 || kb > 256) { printf("MAINT readbench error=args\n"); return; }
+    card_refresh(true);
+    xSemaphoreTake(card_lock, portMAX_DELAY);
+    char path[48];
+    snprintf(path, sizeof(path), SD_LOGS "/%s", name);
+    FILE *f = fopen(path, "rb");
+    char *buf = heap_caps_malloc((size_t)kb * 1024, internal ? (MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL) : MALLOC_CAP_SPIRAM);
+    uint64_t total = 0;
+    const int64_t t0 = esp_timer_get_time();
+    for (size_t n; f && buf && (n = fread(buf, 1, (size_t)kb * 1024, f)) > 0;) total += n;
+    const int64_t us = esp_timer_get_time() - t0;
+    if (f) fclose(f);
+    heap_caps_free(buf);
+    xSemaphoreGive(card_lock);
+    printf("MAINT readbench name=%s chunk_kb=%u buf=%s bytes=%" PRIu64 " ms=%lld kbytes_per_s=%lld\n", name, kb, where, total,
+           (long long)(us / 1000), us > 0 ? (long long)(total * 1000000 / us / 1024) : 0);
+}
+#endif
+
 static esp_err_t h_exit(httpd_req_t *req) {
     send_json(req, "200 OK", "{\"ok\":true,\"restarting\":true}");
     S.exit_requested = true;
@@ -469,7 +792,7 @@ static esp_err_t h_update(httpd_req_t *req) {
     size_t received = 0;
     const char *fail = NULL;
     const int64_t t0 = esp_timer_get_time();
-    int64_t t_recv = 0, t_hash = 0, t_write = 0;
+    int64_t t_recv = 0, t_hash = 0, t_write = 0, t_begin = 0;
     set_state("Receiving firmware 0%%");
     while (received < (size_t)total) {
         size_t want = (size_t)total - received;
@@ -486,7 +809,9 @@ static esp_err_t h_update(httpd_req_t *req) {
             // The first read carries at least the 24-byte header unless the sender splits it absurdly small.
             const mfd_upload_result hdr = mfd_upload_check_header((const uint8_t *)buf, (size_t)n);
             if (hdr != MFD_UPLOAD_OK) { fail = mfd_upload_name(hdr); break; }
+            const int64_t tbg = esp_timer_get_time();
             if (esp_ota_begin(target, (size_t)total, &handle) != ESP_OK) { fail = "ota-begin-failed"; break; }
+            t_begin = esp_timer_get_time() - tbg;
             begun = true;
         }
         const int64_t tb = esp_timer_get_time();
@@ -530,11 +855,11 @@ static esp_err_t h_update(httpd_req_t *req) {
     char body[400];
     snprintf(body, sizeof(body),
              "{\"ok\":true,\"slot\":\"%s\",\"bytes\":%u,\"sha256\":\"%s\",\"digest_checked\":%s,\"version\":\"%.31s\","
-             "\"recv_ms\":%lld,\"hash_ms\":%lld,\"write_ms\":%lld,\"end_verify_ms\":%lld,\"restarting\":true}",
+             "\"begin_ms\":%lld,\"recv_ms\":%lld,\"hash_ms\":%lld,\"write_ms\":%lld,\"end_verify_ms\":%lld,\"restarting\":true}",
              mfd_slot_name(slot_of(target)), (unsigned)received, hex, have_digest ? "true" : "false", desc.version,
-             (long long)(t_recv / 1000), (long long)(t_hash / 1000), (long long)(t_write / 1000),
-             (long long)(t_end / 1000));
-    printf("MAINT update timing recv_ms=%lld hash_ms=%lld write_ms=%lld end_verify_ms=%lld\n", (long long)(t_recv / 1000),
+             (long long)(t_begin / 1000), (long long)(t_recv / 1000), (long long)(t_hash / 1000),
+             (long long)(t_write / 1000), (long long)(t_end / 1000));
+    printf("MAINT update timing begin_ms=%lld recv_ms=%lld hash_ms=%lld write_ms=%lld end_verify_ms=%lld\n", (long long)(t_begin / 1000), (long long)(t_recv / 1000),
            (long long)(t_hash / 1000), (long long)(t_write / 1000), (long long)(t_end / 1000));
     printf("MAINT update ok=1 slot=%s bytes=%u ms=%lld kbytes_per_s=%lld sha256=%s digest_checked=%d version=%.31s\n",
            mfd_slot_name(slot_of(target)), (unsigned)received, (long long)(us / 1000),
@@ -625,7 +950,7 @@ static esp_err_t server_start(void) {
     c.stack_size = 8192; // internal: the handlers call flash-write code (esp_ota_write)
     c.core_id = 1;       // the Wi-Fi task is on core 0; BLE never runs in this boot
     c.max_open_sockets = 3; // httpd needs 3 of the CONFIG_LWIP_MAX_SOCKETS for itself; one client plus the self-test
-    c.max_uri_handlers = 8;
+    c.max_uri_handlers = 10;
     c.lru_purge_enable = true;
     c.recv_wait_timeout = 10;
     c.send_wait_timeout = 10;
@@ -638,9 +963,13 @@ static esp_err_t server_start(void) {
         {.uri = "/status", .method = HTTP_GET, .handler = h_status},
         {.uri = "/logs", .method = HTTP_GET, .handler = h_logs},
         {.uri = "/log/*", .method = HTTP_GET, .handler = h_log_get},
+        {.uri = "/all.tar", .method = HTTP_GET, .handler = h_all_tar},
         {.uri = "/clear", .method = HTTP_POST, .handler = h_clear},
         {.uri = "/update", .method = HTTP_POST, .handler = h_update},
         {.uri = "/exit", .method = HTTP_POST, .handler = h_exit},
+#ifdef MFD_MAINT_BENCH
+        {.uri = "/zero/*", .method = HTTP_GET, .handler = h_zero},
+#endif
     };
     for (size_t i = 0; i < sizeof(uris) / sizeof(uris[0]); ++i)
         httpd_register_uri_handler(server, &uris[i]);
@@ -775,6 +1104,8 @@ static void console_task(void *arg) {
 #ifdef MFD_MAINT_BENCH
         } else if (!strncmp(line, "mkbench ", 8)) {
             bench_command(line + 8);
+        } else if (!strncmp(line, "readbench ", 10)) {
+            readbench_command(line + 10);
 #endif
         } else if (!strcmp(line, "showpass")) {
             printf("MAINT ssid=%s password=%s stored=%d\n", S.ssid, S.pass, S.pass_stored);

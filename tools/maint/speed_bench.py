@@ -40,7 +40,7 @@ def verify(name, seed, size, data):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("what", choices=["file10", "set", "clear", "small"])
+    p.add_argument("what", choices=["file10", "set", "clear", "small", "tar"])
     p.add_argument("--host", default="192.168.4.1")
     a = p.parse_args()
     if a.what == "file10":
@@ -50,6 +50,32 @@ def main():
         print(json.dumps({"what": "file10", "bytes": len(data), "listed": size, "seconds": round(secs, 3),
                           "first_byte_s": round(first, 3), "kib_per_s": round(len(data) / 1024 / secs, 1),
                           "verified_against_pc_generator": verify("LOG90000.TXT", 0, size, data)}))
+    elif a.what == "tar":
+        import io, tarfile
+        start = time.monotonic()
+        conn, resp = mc.request(a.host, "GET", "/all.tar", timeout=60)
+        announced = int(resp.getheader("Content-Length"))
+        data = bytearray()
+        while True:
+            chunk = resp.read(65536)
+            if not chunk:
+                break
+            data += chunk
+        secs = time.monotonic() - start
+        conn.close()
+        files = {name: (seed, size) for name, seed, size in bc.set_files()}
+        members = bad = other = 0
+        with tarfile.open(fileobj=io.BytesIO(bytes(data))) as t:
+            for m in t:
+                if m.name not in files:  # a log the live image wrote after power-on: not checkable against the generator
+                    other += 1
+                    continue
+                members += 1
+                seed, size = files[m.name]
+                if m.size != size or not verify(m.name, seed, size, t.extractfile(m).read()):
+                    bad += 1
+        print(json.dumps({"what": "tar", "announced": announced, "bytes": len(data), "seconds": round(secs, 3),
+                          "kib_per_s": round(len(data) / 1024 / secs, 1), "members_checked": members, "bad_members": bad, "other_members": other}))
     elif a.what == "small":
         for k in (1, 2, 3):  # the smallest generated files: time is almost all per-request overhead
             name, seed, size = bc.set_files()[k - 1]

@@ -36,6 +36,12 @@
 
 static volatile bool running;
 static bool bus_ready;
+// SPI clock for the card. 0 keeps the driver default (20 MHz), which is what live and the ride logger use; only the
+// maintenance mount (sd_maint_mount) raises it (issue #116 performance phase).
+static uint32_t mount_freq_khz;
+#ifndef MFD_MAINT_SD_KHZ
+#define MFD_MAINT_SD_KHZ 20000
+#endif
 
 static esp_err_t bus_init(void) {
     if (bus_ready)
@@ -68,6 +74,7 @@ static esp_err_t mount(bool format, sdmmc_card_t **card) {
     };
     sdmmc_host_t host = SDSPI_HOST_DEFAULT();
     host.slot = SD_HOST;
+    if (mount_freq_khz) host.max_freq_khz = (int)mount_freq_khz;
     sdspi_device_config_t slot = SDSPI_DEVICE_CONFIG_DEFAULT();
     slot.gpio_cs = PIN_CS;
     slot.host_id = SD_HOST;
@@ -156,7 +163,9 @@ esp_err_t sd_maint_mount(void) {
     if (maint_card)
         return ESP_OK;
     sdmmc_card_t *card = NULL;
+    mount_freq_khz = MFD_MAINT_SD_KHZ;
     const esp_err_t err = mount(false, &card); // never formats
+    mount_freq_khz = 0;
     if (err == ESP_OK)
         maint_card = card;
     return err;
