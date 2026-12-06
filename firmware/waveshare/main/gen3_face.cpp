@@ -709,40 +709,35 @@ std::string exit_text(const NavigationSnapshot &nav) {
     return nav.exit_number ? std::to_string(*nav.exit_number) : std::string(gen2::dash);
 }
 
-// The bottom line: route distance remaining, or a phone warning or the reconnect state taking it over.
+// The bottom line (owner, 2026-12-06): the route distance remaining at 30 px with an icon before it. The icon is the
+// destination flag, or a phone state in its place: a recent phone warning (phone battery low, no mobile data, in the
+// alert colour) wins in every state, then the reconnect state. Phone states are icons only, no words; with no
+// distance to show the icon stands alone. Phone offline draws nothing here: the screen already shows the large
+// crossed-out phone. The line box is centred on the old 30 px line at `top`.
 void bottom_line(const ApplicationSnapshot &s, const NavExtras &x, g3::GuidanceView view, int top, const Palette &p) {
     const lv_img_dsc_t *ic = nullptr;
-    std::string t;
     unsigned color = p.secondary;
-    bool big = false;
-    if (x.warning == pod::PhoneWarning::PhoneBatteryLow) {  // a recent warning wins in every state
+    if (x.warning == pod::PhoneWarning::PhoneBatteryLow) {
         ic = &gen3_icon_lowbat;
-        t = g3::text::nav_lowbat;
         color = p.alert;
     } else if (x.warning == pod::PhoneWarning::NoMobileData) {
         ic = &gen3_icon_nodata;
-        t = g3::text::nav_nodata;
         color = p.alert;
-    } else if (view == g3::GuidanceView::Offline) {
-        t = g3::text::nav_offline;
     } else if (view == g3::GuidanceView::Reconnecting) {
         ic = &gen3_icon_phoneoff;
-        t = g3::text::nav_reconnecting;
-    } else if (view == g3::GuidanceView::Live && x.fresh && x.e.remaining_m) {
-        ic = &gen3_icon_flag;
-        t = display_distance(*x.e.remaining_m, nav_unit(s, x));
-        big = true;
-    } else {
-        return;
     }
-    // The route distance is 30 px (owner, 2026-12-06), centred on the same line as the 23 px warnings, which stay
-    // smaller so the longest ("Phone battery low") still fits the circle at the Hybrid bottom line.
-    const lv_font_t *font = big ? &gen3_l30 : &gen3_l23;
-    const int lh = big ? 36 : 30, line_top = top - (lh - 30) / 2;
-    const int wi = ic ? int(ic->header.w) : 0, wt = text_width(t, font);
-    const int left = centre - (wi + (wi ? 9 : 0) + wt) / 2;
-    if (ic) icon(ic, left, line_top + (lh - int(ic->header.h)) / 2, color);
-    text(t, font, left + wi + (wi ? 9 : 0) + wt / 2, line_top, lh, color);
+    std::string t;
+    if (view == g3::GuidanceView::Live && x.fresh && x.e.remaining_m) {
+        t = display_distance(*x.e.remaining_m, nav_unit(s, x));
+        if (!ic) ic = &gen3_icon_flag;
+    }
+    if (!ic) return;
+    constexpr int lh = 36, gap = 9;
+    const int line_top = top - (lh - 30) / 2;
+    const int wi = int(ic->header.w), wt = t.empty() ? 0 : text_width(t, &gen3_l30);
+    const int left = centre - (wi + (wt ? gap + wt : 0)) / 2;
+    icon(ic, left, line_top + (lh - int(ic->header.h)) / 2, color);
+    if (wt) text(t, &gen3_l30, left + wi + gap + wt / 2, line_top, lh, p.secondary);
 }
 
 void then_icon(Maneuver m, int left, int top, unsigned size, unsigned color) { maneuver_icon(m, left, top, size, color, 1); }

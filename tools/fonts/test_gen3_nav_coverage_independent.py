@@ -144,7 +144,9 @@ class DistanceGlyphs(Base):
 
 
 class Labels(Base):
-    NAV = ("nav_exit", "nav_then", "nav_call", "nav_lowbat", "nav_nodata", "nav_reconnecting", "nav_offline")
+    NAV = ("nav_exit", "nav_then", "nav_next", "nav_call")
+    # Phone states on the bottom line are icons only since 2026-12-06 (owner): no words to cover.
+    ICON_ONLY = ("nav_lowbat", "nav_nodata", "nav_reconnecting", "nav_offline")
 
     def test_nav_labels_are_in_the_font_they_name(self):
         labels = gen3_labels()
@@ -155,17 +157,21 @@ class Labels(Base):
                 self.assert_covers(font, string, f"{ident} {string!r}")
 
     def test_nav_labels_are_drawn_with_the_font_the_face_uses(self):
-        # gen3_face.cpp draws nav_exit and nav_then with gen3_l19 and the bottom-line words with gen3_l23.
+        # gen3_face.cpp draws nav_exit, nav_then and nav_next with gen3_l19. The bottom line's phone states are icons
+        # (lowbat, nodata, phoneoff) and its route distance is gen3_l30.
         labels = gen3_labels()
-        self.assertEqual(labels["nav_exit"][0], "gen3_l19")
-        self.assertEqual(labels["nav_then"][0], "gen3_l19")
-        for ident in ("nav_call", "nav_lowbat", "nav_nodata", "nav_reconnecting", "nav_offline"):
-            self.assertEqual(labels[ident][0], "gen3_l23")
+        for ident in ("nav_exit", "nav_then", "nav_next"):
+            self.assertEqual(labels[ident][0], "gen3_l19")
+        self.assertEqual(labels["nav_call"][0], "gen3_l23")
         face = (MAIN / "gen3_face.cpp").read_text(encoding="utf-8")
-        for ident in ("nav_exit", "nav_then"):
+        for ident in ("nav_exit", "nav_then", "nav_next"):
             self.assertRegex(face, rf"g3::text::{ident}, &gen3_l19")
-        for ident in ("nav_lowbat", "nav_nodata", "nav_reconnecting", "nav_offline"):
-            self.assertIn(f"g3::text::{ident}", face)
+        for ident in self.ICON_ONLY:
+            self.assertNotIn(ident, labels)
+            self.assertNotIn(f"g3::text::{ident}", face)
+        for icon in ("gen3_icon_lowbat", "gen3_icon_nodata", "gen3_icon_phoneoff", "gen3_icon_flag"):
+            self.assertIn(f"&{icon}", face)
+        self.assert_covers("gen3_l30", "0123456789. mikft", "route distance remaining at 30 px")
 
     def test_hybrid_tile_headers_l19(self):
         # draw_hybrid draws temperature_header (unit_c / unit_f) and unit_v with gen3_l19, not gen3_l23.
