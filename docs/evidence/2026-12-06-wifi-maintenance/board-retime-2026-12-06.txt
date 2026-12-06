@@ -1,3 +1,4 @@
+Note: the image line shows -dirty because the working tree held only the verification record and new untracked evidence files when the maint-bench build started; all firmware and tool sources were at commit e01a1c33c574 (see the record).
 card before => 62 files, 25231959 B: LOG00001.TXT:188936, LOG00002.TXT:17131, LOG90000.TXT:10000000, LOG90001.TXT:74273, LOG90002.TXT:2177, LOG90003.TXT:12974, LOG90004.TXT:12910, LOG90005.TXT:12910
 image => v0.1.0-32-ge01a1c33c574-dirty factory maintenance-requested
 mkbench => ['MAINT mkbench ok=1 files=329 bytes=73337779 ms=81553 kbytes_per_s=878']

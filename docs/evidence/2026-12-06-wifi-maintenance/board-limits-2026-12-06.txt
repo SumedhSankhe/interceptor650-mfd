@@ -26,4 +26,4 @@ MAINT boot=normal slot=ota_1 request=0 unhealthy_boots=3 crash=2 power=0 reset_c
 MAINT test-fault=crash-in-normal-boot
 MAINT boot=maintenance-failed-boots slot=ota_1 request=0 unhealthy_boots=4 crash=3 power=0 reset_class=crash pending_verify=0
 
---- Result: six USB resets did not enter maintenance (counts: total rises, crash 0, power 0); the crashing image entered maintenance on the boot after its third crash (crash=3), not before; the page was reachable with no other input; the clean live was then uploaded and confirmed (slot ota_2).
+--- Result: six USB resets did not enter maintenance (counts: total rises, crash 0, power 0); the crashing image crashed four times (its first boot came from the software restart after the update, class other; the next three were crash-class) and the fifth boot, the fourth crash-class boot, found crash=3 and entered maintenance, not before; the page was reachable with no other input; the clean live was then uploaded and confirmed (slot ota_2).
