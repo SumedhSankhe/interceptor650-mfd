@@ -137,7 +137,7 @@ The Wi-Fi tests joined the access point from this PC's own Wi-Fi adapter with a 
 
 ## Speed (phase 1 baseline)
 
-Method for everything below: client is this Windows PC's Intel Wi-Fi 6E adapter, joined to the board's access point (802.11n, channel 1, link rate 150 Mbit/s each way as Windows reports it, signal 99 % by `netsh`; the distance was not measured). The board is powered from this PC's USB port, nothing else running on it. The card is a 64 GB SDHC at 20 MHz SPI. The image is `maint-bench` (`live` plus the `mkbench` test-file generator; same maintenance code). Every figure is one run unless noted; there is no repeat, so treat each as about ±10 %.
+Method for everything below: client is this Windows PC's Intel Wi-Fi 6E adapter, joined to the board's access point (802.11n, channel 1, link rate 150 Mbit/s each way as Windows reports it, signal 99 % by `netsh`; the distance was not measured). The board is powered from this PC's USB port, nothing else running on it. The card is a 64 GB SDHC at 20 MHz SPI. The image is `maint-bench` (`live` plus the `mkbench` test-file generator and the `/zero`, `readbench` bench commands; same maintenance code as `live`, with the phase 1 serial read-then-send download). Every figure is one run unless noted; there is no repeat, so treat each as about ±10 %.
 
 **How each transferred byte was verified.** The test files are written by the board from a seeded generator (`mkbench`) and the PC regenerates the same bytes (`tools/maint/bench_content.py`, with a host test that the first words match the C generator). Each download is hashed and compared with that regeneration, never with another Wi-Fi copy. The real-log downloads in the first section are compared against copies read earlier over USB with their own CRC.
 
@@ -159,6 +159,52 @@ What these say: raw throughput is about 400 to 480 KiB/s, well under the link ra
 
 Not measured: a phone as the client; distance; other channels; the card at a higher clock; the throughput with the PC's other traffic; memory during the set download (the last readings were with internal minimum 68,724 B).
 
+
+## Performance phase (2026-12-06)
+
+Target: on the motorcycle the engine idles for the whole session, so shorter is better, and internal RAM is the scarce resource. Same conditions and verification as the Speed section above (generated files regenerated on the PC; one change at a time, each flashed and run on the board; the noise between runs of the same build is large, 10 to 20 %, so a change needs a clear margin to count).
+
+### Where the time went (measured before changing anything)
+
+| Part | Rate | How measured |
+|---|---|---|
+| Radio plus TCP alone (`GET /zero/10000000`, PSRAM buffer, no card) | 1.66 to 2.4 MiB/s | five runs, PC client |
+| Card read alone (`readbench`, no network) | 576 to 813 KiB/s | 13.4 to 17 s for 10 MB, with 16 KB or 64 KB PSRAM buffers or 16 or 32 KB internal DMA buffers (no systematic difference) |
+| Card write (`mkbench`) | 881 to 1,005 KiB/s | |
+| A download, card read then send in series (phase 1) | 320 to 490 KiB/s, five runs averaging about 430 | the harmonic sum of the two rates above predicts about 515 |
+
+So the card, not the radio, sets the pace: reading 10 MB takes about 14 s and the link needs about 5 s. The card is on SPI at 20 MHz; with a raw SPI byte rate of 2.5 MB/s it delivers a quarter of it through the SD-SPI driver and FatFs. Per-file overhead is small (22 ms per request, 4 % of the 329-file set).
+
+### Changes, one at a time
+
+| Change | Result | Decision |
+|---|---|---|
+| SPI clock 40 MHz for the maintenance mount (live and the ride logger untouched) | the card does not initialise: `ESP_ERR_INVALID_RESPONSE` | dropped |
+| SPI clock 26.67 MHz (the next step below 40) | the same failure; 20 MHz is the highest that works on this board | dropped |
+| Internal DMA-capable read buffer instead of PSRAM | 658 and 796 KiB/s against 721 to 813: no gain, and it costs internal RAM | dropped |
+| 64 KB read chunk instead of 16 KB | 576 to 729 KiB/s: no gain | dropped |
+| Reader task overlapping card read with send (4 x 16 KB PSRAM buffers, one 4 KB internal stack), not pinned | 284 to 487 KiB/s over two runs: not distinguishable from the baseline | kept as the base for the next row |
+| The same, reader pinned to core 0 (with the Wi-Fi task; httpd stays on core 1) | 10 MB: 454, 509, 544 KiB/s, then in the final build 509, 462, 461 (mean 477, against about 430 before: about +11 %). The 329-file set: 158.5 s against 172.4 s (+9 %) | **kept** |
+| `/all.tar`: all logs in one request (ustar, Content-Length known up front) | 83.6 MB, all 329 checked members match the PC generator, 182 s = 448.6 KiB/s: the same rate as one file at a time, because per-request overhead is only 4 % | **kept** for convenience (one request, one file, no per-file clicking), not for speed |
+| Range requests for resume | tested on the board this phase: a request from byte 5,000,000 returned 206 with `Content-Range`, the 5,000,000 bytes matched the generator; a request past the end returned 416 | kept (from phase 1; now tested) |
+| Firmware upload: `OTA_WITH_SEQUENTIAL_WRITES` (erase as it goes, instead of erasing the slot first) | 17.9 s against 12.8 to 13.1 s | dropped |
+| Firmware upload: a writer task so the receive overlaps the flash erase and write | 12.82 to 12.93 s against 12.79 to 13.1 s: no gain | dropped (reverted). Flash erase and write stop both cores, so the radio does not receive while they run |
+| Compression | not adopted. The only compressor in the ESP32-S3 ROM (miniz `tdefl_compress_mem_to_output`) returned failure at once when called here, and a software deflate was not written. Real logs compress 6.9 times with zlib level 1 on the PC (76.5 MB to 11.0 MB), but the card read is about 70 % of the download time and compression does not shorten it; the gain would only come from taking the send off the contended path, at most 25 to 30 % | not done; the best remaining idea |
+| TCP window, Wi-Fi buffers, bandwidth | not changed: the link alone is 3 to 4 times faster than the card | not needed |
+
+Upload, where the time goes (three runs): erase 3.40 to 3.43 s, receive 1.35 to 1.78 s, SHA-256 0.18 s, flash write 7.24 s, image verify 0.18 s, whole request 12.8 to 13.1 s. Erase plus write is flash-bound at about 10.6 s for 2.8 MB.
+
+### Final figures against the phase 1 baseline
+
+| | Phase 1 baseline | After | Change |
+|---|---|---|---|
+| 10 MB file, mean (runs) | about 23.6 s (five runs, 19.9 to 30.4 s) | 20.5 s (three runs, 19.2 to 21.2 s) | about 13 % shorter |
+| 329-file set, 73.3 MB | 172.4 s, 415 KiB/s | 158.5 s, 452 KiB/s | 8 % shorter |
+| All logs in one request | n/a | 83.6 MB in 182 s, 449 KiB/s | one request |
+| Upload, 2.83 MB | 13.3 s | 12.8 to 13.1 s | none |
+| Clear, 329 files | 10.1 s | 7.6 s for 331 files and 83 MB | within noise |
+
+Memory, in the same maintenance mode: internal free during a download 109,527 B, minimum 68,556 B, largest block 31,744 B, PSRAM free 5.55 MB (phase 1: 111,759 / 76,076 / 34,816 / 5.57 MB). The 7.5 KB lower minimum comes with the `maint-bench` image (about 2.6 KB more static data and code, bench endpoints and the reader task's 4 KB stack); it was not separated further. The new buffers are PSRAM (4 x 16 KB for a download). Normal `live` is unchanged by this phase except for the code that is linked: the SD-SPI clock hook is inactive outside the maintenance mount, and the final `live` image is 2,828,272 B (SHA-256 `afde198a814c13e2f2062cd2e94c76c29439142ec65de9e013bcb52554ee1ea1`).
 
 ## Memory
 
