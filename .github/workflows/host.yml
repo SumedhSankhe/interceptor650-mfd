@@ -75,6 +75,8 @@ jobs:
           g++ "${flags[@]}" firmware/test/obd_parameters_test.cpp -o simulator/build/obd_parameters_test
           g++ "${flags[@]}" firmware/test/obd_mode09_test.cpp -o simulator/build/obd_mode09_test
           g++ "${flags[@]}" firmware/test/obd_view_test.cpp -o simulator/build/obd_view_test
+          simulator/build/obd_end_to_end_test
+          g++ "${flags[@]}" firmware/test/obd_end_to_end_test.cpp -o simulator/build/obd_end_to_end_test
           g++ "${flags[@]}" firmware/test/uds_scan_test.cpp -o simulator/build/uds_scan_test
           g++ "${flags[@]}" firmware/test/hmi_test.cpp -o simulator/build/hmi_test
           g++ "${flags[@]}" firmware/test/hmi_navigator_test.cpp -o simulator/build/hmi_navigator_test

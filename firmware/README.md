@@ -72,7 +72,7 @@ From the repository root, on a machine with g++:
 
 ```sh
 mkdir -p simulator/build
-for t in obd_test obd_decision_test obd_acquisition_test obd_dtc_test obd_parameters_test obd_mode09_test obd_view_test hmi_test hmi_navigator_test gen2_test; do
+for t in obd_test obd_decision_test obd_acquisition_test obd_dtc_test obd_parameters_test obd_mode09_test obd_view_test obd_end_to_end_test hmi_test hmi_navigator_test gen2_test; do
   g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/include firmware/test/$t.cpp -o simulator/build/$t && simulator/build/$t
 done
 python3 -m unittest discover -s tools/ble -p "test_*.py"
