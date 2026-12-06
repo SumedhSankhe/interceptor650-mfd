@@ -140,6 +140,14 @@ ANCS mem t_us=<n> phase=<token> free_int=<B> largest_int=<B> min_int=<B> free_ps
   - `sd probe`, and `sd format`, which **erases** the card. Both are refused while the logger has the card.
 - **Cost:** about 70 KB of flash for FAT; the internal-heap minimum falls from about 77.5 KB to about 68 KB, and to about 60.6 KB during a download.
 
+## Board health log (#151, logging only)
+
+`-DMFD_HEALTH_LOG=ON` (default OFF; set by `live`; needs `MFD_OBD_PHONE` and `MFD_SD_LOG`) adds `board_health.cpp`. It writes two kinds of line to the console, and so to the ride log. Nothing is shown on the display and nothing acts on a value.
+
+- **Once per boot**, right after the logger starts: `health reset_reason=<esp_reset_reason value> reset_name=<name>`.
+- **Every 10 s** (`mfd::health::kIntervalMs`): one `health uptime_ms=…` line with the internal heap and PSRAM (free, lifetime minimum, largest block), the on-chip temperature (the chip, not the air), the card (state, write errors, slowest write since the last line, free space) and the adapter and phone links (state, disconnects since boot, RSSI while up). A value that could not be read is `-`, never `0`. Field order and units: [`health_log.hpp`](../include/mfd/health_log.hpp), tested by `firmware/test/health_log_test.cpp`; `tools/bike/summarize.py` reads both lines.
+- **Independence:** one task at priority 1; no OBD request and no packet to the adapter or phone (the RSSI is the controller's own figure). The record, watchdog list, size cost and the bench steps still to do are in [docs/verification-health-log.md](../../docs/verification-health-log.md).
+
 ## Identifier scanner (#130, local only)
 
 `firmware/build.sh scanner` is `live` plus `-DMFD_SCANNER=ON`: the adapter link is owned by a read-only UDS service 0x22 identifier scan (`scanner.cpp`) instead of the OBD acquisition. It is not in `all` or CI. It lives in the `ota_0` slot of the OTA partition table (`partitions.csv`: `live` stays at 0x10000, `nvs` unchanged); the console commands `scanner` (in `live`) and `live` (in the scanner) switch the boot slot. Design, flash steps and log format: [docs/research/did-scanner.md](../../docs/research/did-scanner.md). The partition table needs one full USB flash to adopt.

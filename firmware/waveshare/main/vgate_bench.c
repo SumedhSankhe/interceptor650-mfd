@@ -35,6 +35,9 @@
 #include "services/gap/ble_svc_gap.h"
 #include "services/gatt/ble_svc_gatt.h"
 #include "vgate_bench.h"
+#ifdef MFD_HEALTH_LOG
+#include "board_health.h"
+#endif
 #if defined(MFD_VGATE_CTS_BENCH) || defined(MFD_OBD_PHONE)
 #include "cts_bench.h" // the phone-side advertiser on the same host (#126)
 #endif
@@ -119,6 +122,20 @@ static const char *volatile drop_why;
 static int gap_event(struct ble_gap_event *event, void *arg);
 
 bool vgate_link_connected(void) { return conn != BLE_HS_CONN_HANDLE_NONE; }
+
+#ifdef MFD_HEALTH_LOG
+// Board health line (board_health.cpp, issue #151). Any task. Reads the cached link state only. The RSSI is the local
+// controller's figure (HCI Read RSSI), not a request to the adapter.
+bool vgate_link_health(struct board_link_health *out) {
+    const uint16_t handle = conn;
+    out->up = handle != BLE_HS_CONN_HANDLE_NONE;
+    out->disconnects = __atomic_load_n(&n_drops, __ATOMIC_RELAXED);
+    int8_t rssi = 0;
+    out->rssi_valid = out->up && ble_gap_conn_rssi(handle, &rssi) == 0;
+    out->rssi_dbm = out->rssi_valid ? rssi : 0;
+    return true;
+}
+#endif
 
 // The phone-side advertiser is held off while a connect is pending beside a linked phone (#126; cts_bench.c,
 // mfd/ble_adv_gate.h). These run on the host task; images without the phone link have no advertiser beside this link.

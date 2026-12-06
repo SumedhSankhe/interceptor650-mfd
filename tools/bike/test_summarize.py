@@ -75,6 +75,44 @@ class SummarizeTest(unittest.TestCase):
         self.assertIn("rpm", r)
         self.assertIn("applied {'active': 1}", r)
 
+    def _card(self, lines):
+        import os
+        import tempfile
+        with tempfile.NamedTemporaryFile("w", suffix=".TXT", delete=False) as f:
+            f.write("\n".join(lines) + "\n")
+            path = f.name
+        try:
+            return summarize.summarize(summarize.parse(path))
+        finally:
+            os.unlink(path)
+
+    def test_board_health(self):
+        lines = [
+            "+0.900 I (900) health: health reset_reason=9 reset_name=BROWNOUT",
+            "+10.000 I (10000) health: health uptime_ms=10000 int_free=60000 int_min=55400 int_big=30000 "
+            "psram_free=7000000 psram_min=6900000 psram_big=6500000 chip_temp_c=41.5 sd=on sd_werr=0 "
+            "sd_wslow_ms=12 sd_free_kb=15000000 obd=up obd_disc=0 obd_rssi=-61 phone=down phone_disc=1 phone_rssi=-",
+            "+20.000 I (20000) health: health uptime_ms=20000 int_free=59000 int_min=54000 int_big=29000 "
+            "psram_free=7000000 psram_min=6900000 psram_big=6500000 chip_temp_c=- sd=on sd_werr=1 "
+            "sd_wslow_ms=- sd_free_kb=15000000 obd=up obd_disc=2 obd_rssi=-70 phone=up phone_disc=1 phone_rssi=-48",
+        ]
+        r = self._card(lines)
+        self.assertIn("boot reset: BROWNOUT (esp_reset_reason 9)", r)
+        self.assertIn("health lines: 2", r)
+        self.assertIn("int_min: min 54000 max 55400 last 54000 B (internal heap, lifetime minimum)", r)
+        # A missing reading is not a 0: one temperature of 41.5, one line without it.
+        self.assertIn("chip_temp_c: min 41.5 max 41.5 last 41.5 C (chip, not ambient); missing on 1 of 2 lines", r)
+        self.assertIn("sd_wslow_ms: min 12 max 12 last 12 ms (slowest card write per interval); missing on 1 of 2", r)
+        self.assertIn("sd_werr (card write errors, cumulative): last 1", r)
+        self.assertIn("obd link per line: {'up': 2}; disconnects since boot: 2; RSSI -70 to -61 dBm over 2 lines", r)
+        self.assertIn("phone link per line: {'down': 1, 'up': 1}; disconnects since boot: 1; "
+                      "RSSI -48 to -48 dBm over 1 lines", r)
+        self.assertIn("Boots seen 0", r)  # the reset line is not a boot marker of its own
+
+    def test_no_health_lines(self):
+        r = self._card(["+1.000 CTS boot us=1"])
+        self.assertIn("no reset-reason line", r)
+
     def test_empty(self):
         self.assertIn("No stamped lines", summarize.summarize(iter(())))
 

@@ -92,6 +92,59 @@ def fields(text):
     return dict(KV.findall(text))
 
 
+HEALTH_KEYS = ("int_free", "int_min", "int_big", "psram_free", "psram_min", "psram_big", "chip_temp_c", "sd_werr",
+               "sd_wslow_ms", "sd_free_kb", "obd_disc", "obd_rssi", "phone_disc", "phone_rssi")
+
+
+def health_report(resets, samples):
+    """Lines for the 'Board health' section (issue #151) from the 'health reset_reason=' and 'health uptime_ms='
+    lines. A value of '-' in the log is a value the board could not read: it is counted as missing, never as 0."""
+    out = []
+    for t, f in resets:
+        out.append(f"  boot reset: {f.get('reset_name', '?')} (esp_reset_reason {f.get('reset_reason', '?')}) "
+                   f"at {t:%H:%M:%S}")
+    if not resets:
+        out.append("  (no reset-reason line: image without MFD_HEALTH_LOG)")
+    if not samples:
+        return out
+    out.append(f"  health lines: {len(samples)}")
+
+    def numbers(key):
+        vals = []
+        for _, f in samples:
+            v = as_float(f.get(key))
+            if v is not None:
+                vals.append(v)
+        return vals
+
+    def span(key, unit, fmt="{:.0f}"):
+        vals = numbers(key)
+        missing = len(samples) - len(vals)
+        if not vals:
+            return f"{key}: never read ({missing} of {len(samples)} lines '-')"
+        text = f"{key}: min {fmt.format(min(vals))} max {fmt.format(max(vals))} last {fmt.format(vals[-1])}{unit}"
+        return text + (f"; missing on {missing} of {len(samples)} lines" if missing else "")
+
+    out.append("  " + span("int_min", " B (internal heap, lifetime minimum)"))
+    out.append("  " + span("int_big", " B (largest internal block)"))
+    out.append("  " + span("psram_min", " B (PSRAM, lifetime minimum)"))
+    out.append("  " + span("chip_temp_c", " C (chip, not ambient)", "{:.1f}"))
+    out.append("  " + span("sd_wslow_ms", " ms (slowest card write per interval)"))
+    werr = numbers("sd_werr")
+    out.append("  sd_werr (card write errors, cumulative): " + (f"last {werr[-1]:.0f}" if werr else "never read"))
+    states = Counter(f.get("sd", "?") for _, f in samples)
+    out.append(f"  card state per line: {dict(states)}")
+    for name in ("obd", "phone"):
+        up = Counter(f.get(name, "?") for _, f in samples)
+        disc = numbers(f"{name}_disc")
+        rssi = numbers(f"{name}_rssi")
+        line = f"  {name} link per line: {dict(up)}; disconnects since boot: " + (f"{disc[-1]:.0f}" if disc else "-")
+        if rssi:
+            line += f"; RSSI {min(rssi):.0f} to {max(rssi):.0f} dBm over {len(rssi)} lines"
+        out.append(line)
+    return out
+
+
 def body(text, marker):
     """The part of a line after a marker such as 'OBD status ', or None."""
     i = text.find(marker)
@@ -124,6 +177,7 @@ def summarize(lines):
     nav = Counter()
     nav_icons = Counter()
     heap_min = None
+    health_resets, health_samples = [], []
 
     for t, text in lines:
         first = first or t
@@ -139,6 +193,10 @@ def summarize(lines):
                 alert_samples.append(f"{t:%H:%M:%S} {text[:140]}")
         if (b := body(text, "OBD status ")) is not None:
             status.append((t, fields(b)))
+        elif body(text, "health reset_reason=") is not None:
+            health_resets.append((t, fields(text)))
+        elif body(text, "health uptime_ms=") is not None:
+            health_samples.append((t, fields(text)))
         elif "OBD link up" in text:
             link_up += 1
         elif "OBD link down" in text:
@@ -199,6 +257,9 @@ def summarize(lines):
         report.append(f"  status lines with an ECU link (link != 0): {linked} of {len(status)}")
     if heap_min is not None:
         report.append(f"  lowest internal-heap minimum seen: {heap_min} B")
+
+    report.append("\nBoard health (issue #151; logged values only, no limits applied)")
+    report += health_report(health_resets, health_samples)
 
     report.append("\nTelemetry (OBD ev: values as acquired)")
     for metric in sorted(events):
