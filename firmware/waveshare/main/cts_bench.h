@@ -44,6 +44,12 @@ void cts_auto_start(void);
 void cts_set_auto(bool enabled);
 bool cts_auto_enabled(void);
 
+// Combined images only (the adapter link on this host, #126): called by vgate_bench.c on the NimBLE host task when
+// an adapter connect starts, when it ends (linked or not) and when the adapter link drops.
+void cts_adapter_connect_begin(void);
+void cts_adapter_connect_end(void);
+void cts_adapter_link_down(void);
+
 #ifdef __cplusplus
 }
 #endif

@@ -39,7 +39,9 @@
 #include "scanner.h"
 #endif
 #if defined(MFD_VGATE_CTS_BENCH) || defined(MFD_OBD_PHONE) // the adapter link shares this host
+#include "mfd/ble_adv_gate.h"
 #include "vgate_bench.h"
+#define ADV_GATE 1
 #endif
 #ifdef MFD_ANCS_CAPTURE
 #include "ancs_capture.h"
@@ -72,6 +74,10 @@
 #define ADV_FAST_UNITS 32   // 20 ms in 0.625 ms units
 #define ADV_FAST_MS 30000
 #define ADV_SLOW_UNITS 244  // 152.5 ms
+// Safety bound on the advertising hold for an adapter connect (#126). The adapter link releases it when its
+// connect ends; its stuck-connect watchdog gives up after at most 2 x 8 s (vgate_bench.c), so this only fires if
+// a release was lost, and keeps the phone from being locked out.
+#define ADV_HOLD_MAX_MS 20000
 
 void ble_store_config_init(void);
 
@@ -163,6 +169,11 @@ static bool last_local_valid;
 
 static struct ble_npl_callout auth_timer, rediscover_timer;
 static struct ble_npl_event read_event, adv_event, noadv_event, forget_event, solicit_event;
+#ifdef ADV_GATE
+// Advertising beside the adapter link (#126, mfd/ble_adv_gate.h). Host task only, like the rest of this file.
+static struct mfd_adv_gate adv_gate;
+static struct ble_npl_callout adv_hold_timer;
+#endif
 
 static void start_discovery(void);
 static void discover_gatt_service(void);
@@ -220,6 +231,19 @@ static void reset_peer(void) {
 // With ANCS also solicited the 128-bit UUID needs the room, so the name and TX power move to
 // the scan response (allowed by ADG 57.4). The board never subscribes to ANCS; it only reads CTS.
 static void start_advertising(bool fast) {
+#ifdef ADV_GATE
+    const enum mfd_adv_gate_block block =
+        mfd_adv_gate_request(&adv_gate, fast, conn != BLE_HS_CONN_HANDLE_NONE, vgate_link_connected());
+    if (block != MFD_ADV_ALLOWED) { // remembered; resumed by the adapter link's hooks below
+        ble_gap_adv_stop();
+        printf("CTS advertising=0 held=%s resume=%s us=%lld\n", mfd_adv_gate_name(block), fast ? "fast" : "slow",
+               (long long)esp_timer_get_time());
+#ifdef MFD_POD_LISTEN
+        pod_on_adv(block == MFD_ADV_HELD_ADAPTER_CONNECT ? "held-adapter-connect" : "held-links-full");
+#endif
+        return;
+    }
+#endif
     static const ble_uuid16_t solicited16[] = {BLE_UUID16_INIT(UUID_CTS)};
     // ANCS 7905F431-B5CE-4E99-A40F-4B1E122D00D0 (ADG 57.12.4), little-endian.
     static const ble_uuid128_t solicited128[] = {BLE_UUID128_INIT(0xd0, 0x00, 0x2d, 0x12, 0x1e, 0x4b, 0x0f, 0xa4,
@@ -273,6 +297,49 @@ static void start_advertising(bool fast) {
     pod_on_adv(rc == 0 ? (fast ? "fast" : "slow") : "start-failed");
 #endif
 }
+
+#ifdef ADV_GATE
+// Hooks for the adapter link (vgate_bench.c), called on the host task (#126). The controller refuses an adapter
+// connect while the pod advertises beside a linked phone (HCI 0x07), so the advertiser is stopped for the connect
+// and comes back when it ends, unless both links are then up.
+void cts_adapter_connect_begin(void) {
+    if (mfd_adv_gate_begin_connect(&adv_gate, ble_gap_adv_active(), conn != BLE_HS_CONN_HANDLE_NONE)) {
+        const int rc = ble_gap_adv_stop();
+        printf("CTS advertising=0 held=adapter-connect resume=%s stop_rc=%d us=%lld\n",
+               adv_gate.deferred_fast ? "fast" : "slow", rc, (long long)esp_timer_get_time());
+#ifdef MFD_POD_LISTEN
+        pod_on_adv("held-adapter-connect");
+#endif
+    }
+    ble_npl_callout_reset(&adv_hold_timer, ble_npl_time_ms_to_ticks32(ADV_HOLD_MAX_MS));
+}
+
+void cts_adapter_connect_end(void) {
+    ble_npl_callout_stop(&adv_hold_timer);
+    bool fast = false;
+    const bool adapter = vgate_link_connected();
+    if (mfd_adv_gate_end_connect(&adv_gate, conn != BLE_HS_CONN_HANDLE_NONE, adapter, &fast) && advertise && synced) {
+        printf("CTS advertising-resume after=adapter-connect adapter=%d us=%lld\n", adapter,
+               (long long)esp_timer_get_time());
+        start_advertising(fast);
+    }
+}
+
+void cts_adapter_link_down(void) {
+    bool fast = false;
+    if (mfd_adv_gate_adapter_down(&adv_gate, conn != BLE_HS_CONN_HANDLE_NONE, &fast) && advertise && synced) {
+        printf("CTS advertising-resume after=adapter-down us=%lld\n", (long long)esp_timer_get_time());
+        start_advertising(fast);
+    }
+}
+
+static void on_adv_hold_timeout(struct ble_npl_event *ev) {
+    if (!adv_gate.connecting)
+        return;
+    printf("CTS advertising-hold-timeout ms=%d us=%lld\n", ADV_HOLD_MAX_MS, (long long)esp_timer_get_time());
+    cts_adapter_connect_end();
+}
+#endif
 
 static void request_security(const char *reason) {
     if (security_requested || conn == BLE_HS_CONN_HANDLE_NONE)
@@ -879,6 +946,10 @@ static void on_reset(int reason) {
 #ifdef MFD_POD_LISTEN
     pod_on_disconnect();
 #endif
+#ifdef ADV_GATE
+    mfd_adv_gate_reset(&adv_gate); // every link and procedure ended; advertising restarts at the next sync
+    ble_npl_callout_stop(&adv_hold_timer);
+#endif
 #if defined(MFD_VGATE_CTS_BENCH) || defined(MFD_OBD_PHONE) // the adapter link shares this host
     vgate_client_reset(reason);
 #endif
@@ -951,6 +1022,9 @@ static void on_adv_event(struct ble_npl_event *ev) {
 
 static void on_noadv_event(struct ble_npl_event *ev) {
     advertise = false;
+#ifdef ADV_GATE
+    mfd_adv_gate_forget(&adv_gate); // nothing held is resumed after "noadv"
+#endif
     ble_gap_adv_stop();
     printf("CTS advertising=0\n");
 }
@@ -1192,6 +1266,9 @@ void cts_bench_start(void) {
     ble_npl_event_init(&noadv_event, on_noadv_event, NULL);
     ble_npl_event_init(&forget_event, on_forget_event, NULL);
     ble_npl_event_init(&solicit_event, on_solicit_event, NULL);
+#ifdef ADV_GATE
+    ble_npl_callout_init(&adv_hold_timer, queue, on_adv_hold_timeout, NULL);
+#endif
 #ifdef MFD_ANCS_CAPTURE
     ancs_init();
 #endif
