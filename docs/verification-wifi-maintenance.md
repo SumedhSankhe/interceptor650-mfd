@@ -222,6 +222,25 @@ Upload, where the time goes (three runs): erase 3.40 to 3.43 s, receive 1.35 to 
 
 Memory, in the same maintenance mode: internal free during a download 109,527 B, minimum 68,556 B, largest block 31,744 B, PSRAM free 5.55 MB (phase 1: 111,759 / 76,076 / 34,816 / 5.57 MB). The 7.5 KB lower minimum comes with the `maint-bench` image (about 2.6 KB more static data and code, bench endpoints and the reader task's 4 KB stack); it was not separated further. The new buffers are PSRAM (4 x 16 KB for a download). Normal `live` is unchanged by this phase except for the code that is linked: the SD-SPI clock hook is inactive outside the maintenance mount, and the final `live` image is 2,828,272 B (SHA-256 `afde198a814c13e2f2062cd2e94c76c29439142ec65de9e013bcb52554ee1ea1`).
 
+### Re-measured on the clean build (after the review changes)
+
+The clean `maint-bench` (commit `e021f35`, with the Wi-Fi state in PSRAM) behaves differently from the dirty-tree builds above, and faster. Same conditions, same checks against the PC generator:
+
+| Measurement | Dirty-tree build (above) | Clean build |
+|---|---|---|
+| Radio plus TCP alone (`/zero/10000000`) | 1.66 to 2.4 MiB/s | 3.26 and 3.40 MiB/s |
+| Time the sender spends sending a 10 MB file | 9.6 to 13.3 s | 2.8 to 3.1 s |
+| 10 MB file | 19.2 to 21.2 s (461 to 509 KiB/s) | 14.7, 14.6, 17.6 s (664, 668, 556 KiB/s) |
+| 329-file set, 73.3 MB | 158.5 s (452 KiB/s) | 122.4 s (585 KiB/s), 329 of 329 verified |
+| All logs in one request | 83.6 MB, 182 s (449 KiB/s) | 88.1 MB, 136.7 s (629 KiB/s), 329 checked members verified |
+| Clear | 7.6 s for 331 files and 83 MB | 7.9 s for 340 files and 87.8 MB |
+| Upload, 2.84 MB (three runs) | 12.8 to 13.1 s | 13.0 to 13.3 s (erase 3.44 s, receive 1.6 to 1.9 s, write 7.27 s, verify 0.18 s) |
+| Internal free in maintenance, download end / minimum / largest block | 109,527 / 68,556 / 31,744 B | 122,051 / 81,080 / 45,056 B |
+
+Two things changed between the builds besides the code of the review: the Wi-Fi libraries' `.bss` moved to PSRAM (`CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY`), and the tree is clean. The radio sends faster and the maintenance mode has 12 KB more internal memory; I did not find out why the send path got faster (it is not the code of the transfer, which is the same), so treat the cause as unknown and the figures as measured. With the send now taking 3 s of a 14.6 s download, the card read (14.6 s for 10 MB) is the whole bound: the reader overlaps it with the send fully (`wait_ms` 11.9 s against `send_ms` 2.8 s). Nothing left to gain from TCP window or Wi-Fi settings, so they were not changed; the review's suggestion of a larger TCP send buffer was therefore not run. The next step down is the card driver: the SD-SPI driver delivers about 0.8 MB/s of the 2.5 MB/s the 20 MHz clock allows, and the clock cannot be raised on this board (40 and 26.7 MHz fail to initialise).
+
+Against the phase 1 baseline (serial read then send, dirty tree): 10 MB 23.6 s to about 15.6 s (about 34 % shorter), the 329-file set 172.4 s to 122.4 s (29 % shorter), upload unchanged at about 13 s (flash erase 3.4 s plus write 7.3 s, flash-bound).
+
 ## Memory
 
 Same board, no adapter and no phone, card fitted, console capture without reset. `free`, `min`, `largest` are internal 8-bit-capable heap bytes; PSRAM in bytes.
