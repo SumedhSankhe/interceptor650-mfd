@@ -179,7 +179,13 @@ inline constexpr Interpretation community_interpretation{community_icons,
 // What the gen3 Navigation and Hybrid screens draw beyond the v1 frame (docs/research/mfd-hmi-gen3.md). The v1 frame
 // has no field for any of it, so the board keeps it beside the navigation store. Meanings follow the 2026-12-03 ride
 // (docs/verification-tripper-pod.md, "First ride with the unified image") and remain hypotheses where marked.
-inline constexpr std::uint16_t distance_none = 0xFFF6;  // depart after a reroute: "no distance" (ride record)
+// "No distance": the app marks a depart step that has no real distance with a count near 0xFFFF (negative as a signed
+// 16-bit value). Seen: 0xFFF6 in metres after reroutes (2026-12-03 ride) and 0xFFE0 in feet at route starts and
+// restarts (2026-12-05 walk). Real counts stay small because the app changes unit first (metres to km x 10 below
+// 1000 m, feet to mi x 10 near 0.1 mi; largest real counts seen: 950 m and 492 ft), and a count of 0xFF00 in the
+// largest units would be about 6,500 km or mi. So every count from 0xFF00 up is treated as "none", in any unit.
+inline constexpr std::uint16_t distance_none_min = 0xFF00;
+inline constexpr bool distance_is_none(std::uint16_t count) { return count >= distance_none_min; }
 inline constexpr std::uint8_t icon_no_mobile_data = 0x42, icon_phone_battery_low = 0x44;  // community notes
 
 enum class PhoneWarning : std::uint8_t { None, NoMobileData, PhoneBatteryLow };
@@ -189,7 +195,7 @@ struct Extras {
     std::uint8_t then_exit = 0;                   // its roundabout exit, 0 when none
     std::uint8_t proximity = 0;                   // byte 6: 0 far, then 1..5 at about 90, 70, 50, 30, 10 m (hypothesis)
     std::optional<std::uint32_t> remaining_m;     // bytes 11-13: route distance remaining (ride record), in metres
-    bool distance_missing = false;                // the main distance is 0xFFF6 ("none"): draw a dash
+    bool distance_missing = false;                // the main distance is a "none" marker (0xFF00 and up): draw a dash
     bool imperial = false;                        // the app sends miles or feet (units 3 and 4)
     PhoneWarning warning = PhoneWarning::None;    // the frame is a phone warning, not guidance (hypothesis)
 };
@@ -216,7 +222,7 @@ inline Extras extras_from(const PodNavFields &f, const Interpretation &meaning =
     e.proximity = step <= 4 ? static_cast<std::uint8_t>(step + 1) : 0;
     const std::uint16_t remaining = static_cast<std::uint16_t>((std::uint16_t{f.bottom[0]} << 8) | f.bottom[1]);
     e.remaining_m = detail::to_metres(remaining, meaning.unit(f.bottom[2]));
-    e.distance_missing = f.distance == distance_none;
+    e.distance_missing = distance_is_none(f.distance);
     e.imperial = f.unit == 3 || f.unit == 4;
     return e;
 }

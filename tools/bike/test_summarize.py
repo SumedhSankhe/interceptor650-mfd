@@ -70,6 +70,8 @@ class SummarizeTest(unittest.TestCase):
             os.unlink(path)
         self.assertIn("Boots seen 1", r)
         self.assertIn("13:21:59", r)  # 4.2 s uptime mapped through the 13:22 set at 5.0 s
+        self.assertIn("clock set 13:22:00 board time -> board 13:22", r)  # the app's local time, not UTC
+        self.assertNotIn(" UTC", r)
         self.assertIn("rpm", r)
         self.assertIn("applied {'active': 1}", r)
 

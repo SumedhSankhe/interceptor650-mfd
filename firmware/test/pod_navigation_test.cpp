@@ -1,4 +1,5 @@
 #include "mfd/application.hpp"
+#include "mfd/display_format.hpp"
 #include "mfd/pod_navigation.hpp"
 #include "../waveshare/main/pod_frame.h"
 #include <array>
@@ -290,6 +291,26 @@ void check_extras() {
     // Depart after a reroute: distance 0xFFF6 is "none".
     const auto depart = with_crc({0x10, 0x45, 0x3C, 0xFF, 0xF6, 0x01, 0x00, 0x14, 0x00, 0x00, 0x12, 0x00, 0x61, 0x02});
     assert(pod::extras_from(*pod::split_navigation(depart.data(), depart.size())).distance_missing);
+    // Route start or restart on the 2026-12-05 walk (imperial): depart, distance 0xFFE0 in feet, then right, 0.4 mi
+    // left. It is "none", not 65,504 ft (which the face drew as 12.4 mi).
+    const auto walk = with_crc({0x10, 0x45, 0x3C, 0xFF, 0xE0, 0x04, 0x00, 0x15, 0x00, 0x00, 0x42, 0x00, 0x04, 0x03});
+    const auto w = pod::extras_from(*pod::split_navigation(walk.data(), walk.size()));
+    assert(w.distance_missing && w.imperial && *w.remaining_m == 644);
+    // A real 12.4 mi turn arrives as 124 x 0.1 mi: a distance, not "none", and it still reads 12.4 mi.
+    auto far_turn = walk;
+    far_turn[2] = 0x15;
+    far_turn[3] = 0x00;
+    far_turn[4] = 124;
+    far_turn[5] = 0x03;
+    far_turn = with_crc(far_turn);
+    const auto ft = pod::split_navigation(far_turn.data(), far_turn.size());
+    assert(!pod::extras_from(*ft).distance_missing);
+    pod::Translator tr;
+    tr.begin(1);
+    const auto v1 = tr.translate(far_turn.data(), far_turn.size());
+    assert(v1 && (*v1)[1] == static_cast<std::uint8_t>(NavState::Active));
+    const std::uint32_t metres = (*v1)[12] | (*v1)[13] << 8 | (*v1)[14] << 16 | std::uint32_t((*v1)[15]) << 24;
+    assert(metres == 19956 && display_distance(metres, DistanceUnit::Imperial) == "12.4 mi");
     // Units 3 (mi x 10) and 4 (ft) mark imperial; the remaining distance converts from miles.
     auto miles = far;
     miles[5] = 3;
