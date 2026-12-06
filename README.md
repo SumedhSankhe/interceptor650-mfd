@@ -4,6 +4,12 @@ An experimental multifunction display (MFD) for the Royal Enfield Interceptor 65
 
 [Project site](https://sumedhsankhe.github.io/interceptor650-mfd/) · [Firmware pre-releases](https://github.com/SumedhSankhe/interceptor650-mfd/releases) · [Current status](docs/PROJECT_STATE.md)
 
+<p align="center">
+  <img src="docs/media/startup-animation.gif" width="320" alt="The startup animation: the motorcycle is revealed on the round display above the I650-MFD wordmark">
+</p>
+
+*The startup animation, rendered from the asset the firmware plays at power-on ([record](docs/verification-startup-animation.md)). It is not a recording of the panel.*
+
 ![Telemetry pages of the third-generation display, night palette](docs/research/mfd-hmi-gen3/night-telemetry.png)
 
 *Design renders with illustrative values, from the [display design record](docs/research/mfd-hmi-gen3.md). They are not photographs of the panel, and the firmware's typography differs.*
