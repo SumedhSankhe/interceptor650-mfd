@@ -1,6 +1,7 @@
 // Tests for mfd/maintenance.h (issue #116): the entry gate, the boot decision and counters, the slot plan, upload
 // validation, and the web page's text rules.
 #include "mfd/maintenance.h"
+#include "mfd/obd.hpp"
 #include <cassert>
 #include <cmath>
 #include <cstring>
@@ -66,14 +67,33 @@ void throttle_open_refused_at_any_rpm() {
 }
 
 // Row 3: linked but values unknown.
-void closed_throttle_limit_is_17_percent() {
-    static_assert(MFD_MAINT_CLOSED_THROTTLE_MAX_PCT == 17.0, "owner's bike test overturned 20 %; see the record");
+void closed_throttle_limit_is_16_5_percent() {
+    static_assert(MFD_MAINT_CLOSED_THROTTLE_MAX_PCT == 16.5, "owner decision 2026-12-06: 16.5 % (not 20, not 17); see the record");
     auto in = good();
-    for (double closed : {15.7, 16.1, 16.5, 16.9, 17.0}) { // the closed readings seen in the ride log, and the limit itself
+    // The boundary on the values the firmware really produces: raw 0x0111 bytes decoded by mfd::obd::decode.
+    auto decoded = [](const char *raw) {
+        const auto v = mfd::obd::decode(0x11, raw);
+        assert(v && std::string(v->unit) == "%");
+        return v->number;
+    };
+    assert(decoded("28") == 15.7 && decoded("29") == 16.1 && decoded("2A") == 16.5 && decoded("2B") == 16.9 &&
+           decoded("2C") == 17.3 && decoded("2E") == 18.0); // what the bike logs showed
+    for (const char *raw : {"00", "10", "28", "29", "2A"}) { // closed readings, and the last raw value inside
+        in.throttle_pct.value = decoded(raw);
+        assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_ALLOWED);
+    }
+    for (const char *raw : {"2B", "2C", "2E", "2F", "30", "33", "80", "FF"}) { // 0x2B (16.9 %) is the first refused
+        in.throttle_pct.value = decoded(raw);
+        assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_THROTTLE_OPEN);
+        in.rpm.value = 2200.0;
+        assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_THROTTLE_OPEN);
+        in.rpm.value = 1100.0;
+    }
+    for (double closed : {15.7, 16.1, 16.5}) { // the decimal literals too
         in.throttle_pct.value = closed;
         assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_ALLOWED);
     }
-    for (double open : {17.1, 18.0, 19.6, 20.0, 25.0}) { // 18.0 was the next reading up; 20 % used to be admitted
+    for (double open : {16.6, 16.9, 17.0, 17.3, 18.0, 19.6, 20.0, 25.0}) { // 17.0 and 20 were each the limit once
         in.throttle_pct.value = open;
         assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_THROTTLE_OPEN);
         in.rpm.value = 2200.0; // held up to 2200 RPM with the throttle opened: refused, as the owner expected
@@ -535,7 +555,7 @@ void passwords() {
 int main() {
     linked_allowed_for_zero_speed_and_closed_throttle();
     throttle_open_refused_at_any_rpm();
-    closed_throttle_limit_is_17_percent();
+    closed_throttle_limit_is_16_5_percent();
     release_feedback();
     unknown_is_not_zero();
     freshness_must_hold_for_the_whole_press();

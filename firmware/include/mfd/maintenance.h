@@ -31,11 +31,14 @@ extern "C" {
 #define MFD_MAINT_HOLD_MS 3000u                 // minimum hold of the long press with the adapter linked
 #define MFD_MAINT_NO_ADAPTER_HOLD_MS 8000u      // PLACEHOLDER: the longer hold of the no-adapter path
 #define MFD_MAINT_NO_ADAPTER_WAIT_MS 60000u     // PLACEHOLDER: time since power-on before the no-adapter path opens
-// Closed throttle reads 15.7 to 16.1 % on 0111 (steady), with 16.5 % and 16.9 % seen rarely; the next reading up in the
-// ride log is 18.0 % (docs/research/sd-logger-power-loss.md, closed-throttle limit). The owner's 2026-12-06 decision of
-// 20 % was overturned by the owner's bike test the same evening: with the engine held up to 2200 RPM the gate never
-// said "Close the throttle", so 17.0 % is the limit. No RPM limit (the throttle, not the RPM, says "idle").
-#define MFD_MAINT_CLOSED_THROTTLE_MAX_PCT 17.0
+// Closed throttle reads 15.7 % (raw 0x28) or 16.1 % (raw 0x29) on 0111, 16.5 % (0x2A) rarely. Decoded as the firmware
+// does (round(raw * 1000 / 255) / 10, mfd::obd::decode): 0x28 15.7, 0x29 16.1, 0x2A 16.5, 0x2B 16.9, 0x2C 17.3.
+// Owner decisions, 2026-12-06: 20 % first; the owner's bike test overturned it (with the engine held up to 2200 RPM the
+// gate never said "Close the throttle"); 17.0 % was tried next (build v0.1.0-49-g086297702c63) and is superseded by
+// the owner's choice of 16.5 %, which admits raw 0x28 to 0x2A and refuses 0x2B and above. The value is compared with
+// "<=" against the decoded number, and 16.5 is exact in binary, so 0x2A is inside. No RPM limit (the throttle, not
+// the RPM, says "idle"). host test closed_throttle_limit_is_16_5_percent pins the 0x2A/0x2B boundary.
+#define MFD_MAINT_CLOSED_THROTTLE_MAX_PCT 16.5
 #define MFD_MAINT_FEEDBACK_MS 700u    // a press held this long in the centre is a real attempt: the counter shows, and a
                                       // release before the hold is met is answered on the panel (see release_feedback)
 #define MFD_MAINT_CENTRE_RADIUS_PX 90 // the press must start and stay within this radius of the panel centre
