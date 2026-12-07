@@ -4,7 +4,7 @@ Recorded 2026-12-06 (Pacific) for the first slice of issue #150, which the owner
 
 ## Sources
 
-Every register address, bit position, code and scale factor in the firmware comes from one place, the Waveshare example driver, repository `waveshareteam/ESP32-S3-Touch-AMOLED-1.43` at commit `39154b69667ae35597c326768c9811de727f7e3f` (the commit `firmware/docker` pins), files `examples/esp-idf/03_I2C_QMI8658/components/qmi8658c/qmi8658c.h` and `qmi8658c.c`. The tree `firmware/build.sh` keeps (`examples/esp-idf/07_LVGL_Test/components`) does not contain that example, so the files were read from the same pinned commit with `gh api`. **The QST QMI8658C data sheet was not consulted**: it is not in the repository and no revision of it has been confirmed. Nothing below is taken from memory of the data sheet.
+Every register address, bit position, code and scale factor in the firmware comes from one place, the Waveshare example driver, repository `waveshareteam/ESP32-S3-Touch-AMOLED-1.43` at commit `39154b69667ae35597c326768c9811de727f7e3f` (the commit `firmware/docker` pins), files `examples/esp-idf/03_I2C_QMI8658/components/qmi8658c/qmi8658c.h` and `qmi8658c.c`. The tree `firmware/build.sh` keeps (`examples/esp-idf/07_LVGL_Test/components`) does not contain that example, so the files were read from the same pinned commit with `gh api`. **The QST QMI8658C datasheet (Rev 0.6, 13 January 2021) was not used for the firmware; it was read afterwards, on 2026-12-06, for the rate analysis only** (it is not in the repository: it is marked do-not-distribute). Nothing below is taken from memory of the data sheet.
 
 | Item | Value | Where in the vendor files |
 |---|---|---|
@@ -147,7 +147,6 @@ Source: QST *QMI8658C Datasheet*, Rev 0.6, 13 January 2021 (marked advance infor
 **Hypotheses, not measured.** The part's internal oscillator on this unit runs low, or its divider is not exactly the nominal ratio; the rate may scale with ODR code (110.80 × 2 = 221.6 Hz at code 5), or may not. Whether it moves with supply or temperature beyond the 2.4 °C seen here is unknown. A repeat at another ODR code, which this branch does not do, would show whether the factor is constant; it needs a configuration change and the owner's decision. Nothing was changed: the configured rate stays at code `0110`, and the log header's `odr_hz=125` is the configured value, not the measured one. Any use of the log's time axis must use the measured 110.80 sets/s (or the host time stamped on each block), not 125.
 
 **Hypotheses, not measured**
-- The sensor's true output rate is about 111 Hz for ODR code 6, perhaps within the part's tolerance of an internal oscillator. Only the vendor's nominal 125 Hz was available; the data sheet was not consulted.
 - Gyro bias of about 1 dps on y and 0.2 dps on z is the sensor's offset at rest; the −18.7 dps spike on z could be the desk or handling. Unknown without repeats.
 - The 2.2 % excess of the acceleration magnitude over 1 g is scale or offset error or local gravity; not separated here.
 
