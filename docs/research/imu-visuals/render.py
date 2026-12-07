@@ -379,6 +379,255 @@ def hybrid(kmh, rpm, th, peak_l, peak_r, missing=False):
 
 
 # ---------------------------------------------------------------------------------------------------------------
+# 8a to 8f: lean and longitudinal g together, in the gen3 / instrument language (no horizon, no HUD symbology).
+# Same three states each. Peaks: lean 47 L / 41 R, braking 0.86 g, acceleration 0.38 g (illustrative).
+# ---------------------------------------------------------------------------------------------------------------
+DEGC = chr(0xb0)
+DASHC = chr(0x2014)
+
+
+def gtext(g):
+    return f'{g:+.2f}'.replace('-', MINUS_)
+
+
+def lean_text(roll):
+    side = 'L' if roll < -0.5 else ('R' if roll > 0.5 else '')
+    return f'{side} {abs(roll):.0f}{DEGC}'.strip() if side else '0' + DEGC
+
+
+def lean_fill(a):
+    return C['al'] if a >= LEAN_ZONE else C['p']
+
+
+def g_fill(g):
+    a = abs(g)
+    return C['al'] if a >= 0.7 else (C['ac'] if a >= 0.35 else C['p'])
+
+
+def arcseg(r1, r2, a0, a1, fill, gap=0.6):
+    if a1 < a0:
+        a0, a1 = a1, a0
+    return f'<path d="{seg(CX, CY, r1, r2, a0 + gap, a1 - gap)}" fill="{fill}"/>'
+
+
+def radial(r1, r2, ang, col, w=4, cx=CX, cy=CY):
+    x1, y1 = pt(cx, cy, r1, ang)
+    x2, y2 = pt(cx, cy, r2, ang)
+    return f'<line x1="{f(x1)}" y1="{f(y1)}" x2="{f(x2)}" y2="{f(y2)}" stroke="{col}" stroke-width="{w}" stroke-linecap="round"/>'
+
+
+def hbar(cx, y, half, v, lo, hi, peaks, col=None, label_ends=None):
+    """A thin horizontal bar, zero at the centre of [lo, hi] mapped to +-half. Fill from zero, peak ticks above."""
+    o = f'<line x1="{cx - half}" y1="{y}" x2="{cx + half}" y2="{y}" stroke="{C["off"]}" stroke-width="5"/>'
+    mid = (lo + hi) / 2
+    k = half / ((hi - lo) / 2)
+    for t in (lo, mid, hi):
+        o += f'<line x1="{f(cx + (t - mid) * k)}" y1="{y - 9}" x2="{f(cx + (t - mid) * k)}" y2="{y + 9}" stroke="{C["p"] if t == mid else C["s"]}" stroke-width="{3 if t == mid else 2}"/>'
+    vc = max(lo, min(hi, v))
+    if abs(vc - mid) > 1e-6:
+        x = cx + (vc - mid) * k
+        o += f'<rect x="{f(min(x, cx))}" y="{y - 5}" width="{f(abs(x - cx))}" height="10" fill="{col or C["ac"]}"/>'
+    for pk in peaks:
+        if pk is not None:
+            o += f'<path d="M{f(cx + (pk - mid) * k)} {y - 12}l-5 -8h10Z" fill="{C["ac"]}"/>'
+    return o
+
+
+# 8a: two rim arcs for lean (left lean on the left arc, right on the right), a bottom arc for g
+def c8a(roll, g, pl, pr, pb, pa):
+    o = ''
+    for i in range(12):  # 5 degrees of lean per segment, 1.5 degrees of arc per degree
+        lo, hi = 5 * i, 5 * i + 5
+        zone = lo >= LEAN_ZONE - 5
+        lit_l = roll < 0 and -roll > lo
+        lit_r = roll > 0 and roll > lo
+        o += arcseg(199, 221, 135 + 1.5 * lo, 135 + 1.5 * hi, (C['al'] if zone else C['p']) if lit_l else (C['zone'] if zone else C['off']))
+        o += arcseg(199, 221, 45 - 1.5 * hi, 45 - 1.5 * lo, (C['al'] if zone else C['p']) if lit_r else (C['zone'] if zone else C['off']))
+    for i in range(-10, 10):  # g: 0.1 g per segment, 30 degrees of arc per g; acceleration to the right
+        v0, v1 = i / 10, (i + 1) / 10
+        lit = (g > 0 and i >= 0 and v0 < g) or (g < 0 and i < 0 and v1 > g)
+        zone = (i >= 0 and v0 >= 0.7) or (i < 0 and v1 <= -0.7)
+        o += arcseg(199, 221, 90 - 30 * v1, 90 - 30 * v0, (g_fill(v0 if i >= 0 else v1) if lit else (C['zone'] if zone else C['off'])), 0.5)
+    for pk, a in ((pl, 135 + 1.5 * pl), (pr, 45 - 1.5 * pr)):
+        o += radial(178, 196, a, C['ac'], 5)
+    for v in (-pb, pa):
+        o += radial(178, 196, 90 - 30 * v, C['ac'], 5)
+    o += T(CX, 252, lean_text(roll) if abs(roll) > 0.5 else '0' + DEGC, 118, C['p'], font='Arial Black') if False else ''
+    num = f'{abs(roll):.0f}'
+    o += T(CX, 244, num, 124, C['p'], font='Arial Black')
+    o += T(CX + 0.37 * 124 * len(num) + 8, 188, DEGC, 40, C['s'], anchor='start')
+    if abs(roll) > 0.5:
+        o += T(CX, 282, 'L' if roll < 0 else 'R', 30, C['ac'])
+    o += T(CX, 352, gtext(g), 52, C['p'])
+    o += T(CX, 380, 'g', 20, C['s'])
+    return face(o)
+
+
+# 8b: rear-view silhouette that tilts with lean, a g bar under the contact patch
+def c8b(roll, g, pl, pr, pb, pa):
+    px, py = CX, 316
+    o = ''
+    for a in (-45, -30, -15, 0, 15, 30, 45):
+        o += radial(238, 246, a - 0, C['dim'], 3, px, py).replace('<line', '<line', 1) if False else ''
+    for a in (-45, -30, -15, 0, 15, 30, 45):
+        x1, y1 = pt(px, py, 240, a - 90)
+        x2, y2 = pt(px, py, 250, a - 90)
+        o += f'<line x1="{f(x1)}" y1="{f(y1)}" x2="{f(x2)}" y2="{f(y2)}" stroke="{C["s"] if a == 0 else C["dim"]}" stroke-width="3"/>'
+    for pk, s_ in ((pl, -1), (pr, 1)):
+        x1, y1 = pt(px, py, 236, s_ * pk - 90)
+        x2, y2 = pt(px, py, 258, s_ * pk - 90)
+        o += f'<line x1="{f(x1)}" y1="{f(y1)}" x2="{f(x2)}" y2="{f(y2)}" stroke="{C["ac"]}" stroke-width="5" stroke-linecap="round"/>'
+    o += f'<ellipse cx="{px}" cy="{py + 2}" rx="26" ry="6" fill="{C["off"]}"/>'
+    col = C['al'] if abs(roll) >= LEAN_ZONE else C['p']
+    sil = (f'<g stroke="{col}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" fill="{C["off"]}">'
+           f'<rect x="-13" y="-150" width="26" height="150" rx="13"/>'
+           f'<path d="M-36 -146Q0 -170 36 -146L30 -130H-30Z"/>'
+           f'<path d="M-24 -134L-38 -226Q0 -240 38 -226L24 -134Z"/>'
+           f'<circle cx="0" cy="-256" r="21"/></g>'
+           f'<g stroke="{C["ac"]}" stroke-width="7" stroke-linecap="round" fill="none"><path d="M-92 -186H92"/></g>'
+           f'<g stroke="{col}" stroke-width="6" stroke-linecap="round" fill="none"><path d="M-36 -220L-84 -190M36 -220L84 -190"/></g>')
+    o += f'<g transform="translate({px} {py}) scale(0.82) rotate({roll})">{sil}</g>'
+    o += hbar(CX, 356, 100, g, -1, 1, (-pb, pa))
+    o += T(150, 414, lean_text(roll), 42, C['p']) + T(316, 414, gtext(g), 42, C['p'])
+    return face(o)
+
+
+# 8c: a full lean ring around a friction circle with a g dot (lateral g derived from lean for a steady turn)
+def c8c(roll, g, pl, pr, pb, pa):
+    o = ''
+    for i in range(-12, 12):
+        lo, hi = 5 * i, 5 * i + 5
+        lit = (roll > 0 and i >= 0 and lo < roll) or (roll < 0 and i < 0 and hi > roll)
+        zone = (i >= 0 and lo >= LEAN_ZONE - 5) or (i < 0 and hi <= -(LEAN_ZONE - 5))
+        o += arcseg(199, 221, -90 + 3 * lo, -90 + 3 * hi, (C['al'] if zone else C['p']) if lit else (C['zone'] if zone else C['off']), 1.2)
+    for pk in (-pl, pr):
+        o += radial(180, 196, -90 + 3 * pk, C['ac'], 5)
+    cx, cy, r = CX, 166, 70
+    o += (f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{C["dim"]}" stroke-width="3"/>'
+          f'<circle cx="{cx}" cy="{cy}" r="{r / 2}" fill="none" stroke="{C["off"]}" stroke-width="2" stroke-dasharray="3 6"/>'
+          f'<line x1="{cx - r}" y1="{cy}" x2="{cx + r}" y2="{cy}" stroke="{C["off"]}" stroke-width="2"/>'
+          f'<line x1="{cx}" y1="{cy - r}" x2="{cx}" y2="{cy + r}" stroke="{C["off"]}" stroke-width="2"/>')
+    lat = math.tan(math.radians(roll))  # steady-turn estimate, not a measurement
+    for k in range(1, 5):
+        u = k / 5
+        o += f'<circle cx="{f(cx + lat * r * u * 0.85)}" cy="{f(cy - g * r * u * 0.85)}" r="{2 + 2 * k}" fill="{C["s"]}" opacity="{0.2 + 0.15 * k:.2f}"/>'
+    o += f'<circle cx="{f(cx + lat * r)}" cy="{f(cy - g * r)}" r="11" fill="{g_fill(g) if abs(g) >= 0.35 else C["ac"]}"/>'
+    for v in (-pb, pa):
+        o += f'<line x1="{cx - 8}" y1="{f(cy - v * r)}" x2="{cx + 8}" y2="{f(cy - v * r)}" stroke="{C["ac"]}" stroke-width="3"/>'
+    o += T(180, 346, lean_text(roll), 38, C['p']) + T(288, 346, gtext(g), 38, C['p'])
+    o += T(180, 375, 'LEAN', 16, C['s'], ls=1) + T(288, 375, 'G', 16, C['s'], ls=1)
+    return face(o)
+
+
+# 8d: typographic, two large numbers with thin bars
+def c8d(roll, g, pl, pr, pb, pa):
+    o = T(CX, 98, 'LEAN', 19, C['s'], ls=1.5)
+    num = f'{abs(roll):.0f}'
+    o += T(CX, 196, num, 104, C['p'], font='Arial Black')
+    o += T(CX + 0.37 * 104 * len(num) + 8, 150, DEGC, 34, C['s'], anchor='start')
+    if abs(roll) > 0.5:
+        o += T(CX - 0.37 * 104 * len(num) - 22, 190, 'L' if roll < 0 else 'R', 32, C['ac'])
+    o += hbar(CX, 224, 130, roll, -60, 60, (-pl, pr), col=lean_fill(abs(roll)))
+    o += T(CX, 292, 'G', 19, C['s'], ls=1.5)
+    o += T(CX, 372, gtext(g), 84, C['p'], font='Arial Black')
+    o += hbar(CX, 402, 120, g, -1, 1, (-pb, pa), col=g_fill(g))
+    return face(o)
+
+
+# 8e: tacho-style sweep: lean needle over the top half, g needle over the bottom half, readouts in the hub
+def c8e(roll, g, pl, pr, pb, pa):
+    o = ''
+    R0 = 184
+
+    def lean_a(v):
+        return -90 + 1.5 * v
+
+    def g_a(v):
+        return 90 - 60 * v
+
+    for a0, a1, col in ((lean_a(-60), lean_a(-LEAN_ZONE), C['zone']), (lean_a(-LEAN_ZONE), lean_a(LEAN_ZONE), C['off']),
+                        (lean_a(LEAN_ZONE), lean_a(60), C['zone'])):
+        x0, y0 = pt(CX, CY, R0, a0)
+        x1, y1 = pt(CX, CY, R0, a1)
+        o += f'<path d="M{f(x0)} {f(y0)}A{R0} {R0} 0 0 1 {f(x1)} {f(y1)}" fill="none" stroke="{col}" stroke-width="10"/>'
+    for v in range(-60, 61, 10):
+        o += radial(R0 + 10, R0 + (24 if v % 30 == 0 else 18), lean_a(v), C['p'] if v == 0 else C['s'], 4 if v == 0 else 2)
+    x0, y0 = pt(CX, CY, R0, g_a(1))
+    x1, y1 = pt(CX, CY, R0, g_a(-1))
+    o += f'<path d="M{f(x0)} {f(y0)}A{R0} {R0} 0 0 1 {f(x1)} {f(y1)}" fill="none" stroke="{C["off"]}" stroke-width="10"/>'
+    for v in (-1, -0.5, 0, 0.5, 1):
+        o += radial(R0 + 10, R0 + (24 if v in (-1, 0, 1) else 18), g_a(v), C['p'] if v == 0 else C['s'], 4 if v == 0 else 2)
+    o += T(CX - 206, CY + 7, 'L', 22, C['s']) if False else ''
+    for pk, a in ((-pl, lean_a(-pl)), (pr, lean_a(pr)), (-pb, g_a(-pb)), (pa, g_a(pa))):
+        xk, yk = pt(CX, CY, R0 - 14, a)
+        o += f'<circle cx="{f(xk)}" cy="{f(yk)}" r="5" fill="{C["ac"]}"/>'
+    # needles start outside the hub
+    o += radial(84, R0 - 6, lean_a(roll), C['p'], 7)
+    o += radial(84, R0 - 6, g_a(max(-1, min(1, g))), C['ac'], 7)
+    o += f'<circle cx="{CX}" cy="{CY}" r="76" fill="{C["g"]}" stroke="{C["dim"]}" stroke-width="2"/>'
+    o += T(CX, CY - 4, lean_text(roll), 38, C['p']) + T(CX, CY + 38, gtext(g), 30, C['p'] if abs(g) < 0.7 else C['al'])
+    return face(o)
+
+
+# 8f: concentric segmented rings: outer for lean, inner for g, both open at the bottom, coloured by magnitude
+def c8f(roll, g, pl, pr, pb, pa):
+    o = ''
+    G = 2.25  # outer: degrees of arc per degree of lean, so 60 degrees of lean fills 135 degrees each side
+    for i in range(-12, 12):
+        lo, hi = 5 * i, 5 * i + 5
+        lit = (roll > 0 and i >= 0 and lo < roll) or (roll < 0 and i < 0 and hi > roll)
+        zone = (i >= 0 and lo >= LEAN_ZONE - 5) or (i < 0 and hi <= -(LEAN_ZONE - 5))
+        mag = max(abs(lo), abs(hi))
+        col = C['al'] if mag > LEAN_ZONE else (C['ac'] if mag > 30 else C['p'])
+        o += arcseg(199, 221, -90 + G * lo, -90 + G * hi, col if lit else (C['zone'] if zone else C['off']), 0.9)
+    for pk in (-pl, pr):
+        o += radial(166, 196, -90 + G * pk, C['ac'], 4) if False else radial(176, 196, -90 + G * pk, C['ac'], 5)
+    K = 135  # inner: degrees of arc per g
+    for i in range(-10, 10):
+        v0, v1 = i / 10, (i + 1) / 10
+        lit = (g > 0 and i >= 0 and v0 < g) or (g < 0 and i < 0 and v1 > g)
+        mag = max(abs(v0), abs(v1))
+        col = C['al'] if mag > 0.7 else (C['ac'] if mag > 0.35 else C['p'])
+        zone = mag > 0.7
+        o += (f'<path d="{seg(CX, CY, 150, 168, -90 + K * v0 + 0.8, -90 + K * v1 - 0.8)}" '
+              f'fill="{col if lit else (C["zone"] if zone else C["off"])}"/>')
+    for v in (-pb, pa):
+        o += radial(136, 148, -90 + K * v, C['ac'], 4)
+    num = f'{abs(roll):.0f}'
+    o += T(CX, 242, num, 96, C['p'], font='Arial Black')
+    o += T(CX + 0.37 * 96 * len(num) + 8, 190, DEGC, 32, C['s'], anchor='start')
+    if abs(roll) > 0.5:
+        o += T(CX, 274, 'L' if roll < 0 else 'R', 26, C['ac'])
+    o += T(CX, 338, gtext(g), 44, C['p']) + T(CX, 362, 'g', 18, C['s'])
+    return face(o)
+
+
+STATES8 = [('cruise', 'Level cruise, about 0 g', 0, 0.0),
+           ('braking', 'Hard braking, about −0.8 g, upright', 0, -0.80),
+           ('exit', 'Corner exit, left 30°, about +0.3 g', -30, 0.30)]
+
+
+def states8(fn):
+    return [(sid, label, (lambda fn=fn, r=r, g=g: fn(r, g, 47, 41, 0.86, 0.38))) for sid, label, r, g in STATES8]
+
+
+C8 = [
+    ('c8a', '8a Two rim arcs', 'Lean as segmented rim arcs (left lean on the left, right on the right, filling upward), g as a bottom arc with acceleration to the right; big lean number, g below.',
+     'Reads as gen3 rim language and keeps both axes visible at the rim; the arcs are short, so fine values rely on the numbers.', c8a),
+    ('c8b', '8b Rear-view bike', 'A rider-and-bike silhouette from behind tilts with the lean, with peak and scale ticks around it and a g bar under the tyre.',
+     'The most intuitive picture of lean; the silhouette is simplified art, it takes space, and numbers shrink to the bottom row.', c8b),
+    ('c8c', '8c Lean ring and friction dot', 'A full lean ring around a small friction circle; the dot moves with g (lateral position taken as tan(lean), a steady-turn estimate, not a measurement).',
+     'Joins concepts 1 and 2 in one picture; the lateral part is derived, not sensed, and the dot is small.', c8c),
+    ('c8d', '8d Typographic', 'Two large numbers (lean with an L/R tag, g) with a thin bar under each and peak ticks on the bars.',
+     'Calmest and largest numbers; least graphic, so rate of change is harder to see.', c8d),
+    ('c8e', '8e Tacho sweep', 'A lean needle sweeps the top half and a g needle the bottom half over scales with ticks and peak dots; both numbers in the hub.',
+     'Closest to a classic instrument; needles are slim, numbers smaller (hub), two needles from one pivot take a moment to separate.', c8e),
+    ('c8f', '8f Concentric segments', 'An outer segmented ring for lean and an inner one for g, both open at the bottom and coloured by magnitude, numbers in the centre.',
+     'Rich at a glance and pure gen3 segments; the two rings look alike, so they need the colour and labels to tell apart.', c8f),
+]
+
+
+# ---------------------------------------------------------------------------------------------------------------
 # Concept table
 # ---------------------------------------------------------------------------------------------------------------
 CONCEPTS = [
@@ -422,6 +671,12 @@ CONCEPTS = [
 
 
 # ---------------------------------------------------------------------------------------------------------------
+for _id, _name, _line, _trade, _fn in C8:
+    CONCEPTS.append(dict(id=_id, name=_name, line=_line + ' Trade-off: ' + _trade,
+                         needs='Roll angle and longitudinal acceleration with gravity removed, plus per-ride peaks; fusion and mounting calibration do not exist yet.',
+                         states=states8(_fn)))
+
+
 def find_browser(cli):
     for p in [cli, os.environ.get('MFD_BROWSER'),
               r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe',
@@ -489,6 +744,10 @@ figcaption b { color: #ECE9E1; display: block; font-size: 17px; }
 .phys { display: flex; gap: 14px; align-items: flex-end; margin-top: 14px; flex-wrap: wrap; }
 .phys img { width: 1.43in; height: 1.43in; display: block; }
 .phys span { font-size: 12px; color: #A9A59A; display: block; text-align: center; }
+.cmp { display: grid; grid-template-columns: 150px repeat(3, 308px); gap: 14px; align-items: center; }
+.cmp b { color: #ECE9E1; font-size: 15px; text-align: center; }
+.cmp img { width: 308px; height: 308px; display: block; }
+.rl { color: #ECE9E1; font-size: 16px; font-weight: 700; }
 a { color: #E49C62; }
 </style>
 </head>
@@ -504,14 +763,23 @@ a { color: #E49C62; }
 
 def gallery():
     h = [GALLERY_HEAD]
+    h.append('<section><h2>Lean and longitudinal g together: comparison</h2><p>Rows are concepts 8a to 8f, columns the same three states: level cruise, hard braking (upright), corner exit (left 30\u00b0). Shown at about 0.66 scale; full size below. Illustrative values. Peaks drawn: lean 47 L / 41 R, braking 0.86 g, acceleration 0.38 g.</p><div class="cmp">')
+    h.append('<div></div><b>Level cruise</b><b>Hard braking</b><b>Corner exit</b>')
+    for c in GALLERY_ORDER:
+        if c['id'].startswith('c8'):
+            h.append(f'<div class="rl">{c["name"]}</div>')
+            for sid in ('cruise', 'braking', 'exit'):
+                h.append(f'<img src="png/{c["id"]}-{sid}.png" alt="{c["name"]}, {sid}">')
+    h.append('</div></section>')
     h.append('<section><h2>All concepts at physical size</h2><div class="phys">')
-    for c in CONCEPTS:
+    for c in GALLERY_ORDER:
         for sid, label, _ in c['states']:
             h.append(f'<div><img src="png/{c["id"]}-{sid}.png" alt="{c["name"]}, {label}"><span>{c["id"]} / {sid}</span></div>')
     h.append('</div></section>')
-    for c in CONCEPTS:
+    for c in GALLERY_ORDER:
         n = CONCEPTS.index(c) + 1
-        h.append(f'<section><h2>{n}. {c["name"]}</h2><p>{c["line"]}</p><p><b>Needs:</b> {c["needs"]}</p><div class="row">')
+        title = c['name'] if c['id'].startswith('c8') else f'{n}. {c["name"]}'
+        h.append(f'<section><h2>{title}</h2><p>{c["line"]}</p><p><b>Needs:</b> {c["needs"]}</p><div class="row">')
         for sid, label, _ in c['states']:
             h.append(f'<figure class="px"><img src="png/{c["id"]}-{sid}.png" width="466" height="466" alt="{c["name"]}, {label}">'
                      f'<figcaption><b>{label}</b>illustrative values &middot; <a href="svg/{c["id"]}-{sid}.svg">svg</a> &middot; '
@@ -519,6 +787,9 @@ def gallery():
         h.append('</div></section>')
     h.append('</body></html>\n')
     return '\n'.join(h)
+
+
+GALLERY_ORDER = [c for c in CONCEPTS if c['id'].startswith('c8')] + [c for c in CONCEPTS if not c['id'].startswith('c8')]
 
 
 def main():

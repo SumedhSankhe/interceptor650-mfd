@@ -25,6 +25,10 @@ figcaption b { color: #ECE9E1; display: block; font-size: 17px; }
 .phys { display: flex; gap: 14px; align-items: flex-end; margin-top: 14px; flex-wrap: wrap; }
 .phys img { width: 1.43in; height: 1.43in; display: block; }
 .phys span { font-size: 12px; color: #A9A59A; display: block; text-align: center; }
+.cmp { display: grid; grid-template-columns: 150px repeat(3, 308px); gap: 14px; align-items: center; }
+.cmp b { color: #ECE9E1; font-size: 15px; text-align: center; }
+.cmp img { width: 308px; height: 308px; display: block; }
+.rl { color: #ECE9E1; font-size: 16px; font-weight: 700; }
 a { color: #E49C62; }
 </style>
 </head>
@@ -36,7 +40,52 @@ a { color: #E49C62; }
 <p><b>Physical size:</b> the small images use CSS <code>1.43in</code>, which browsers fix at 96 CSS px per inch, so the on-screen size is approximate and depends on the display's scaling. 1.43 in is taken as the panel diameter, 466 px across (about 326 px per inch on the panel).</p>
 </div>
 
+<section><h2>Lean and longitudinal g together: comparison</h2><p>Rows are concepts 8a to 8f, columns the same three states: level cruise, hard braking (upright), corner exit (left 30°). Shown at about 0.66 scale; full size below. Illustrative values. Peaks drawn: lean 47 L / 41 R, braking 0.86 g, acceleration 0.38 g.</p><div class="cmp">
+<div></div><b>Level cruise</b><b>Hard braking</b><b>Corner exit</b>
+<div class="rl">8a Two rim arcs</div>
+<img src="png/c8a-cruise.png" alt="8a Two rim arcs, cruise">
+<img src="png/c8a-braking.png" alt="8a Two rim arcs, braking">
+<img src="png/c8a-exit.png" alt="8a Two rim arcs, exit">
+<div class="rl">8b Rear-view bike</div>
+<img src="png/c8b-cruise.png" alt="8b Rear-view bike, cruise">
+<img src="png/c8b-braking.png" alt="8b Rear-view bike, braking">
+<img src="png/c8b-exit.png" alt="8b Rear-view bike, exit">
+<div class="rl">8c Lean ring and friction dot</div>
+<img src="png/c8c-cruise.png" alt="8c Lean ring and friction dot, cruise">
+<img src="png/c8c-braking.png" alt="8c Lean ring and friction dot, braking">
+<img src="png/c8c-exit.png" alt="8c Lean ring and friction dot, exit">
+<div class="rl">8d Typographic</div>
+<img src="png/c8d-cruise.png" alt="8d Typographic, cruise">
+<img src="png/c8d-braking.png" alt="8d Typographic, braking">
+<img src="png/c8d-exit.png" alt="8d Typographic, exit">
+<div class="rl">8e Tacho sweep</div>
+<img src="png/c8e-cruise.png" alt="8e Tacho sweep, cruise">
+<img src="png/c8e-braking.png" alt="8e Tacho sweep, braking">
+<img src="png/c8e-exit.png" alt="8e Tacho sweep, exit">
+<div class="rl">8f Concentric segments</div>
+<img src="png/c8f-cruise.png" alt="8f Concentric segments, cruise">
+<img src="png/c8f-braking.png" alt="8f Concentric segments, braking">
+<img src="png/c8f-exit.png" alt="8f Concentric segments, exit">
+</div></section>
 <section><h2>All concepts at physical size</h2><div class="phys">
+<div><img src="png/c8a-cruise.png" alt="8a Two rim arcs, Level cruise, about 0 g"><span>c8a / cruise</span></div>
+<div><img src="png/c8a-braking.png" alt="8a Two rim arcs, Hard braking, about −0.8 g, upright"><span>c8a / braking</span></div>
+<div><img src="png/c8a-exit.png" alt="8a Two rim arcs, Corner exit, left 30°, about +0.3 g"><span>c8a / exit</span></div>
+<div><img src="png/c8b-cruise.png" alt="8b Rear-view bike, Level cruise, about 0 g"><span>c8b / cruise</span></div>
+<div><img src="png/c8b-braking.png" alt="8b Rear-view bike, Hard braking, about −0.8 g, upright"><span>c8b / braking</span></div>
+<div><img src="png/c8b-exit.png" alt="8b Rear-view bike, Corner exit, left 30°, about +0.3 g"><span>c8b / exit</span></div>
+<div><img src="png/c8c-cruise.png" alt="8c Lean ring and friction dot, Level cruise, about 0 g"><span>c8c / cruise</span></div>
+<div><img src="png/c8c-braking.png" alt="8c Lean ring and friction dot, Hard braking, about −0.8 g, upright"><span>c8c / braking</span></div>
+<div><img src="png/c8c-exit.png" alt="8c Lean ring and friction dot, Corner exit, left 30°, about +0.3 g"><span>c8c / exit</span></div>
+<div><img src="png/c8d-cruise.png" alt="8d Typographic, Level cruise, about 0 g"><span>c8d / cruise</span></div>
+<div><img src="png/c8d-braking.png" alt="8d Typographic, Hard braking, about −0.8 g, upright"><span>c8d / braking</span></div>
+<div><img src="png/c8d-exit.png" alt="8d Typographic, Corner exit, left 30°, about +0.3 g"><span>c8d / exit</span></div>
+<div><img src="png/c8e-cruise.png" alt="8e Tacho sweep, Level cruise, about 0 g"><span>c8e / cruise</span></div>
+<div><img src="png/c8e-braking.png" alt="8e Tacho sweep, Hard braking, about −0.8 g, upright"><span>c8e / braking</span></div>
+<div><img src="png/c8e-exit.png" alt="8e Tacho sweep, Corner exit, left 30°, about +0.3 g"><span>c8e / exit</span></div>
+<div><img src="png/c8f-cruise.png" alt="8f Concentric segments, Level cruise, about 0 g"><span>c8f / cruise</span></div>
+<div><img src="png/c8f-braking.png" alt="8f Concentric segments, Hard braking, about −0.8 g, upright"><span>c8f / braking</span></div>
+<div><img src="png/c8f-exit.png" alt="8f Concentric segments, Corner exit, left 30°, about +0.3 g"><span>c8f / exit</span></div>
 <div><img src="png/lean-rest.png" alt="Lean with peak memory, At rest, no peaks yet"><span>lean / rest</span></div>
 <div><img src="png/lean-left.png" alt="Lean with peak memory, Hard left, peaks from earlier corners"><span>lean / left</span></div>
 <div><img src="png/lean-right.png" alt="Lean with peak memory, Right, past the placeholder zone"><span>lean / right</span></div>
@@ -55,6 +104,36 @@ a { color: #E49C62; }
 <div><img src="png/hybrid-upright.png" alt="Speed and RPM with lean, Upright cruise"><span>hybrid / upright</span></div>
 <div><img src="png/hybrid-left.png" alt="Speed and RPM with lean, Left corner"><span>hybrid / left</span></div>
 <div><img src="png/hybrid-missing.png" alt="Speed and RPM with lean, Lean missing, speed and RPM live"><span>hybrid / missing</span></div>
+</div></section>
+<section><h2>8a Two rim arcs</h2><p>Lean as segmented rim arcs (left lean on the left, right on the right, filling upward), g as a bottom arc with acceleration to the right; big lean number, g below. Trade-off: Reads as gen3 rim language and keeps both axes visible at the rim; the arcs are short, so fine values rely on the numbers.</p><p><b>Needs:</b> Roll angle and longitudinal acceleration with gravity removed, plus per-ride peaks; fusion and mounting calibration do not exist yet.</p><div class="row">
+<figure class="px"><img src="png/c8a-cruise.png" width="466" height="466" alt="8a Two rim arcs, Level cruise, about 0 g"><figcaption><b>Level cruise, about 0 g</b>illustrative values &middot; <a href="svg/c8a-cruise.svg">svg</a> &middot; <a href="png/c8a-cruise.png">png</a></figcaption></figure>
+<figure class="px"><img src="png/c8a-braking.png" width="466" height="466" alt="8a Two rim arcs, Hard braking, about −0.8 g, upright"><figcaption><b>Hard braking, about −0.8 g, upright</b>illustrative values &middot; <a href="svg/c8a-braking.svg">svg</a> &middot; <a href="png/c8a-braking.png">png</a></figcaption></figure>
+<figure class="px"><img src="png/c8a-exit.png" width="466" height="466" alt="8a Two rim arcs, Corner exit, left 30°, about +0.3 g"><figcaption><b>Corner exit, left 30°, about +0.3 g</b>illustrative values &middot; <a href="svg/c8a-exit.svg">svg</a> &middot; <a href="png/c8a-exit.png">png</a></figcaption></figure>
+</div></section>
+<section><h2>8b Rear-view bike</h2><p>A rider-and-bike silhouette from behind tilts with the lean, with peak and scale ticks around it and a g bar under the tyre. Trade-off: The most intuitive picture of lean; the silhouette is simplified art, it takes space, and numbers shrink to the bottom row.</p><p><b>Needs:</b> Roll angle and longitudinal acceleration with gravity removed, plus per-ride peaks; fusion and mounting calibration do not exist yet.</p><div class="row">
+<figure class="px"><img src="png/c8b-cruise.png" width="466" height="466" alt="8b Rear-view bike, Level cruise, about 0 g"><figcaption><b>Level cruise, about 0 g</b>illustrative values &middot; <a href="svg/c8b-cruise.svg">svg</a> &middot; <a href="png/c8b-cruise.png">png</a></figcaption></figure>
+<figure class="px"><img src="png/c8b-braking.png" width="466" height="466" alt="8b Rear-view bike, Hard braking, about −0.8 g, upright"><figcaption><b>Hard braking, about −0.8 g, upright</b>illustrative values &middot; <a href="svg/c8b-braking.svg">svg</a> &middot; <a href="png/c8b-braking.png">png</a></figcaption></figure>
+<figure class="px"><img src="png/c8b-exit.png" width="466" height="466" alt="8b Rear-view bike, Corner exit, left 30°, about +0.3 g"><figcaption><b>Corner exit, left 30°, about +0.3 g</b>illustrative values &middot; <a href="svg/c8b-exit.svg">svg</a> &middot; <a href="png/c8b-exit.png">png</a></figcaption></figure>
+</div></section>
+<section><h2>8c Lean ring and friction dot</h2><p>A full lean ring around a small friction circle; the dot moves with g (lateral position taken as tan(lean), a steady-turn estimate, not a measurement). Trade-off: Joins concepts 1 and 2 in one picture; the lateral part is derived, not sensed, and the dot is small.</p><p><b>Needs:</b> Roll angle and longitudinal acceleration with gravity removed, plus per-ride peaks; fusion and mounting calibration do not exist yet.</p><div class="row">
+<figure class="px"><img src="png/c8c-cruise.png" width="466" height="466" alt="8c Lean ring and friction dot, Level cruise, about 0 g"><figcaption><b>Level cruise, about 0 g</b>illustrative values &middot; <a href="svg/c8c-cruise.svg">svg</a> &middot; <a href="png/c8c-cruise.png">png</a></figcaption></figure>
+<figure class="px"><img src="png/c8c-braking.png" width="466" height="466" alt="8c Lean ring and friction dot, Hard braking, about −0.8 g, upright"><figcaption><b>Hard braking, about −0.8 g, upright</b>illustrative values &middot; <a href="svg/c8c-braking.svg">svg</a> &middot; <a href="png/c8c-braking.png">png</a></figcaption></figure>
+<figure class="px"><img src="png/c8c-exit.png" width="466" height="466" alt="8c Lean ring and friction dot, Corner exit, left 30°, about +0.3 g"><figcaption><b>Corner exit, left 30°, about +0.3 g</b>illustrative values &middot; <a href="svg/c8c-exit.svg">svg</a> &middot; <a href="png/c8c-exit.png">png</a></figcaption></figure>
+</div></section>
+<section><h2>8d Typographic</h2><p>Two large numbers (lean with an L/R tag, g) with a thin bar under each and peak ticks on the bars. Trade-off: Calmest and largest numbers; least graphic, so rate of change is harder to see.</p><p><b>Needs:</b> Roll angle and longitudinal acceleration with gravity removed, plus per-ride peaks; fusion and mounting calibration do not exist yet.</p><div class="row">
+<figure class="px"><img src="png/c8d-cruise.png" width="466" height="466" alt="8d Typographic, Level cruise, about 0 g"><figcaption><b>Level cruise, about 0 g</b>illustrative values &middot; <a href="svg/c8d-cruise.svg">svg</a> &middot; <a href="png/c8d-cruise.png">png</a></figcaption></figure>
+<figure class="px"><img src="png/c8d-braking.png" width="466" height="466" alt="8d Typographic, Hard braking, about −0.8 g, upright"><figcaption><b>Hard braking, about −0.8 g, upright</b>illustrative values &middot; <a href="svg/c8d-braking.svg">svg</a> &middot; <a href="png/c8d-braking.png">png</a></figcaption></figure>
+<figure class="px"><img src="png/c8d-exit.png" width="466" height="466" alt="8d Typographic, Corner exit, left 30°, about +0.3 g"><figcaption><b>Corner exit, left 30°, about +0.3 g</b>illustrative values &middot; <a href="svg/c8d-exit.svg">svg</a> &middot; <a href="png/c8d-exit.png">png</a></figcaption></figure>
+</div></section>
+<section><h2>8e Tacho sweep</h2><p>A lean needle sweeps the top half and a g needle the bottom half over scales with ticks and peak dots; both numbers in the hub. Trade-off: Closest to a classic instrument; needles are slim, numbers smaller (hub), two needles from one pivot take a moment to separate.</p><p><b>Needs:</b> Roll angle and longitudinal acceleration with gravity removed, plus per-ride peaks; fusion and mounting calibration do not exist yet.</p><div class="row">
+<figure class="px"><img src="png/c8e-cruise.png" width="466" height="466" alt="8e Tacho sweep, Level cruise, about 0 g"><figcaption><b>Level cruise, about 0 g</b>illustrative values &middot; <a href="svg/c8e-cruise.svg">svg</a> &middot; <a href="png/c8e-cruise.png">png</a></figcaption></figure>
+<figure class="px"><img src="png/c8e-braking.png" width="466" height="466" alt="8e Tacho sweep, Hard braking, about −0.8 g, upright"><figcaption><b>Hard braking, about −0.8 g, upright</b>illustrative values &middot; <a href="svg/c8e-braking.svg">svg</a> &middot; <a href="png/c8e-braking.png">png</a></figcaption></figure>
+<figure class="px"><img src="png/c8e-exit.png" width="466" height="466" alt="8e Tacho sweep, Corner exit, left 30°, about +0.3 g"><figcaption><b>Corner exit, left 30°, about +0.3 g</b>illustrative values &middot; <a href="svg/c8e-exit.svg">svg</a> &middot; <a href="png/c8e-exit.png">png</a></figcaption></figure>
+</div></section>
+<section><h2>8f Concentric segments</h2><p>An outer segmented ring for lean and an inner one for g, both open at the bottom and coloured by magnitude, numbers in the centre. Trade-off: Rich at a glance and pure gen3 segments; the two rings look alike, so they need the colour and labels to tell apart.</p><p><b>Needs:</b> Roll angle and longitudinal acceleration with gravity removed, plus per-ride peaks; fusion and mounting calibration do not exist yet.</p><div class="row">
+<figure class="px"><img src="png/c8f-cruise.png" width="466" height="466" alt="8f Concentric segments, Level cruise, about 0 g"><figcaption><b>Level cruise, about 0 g</b>illustrative values &middot; <a href="svg/c8f-cruise.svg">svg</a> &middot; <a href="png/c8f-cruise.png">png</a></figcaption></figure>
+<figure class="px"><img src="png/c8f-braking.png" width="466" height="466" alt="8f Concentric segments, Hard braking, about −0.8 g, upright"><figcaption><b>Hard braking, about −0.8 g, upright</b>illustrative values &middot; <a href="svg/c8f-braking.svg">svg</a> &middot; <a href="png/c8f-braking.png">png</a></figcaption></figure>
+<figure class="px"><img src="png/c8f-exit.png" width="466" height="466" alt="8f Concentric segments, Corner exit, left 30°, about +0.3 g"><figcaption><b>Corner exit, left 30°, about +0.3 g</b>illustrative values &middot; <a href="svg/c8f-exit.svg">svg</a> &middot; <a href="png/c8f-exit.png">png</a></figcaption></figure>
 </div></section>
 <section><h2>1. Lean with peak memory</h2><p>Rim scale in 5° segments over ±60°; large live angle; a peak tick and value per side.</p><p><b>Needs:</b> Roll angle (fusion + mounting calibration, neither exists), peak per side kept for the ride.</p><div class="row">
 <figure class="px"><img src="png/lean-rest.png" width="466" height="466" alt="Lean with peak memory, At rest, no peaks yet"><figcaption><b>At rest, no peaks yet</b>illustrative values &middot; <a href="svg/lean-rest.svg">svg</a> &middot; <a href="png/lean-rest.png">png</a></figcaption></figure>

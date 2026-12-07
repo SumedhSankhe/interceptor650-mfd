@@ -38,6 +38,19 @@ Gen3 night palette (taken from `docs/research/mfd-hmi-gen3/gallery.html`), true-
 
 A HUD-style combined attitude and g display was explored on 2026-12-06 and rejected by the owner.
 
+### Lean and longitudinal g together, concepts 8a to 8f (`c8a-*` to `c8f-*`)
+
+The owner asked for one display showing lean and braking/acceleration together, without HUD symbology (no horizon, pitch ladder or flight-path marks). Each of the six draws the same three states: level cruise at about 0 g; hard braking at about −0.8 g, upright; corner exit, left 30°, about +0.3 g. Peaks drawn in every state, all illustrative: lean 47 L / 41 R, braking 0.86 g, acceleration 0.38 g. No line crosses a number. The gallery opens with a comparison grid. All need roll and longitudinal acceleration with gravity removed, so fusion and mounting calibration, which do not exist yet; labels are placeholders.
+
+| Concept | Idea | Trade-off |
+|---|---|---|
+| 8a Two rim arcs | left lean on the left arc, right on the right, g as a bottom arc; big lean number, g below | gen3 rim language, both axes at the rim; arcs are short, so fine values rely on the numbers |
+| 8b Rear-view bike | rider-and-bike silhouette from behind tilts with lean; peak and scale ticks around it; g bar under the tyre | most intuitive picture of lean; simplified art, takes space, numbers shrink to a bottom row |
+| 8c Lean ring and friction dot | full lean ring around a small friction circle; lateral dot position is tan(lean), a steady-turn estimate, not a measurement | joins concepts 1 and 2; the lateral part is derived, the dot is small |
+| 8d Typographic | two large numbers with a thin bar under each and peak ticks | calmest, largest numbers; least graphic, rate of change harder to see |
+| 8e Tacho sweep | lean needle over the top half, g needle over the bottom, numbers in the hub | classic instrument feel; slim needles, smaller numbers, two needles from one pivot |
+| 8f Concentric segments | outer segmented ring for lean, inner for g, coloured by magnitude, numbers in the centre | rich at a glance, pure gen3 segments; the two rings look alike and need colour and labels |
+
 Where a value is unavailable the faces use the gen3 rule: a dash, not a zero. Concept 6 trades away the charge meter the owner chose for the Speed and RPM face; that is a cost of the idea, not a decision.
 
 ## Open dependencies (none of these exist yet)
@@ -57,7 +70,7 @@ python docs/research/imu-visuals/render.py
 
 `render.py` writes `svg/`, `png/` and `gallery.html`, and takes PNGs with headless Microsoft Edge (or Chrome; `--browser PATH` or `MFD_BROWSER` to choose) at device scale 1, then checks every PNG is 466 × 466. `--no-png` skips the capture. It needs no packages. Text relies on Arial and Arial Black being installed (Windows); on another system the fallback fonts change the metrics, so re-check the layouts. The illustrative values are all in the `CONCEPTS` table at the bottom of the script.
 
-Last run: 2026-12-06, Python 3.13, Microsoft Edge on Windows 11; 18 PNGs, all 466 × 466.
+Last run: 2026-12-06, Python 3.13, Microsoft Edge on Windows 11; 36 PNGs, all 466 × 466.
 
 ## Licence
 
