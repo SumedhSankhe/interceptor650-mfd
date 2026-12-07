@@ -67,6 +67,7 @@ extern void maint_screen_create(void);
 #include "touch_bsp.h"
 #include "i2c_bus.h"
 #ifdef MFD_IMU
+#include "imu_mem.h"
 void imu_start(void); // imu_task.cpp
 #endif
 #include "read_lcd_id_bsp.h"
@@ -589,6 +590,9 @@ void app_main(void)
     };
     esp_err_t i2c_result = i2c_param_config(I2C_NUM_0, &shared_i2c);
     ESP_LOGI(TAG, "shared I2C 400 kHz: %s", esp_err_to_name(i2c_result));
+#if defined(MFD_IMU) && !MFD_IMU_DELAY_START
+    imu_start(); // the early start of the first slice; see imu_mem.h
+#endif
 
 #if EXAMPLE_PIN_NUM_BK_LIGHT >= 0
     ESP_LOGI(TAG, "Turn on LCD backlight");
@@ -719,7 +723,7 @@ void app_main(void)
         // Release the mutex
         example_lvgl_unlock();
     }
-#ifdef MFD_IMU
+#if defined(MFD_IMU) && MFD_IMU_DELAY_START
     // QMI8658 sampler (imu_task.cpp); never takes the LVGL lock, takes the bus lock per transfer. Started here, after
     // the startup animation and the parallel radio start, not before LVGL: the animation and the Bluetooth bring-up
     // are the boot's memory peak (about 100 KB of internal heap in `live`), and the sampler's and writer's task

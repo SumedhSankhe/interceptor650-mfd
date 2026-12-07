@@ -23,6 +23,7 @@
 #include "imu_task.hpp"
 #include "sd_card.h"
 #include "sd_log.h"
+#include "imu_mem.h"
 
 namespace {
 using namespace mfd::imu;
@@ -53,10 +54,22 @@ unsigned highest_index() {
 }
 
 void writer(void *) {
+#if MFD_IMU_PSRAM_DATA
     BlockEncoder *encoder_ptr = nullptr;
     if (void *p = psram_alloc(sizeof(BlockEncoder))) encoder_ptr = new (p) BlockEncoder();
-    char *io_buffer = static_cast<char *>(psram_alloc(io_buffer_bytes));
     char *header = static_cast<char *>(psram_alloc(header_bytes));
+#else
+    static BlockEncoder encoder_static;
+    static char header_static[header_bytes];
+    BlockEncoder *encoder_ptr = &encoder_static;
+    char *header = header_static;
+#endif
+#if MFD_IMU_PSRAM_IOBUF
+    char *io_buffer = static_cast<char *>(psram_alloc(io_buffer_bytes));
+#else
+    static char io_static[io_buffer_bytes];
+    char *io_buffer = io_static;
+#endif
     if (!encoder_ptr || !io_buffer || !header) {
         ESP_LOGW(TAG, "off reason=no-psram-for-buffers");
         vTaskDelete(nullptr);
@@ -96,7 +109,9 @@ void writer(void *) {
         vTaskDelete(nullptr);
         return;
     }
+#if MFD_IMU_PSRAM_DATA
     heap_caps_free(header); // the header text is written; the buffer is not needed again
+#endif
     ESP_LOGI(TAG, "mem after-open int_free=%u int_min=%u psram_bytes ring=%u encoder=%u io=%u", (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL), (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL), (unsigned)sizeof(ImuRing), (unsigned)sizeof(BlockEncoder), (unsigned)io_buffer_bytes);
     ESP_LOGI(TAG, "on file=%s block_samples=%u odr=%gHz", name, static_cast<unsigned>(block_samples),
              odr_hz(imu_probe_result().config.odr));
@@ -142,5 +157,6 @@ void writer(void *) {
 
 void imu_log_start(void) {
     // Priority 1, as sd_log.c's writer, so the card never competes with the display or the links.
-    if (xTaskCreate(writer, "imu_log", 6144, nullptr, 1, nullptr) != pdPASS) ESP_LOGW(TAG, "off reason=task-not-created");
+    static StaticTask_t tcb;
+    if (!imu_create_task(writer, "imu_log", 6144, 1, &tcb)) ESP_LOGW(TAG, "off reason=task-not-created");
 }

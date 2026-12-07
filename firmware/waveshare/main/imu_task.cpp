@@ -13,6 +13,7 @@
 #include "freertos/task.h"
 #include "esp_heap_caps.h"
 #include "i2c_bus.h"
+#include "imu_mem.h"
 #include "mfd/imu.hpp"
 #include <cstring>
 
@@ -31,6 +32,9 @@ constexpr unsigned probe_gap_ms = 200;
 constexpr int64_t status_period_us = 60LL * 1000000;
 
 #ifdef MFD_IMU_LOG
+#if !MFD_IMU_PSRAM_DATA
+ImuRing ring_static; // internal RAM, as in the first slice
+#endif
 ImuRing *ring = nullptr; // only the raw writer reads it; allocated in PSRAM by imu_start(), so an image without MFD_IMU_LOG carries none
 #endif
 Probe probe_result;
@@ -174,6 +178,24 @@ void sampler(void *) {
 }
 } // namespace
 
+// xTaskCreate, or with MFD_IMU_PSRAM_STACKS xTaskCreateStatic with the stack in PSRAM and the control block (the caller's
+// static) in internal RAM. Neither task calls flash, NVS or OTA functions or anything else that disables the cache (they use
+// the I2C driver, the card through FATFS, the log and the timer), the condition in the IDF "Support for External RAM" guide.
+bool imu_create_task(void (*fn)(void *), const char *name, std::uint32_t stack_bytes, unsigned priority, StaticTask_t *tcb) {
+#if MFD_IMU_PSRAM_STACKS
+    StackType_t *stack = static_cast<StackType_t *>(heap_caps_malloc(stack_bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+    if (!stack) return false;
+    if (!xTaskCreateStatic(fn, name, stack_bytes, nullptr, priority, stack, tcb)) {
+        heap_caps_free(stack);
+        return false;
+    }
+    return true;
+#else
+    (void)tcb;
+    return xTaskCreate(fn, name, stack_bytes, nullptr, priority, nullptr) == pdPASS;
+#endif
+}
+
 ImuProbeState imu_probe_state() { return static_cast<ImuProbeState>(probe_state.load()); }
 const Probe &imu_probe_result() { return probe_result; }
 #ifdef MFD_IMU_LOG
@@ -185,11 +207,18 @@ extern "C" void imu_start(void) {
 #ifdef MFD_IMU_LOG
     // The 256-sample ring is only touched at 125 Hz by the sampler and every 100 ms by the writer, and needs neither
     // DMA nor interrupt-safe memory, so it lives in PSRAM, not in internal RAM that the Bluetooth and display need.
+#if MFD_IMU_PSRAM_DATA
     if (void *p = heap_caps_malloc(sizeof(ImuRing), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)) ring = new (p) ImuRing();
     else ESP_LOGE(TAG, "ring not allocated in PSRAM; raw log off");
+#else
+    ring = &ring_static;
 #endif
+#endif
+    ESP_LOGI(TAG, "config delay_start=%d psram_data=%d psram_iobuf=%d psram_stacks=%d", MFD_IMU_DELAY_START, MFD_IMU_PSRAM_DATA,
+             MFD_IMU_PSRAM_IOBUF, MFD_IMU_PSRAM_STACKS);
     // Priority 3, as the Bluetooth workers; the task blocks on the I2C driver, so its CPU time is short bursts.
-    if (xTaskCreate(sampler, "imu", 4096, nullptr, 3, nullptr) != pdPASS) {
+    static StaticTask_t tcb;
+    if (!imu_create_task(sampler, "imu", 4096, 3, &tcb)) {
         ESP_LOGE(TAG, "state=missing sampler task not created");
         probe_state.store(ImuProbeMissing);
         return;
