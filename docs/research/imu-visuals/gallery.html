@@ -25,10 +25,6 @@ figcaption b { color: #ECE9E1; display: block; font-size: 17px; }
 .phys { display: flex; gap: 14px; align-items: flex-end; margin-top: 14px; flex-wrap: wrap; }
 .phys img { width: 1.43in; height: 1.43in; display: block; }
 .phys span { font-size: 12px; color: #A9A59A; display: block; text-align: center; }
-.cmp { display: grid; grid-template-columns: 150px repeat(3, 308px); gap: 14px; align-items: center; }
-.cmp b { color: #ECE9E1; font-size: 15px; text-align: center; }
-.cmp img { width: 308px; height: 308px; display: block; }
-.rl { color: #ECE9E1; font-size: 16px; font-weight: 700; }
 a { color: #E49C62; }
 </style>
 </head>
@@ -40,61 +36,7 @@ a { color: #E49C62; }
 <p><b>Physical size:</b> the small images use CSS <code>1.43in</code>, which browsers fix at 96 CSS px per inch, so the on-screen size is approximate and depends on the display's scaling. 1.43 in is taken as the panel diameter, 466 px across (about 326 px per inch on the panel).</p>
 </div>
 
-<section><h2>Attitude horizon with g: comparison</h2><p>Rows are variants, columns the same three states: level cruise, hard braking, corner exit. Shown at about 0.66 scale; full size below. Illustrative values; longitudinal g throughout.</p><div class="cmp">
-<div></div><b>Level cruise</b><b>Hard braking</b><b>Corner exit</b>
-<div class="rl">7 Current (right tape)</div>
-<img src="png/hud-cruise.png" alt="Attitude horizon with g tape (HUD), cruise">
-<img src="png/hud-braking.png" alt="Attitude horizon with g tape (HUD), braking">
-<img src="png/hud-exit.png" alt="Attitude horizon with g tape (HUD), exit">
-<div class="rl">7a Curved rim tape</div>
-<img src="png/hud7a-cruise.png" alt="7a Curved rim tape, cruise">
-<img src="png/hud7a-braking.png" alt="7a Curved rim tape, braking">
-<img src="png/hud7a-exit.png" alt="7a Curved rim tape, exit">
-<div class="rl">7b Centre ladder</div>
-<img src="png/hud7b-cruise.png" alt="7b Centre ladder, cruise">
-<img src="png/hud7b-braking.png" alt="7b Centre ladder, braking">
-<img src="png/hud7b-exit.png" alt="7b Centre ladder, exit">
-<div class="rl">7c Split frame</div>
-<img src="png/hud7c-cruise.png" alt="7c Split frame, cruise">
-<img src="png/hud7c-braking.png" alt="7c Split frame, braking">
-<img src="png/hud7c-exit.png" alt="7c Split frame, exit">
-<div class="rl">7d Minimal HUD</div>
-<img src="png/hud7d-cruise.png" alt="7d Minimal HUD, cruise">
-<img src="png/hud7d-braking.png" alt="7d Minimal HUD, braking">
-<img src="png/hud7d-exit.png" alt="7d Minimal HUD, exit">
-<div class="rl">7e Bold readout</div>
-<img src="png/hud7e-cruise.png" alt="7e Bold readout, cruise">
-<img src="png/hud7e-braking.png" alt="7e Bold readout, braking">
-<img src="png/hud7e-exit.png" alt="7e Bold readout, exit">
-<div class="rl">7f Left panel tape</div>
-<img src="png/hud7f-cruise.png" alt="7f Left panel tape, cruise">
-<img src="png/hud7f-braking.png" alt="7f Left panel tape, braking">
-<img src="png/hud7f-exit.png" alt="7f Left panel tape, exit">
-</div></section>
 <section><h2>All concepts at physical size</h2><div class="phys">
-<div><img src="png/hud-cruise.png" alt="Attitude horizon with g tape (HUD), Level cruise, about 0 g"><span>hud / cruise</span></div>
-<div><img src="png/hud-braking.png" alt="Attitude horizon with g tape (HUD), Hard braking, nose down"><span>hud / braking</span></div>
-<div><img src="png/hud-exit.png" alt="Attitude horizon with g tape (HUD), Corner exit, left 30°, +0.3 g"><span>hud / exit</span></div>
-<div><img src="png/hud-load.png" alt="Attitude horizon with g tape (HUD), Alternative: load factor in the same turn"><span>hud / load</span></div>
-<div><img src="png/hud-missing.png" alt="Attitude horizon with g tape (HUD), Sensor missing"><span>hud / missing</span></div>
-<div><img src="png/hud7a-cruise.png" alt="7a Curved rim tape, Level cruise, about 0 g"><span>hud7a / cruise</span></div>
-<div><img src="png/hud7a-braking.png" alt="7a Curved rim tape, Hard braking, about −0.8 g, nose down"><span>hud7a / braking</span></div>
-<div><img src="png/hud7a-exit.png" alt="7a Curved rim tape, Corner exit, left 30°, about +0.3 g"><span>hud7a / exit</span></div>
-<div><img src="png/hud7b-cruise.png" alt="7b Centre ladder, Level cruise, about 0 g"><span>hud7b / cruise</span></div>
-<div><img src="png/hud7b-braking.png" alt="7b Centre ladder, Hard braking, about −0.8 g, nose down"><span>hud7b / braking</span></div>
-<div><img src="png/hud7b-exit.png" alt="7b Centre ladder, Corner exit, left 30°, about +0.3 g"><span>hud7b / exit</span></div>
-<div><img src="png/hud7c-cruise.png" alt="7c Split frame, Level cruise, about 0 g"><span>hud7c / cruise</span></div>
-<div><img src="png/hud7c-braking.png" alt="7c Split frame, Hard braking, about −0.8 g, nose down"><span>hud7c / braking</span></div>
-<div><img src="png/hud7c-exit.png" alt="7c Split frame, Corner exit, left 30°, about +0.3 g"><span>hud7c / exit</span></div>
-<div><img src="png/hud7d-cruise.png" alt="7d Minimal HUD, Level cruise, about 0 g"><span>hud7d / cruise</span></div>
-<div><img src="png/hud7d-braking.png" alt="7d Minimal HUD, Hard braking, about −0.8 g, nose down"><span>hud7d / braking</span></div>
-<div><img src="png/hud7d-exit.png" alt="7d Minimal HUD, Corner exit, left 30°, about +0.3 g"><span>hud7d / exit</span></div>
-<div><img src="png/hud7e-cruise.png" alt="7e Bold readout, Level cruise, about 0 g"><span>hud7e / cruise</span></div>
-<div><img src="png/hud7e-braking.png" alt="7e Bold readout, Hard braking, about −0.8 g, nose down"><span>hud7e / braking</span></div>
-<div><img src="png/hud7e-exit.png" alt="7e Bold readout, Corner exit, left 30°, about +0.3 g"><span>hud7e / exit</span></div>
-<div><img src="png/hud7f-cruise.png" alt="7f Left panel tape, Level cruise, about 0 g"><span>hud7f / cruise</span></div>
-<div><img src="png/hud7f-braking.png" alt="7f Left panel tape, Hard braking, about −0.8 g, nose down"><span>hud7f / braking</span></div>
-<div><img src="png/hud7f-exit.png" alt="7f Left panel tape, Corner exit, left 30°, about +0.3 g"><span>hud7f / exit</span></div>
 <div><img src="png/lean-rest.png" alt="Lean with peak memory, At rest, no peaks yet"><span>lean / rest</span></div>
 <div><img src="png/lean-left.png" alt="Lean with peak memory, Hard left, peaks from earlier corners"><span>lean / left</span></div>
 <div><img src="png/lean-right.png" alt="Lean with peak memory, Right, past the placeholder zone"><span>lean / right</span></div>
@@ -113,43 +55,6 @@ a { color: #E49C62; }
 <div><img src="png/hybrid-upright.png" alt="Speed and RPM with lean, Upright cruise"><span>hybrid / upright</span></div>
 <div><img src="png/hybrid-left.png" alt="Speed and RPM with lean, Left corner"><span>hybrid / left</span></div>
 <div><img src="png/hybrid-missing.png" alt="Speed and RPM with lean, Lean missing, speed and RPM live"><span>hybrid / missing</span></div>
-</div></section>
-<section><h2>6. Attitude horizon with g tape (HUD)</h2><p>Concept 5 plus a vertical g tape on the right: thin scale, filled bar, pointer, readout and a peak marker.</p><p><b>Needs:</b> Roll and pitch as concept 5, plus longitudinal acceleration with gravity removed (or load factor). All need fusion and mounting calibration.</p><div class="row">
-<figure class="px"><img src="png/hud-cruise.png" width="466" height="466" alt="Attitude horizon with g tape (HUD), Level cruise, about 0 g"><figcaption><b>Level cruise, about 0 g</b>illustrative values &middot; <a href="svg/hud-cruise.svg">svg</a> &middot; <a href="png/hud-cruise.png">png</a></figcaption></figure>
-<figure class="px"><img src="png/hud-braking.png" width="466" height="466" alt="Attitude horizon with g tape (HUD), Hard braking, nose down"><figcaption><b>Hard braking, nose down</b>illustrative values &middot; <a href="svg/hud-braking.svg">svg</a> &middot; <a href="png/hud-braking.png">png</a></figcaption></figure>
-<figure class="px"><img src="png/hud-exit.png" width="466" height="466" alt="Attitude horizon with g tape (HUD), Corner exit, left 30°, +0.3 g"><figcaption><b>Corner exit, left 30°, +0.3 g</b>illustrative values &middot; <a href="svg/hud-exit.svg">svg</a> &middot; <a href="png/hud-exit.png">png</a></figcaption></figure>
-<figure class="px"><img src="png/hud-load.png" width="466" height="466" alt="Attitude horizon with g tape (HUD), Alternative: load factor in the same turn"><figcaption><b>Alternative: load factor in the same turn</b>illustrative values &middot; <a href="svg/hud-load.svg">svg</a> &middot; <a href="png/hud-load.png">png</a></figcaption></figure>
-<figure class="px"><img src="png/hud-missing.png" width="466" height="466" alt="Attitude horizon with g tape (HUD), Sensor missing"><figcaption><b>Sensor missing</b>illustrative values &middot; <a href="svg/hud-missing.svg">svg</a> &middot; <a href="png/hud-missing.png">png</a></figcaption></figure>
-</div></section>
-<section><h2>7a Curved rim tape</h2><p>The g scale is an arc on the right of the rim; the horizon lives in an inner disc and cannot reach it. Roll is a fixed top scale with a moving pointer. Trade-off: Cleanest separation and reads like a gauge; the horizon disc is smaller (r 172 of 233) and the roll scale loses its 45° ticks.</p><p><b>Needs:</b> As concept 7 (default LON tape): roll, pitch and longitudinal acceleration with gravity removed; fusion and mounting calibration do not exist yet.</p><div class="row">
-<figure class="px"><img src="png/hud7a-cruise.png" width="466" height="466" alt="7a Curved rim tape, Level cruise, about 0 g"><figcaption><b>Level cruise, about 0 g</b>illustrative values &middot; <a href="svg/hud7a-cruise.svg">svg</a> &middot; <a href="png/hud7a-cruise.png">png</a></figcaption></figure>
-<figure class="px"><img src="png/hud7a-braking.png" width="466" height="466" alt="7a Curved rim tape, Hard braking, about −0.8 g, nose down"><figcaption><b>Hard braking, about −0.8 g, nose down</b>illustrative values &middot; <a href="svg/hud7a-braking.svg">svg</a> &middot; <a href="png/hud7a-braking.png">png</a></figcaption></figure>
-<figure class="px"><img src="png/hud7a-exit.png" width="466" height="466" alt="7a Curved rim tape, Corner exit, left 30°, about +0.3 g"><figcaption><b>Corner exit, left 30°, about +0.3 g</b>illustrative values &middot; <a href="svg/hud7a-exit.svg">svg</a> &middot; <a href="png/hud7a-exit.png">png</a></figcaption></figure>
-</div></section>
-<section><h2>7b Centre ladder</h2><p>A black capsule over the horizon centre holds the bike mark and a short vertical g ladder with caret and bar. Trade-off: Everything is in one glance at the centre, like a flight-path caret; the horizon centre and pitch ladder are hidden and the ladder is small.</p><p><b>Needs:</b> As concept 7 (default LON tape): roll, pitch and longitudinal acceleration with gravity removed; fusion and mounting calibration do not exist yet.</p><div class="row">
-<figure class="px"><img src="png/hud7b-cruise.png" width="466" height="466" alt="7b Centre ladder, Level cruise, about 0 g"><figcaption><b>Level cruise, about 0 g</b>illustrative values &middot; <a href="svg/hud7b-cruise.svg">svg</a> &middot; <a href="png/hud7b-cruise.png">png</a></figcaption></figure>
-<figure class="px"><img src="png/hud7b-braking.png" width="466" height="466" alt="7b Centre ladder, Hard braking, about −0.8 g, nose down"><figcaption><b>Hard braking, about −0.8 g, nose down</b>illustrative values &middot; <a href="svg/hud7b-braking.svg">svg</a> &middot; <a href="png/hud7b-braking.png">png</a></figcaption></figure>
-<figure class="px"><img src="png/hud7b-exit.png" width="466" height="466" alt="7b Centre ladder, Corner exit, left 30°, about +0.3 g"><figcaption><b>Corner exit, left 30°, about +0.3 g</b>illustrative values &middot; <a href="svg/hud7b-exit.svg">svg</a> &middot; <a href="png/hud7b-exit.png">png</a></figcaption></figure>
-</div></section>
-<section><h2>7c Split frame</h2><p>Horizon in a rounded window on top, a horizontal g bar below (braking left, acceleration right), lean and g in the lower band. Trade-off: Zero overlap by construction and the biggest numbers; the horizon window is about 55 % of the circle and has no roll scale.</p><p><b>Needs:</b> As concept 7 (default LON tape): roll, pitch and longitudinal acceleration with gravity removed; fusion and mounting calibration do not exist yet.</p><div class="row">
-<figure class="px"><img src="png/hud7c-cruise.png" width="466" height="466" alt="7c Split frame, Level cruise, about 0 g"><figcaption><b>Level cruise, about 0 g</b>illustrative values &middot; <a href="svg/hud7c-cruise.svg">svg</a> &middot; <a href="png/hud7c-cruise.png">png</a></figcaption></figure>
-<figure class="px"><img src="png/hud7c-braking.png" width="466" height="466" alt="7c Split frame, Hard braking, about −0.8 g, nose down"><figcaption><b>Hard braking, about −0.8 g, nose down</b>illustrative values &middot; <a href="svg/hud7c-braking.svg">svg</a> &middot; <a href="png/hud7c-braking.png">png</a></figcaption></figure>
-<figure class="px"><img src="png/hud7c-exit.png" width="466" height="466" alt="7c Split frame, Corner exit, left 30°, about +0.3 g"><figcaption><b>Corner exit, left 30°, about +0.3 g</b>illustrative values &middot; <a href="svg/hud7c-exit.svg">svg</a> &middot; <a href="png/hud7c-exit.png">png</a></figcaption></figure>
-</div></section>
-<section><h2>7d Minimal HUD</h2><p>Horizon and roll scale only; stems on the bike-mark wings rise for acceleration and hang for braking, plus one small number. Trade-off: Calmest and lowest ink; g is read from stem length, which is less precise than a scale, and the number sits on a small backing.</p><p><b>Needs:</b> As concept 7 (default LON tape): roll, pitch and longitudinal acceleration with gravity removed; fusion and mounting calibration do not exist yet.</p><div class="row">
-<figure class="px"><img src="png/hud7d-cruise.png" width="466" height="466" alt="7d Minimal HUD, Level cruise, about 0 g"><figcaption><b>Level cruise, about 0 g</b>illustrative values &middot; <a href="svg/hud7d-cruise.svg">svg</a> &middot; <a href="png/hud7d-cruise.png">png</a></figcaption></figure>
-<figure class="px"><img src="png/hud7d-braking.png" width="466" height="466" alt="7d Minimal HUD, Hard braking, about −0.8 g, nose down"><figcaption><b>Hard braking, about −0.8 g, nose down</b>illustrative values &middot; <a href="svg/hud7d-braking.svg">svg</a> &middot; <a href="png/hud7d-braking.png">png</a></figcaption></figure>
-<figure class="px"><img src="png/hud7d-exit.png" width="466" height="466" alt="7d Minimal HUD, Corner exit, left 30°, about +0.3 g"><figcaption><b>Corner exit, left 30°, about +0.3 g</b>illustrative values &middot; <a href="svg/hud7d-exit.svg">svg</a> &middot; <a href="png/hud7d-exit.png">png</a></figcaption></figure>
-</div></section>
-<section><h2>7e Bold readout</h2><p>A very large g number with a thin bar on top and a dimmed horizon band below. Trade-off: Best at a glance for g; the horizon is a strip about a third of the face, so attitude is secondary here.</p><p><b>Needs:</b> As concept 7 (default LON tape): roll, pitch and longitudinal acceleration with gravity removed; fusion and mounting calibration do not exist yet.</p><div class="row">
-<figure class="px"><img src="png/hud7e-cruise.png" width="466" height="466" alt="7e Bold readout, Level cruise, about 0 g"><figcaption><b>Level cruise, about 0 g</b>illustrative values &middot; <a href="svg/hud7e-cruise.svg">svg</a> &middot; <a href="png/hud7e-cruise.png">png</a></figcaption></figure>
-<figure class="px"><img src="png/hud7e-braking.png" width="466" height="466" alt="7e Bold readout, Hard braking, about −0.8 g, nose down"><figcaption><b>Hard braking, about −0.8 g, nose down</b>illustrative values &middot; <a href="svg/hud7e-braking.svg">svg</a> &middot; <a href="png/hud7e-braking.png">png</a></figcaption></figure>
-<figure class="px"><img src="png/hud7e-exit.png" width="466" height="466" alt="7e Bold readout, Corner exit, left 30°, about +0.3 g"><figcaption><b>Corner exit, left 30°, about +0.3 g</b>illustrative values &middot; <a href="svg/hud7e-exit.svg">svg</a> &middot; <a href="png/hud7e-exit.png">png</a></figcaption></figure>
-</div></section>
-<section><h2>7f Left panel tape</h2><p>Concept 7 mirrored to the left: the scale, bar and readout sit on an opaque panel so the horizon never touches them. Trade-off: Closest to an aircraft HUD; the panel is a hard block on the left that hides part of the horizon.</p><p><b>Needs:</b> As concept 7 (default LON tape): roll, pitch and longitudinal acceleration with gravity removed; fusion and mounting calibration do not exist yet.</p><div class="row">
-<figure class="px"><img src="png/hud7f-cruise.png" width="466" height="466" alt="7f Left panel tape, Level cruise, about 0 g"><figcaption><b>Level cruise, about 0 g</b>illustrative values &middot; <a href="svg/hud7f-cruise.svg">svg</a> &middot; <a href="png/hud7f-cruise.png">png</a></figcaption></figure>
-<figure class="px"><img src="png/hud7f-braking.png" width="466" height="466" alt="7f Left panel tape, Hard braking, about −0.8 g, nose down"><figcaption><b>Hard braking, about −0.8 g, nose down</b>illustrative values &middot; <a href="svg/hud7f-braking.svg">svg</a> &middot; <a href="png/hud7f-braking.png">png</a></figcaption></figure>
-<figure class="px"><img src="png/hud7f-exit.png" width="466" height="466" alt="7f Left panel tape, Corner exit, left 30°, about +0.3 g"><figcaption><b>Corner exit, left 30°, about +0.3 g</b>illustrative values &middot; <a href="svg/hud7f-exit.svg">svg</a> &middot; <a href="png/hud7f-exit.png">png</a></figcaption></figure>
 </div></section>
 <section><h2>1. Lean with peak memory</h2><p>Rim scale in 5° segments over ±60°; large live angle; a peak tick and value per side.</p><p><b>Needs:</b> Roll angle (fusion + mounting calibration, neither exists), peak per side kept for the ride.</p><div class="row">
 <figure class="px"><img src="png/lean-rest.png" width="466" height="466" alt="Lean with peak memory, At rest, no peaks yet"><figcaption><b>At rest, no peaks yet</b>illustrative values &middot; <a href="svg/lean-rest.svg">svg</a> &middot; <a href="png/lean-rest.png">png</a></figcaption></figure>
@@ -176,7 +81,7 @@ a { color: #E49C62; }
 <figure class="px"><img src="png/attitude-lean.png" width="466" height="466" alt="Calm attitude horizon, Left lean 24°, slight dive"><figcaption><b>Left lean 24°, slight dive</b>illustrative values &middot; <a href="svg/attitude-lean.svg">svg</a> &middot; <a href="png/attitude-lean.png">png</a></figcaption></figure>
 <figure class="px"><img src="png/attitude-missing.png" width="466" height="466" alt="Calm attitude horizon, Sensor missing"><figcaption><b>Sensor missing</b>illustrative values &middot; <a href="svg/attitude-missing.svg">svg</a> &middot; <a href="png/attitude-missing.png">png</a></figcaption></figure>
 </div></section>
-<section><h2>7. Speed and RPM with lean</h2><p>The gen3 Speed and RPM face; the charge meter is swapped for a lean needle with peak ticks.</p><p><b>Needs:</b> Roll angle as for Lean, plus the existing speed and RPM. Loses the charge meter here.</p><div class="row">
+<section><h2>6. Speed and RPM with lean</h2><p>The gen3 Speed and RPM face; the charge meter is swapped for a lean needle with peak ticks.</p><p><b>Needs:</b> Roll angle as for Lean, plus the existing speed and RPM. Loses the charge meter here.</p><div class="row">
 <figure class="px"><img src="png/hybrid-upright.png" width="466" height="466" alt="Speed and RPM with lean, Upright cruise"><figcaption><b>Upright cruise</b>illustrative values &middot; <a href="svg/hybrid-upright.svg">svg</a> &middot; <a href="png/hybrid-upright.png">png</a></figcaption></figure>
 <figure class="px"><img src="png/hybrid-left.png" width="466" height="466" alt="Speed and RPM with lean, Left corner"><figcaption><b>Left corner</b>illustrative values &middot; <a href="svg/hybrid-left.svg">svg</a> &middot; <a href="png/hybrid-left.png">png</a></figcaption></figure>
 <figure class="px"><img src="png/hybrid-missing.png" width="466" height="466" alt="Speed and RPM with lean, Lean missing, speed and RPM live"><figcaption><b>Lean missing, speed and RPM live</b>illustrative values &middot; <a href="svg/hybrid-missing.svg">svg</a> &middot; <a href="png/hybrid-missing.png">png</a></figcaption></figure>

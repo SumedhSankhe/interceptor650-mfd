@@ -2,7 +2,7 @@
 
 **2026-12-06 · design exercise on top of #153 · no firmware, no build option, no board touched · every value drawn is illustrative**
 
-Seven ways (plus six variants of the seventh) the QMI8658 motion data could appear on the gen3 display, drawn at the panel's size so the owner can choose before anything is built. Open [gallery.html](gallery.html) for all of them at 1:1 and at 1.43 in.
+Six ways the QMI8658 motion data could appear on the gen3 display, drawn at the panel's size so the owner can choose before anything is built. Open [gallery.html](gallery.html) for all of them at 1:1 and at 1.43 in.
 
 ## What this is not
 
@@ -35,26 +35,8 @@ Gen3 night palette (taken from `docs/research/mfd-hmi-gen3/gallery.html`), true-
 | 4 | **Ride summary** (`summary-*`) | after the ride: max lean L and R, max braking g, max acceleration g, ride time | peaks stored over the whole ride | after a ride, no data (dashes) |
 | 5 | **Calm attitude horizon** (`attitude-*`) | dim horizon, roll scale on the rim, fixed bike mark, small readout | roll and pitch | level, left lean with slight dive, sensor missing |
 | 6 | **Speed and RPM with lean** (`hybrid-*`) | gen3 Speed and RPM face; lean needle with peak ticks replaces the charge meter | roll angle, plus the existing speed and RPM | upright cruise, left corner, lean missing |
-| 7 | **Attitude horizon with g tape (HUD)** (`hud-*`), the owner's pick to develop | concept 5 plus an aircraft-HUD style vertical g tape on the right: thin scale, filled bar, pointer, readout below, small peak marker | roll and pitch as concept 5, plus longitudinal acceleration with gravity removed (or load factor) | level cruise, hard braking with slight nose-down, corner exit (left 30°, +0.3 g), load-factor alternative, sensor missing |
 
-### Concept 7: which g the tape shows
-
-- **Default, `LON` (states cruise, braking, exit, missing):** longitudinal g, zero at the centre, acceleration up, braking down, scale ±1 g. A filled bar from zero plus a pointer give the value, the readout sits under the bar, and a small triangle on the right of the tape marks the peak (peak braking −0.80 g here). It adds information the horizon and lean readout do not have.
-- **Alternative, `LOAD` (state `hud-load`):** the aircraft-style load factor, centred on 1.0 with a 0.5 to 1.5 scale. In a steady turn it equals 1/cos(lean) (1.15 at 30°), so it repeats the lean readout; it is drawn only so the two can be compared. The peak triangle (1.30) is the same idea as the lean peaks.
-- The tape is short (±84 px) and set at x = 396 so it stays inside the round mask. The roll scale is drawn only near the top in this concept so it never meets the tape; concept 5 is unchanged. The horizon line does cross the tape, as a HUD's does. Positions of everything and the two g conventions are open design choices. It depends on fusion and mounting calibration like concept 5 (and needs gravity removed for g). The clock is not shown, as in 5.
-
-### Concept 7 variants, 7a to 7f (`hud7a-*` to `hud7f-*`)
-
-The owner asked for more options on the same idea. Every variant draws the same three states (level cruise at about 0 g; hard braking at about −0.8 g, nose down; corner exit, left 30°, about +0.3 g), uses the longitudinal `LON` g (acceleration up or right, braking down or left), and obeys one rule: **the horizon never crosses a g scale or a number**, by clipping, a backing plate or placement. The gallery opens with a comparison grid (rows variants, columns states). Concept 7 is kept as drawn for comparison. All values are illustrative; all need fusion and mounting calibration; labels are placeholders.
-
-| Variant | Idea | Trade-off |
-|---|---|---|
-| 7a Curved rim tape | g scale is an arc on the right of the rim, pointer and bar slide along it; horizon in an inner disc | cleanest separation, gauge-like; smaller horizon (r 172 of 233) and roll scale loses its 45° ticks |
-| 7b Centre ladder | black capsule over the horizon centre with the bike mark and a short vertical g ladder | all in one glance at the centre; hides the horizon centre and pitch ladder, small ladder |
-| 7c Split frame | horizon in a rounded window above, horizontal g bar below (braking left), readouts in a lower band | no overlap by construction, biggest numbers; window is about 55 % of the circle, no roll scale |
-| 7d Minimal HUD | horizon and roll scale only; stems on the bike-mark wings rise for acceleration and hang for braking, one small number | calmest, least ink; stem length is less precise than a scale |
-| 7e Bold readout | very large g number, thin bar, dimmed horizon in a lower band | best at a glance for g; attitude becomes secondary (a strip) |
-| 7f Left panel tape | concept 7 mirrored to the left, scale and readout on an opaque panel | closest to an aircraft HUD; a hard block on the left hides part of the horizon |
+A HUD-style combined attitude and g display was explored on 2026-12-06 and rejected by the owner.
 
 Where a value is unavailable the faces use the gen3 rule: a dash, not a zero. Concept 6 trades away the charge meter the owner chose for the Speed and RPM face; that is a cost of the idea, not a decision.
 
@@ -75,7 +57,7 @@ python docs/research/imu-visuals/render.py
 
 `render.py` writes `svg/`, `png/` and `gallery.html`, and takes PNGs with headless Microsoft Edge (or Chrome; `--browser PATH` or `MFD_BROWSER` to choose) at device scale 1, then checks every PNG is 466 × 466. `--no-png` skips the capture. It needs no packages. Text relies on Arial and Arial Black being installed (Windows); on another system the fallback fonts change the metrics, so re-check the layouts. The illustrative values are all in the `CONCEPTS` table at the bottom of the script.
 
-Last run: 2026-12-06 (after the concept 7 update), Python 3.13, Microsoft Edge on Windows 11; 41 PNGs, all 466 × 466.
+Last run: 2026-12-06, Python 3.13, Microsoft Edge on Windows 11; 18 PNGs, all 466 × 466.
 
 ## Licence
 
