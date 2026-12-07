@@ -71,7 +71,7 @@ void writer(void *) {
         return;
     }
     std::setvbuf(f, io_buffer, _IOFBF, sizeof(io_buffer));
-    char header[1024];
+    static char header[1024]; // not on the 4 KB task stack (a 1 KB array there overflowed it on the board, 2026-12-06)
     const esp_app_desc_t *app = esp_app_get_description();
     const std::size_t header_len = header_text(header, sizeof(header), imu_probe_result(), app->version);
     if (header_len == 0 || std::fwrite(header, 1, header_len, f) != header_len) {
@@ -117,5 +117,5 @@ void writer(void *) {
 
 void imu_log_start(void) {
     // Priority 1, as sd_log.c's writer, so the card never competes with the display or the links.
-    if (xTaskCreate(writer, "imu_log", 4096, nullptr, 1, nullptr) != pdPASS) ESP_LOGW(TAG, "off reason=task-not-created");
+    if (xTaskCreate(writer, "imu_log", 6144, nullptr, 1, nullptr) != pdPASS) ESP_LOGW(TAG, "off reason=task-not-created");
 }
