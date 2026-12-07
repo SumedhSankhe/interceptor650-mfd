@@ -12,6 +12,7 @@
 #include "freertos/task.h"
 #include "i2c_bus.h"
 #include "mfd/imu.hpp"
+#include <cstring>
 
 #ifdef MFD_IMU_LOG
 void imu_log_start(void); // imu_log_task.cpp
@@ -51,6 +52,27 @@ public:
     }
     void delay_ms(unsigned ms) override { vTaskDelay(pdMS_TO_TICKS(ms) ? pdMS_TO_TICKS(ms) : 1); }
 };
+
+#if defined(CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS) && defined(CONFIG_FREERTOS_USE_TRACE_FACILITY)
+// Only in the -cpu variants (sdkconfig.resource-monitor.defaults): the share of one core's time used by the imu and
+// imu_log tasks since the previous call, from FreeRTOS run-time statistics.
+void log_task_cpu() {
+    static TaskStatus_t tasks[48];
+    static uint32_t last_imu, last_log, last_total;
+    uint32_t total = 0;
+    const UBaseType_t n = uxTaskGetSystemState(tasks, 48, &total);
+    uint32_t imu = 0, log = 0;
+    for (UBaseType_t i = 0; i < n; ++i) {
+        if (!strcmp(tasks[i].pcTaskName, "imu")) imu = tasks[i].ulRunTimeCounter;
+        else if (!strcmp(tasks[i].pcTaskName, "imu_log")) log = tasks[i].ulRunTimeCounter;
+    }
+    const uint32_t dt = total - last_total;
+    if (dt) ESP_LOGI(TAG, "cpu imu_permille_of_one_core=%u imu_log_permille_of_one_core=%u window_us=%u",
+                     static_cast<unsigned>(1000ULL * (imu - last_imu) / dt), static_cast<unsigned>(1000ULL * (log - last_log) / dt),
+                     static_cast<unsigned>(dt));
+    last_imu = imu; last_log = log; last_total = total;
+}
+#endif
 
 const char *state_name(State s) { return s == State::Ok ? "ok" : s == State::Stale ? "stale" : "missing"; }
 
@@ -128,8 +150,11 @@ void sampler(void *) {
         }
         if (now >= next_status) {
             next_status += status_period_us;
-            ESP_LOGI(TAG, "status state=%s samples=%" PRIu32 " errors=%" PRIu32, state_name(r.state), samples,
-                     monitor.total_errors());
+            ESP_LOGI(TAG, "status state=%s samples=%" PRIu32 " errors=%" PRIu32 " stack_hwm_bytes=%u", state_name(r.state), samples,
+                     monitor.total_errors(), static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));
+#if defined(CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS) && defined(CONFIG_FREERTOS_USE_TRACE_FACILITY)
+            log_task_cpu();
+#endif
         }
     }
 }

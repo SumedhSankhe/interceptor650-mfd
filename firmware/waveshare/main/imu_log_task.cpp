@@ -84,6 +84,8 @@ void writer(void *) {
              odr_hz(imu_probe_result().config.odr));
     std::uint32_t blocks = 0, lost_total = 0;
     int64_t last_sync = esp_timer_get_time();
+    int64_t last_status = last_sync;
+    constexpr int64_t status_us = 60LL * 1000000;
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(drain_ms));
         LogSample s;
@@ -106,6 +108,11 @@ void writer(void *) {
             ESP_LOGW(TAG, "dropped=%u total=%u", static_cast<unsigned>(dropped), static_cast<unsigned>(lost_total));
         }
         const int64_t now = esp_timer_get_time();
+        if (now - last_status >= status_us) {
+            last_status = now;
+            ESP_LOGI(TAG, "status blocks=%u dropped_total=%u stack_hwm_bytes=%u", static_cast<unsigned>(blocks),
+                     static_cast<unsigned>(lost_total), static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));
+        }
         if (now - last_sync >= sync_us) {
             std::fflush(f);
             fsync(fileno(f));
