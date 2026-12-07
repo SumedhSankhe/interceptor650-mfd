@@ -28,6 +28,9 @@
 #include "sd_card.h"
 #include "esp_rom_crc.h"
 #include "mbedtls/base64.h"
+#ifdef MFD_HEALTH_LOG
+#include "esp_vfs_fat.h"
+#endif
 
 #define RING_SIZE (128 * 1024)
 #define CHUNK 8192
@@ -47,6 +50,46 @@ static char file_name[32];
 static volatile int64_t last_sync_us;
 static volatile bool mute_console;  // while a file is sent over USB, other output stays out of the stream
 static volatile bool sending;
+
+#ifdef MFD_HEALTH_LOG
+// Board health (issue #151, logging only): read by board_health.c through sd_log_health(). Written by the writer task
+// only, except where noted; every field is a 32-bit load or store, atomic on this core.
+#define HEALTH_NONE UINT32_MAX
+#define FREE_REFRESH_MS 60000
+static volatile int health_state;                      // 0 mount pending, 1 file open, 2 logging off
+static volatile uint32_t health_werr;                  // fwrite short counts and failed fflush/fsync, since boot
+static volatile uint32_t health_wslow_ms = HEALTH_NONE; // slowest timed write since the last read (reader resets)
+static volatile uint32_t health_free_kb = HEALTH_NONE;
+
+static inline void health_note_ms(int64_t from_us) {
+    const int64_t d = (esp_timer_get_time() - from_us) / 1000;
+    const uint32_t ms = d < 0 ? 0 : (d > 0xFFFFFFF0 ? 0xFFFFFFF0u : (uint32_t)d);
+    const uint32_t cur = health_wslow_ms;
+    if (cur == HEALTH_NONE || ms > cur)
+        health_wslow_ms = ms;
+}
+
+// FatFs keeps the free-cluster count after mount, so this is a lookup once the first call has found it. The first call
+// can scan the FAT when the card has no valid FSINFO; it runs in the writer task before the file opens, and its duration
+// is logged once ("health sd_free_first_ms") because it has not been measured on the board.
+static void health_refresh_free(void) {
+    uint64_t total = 0, free_bytes = 0;
+    if (esp_vfs_fat_info(SD_MOUNT_POINT, &total, &free_bytes) == ESP_OK)
+        health_free_kb = (uint32_t)(free_bytes / 1024 > 0xFFFFFFF0u ? 0xFFFFFFF0u : free_bytes / 1024);
+    else
+        health_free_kb = HEALTH_NONE;
+}
+
+void sd_log_health(struct sd_log_health *out) {
+    out->state = health_state == 1 ? 1 : health_state == 2 ? 2 : 0;
+    out->write_errors = health_werr;
+    const uint32_t w = __atomic_exchange_n(&health_wslow_ms, HEALTH_NONE, __ATOMIC_RELAXED);
+    out->slowest_write_valid = w != HEALTH_NONE;
+    out->slowest_write_ms = w;
+    out->free_valid = health_free_kb != HEALTH_NONE;
+    out->free_kb = health_free_kb;
+}
+#endif
 
 static void ring_put(const char *data, size_t n) {
     portENTER_CRITICAL(&ring_lock);
@@ -124,6 +167,9 @@ static unsigned next_index(void) {
 static void stop(const char *why) {
     capture = false;
     active = false;
+#ifdef MFD_HEALTH_LOG
+    health_state = 2;
+#endif
     printf("SD log=off reason=%s\n", why);
     portENTER_CRITICAL(&ring_lock);
     char *r = ring;
@@ -139,6 +185,13 @@ static void writer(void *param) {
         stop("no-card-or-not-fat");
         vTaskDelete(NULL);
     }
+#ifdef MFD_HEALTH_LOG
+    {
+        const int64_t t0 = esp_timer_get_time();
+        health_refresh_free();
+        printf("health sd_free_first_ms=%lld\n", (long long)((esp_timer_get_time() - t0) / 1000));
+    }
+#endif
     mkdir(LOG_DIR, 0775);
     const unsigned index = next_index();
     snprintf(file_name, sizeof(file_name), "LOG%05u.TXT", index);
@@ -150,6 +203,9 @@ static void writer(void *param) {
         vTaskDelete(NULL);
     }
     active = true;
+#ifdef MFD_HEALTH_LOG
+    health_state = 1;
+#endif
     const esp_app_desc_t *app = esp_app_get_description();
     printf("SD log=on file=%s elf=%02x%02x%02x%02x compiled=%s_%s\n", file_name, app->app_elf_sha256[0],
            app->app_elf_sha256[1], app->app_elf_sha256[2], app->app_elf_sha256[3], app->date, app->time);
@@ -157,6 +213,9 @@ static void writer(void *param) {
     uint32_t reported_drops = 0;
     size_t total = 0;
     int64_t last_sync = esp_timer_get_time();
+#ifdef MFD_HEALTH_LOG
+    int64_t last_free_us = last_sync;
+#endif
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(DRAIN_MS));
         if (dropped != reported_drops) {
@@ -164,7 +223,17 @@ static void writer(void *param) {
             printf("SD log dropped_bytes=%" PRIu32 "\n", reported_drops);
         }
         for (size_t n; chunk && (n = ring_take(chunk, CHUNK)) > 0;) {
-            if (fwrite(chunk, 1, n, f) != n) {
+#ifdef MFD_HEALTH_LOG
+            const int64_t w0 = esp_timer_get_time();
+#endif
+            const size_t wrote = fwrite(chunk, 1, n, f);
+#ifdef MFD_HEALTH_LOG
+            health_note_ms(w0);
+#endif
+            if (wrote != n) {
+#ifdef MFD_HEALTH_LOG
+                ++health_werr;
+#endif
                 fclose(f);
                 stop("write-failed");
                 heap_caps_free(chunk);
@@ -175,8 +244,21 @@ static void writer(void *param) {
         written_kb = (uint32_t)(total / 1024);
         const int64_t now = esp_timer_get_time();
         if (now - last_sync >= SYNC_MS * 1000) {
+#ifdef MFD_HEALTH_LOG
+            const int64_t s0 = esp_timer_get_time();
+            const int flush_rc = fflush(f);
+            const int sync_rc = fsync(fileno(f));
+            health_note_ms(s0);
+            if (flush_rc != 0 || sync_rc != 0)
+                ++health_werr;
+            if ((now - last_free_us) / 1000 >= FREE_REFRESH_MS) {
+                health_refresh_free();
+                last_free_us = now;
+            }
+#else
             fflush(f);
             fsync(fileno(f));
+#endif
             last_sync = now;
             last_sync_us = now;
         }

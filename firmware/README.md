@@ -48,6 +48,7 @@ The adapter is a Vgate iCar Pro BLE 4.0, reached as a Bluetooth LE central. All 
 | `hmi.hpp`, `hmi_navigator.hpp`, `obd_view.hpp`, `gen2_*.hpp` | Second-generation display logic ([Gen2 display logic](#gen2-display-logic)) |
 | `gen3*.hpp` | Third-generation display logic ([Gen3 display logic](#gen3-display-logic)) |
 | `clock.hpp`, `cts.hpp` | UTC civil time, zone rules and rider clock text; Bluetooth Current Time Service decoding and the trust rule for phone time |
+| `health_log.hpp` | The board health log lines (reset reason; heap, chip temperature, card and link figures every 10 s): field order, units and missing-value handling ([target README](waveshare/README.md#board-health-log-151-logging-only)) |
 | `ble_adv_gate.h` | When the phone-side advertiser may run beside the adapter link on the one Bluetooth host ([record](../docs/verification-adv-gate.md)) |
 | `uds_scan.hpp`, `uds_session.hpp` | The read-only identifier scanner used by the separate `scanner` image ([design note](../docs/research/did-scanner.md)) |
 
