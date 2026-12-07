@@ -103,6 +103,7 @@ char line[kMaxLine + 1];
 void health_task(void *) {
     temperature_init();
     TickType_t wake = xTaskGetTickCount();
+    unsigned samples = 0;
     for (;;) {
         vTaskDelayUntil(&wake, pdMS_TO_TICKS(kIntervalMs));
         Sample s;
@@ -115,6 +116,9 @@ void health_task(void *) {
         s.phone = link_of(cts_phone_health);
         format_line(line, sizeof(line), s);
         ESP_LOGI(TAG, "%s", line);
+        // Evidence for the 4,096 B stack: the task's own high-water mark, once a minute.
+        if (++samples % 6 == 0)
+            ESP_LOGI(TAG, "health stack_hwm_bytes=%u", static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));
     }
 }
 } // namespace
