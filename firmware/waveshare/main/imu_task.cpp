@@ -178,24 +178,6 @@ void sampler(void *) {
 }
 } // namespace
 
-// xTaskCreate, or with MFD_IMU_PSRAM_STACKS xTaskCreateStatic with the stack in PSRAM and the control block (the caller's
-// static) in internal RAM. Neither task calls flash, NVS or OTA functions or anything else that disables the cache (they use
-// the I2C driver, the card through FATFS, the log and the timer), the condition in the IDF "Support for External RAM" guide.
-bool imu_create_task(void (*fn)(void *), const char *name, std::uint32_t stack_bytes, unsigned priority, StaticTask_t *tcb) {
-#if MFD_IMU_PSRAM_STACKS
-    StackType_t *stack = static_cast<StackType_t *>(heap_caps_malloc(stack_bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
-    if (!stack) return false;
-    if (!xTaskCreateStatic(fn, name, stack_bytes, nullptr, priority, stack, tcb)) {
-        heap_caps_free(stack);
-        return false;
-    }
-    return true;
-#else
-    (void)tcb;
-    return xTaskCreate(fn, name, stack_bytes, nullptr, priority, nullptr) == pdPASS;
-#endif
-}
-
 ImuProbeState imu_probe_state() { return static_cast<ImuProbeState>(probe_state.load()); }
 const Probe &imu_probe_result() { return probe_result; }
 #ifdef MFD_IMU_LOG
@@ -214,11 +196,9 @@ extern "C" void imu_start(void) {
     ring = &ring_static;
 #endif
 #endif
-    ESP_LOGI(TAG, "config delay_start=%d psram_data=%d psram_iobuf=%d psram_stacks=%d", MFD_IMU_DELAY_START, MFD_IMU_PSRAM_DATA,
-             MFD_IMU_PSRAM_IOBUF, MFD_IMU_PSRAM_STACKS);
+    ESP_LOGI(TAG, "config delay_start=%d psram_data=%d psram_iobuf=%d", MFD_IMU_DELAY_START, MFD_IMU_PSRAM_DATA, MFD_IMU_PSRAM_IOBUF);
     // Priority 3, as the Bluetooth workers; the task blocks on the I2C driver, so its CPU time is short bursts.
-    static StaticTask_t tcb;
-    if (!imu_create_task(sampler, "imu", 4096, 3, &tcb)) {
+    if (xTaskCreate(sampler, "imu", 4096, nullptr, 3, nullptr) != pdPASS) {
         ESP_LOGE(TAG, "state=missing sampler task not created");
         probe_state.store(ImuProbeMissing);
         return;

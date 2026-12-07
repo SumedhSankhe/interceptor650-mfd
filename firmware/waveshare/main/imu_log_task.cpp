@@ -157,6 +157,5 @@ void writer(void *) {
 
 void imu_log_start(void) {
     // Priority 1, as sd_log.c's writer, so the card never competes with the display or the links.
-    static StaticTask_t tcb;
-    if (!imu_create_task(writer, "imu_log", 6144, 1, &tcb)) ESP_LOGW(TAG, "off reason=task-not-created");
+    if (xTaskCreate(writer, "imu_log", 6144, nullptr, 1, nullptr) != pdPASS) ESP_LOGW(TAG, "off reason=task-not-created");
 }

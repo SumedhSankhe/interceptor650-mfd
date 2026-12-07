@@ -15,8 +15,7 @@
 #ifndef MFD_IMU_PSRAM_IOBUF
 #define MFD_IMU_PSRAM_IOBUF 1
 #endif
-// 1: the stacks of the imu and imu_log tasks are in PSRAM (xTaskCreateStatic; needs CONFIG_FREERTOS_TASK_CREATE_ALLOW_EXT_MEM, which is y by default on the ESP32-S3 and is y in `live`,
-// too). The task control blocks stay in internal RAM.
-#ifndef MFD_IMU_PSRAM_STACKS
-#define MFD_IMU_PSRAM_STACKS 0
-#endif
+// The stacks of the imu and imu_log tasks stay in internal RAM. PSRAM stacks (xTaskCreateStatic, which the IDF allows on the
+// ESP32-S3 by default) were tried on 2026-12-07 and one of two runs took an interrupt watchdog panic about 11 s after boot
+// (docs/verification-imu.md); IDF's "Support for External RAM" guide restricts them to tasks that never run while the
+// flash cache is disabled, and that could not be shown for this image.
