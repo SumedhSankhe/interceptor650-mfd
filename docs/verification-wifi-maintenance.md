@@ -440,7 +440,7 @@ Nothing the owner held, up to 2,604 RPM, read above 18.8 %, which is why 20 % ne
 
 **No `MAINT entry gate=` line is in any of the three logs.** `LOG00012` ends at 111.0 s with the throttle at 17.3 % and RPM about 1,800, and `LOG00013` at 94.9 s at 18.4 % and about 2,300 to 2,400 RPM, each seconds after a steady hold began. That fits an allowed entry whose console lines never reached the card, but the logs do not prove it. **The cause in the code:** the ride log writer drains its ring every 0.5 s and syncs the file every 2 s, and `maint_request_restart()` printed its `MAINT request=` line, flushed only the console, waited 100 ms and restarted; the gate line and the request line were still in the ring.
 
-**Change (`0862977`):** `sd_log_flush(timeout_ms)` asks the writer to drain the ring and sync at its next pass and waits up to the timeout; `maint_request_restart()` calls it with 1,500 ms before the 100 ms wait. When no card log is active (a maintenance boot, no card, logging off) it returns at once. It is **not run on the board** and has no host test (the writer is board code); the first bike or bench press after flashing should show whether a `MAINT entry gate=allowed` and `MAINT request=ESP_OK restart=1` line reach the end of the log. A restart now takes up to about 1.6 s instead of 0.1 s.
+**Change (`0862977`):** `sd_log_flush(timeout_ms)` asks the writer to drain the ring and sync at its next pass and waits up to the timeout; `maint_request_restart()` calls it with 1,500 ms before the 100 ms wait. When no card log is active (a maintenance boot, no card, logging off) it returns at once. It has no host test (the writer is board code). It was **run on the board afterwards** (see [Bench test of the 16.5 % build](#bench-test-of-the-165--build-2026-12-06-evening-reviewer--owner-reported)): the decision line and the request line reached the card. Before that run, the open question was whether a `MAINT entry gate=allowed` and `MAINT request=ESP_OK restart=1` line reach the end of the log. A restart now takes up to about 1.6 s instead of 0.1 s.
 
 **Build with the flush and the 17 % limit, clean tree; superseded by the 16.5 % build below** (`firmware/build.sh live`, `dirty: false`, version `v0.1.0-49-g086297702c63`, commit `0862977`): `live` is **2,847,456 B** (+640 B against `d361da8`), 67.9 % of a 4 MiB slot, **SHA-256 `d077655211857a23444944da21a1be6556bd698aae442945ef897b6cf2bb2cb6`**; partition table unchanged. Later commits on the branch change only this record. **Not flashed, not on the bike.**
 
@@ -456,7 +456,25 @@ The owner first said 16 %; shown that the closed throttle itself reads 16.1 % in
 
 **Against the bike logs.** In the three bike logs, raw `28` (57 samples) and `29` (14) are inside; no `2A` was seen; `2B` (16.9 %, once, while the throttle was being opened) and every steady hold from about 1,700 RPM (`2C` and above) are refused. A closed reading of `2A` is admitted, `2B` at idle would be refused, and nothing in the logs shows a steady closed `2B`.
 
-**Build, clean tree** (`firmware/build.sh live`, `dirty: false`, version `v0.1.0-51-g9a267ce4eb34`, commit `9a267ce`): `live` is **2,847,456 B** (unchanged in size from the 17 % build), 67.9 % of a 4 MiB slot, **SHA-256 `fa63a767cd67e94cc51716e846bdd61fe81fcfb1a58f7234a050d5966e9a8263`**; partition table unchanged. It includes the log flush before the restart. Later commits on the branch change only this record. **Not flashed, not on the panel or the bike.**
+**Build, clean tree** (`firmware/build.sh live`, `dirty: false`, version `v0.1.0-51-g9a267ce4eb34`, commit `9a267ce`): `live` is **2,847,456 B** (unchanged in size from the 17 % build), 67.9 % of a 4 MiB slot, **SHA-256 `fa63a767cd67e94cc51716e846bdd61fe81fcfb1a58f7234a050d5966e9a8263`**; partition table unchanged. It includes the log flush before the restart. Later commits on the branch change only this record. **Flashed afterwards by the reviewer; bench-tested with a simulated adapter (next section); not on the bike with the real ECU.**
+
+### Bench test of the 16.5 % build (2026-12-06 evening, reviewer- and owner-reported)
+
+**Source.** The reviewer session flashed and read back; the owner pressed the panel and reported what it said; the board's own console lines were read back from the card (`LOG00017.TXT`, private; quoted here). The agent that wrote this record saw none of it.
+
+**Flash.** `live` `v0.1.0-51-g9a267ce4eb34` (2,847,456 B, SHA-256 `fa63a767cd67e94cc51716e846bdd61fe81fcfb1a58f7234a050d5966e9a8263`) at about 21:14 local, all sections verified; normal boot, `MAINT healthy=1 uptime_ms=30000 counts=0`. Before it, the 17 % build `v0.1.0-49-g086297702c63` had been flashed at about 21:10 and was never pressed.
+
+**Setup.** `tools/obd/vgate_sim.py` on the PC, unmodified, run through a scratch wrapper outside the repository that overrides `Simulator.step()` to pin PIDs `010D` (speed), `010C` (RPM) and `0111` (throttle) to values from a control file each second (seed 1). The simulator log confirmed the replies (`41 11 2B`, then `41 11 2A`; `41 0C 1C 20` = 1,800 RPM). This is a simulated adapter, not the real ECU.
+
+| Press | Panel (owner) | Board console line (read from the card) |
+|---|---|---|
+| throttle raw `2B` (16.86 %), speed 0, 1,800 RPM, 4 s | "Close the throttle" | `+162.487 MAINT entry gate=throttle-open linked=1 speed_known=1 throttle_known=1 rpm_known=1 held_ms=3002` |
+| same values, about 2 s, then released | "Hold longer" | `+196.335 MAINT entry gate=hold-too-short (released) linked=1 held_ms=2102` |
+| throttle raw `2A` (16.47 %), speed 0, 1,500 RPM, 4 s | the counter, then the amber maintenance screen | `+247.073 MAINT entry gate=allowed linked=1 ... held_ms=3000`, then `+247.075 MAINT request=ESP_OK restart=1` as the last line of the file |
+
+Then `exit` on the maintenance console: the board restarted to normal operation and opened `LOG00018`. The simulator was stopped afterwards.
+
+**What this shows.** The 16.5 % boundary behaves as the host test pins it on the board (raw `2A` allowed, raw `2B` refused). "Close the throttle" and "Hold longer" were seen on the panel for the first time, and the release feedback fix works with the adapter linked. This is also the first entry on the 3 s adapter-linked path seen on the panel (simulated adapter). The log flush works: the decision line and the request line reached the card before the restart, which the bike logs of `d361da8` lacked. **Not done: the 16.5 % build on the bike with the real ECU.** Of the refusal texts, "Readings dropped, try again", "No speed/RPM/throttle reading" and the no-adapter "Hold longer" after 60 s remain unseen on the panel; this supersedes the earlier "not seen on the panel" list for the two texts seen here.
 
 ## Owner bench tests (2026-12-06, owner-reported)
 
