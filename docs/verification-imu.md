@@ -134,12 +134,14 @@ Measurements first, hypotheses marked as such. `live-imu` built at `ee32185b404d
 - A first run of the same image overflowed the 4 KB stack of the `imu_log` task (`***ERROR*** A stack overflow in task imu_log`, panic reset); the header buffer was moved off the stack and the stack raised to 6 KB, and the run above is after that fix (no overflow in 110 s).
 - Restore: `ota_1` and `otadata` rewritten from the backups, verified (`ota_1` hash `c2ecbe2f…c3682`), and the board boots `factory` (`v0.1.0-25-gc28155c56b8b`) with `health` lines, as found. `nvs` was never written by esptool; its contents differ from the backup because the running app writes it.
 
+**Touch with the IMU polling (second bench run, 2026-12-06, owner touching and swiping the screen).** Same image, written to `ota_1` again, restored afterwards as before. During about 100 s of handling the display mode changed 27 times (`mfd: step=… mode=` runs 0, 1, 2, 3 and back), so touch worked. In that boot: `imu: state=ok` with no state change, no panic, no stack overflow, no I²C or RTC error lines, `sd_werr=0`, slowest SD write 10 ms. `LOG00029.IMU` (11,800 samples, 106.3 s): 110.80 Hz, no gaps, no repeated samples, no board drops, no CRC failures, the same rate as the still run. Internal heap low-water 18,548 B. This shows no touch or IMU fault at this level; it does not measure touch latency or frame times, and the bus conflict case (a touch poll landing on a transaction) is not observable in these logs.
+
 **Hypotheses, not measured**
 - The sensor's true output rate is about 111 Hz for ODR code 6, perhaps within the part's tolerance of an internal oscillator. Only the vendor's nominal 125 Hz was available; the data sheet was not consulted.
 - Gyro bias of about 1 dps on y and 0.2 dps on z is the sensor's offset at rest; the −18.7 dps spike on z could be the desk or handling. Unknown without repeats.
 - The 2.2 % excess of the acceleration magnitude over 1 g is scale or offset error or local gravity; not separated here.
 
-**Not done on the bench** (listed in the lists below): touch with the IMU polling (nobody touched the screen), the adapter link (no adapter on the desk: `obd=down`, `phone=down`), CPU cost, six orientations.
+**Not done on the bench** (listed in the lists below): the adapter link (no adapter on the desk: `obd=down`, `phone=down`), CPU cost, six orientations.
 
 ## Findings for the owner
 
@@ -158,7 +160,7 @@ Everything below needs the board, which this work did not touch. Owner direction
 - Whether the sensor needs a power-up wait longer than the three probe attempts allow.
 - ~~Whether reading clears the ready flag~~ measured: it does (no repeats). Whether the accelerometer and gyroscope ready bits set together is still open.
 - The unit of the sensor timestamp (logged raw).
-- Bus timing with touch active: that touch never misses a poll, that the mutex waits stay short, that the 8 % wire occupancy does not disturb the RTC or touch, and the effect on frame times.
+- Bus timing with touch active (touch worked and nothing faulted, see above; still open:) touch latency, whether touch ever misses a poll, that the mutex waits stay short, that the 8 % wire occupancy does not disturb the RTC or touch, and the effect on frame times.
 - Bias and scale in six orientations at rest, with the raw readings kept; temperature drift; noise.
 - Writing at 125 Hz to the real card on the bench: dropped-sample counts, SD write stalls, and `sd get` of a multi-megabyte `.IMU` over USB.
 
