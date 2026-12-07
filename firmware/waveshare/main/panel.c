@@ -589,9 +589,6 @@ void app_main(void)
     };
     esp_err_t i2c_result = i2c_param_config(I2C_NUM_0, &shared_i2c);
     ESP_LOGI(TAG, "shared I2C 400 kHz: %s", esp_err_to_name(i2c_result));
-#ifdef MFD_IMU
-    imu_start(); // QMI8658 sampler (imu_task.cpp); never takes the LVGL lock, takes the bus lock per transfer
-#endif
 
 #if EXAMPLE_PIN_NUM_BK_LIGHT >= 0
     ESP_LOGI(TAG, "Turn on LCD backlight");
@@ -722,6 +719,13 @@ void app_main(void)
         // Release the mutex
         example_lvgl_unlock();
     }
+#ifdef MFD_IMU
+    // QMI8658 sampler (imu_task.cpp); never takes the LVGL lock, takes the bus lock per transfer. Started here, after
+    // the startup animation and the parallel radio start, not before LVGL: the animation and the Bluetooth bring-up
+    // are the boot's memory peak (about 100 KB of internal heap in `live`), and the sampler's and writer's task
+    // stacks held across that peak took the internal-heap low-water from about 40 KB to about 10 KB (#150).
+    imu_start();
+#endif
 #if defined(MFD_RESOURCE_MONITOR) || defined(MFD_NVS_STRESS)
     resource_monitor_start();
 #endif

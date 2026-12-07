@@ -11,6 +11,7 @@
 #include <dirent.h>
 #include <cstdio>
 #include <cstring>
+#include <new>
 #include <sys/stat.h>
 #include <unistd.h>
 #include "esp_app_desc.h"
@@ -32,8 +33,12 @@ constexpr int64_t sync_us = 2000000;
 constexpr int wait_probe_ms = 15000;
 constexpr int wait_card_ms = 60000;
 
-BlockEncoder encoder;
-char io_buffer[4096];
+constexpr std::size_t io_buffer_bytes = 4096;
+constexpr std::size_t header_bytes = 1024;
+// The encoder's block buffer, the stdio buffer and the header text are written or read only by this task, in slow
+// bursts, and need neither DMA nor interrupt-safe memory: PSRAM, allocated when the writer starts (#150). Bytes headed
+// for the card from a PSRAM buffer go through the SD host driver's own bounce buffer.
+void *psram_alloc(std::size_t bytes) { return heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT); }
 
 unsigned highest_index() {
     unsigned best = 0;
@@ -48,6 +53,16 @@ unsigned highest_index() {
 }
 
 void writer(void *) {
+    BlockEncoder *encoder_ptr = nullptr;
+    if (void *p = psram_alloc(sizeof(BlockEncoder))) encoder_ptr = new (p) BlockEncoder();
+    char *io_buffer = static_cast<char *>(psram_alloc(io_buffer_bytes));
+    char *header = static_cast<char *>(psram_alloc(header_bytes));
+    if (!encoder_ptr || !io_buffer || !header) {
+        ESP_LOGW(TAG, "off reason=no-psram-for-buffers");
+        vTaskDelete(nullptr);
+        return;
+    }
+    BlockEncoder &encoder = *encoder_ptr;
     for (int waited = 0; imu_probe_state() == ImuProbePending && waited < wait_probe_ms; waited += 100)
         vTaskDelay(pdMS_TO_TICKS(100));
     if (imu_probe_state() != ImuProbeOk) {
@@ -72,17 +87,17 @@ void writer(void *) {
         vTaskDelete(nullptr);
         return;
     }
-    std::setvbuf(f, io_buffer, _IOFBF, sizeof(io_buffer));
-    static char header[1024]; // not on the 4 KB task stack (a 1 KB array there overflowed it on the board, 2026-12-06)
+    std::setvbuf(f, io_buffer, _IOFBF, io_buffer_bytes);
     const esp_app_desc_t *app = esp_app_get_description();
-    const std::size_t header_len = header_text(header, sizeof(header), imu_probe_result(), app->version);
+    const std::size_t header_len = header_text(header, header_bytes, imu_probe_result(), app->version);
     if (header_len == 0 || std::fwrite(header, 1, header_len, f) != header_len) {
         std::fclose(f);
         ESP_LOGW(TAG, "off reason=header-write-failed");
         vTaskDelete(nullptr);
         return;
     }
-    ESP_LOGI(TAG, "mem after-open int_free=%u int_min=%u static_bytes ring=%u encoder=%u io=%u header=%u", (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL), (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL), (unsigned)sizeof(ImuRing), (unsigned)sizeof(encoder), (unsigned)sizeof(io_buffer), (unsigned)sizeof(header));
+    heap_caps_free(header); // the header text is written; the buffer is not needed again
+    ESP_LOGI(TAG, "mem after-open int_free=%u int_min=%u psram_bytes ring=%u encoder=%u io=%u", (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL), (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL), (unsigned)sizeof(ImuRing), (unsigned)sizeof(BlockEncoder), (unsigned)io_buffer_bytes);
     ESP_LOGI(TAG, "on file=%s block_samples=%u odr=%gHz", name, static_cast<unsigned>(block_samples),
              odr_hz(imu_probe_result().config.odr));
     std::uint32_t blocks = 0, lost_total = 0;
@@ -92,7 +107,7 @@ void writer(void *) {
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(drain_ms));
         LogSample s;
-        while (imu_ring().pop(s)) {
+        while (imu_ring()->pop(s)) {
             if (encoder.add(s)) {
                 const std::size_t n = encoder.take();
                 if (std::fwrite(encoder.data(), 1, n, f) != n) {
@@ -105,7 +120,7 @@ void writer(void *) {
             }
         }
         // Samples the sampler had to drop (a stalled card filled the ring) are reported with the next block.
-        if (const std::uint32_t dropped = imu_ring().take_dropped()) {
+        if (const std::uint32_t dropped = imu_ring()->take_dropped()) {
             encoder.note_lost(dropped);
             lost_total += dropped;
             ESP_LOGW(TAG, "dropped=%u total=%u", static_cast<unsigned>(dropped), static_cast<unsigned>(lost_total));

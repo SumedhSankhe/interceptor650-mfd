@@ -4,6 +4,7 @@
 // Register facts and their sources: include/mfd/imu.hpp. Bus rules: i2c_bus.h.
 #include "imu_task.hpp"
 #include <atomic>
+#include <new>
 #include <cinttypes>
 #include "driver/i2c.h"
 #include "esp_log.h"
@@ -30,8 +31,7 @@ constexpr unsigned probe_gap_ms = 200;
 constexpr int64_t status_period_us = 60LL * 1000000;
 
 #ifdef MFD_IMU_LOG
-ImuRing ring; // only the raw writer reads it, so an image without MFD_IMU_LOG carries no ring
-#endif
+ImuRing *ring = nullptr; // only the raw writer reads it; allocated in PSRAM by imu_start(), so an image without MFD_IMU_LOG carries none
 Probe probe_result;
 std::atomic<int> probe_state{ImuProbePending};
 
@@ -145,7 +145,7 @@ void sampler(void *) {
             LogSample out;
             out.raw = s.raw;
             out.host_ms = static_cast<std::uint32_t>(now / 1000);
-            ring.push(out); // a full ring counts the drop; the sampler never waits for the writer
+            if (ring) ring->push(out); // a full ring counts the drop; the sampler never waits for the writer
 #endif
             break;
         }
@@ -176,11 +176,17 @@ void sampler(void *) {
 ImuProbeState imu_probe_state() { return static_cast<ImuProbeState>(probe_state.load()); }
 const Probe &imu_probe_result() { return probe_result; }
 #ifdef MFD_IMU_LOG
-ImuRing &imu_ring() { return ring; }
+ImuRing *imu_ring() { return ring; }
 #endif
 
 extern "C" void imu_start(void) {
     mem_line("imu_start:before");
+#ifdef MFD_IMU_LOG
+    // The 256-sample ring is only touched at 125 Hz by the sampler and every 100 ms by the writer, and needs neither
+    // DMA nor interrupt-safe memory, so it lives in PSRAM, not in internal RAM that the Bluetooth and display need.
+    if (void *p = heap_caps_malloc(sizeof(ImuRing), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)) ring = new (p) ImuRing();
+    else ESP_LOGE(TAG, "ring not allocated in PSRAM; raw log off");
+#endif
     // Priority 3, as the Bluetooth workers; the task blocks on the I2C driver, so its CPU time is short bursts.
     if (xTaskCreate(sampler, "imu", 4096, nullptr, 3, nullptr) != pdPASS) {
         ESP_LOGE(TAG, "state=missing sampler task not created");
@@ -188,7 +194,7 @@ extern "C" void imu_start(void) {
         return;
     }
 #ifdef MFD_IMU_LOG
-    imu_log_start();
+    if (ring) imu_log_start();
 #endif
     mem_line("imu_start:after");
 }

@@ -11,5 +11,5 @@ const mfd::imu::Probe &imu_probe_result(); // valid once imu_probe_state() is no
 // Raw samples, newest last, for the writer (imu_log_task.cpp). One producer (the sampler), one consumer.
 #ifdef MFD_IMU_LOG
 using ImuRing = mfd::imu::SampleRing<256>;
-ImuRing &imu_ring(); // built only with MFD_IMU_LOG
+ImuRing *imu_ring(); // built only with MFD_IMU_LOG; PSRAM, null if it could not be allocated (the writer is then not started)
 #endif
