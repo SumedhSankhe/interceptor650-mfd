@@ -207,3 +207,103 @@ storage-adapter concerns. **Gate:** RT-001/002, V02/V05/V09, Issues #4,
 
 **Gate:** the logged on-bike stationary session with the Vgate and the app linked together (#6, #15), then a ride as the navigation cross-check.
 
+
+## ADR-019 — One log convention, two formats: text console log plus binary sidecars for high-rate sensors
+
+**Status:** **proposed, not accepted** (study of 2026-12-06, owner question: why does the IMU have its own binary format, and should one format serve all logs?). Nothing here is implemented. It touches no code and does not change #153 or the `live` image. Related: ADR-006, ADR-010, [SD power-loss research](../research/sd-logger-power-loss.md), [health log](../verification-health-log.md), [IMU record on PR #153](https://github.com/SumedhSankhe/interceptor650-mfd/pull/153).
+
+Evidence classes: **measured** (a reading from a build or the board, with its source), **code** (read from source at the commit named), **computed** (arithmetic on measured or code values), **hypothesis** (not measured; says what would settle it). Nothing below was run on the board for this study.
+
+**Context:**
+
+- *The text log (on `main`, `607cef7`).* `sd_log.c` replaces `stdout` with a tee: every console byte goes to the USB console unchanged (a synchronous `write()` in the caller's task) and a copy, each line prefixed `+SSSSS.mmm ` from `esp_timer_get_time()`, goes into a 128 KiB PSRAM ring. A priority-1 writer task (4 KiB stack, 8 KiB PSRAM chunk) drains it every 0.5 s and `fflush`+`fsync`s every 2 s, one file per boot, `LOGnnnnn.TXT`. A full ring drops bytes and counts them (code). The 64-minute ride log is 10.4 MB, 2.7 KB/s (measured, [power-loss research](../research/sd-logger-power-loss.md)); 9.75 MB/h (computed). The health line (#151) is 257 B typical and 342 B widest, every 10 s (host test), about 92 KB/h (computed).
+- *The IMU record (PR #153, `claude/imu-150-ce4c38`, not merged, off in `live`).* `LOGnnnnn.IMU`: a `key=value` text header ending `data=blocks`, then binary blocks: a 17-byte header (sync `0xA5`, count, block number, `host_ms`, first and last sensor timestamp, temperature, samples lost), 25 samples of 6 × `i16` (12 B each), CRC-16/CCITT-FALSE. 319 B per 25 samples (code). It is named after the boot's text log (highest `LOGnnnnn` index at open), is written by its own task (`imu_log`, priority 1, 6 KiB stack, 4 KiB `setvbuf` buffer, 3 KiB encoder, 256-slot sample ring), does not touch `sd_log.c`, and flushes and syncs every 2 s like the text log (code).
+- *Why the IMU author chose binary* (stated in `docs/verification-imu.md` on that branch): about 20 MB/h as text at 100 Hz against 5.74 MB/h binary at the configured 125 Hz; raw counts must be kept exactly; text was listed as a rejected alternative; compression was deferred until a real log exists. The sensor was then measured at **110.80 sample sets/s** (110.802 and 110.801 in two logs; the sensor's own counter, so independent of polling and logging), 88.6 % of the configured 125 Hz. The header still says `odr_hz=125`, the configured value.
+- *Both files already share one clock (code).* Text stamps and the IMU `host_ms` both come from `esp_timer_get_time()` since boot (`imu_task.cpp` stores `now / 1000` of the same timer). What they do not share is an identity: neither file names the other or carries a boot id, and the text log carries no wall clock except the `what=time detail=hh:mm` lines.
+
+### 1. Why binary for the IMU: the numbers
+
+All rows at the measured 110.80 sets/s unless marked. Text line widths are **computed** from a Python generator of plausible raw counts (±8 g at 4,096 LSB/g and ±1,024 dps at 32 LSB/dps; "still": two accelerometer axes within ±300 and the third near −4,180, gyro within ±40; "wide": all axes within ±12,000 and ±8,000), in the form `+SSSSS.mmm imu ax ay az gx gy gz\n`. **No text IMU log was ever written or measured**; the real width depends on real data, so read these as a range.
+
+| Quantity | Binary (#153) | Text, raw counts | Source |
+|---|---|---|---|
+| Bytes per sample set | 12.76 (319 ÷ 25) | 31 to 53; mean 38.8 (still), 43.1 (mid), 47.5 (wide) | code; computed |
+| Bytes per second | 1,414 | 4,300 to 5,270 | computed |
+| MB per hour (10^6) | **5.09** (5.74 at the configured 125 Hz, which the sensor does not reach) | **15.5 to 19.0** (the scoping estimate, 55 B per line at 100 Hz, is 19.8) | computed |
+| Ratio to today's whole text log (9.75 MB/h) | 0.52 | 1.6 to 1.9 | computed |
+| Whole log per hour, both streams | 9.75 + 5.09 = 14.8 MB | 25 to 29 MB | computed |
+| Hours of both streams on a 60 GB card | about 4,000 | about 2,100 | computed; capacity is not a limit either way |
+| Wi-Fi download of one ride hour of IMU data | about 5 s | about 15 to 19 s | computed from 1,020 KiB/s measured on the 329-file set ([Wi-Fi record](../verification-wifi-maintenance.md)); the earlier 449 KiB/s would double these |
+| Writes into the card path | 4.4 blocks/s of 319 B | 110.8 lines/s, about 55 per 0.5 s drain | computed |
+| Ring headroom if the card stalls | IMU ring: 255 usable slots = **2.3 s**; the text ring is not involved | text ring 128 KiB at 2.7 KB/s alone is 48 s; with IMU text added (about 7.5 KB/s) **about 18 s** | computed |
+| Console side effect | none: sidecar file only | `printf` goes through the tee, so each line is also written synchronously to the USB console in the sampler's task; USB-CDC behaviour at 4 to 5 KB/s with a host attached or detached was **not measured** | code; hypothesis |
+| CPU to encode or format | **not measured** | **not measured.** Hypothesis: newlib `snprintf` of seven integers takes tens of µs on the S3, under 1 % of a core at 110.8 lines/s; settled by timing 1,000 calls on the board | hypothesis |
+| At 500 Hz (the rate #153 says vibration needs) | 22.97 MB/h | about 77 MB/h at 43 B | computed |
+
+Reading it: binary is about 3 to 4 times smaller than raw-count text, and the gap grows with rate. At today's rate neither size is a capacity problem on the 60 GB card, so size alone does **not** force binary. What binary buys at 110.8 Hz is (i) lower write and tee load on the one writer path `live` already depends on, (ii) fixed-width records with a CRC and a loss counter per block, and (iii) isolation: a stalled card or a burst in the IMU path cannot drop console lines, and the reverse. What it costs is the field readability and tooling below.
+
+### 2. What each format does well or badly
+
+| Concern | Text console log | IMU binary sidecar |
+|---|---|---|
+| Power cut ([research](../research/sd-logger-power-loss.md)) | Loses at most about 2.5 s (2 s sync + 0.5 s drain, by design). A torn last line is obvious and every earlier line still parses; no framing to rebuild. Damage beyond that is FatFs and the card, not the format. | The same 2 s sync. A torn tail loses at most one partial block (226 ms at 110.8 sets/s, computed) and the decoder resynchronises byte by byte on sync + CRC (code, host-tested in #153, not tested after a real cut). The two files are synced by two tasks on independent clocks, so their tails can differ by up to about 2.5 s (computed): align on the earlier of the two last stamps. A second open file doubles the `f_sync` calls per 2 s (hypothesis: each rewrites a directory sector). The #147 cut test has not been run with `live-imu`. |
+| Reading in the field | `cat`, `grep`, any editor, a phone; `strings` works on a damaged card. `fetch.py` and `summarize.py` handle it. | Needs `decode_imu_log.py`; nothing shows the file is healthy without it. A hex viewer shows only the header as text. |
+| `fetch` / `summarize` / Wi-Fi | `fetch.py --latest` and "current" work; `summarize.py` parses `+SSSSS.mmm` lines. Wi-Fi `/logs`, `/log/<name>`, `/all.tar` and `/clear` accept any `LOG*` name of at most 12 upper-case characters with one dot (`mfd_log_name_valid`, code). | `fetch.py --latest` takes the last name, which is the `.TXT` (`.IMU` sorts first), so the IMU file is skipped and not marked current (as #153 states). `summarize.py` ignores the sidecar: the ride summary does not say it exists, how long it ran or whether it lost samples. By the name rule, `LOGnnnnn.IMU` is already listed, downloaded and cleared over Wi-Fi; **not tested on the board**. |
+| Timestamp alignment | `+SSSSS.mmm` uptime at the first byte of each line, 1 ms resolution. | `host_ms` (low 32 bits of the same timer; wraps at 49.7 days) of the first sample per block, plus the sensor counter. Alignment is possible today. Sample times inside a block come from the sensor counter at 110.80 per second, not from `host_ms` (the poll runs every 4 ms); a reader who used the header's `odr_hz=125` would be wrong. |
+| Identity and pairing | The `SD log=on file=… elf=… compiled=…` line names the file and the build; the #151 reset-reason line names the boot cause. No boot id. | The header names the app version, not the text file or the boot. Pairing is by file stem only. **Stems repeat:** `next_index()` numbers from the highest index on the card, so after a Wi-Fi clear the next boot is `LOG00001` again (code). `fetch.py` skips a download when name and size match and otherwise overwrites by name in `~/mfd-private/card/`. A private archive that spans clears or cards can pair the wrong `.IMU` with a `.TXT` or overwrite an older log. This is an existing hazard of the text log that a second file makes worse. |
+| Versioning | None: each line is free text. Fields were added as `key=value`, and `summarize.py` ignores what it does not know (the #151 precedent). | `mfd_imu_log=1` in the header; the decoder refuses an unknown version and tolerates extra header keys (code). A block layout change needs a version bump and a decoder branch. |
+| Tooling cost | None new. | One decoder per binary format (258 lines plus 190 lines of tests on the branch). |
+| Risk to `live` | n/a | None while `MFD_IMU` and `MFD_IMU_LOG` stay off (the `live` build differs only in 18 line-number immediates, per #153's disassembly comparison). With them on, internal heap free was 61,607 B against 96,147 B at 25 s in an unmatched pair of builds (measured, not an A/B), and `imu_log` overflowed its 4 KiB stack once until a 1 KB buffer moved off it (measured). |
+
+### 3. Options
+
+**(a) Keep two formats, add shared conventions.** One *session* is the set `LOGnnnnn.*` of one boot. Time base: `esp_timer` ms since boot in every file (already true; write it down). A boot id printed once in the text log and repeated in every sidecar header; the sidecar header names its text file; `fetch` and `summarize` work on the stem.
+- Firmware: nothing in `sd_log.c`. The IMU header gains `boot_id=` and `text_log=` (additive keys; no version bump). The boot id is one `esp_random()` word on the existing reset-reason line (`health_log.hpp`, one field and its test): a `live` change.
+- Tools: `fetch.py` groups by stem, `--latest` takes the newest stem, a stem collision with a different boot id is saved under a new name. `summarize.py` reads an adjacent sidecar through the decoder and prints one IMU section (samples, measured rate, lost samples, CRC failures, covered uptime range).
+- Risk to `live`: none for conventions in sidecars and tools; the boot-id field is a one-line `live` change that needs the owner (freeze).
+- Migration: existing `.TXT` files stay valid; bench `.IMU` files lack the new keys and pair by stem as they do today.
+
+**(b) One framed binary container, text as a record type.**
+- Firmware: replace the `sd_log.c` ring with a typed-record writer (sync, type, length, CRC). Console lines become type 1, IMU blocks type 2, health type 3. One writer, one fsync stream, one file per boot, one time base by construction.
+- Tools: a container reader for everything. `fetch.py` could regenerate today's `.TXT` so `summarize.py` and the historical text files are untouched, but the Wi-Fi page would serve the container, so a phone could not read a log without the tool.
+- Risk to `live`: **high.** It rewrites the one path every `live` ride depends on, to solve a problem `live` does not have. It couples failure domains (a high-rate burst competes with console lines for the same 128 KiB ring; ADR-010 and AGENTS.md ask for acquisition independent of logging) and gives up grep-ability and `strings` recovery from a damaged card. A framing bug would damage every diagnostic record, not only a sidecar.
+- Migration: write the text file and the container side by side for a release, then drop the text; redo the #147 cut test for the new writer.
+- Gain: no stem pairing and one sync stream. #153 already shows per-block CRC and resynchronisation work without a container.
+
+**(c) Everything as text, IMU included.**
+- Firmware: the sampler prints one line per sample (or 25 values per line). Ring and writer unchanged. A ring-only entry point would be needed to keep 4 to 5 KB/s off the USB console.
+- Cost (computed, section 1): +15.5 to 19.0 MB/h; the whole log 25 to 29 MB/h, 2.6 to 3.0 times today's; the stall headroom falls from 48 s to about 18 s; formatting and tee work land in a task that reads an I²C sensor every 4 ms; 77 MB/h at 500 Hz. Decimated text (computed): 10 Hz of 6 means, 34 B per line, 1.2 MB/h; 10 Hz of mean, min and max per axis, 95 B per line, 3.4 MB/h. Both lose the waveform that #153 keeps because later analysis is to be developed from it.
+- Tools: none new; `summarize.py` must skip or digest 110 lines per second. A text IMU file is the simplest to decode (`awk`).
+- Risk to `live`: medium. It adds volume to the one console path, and the USB mirror has not been measured under that load.
+- Migration: none for old logs.
+
+**(d) Other approaches found.**
+- **(d1) Text digest in the main log plus the binary sidecar.** The IMU writer prints one line every 10 s through the normal console, in the style of the health line: sidecar name, block range, sample count, lost samples, measured sets/s, accelerometer magnitude min and max, gyro absolute maximum, sensor temperature. About 150 B a line, 54 KB/h at 10 s (computed; the line is not designed and the width is an estimate). The ordinary text log then shows that the sidecar exists, was healthy and how long it ran; `summarize.py` can report it without the decoder; the raw file stays the data; the digest also repeats the boot id. Firmware: `imu_log_task.cpp` only, so IMU variants only, no `live` change.
+- **(d2) Binary blocks as base64 lines in the one text file.** A 319 B block is 428 characters, about 445 B with a `+SSSSS.mmm imu ` prefix: 2.0 KB/s, 7.1 MB/h (computed; 40 % above binary, 54 to 63 % below raw-count text). One file, one fsync stream, one time base, CRC intact, grep-able framing, `fetch` and Wi-Fi unchanged. Costs: most of the log's bytes become encoded lines, the ring's stall headroom falls to about 28 s (computed, 128 KiB at 2.7 + 2.0 KB/s), the console mirror must be bypassed, and a person reading the log sees noise. A candidate if one file becomes a requirement.
+- **(d3) Preallocated or segmented files** ([research recommendation 4](../research/sd-logger-power-loss.md)). Orthogonal to the format question; apply to whichever files exist if the cut test shows FAT-update damage.
+- **(d4) Delta or variable-length packing** inside the sidecar (#153 estimates up to half the volume). Not worth a second decoder until a real ride log shows how compressible the signal is; the version key allows it later.
+
+### 4. Recommendation (for the owner to accept, change or reject)
+
+1. **Do not adopt a single format now.** Keep the console log plain text and keep binary for sample streams. The text log is the diagnostic record the project reads in the field and over Wi-Fi; at 110.8 Hz and above, a sample stream is 3 to 4 times smaller as binary and runs on its own writer. Neither (b) nor (c) fixes a problem that exists today.
+2. **Adopt (a) plus (d1) as the convention for every future high-rate sensor:** one session is one boot is the files `LOGnnnnn.*`; the same `esp_timer` ms clock in every file; a boot id in the text log and in every sidecar header; the sidecar header names its text log and carries a format version, the nominal and measured rates, and a CRC per block; the text log carries a periodic digest of each sidecar. A sidecar is a text header plus CRC-framed blocks, so any decoder can resynchronise after a torn tail.
+3. **Order of work, smallest risk first.** (i) IMU-variant-only, as a follow-up to #153 once the owner has merged or closed it: header keys, the 10 s digest line, `fetch.py --latest` by stem, a `summarize.py` sidecar section. (ii) With owner approval, since it touches `live`: the boot id on the reset-reason line. (iii) Run the #147 power-cut procedure on `live-imu` with both files open, before the sealed unit relies on an IMU log; check tail skew and the zero-length-file window for the second file.
+4. **Revisit (b) or (d2) only on a trigger:** a third continuous stream; a rate of 500 Hz or more (23 MB/h) that strains the ring or the sync cadence; a cut test showing that the two-file layout causes damage a single file would not; or an owner requirement for one-file export.
+
+**Decisions for the owner:**
+- Accept two files with a shared convention (a plus d1), or choose (b), (c) or (d2).
+- Whether a boot id may be added to a `live` line (freeze exception, one field).
+- Whether the `fetch.py` and `summarize.py` changes ride on #153 or follow it as a separate PR (this study did not touch the #153 branch).
+- Whether the sidecar digest belongs in the text log, and its interval (10 s proposed, as the health line).
+- Whether vibration logging (500 Hz or more) is wanted: it changes the sizes and sets the trigger for revisiting the format.
+- Whether the sidecar header's `odr_hz` stays the configured value or becomes the measured one, given 110.80 sets/s (a #153 header question).
+
+**Consequences:**
+- The text log stays readable, cheap and unchanged. Each sidecar costs one decoder and a pairing rule that the boot id makes safe.
+- The stem-collision hazard after a Wi-Fi clear is documented and fixed by the boot id; no choice of format fixes it by itself.
+- Two open files mean two sync streams: the cut test is required evidence.
+- The digest adds about 54 KB/h (computed) in IMU builds only.
+
+**Gate:** owner decision on this ADR; the #147 power-cut test on `live-imu`; host tests for `fetch.py` stem grouping and the `summarize.py` sidecar section; CPU and USB-console load measured on the board if (c) or (d2) is ever chosen.
+
+**Not verified in this study:** formatting and encoding CPU cost; USB-console behaviour under a text stream; the real width of a text IMU line on ride data; `.IMU` files over Wi-Fi on the board; two open files across a power cut; the card's cluster size; the cost of computing the digest values in the writer task.
