@@ -8,7 +8,7 @@ Recorded 2026-12-05 to 2026-12-06 (Pacific evening, UTC 2026-12-06 early hours),
 
 - The maintenance mode works on the board: a WPA2 access point, a web page, log list and download, log clearing with free space reported, firmware upload into the slot that is not running, confirmation after boot, rollback of a crashing or hanging image, and an automatic maintenance boot after three crashes in a row or five short power-ons in a row (the owner's limits, 2026-12-06).
 - **Normal `live` pays 8.6 KB of static internal RAM** for the single-image design (accepted by the owner, 2026-12-06; no separate maintenance image) (21.2 KB before the review; `CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY` moved 12.7 KB of Wi-Fi state to PSRAM). With the Vgate simulator linked and polling for 330 s, the lifetime internal floor is 42,200 B against 41,560 B on main, and the steady-state free memory is 8.8 KB lower. Details, and what a separate maintenance image would cost, under [Memory](#memory).
-- **Main was merged into the branch on 2026-12-07 (`d361da8`, with #152's health log among others); the merged `live` is 2,846,816 B, 67.9 % of a 4 MiB slot, SHA-256 `a3523ff0...a5a0e3`. Every figure below that names `b15448a`, 2,836,112 B or `1d8ca97e...` describes the earlier build; see [Merge with main](#merge-with-main-2026-12-07-d361da8). The merged build is host- and QEMU-tested only, not flashed or board-tested.**
+- **Main was merged into the branch on 2026-12-07 (`d361da8`, with #152's health log among others); the merged `live` is 2,846,816 B, 67.9 % of a 4 MiB slot, SHA-256 `a3523ff0...a5a0e3`. Every figure below that names `b15448a`, 2,836,112 B or `1d8ca97e...` describes the earlier build; see [Merge with main](#merge-with-main-2026-12-07-d361da8). The merged build was then flashed and put through the owner's panel tests the same evening (reported, no log); see the section named above.**
 - Owner bench tests on the final build `b15448a`, 2026-12-06, by hand (long-press entry, desktop browser, card removed, five real power-ons, real power cuts during upload and logging): all reported PASS, as pass/fail and slot names only, with no serial log; see [Owner bench tests](#owner-bench-tests-2026-12-06-owner-reported).
 - Still not tested: an unreadable or corrupt card (the owner skipped it), a phone browser, the memory floor with the phone linked, refusal texts with an adapter linked (stale, moving, throttle open, adapter lost), entry on the bike at idle from the accessory socket, and the bench 12 V lead.
 - The bootloader and the partition table on the board were changed, after a full flash backup. The sealed unit cannot take such a change, so the owner must be happy with the layout below before sealing.
@@ -343,7 +343,7 @@ Margin: during the heaviest operations in maintenance mode the internal minimum 
 
 ## Merge with main (2026-12-07, `d361da8`)
 
-Main moved by #145, #146, #147, #148 and #152 (board health log, issue #151) while this branch was in draft; main was merged into the branch (merge commit `d361da8`, no rebase, no force-push). **Every figure elsewhere in this record that names `b15448a`, 2,836,112 B or SHA-256 `1d8ca97e...` describes that earlier build, not the branch tip.** Nothing was flashed to the board for this merge; no board result below exists for the merged build.
+Main moved by #145, #146, #147, #148 and #152 (board health log, issue #151) while this branch was in draft; main was merged into the branch (merge commit `d361da8`, no rebase, no force-push). **Every figure elsewhere in this record that names `b15448a`, 2,836,112 B or SHA-256 `1d8ca97e...` describes that earlier build, not the branch tip.** The agent that made the merge did not flash the board; the owner had the merged build flashed by another session the same evening, and what was seen on it is under [Merged build on the board](#merged-build-on-the-board-2026-12-06-evening-owner-and-reviewer-reported) (observations as reported, no serial log kept).
 
 | Item | Result |
 |---|---|
@@ -361,7 +361,7 @@ Main moved by #145, #146, #147, #148 and #152 (board health log, issue #151) whi
 - **The 30 s healthy window.** It is an `esp_timer` started in `maint_boot_early()`; #152's 10 s health task starts later, in the normal boot only, and does nothing to NVS, the timer or the counters.
 - **The maintenance boot.** `app_main` returns from the maintenance branch (`maint_server_start`) before `board_health_start()`, so no health task and no link-health calls run in a maintenance boot (they would query NimBLE, which a maintenance boot never starts). `board_health_boot()` does run before that branch and writes one reset-reason line to the console only (a maintenance boot starts no ride logger, so nothing reaches the card). The maintenance server does not use `sd_log`; it uses the card through `sd_card.h` as before.
 - **What changes for a normal boot.** The ride log gains the health lines (typically 257 B every 10 s, about 100 KB per hour, per `health_log_test`), the writer task calls `esp_vfs_fat_info` for the free space (the first call may scan the FAT; its duration is logged once as `health sd_free_first_ms`, and #152 itself says this was not measured on the board), and it keeps counters of write errors and the slowest write. None of this changes the maintenance code; it changes what the ride log writer does, which matters for the logging power-cut test.
-- **Verdict.** Nothing found argues against flashing the merged build on interaction grounds. It is not board-tested: the merged binary has not run on the board with the maintenance mode, and the memory floor and the ride-log behaviour with #152's lines on top of the maintenance code are unmeasured.
+- **Verdict.** Nothing found argues against flashing the merged build on interaction grounds. The merged binary has since run on the board (next section), but the memory floor and the ride-log behaviour with #152's lines on top of the maintenance code are still unmeasured.
 
 ### Which owner bench tests the merge leaves valid
 
@@ -377,6 +377,32 @@ The owner's tests ran on `b15448a`. The merge changes no maintenance source file
 | 10 Power cut during upload, three points | Valid by unchanged source (the update path is unchanged) |
 | **11 Power cut while logging** | **Rerun on the merged build.** The ride log writer changed (health lines, free-space lookup, error counters), and this test exercises that writer |
 | Not yet run, as before | unreadable card, phone, memory floor with the phone linked (now also with #152's health task), refusal texts with an adapter, bike at idle, bench 12 V lead |
+
+## Merged build on the board (2026-12-06 evening, owner- and reviewer-reported)
+
+**Source of these observations.** The flash and the serial reading were done by the reviewer session at the owner's instruction; the panel and phone tests are the owner's own reports. No serial log was kept, and the owner gave pass/refusal texts, not figures. The agent that wrote this record saw none of it. (Dates as given: 2026-12-06 local evening, about 19:55 for the flash, before the merged-tree QEMU runs finished.)
+
+**Flash.** `live` at `d361da8` (version `v0.1.0-43-gd361da8e03d4`, 2,846,816 B, SHA-256 `a3523ff070b8699f35cbfd593c1b2a994522d4bd413c35de2e7dd68f95a5a0e3`), esptool 5.7.0 on COM3, `write-flash @flash_args` (bootloader, app at 0x10000, partition table, `ota_data_initial`; `nvs` not written), every section reported "Hash of data verified". The board then boots the `factory` slot. Serial for about 48 s after the flash: a normal boot, `MAINT healthy=1 uptime_ms=30000 counts=0`, and `health` lines every 10 s with `sd=on`, `sd_werr=0`, chip temperature 35.9 to 36.9 C.
+
+**Owner's panel and phone tests on that build (owner-reported):**
+
+| Test | Owner's result |
+|---|---|
+| Vgate simulator (`tools/obd/vgate_sim.py` on the PC) linked, 3 s centre press on Speed and RPM | refused: "Stop the bike first" |
+| Long press on Hybrid, on Navigation and on Telemetry | each refused: "Use the Speed and RPM screen" |
+| Simulator stopped, then a long press | refused: "Adapter lost, not allowed" |
+| After a power cycle, a press inside 60 s | refused: "Wait after power-on" |
+| After 60 s, an 8 s hold | maintenance entered. The owner's photo of the amber screen (read by the reviewer): MAINTENANCE MODE / No bike data. Restarts in 2:30 / Wi-Fi MFD-MAINT / Password (8 characters) / http://192.168.4.1 / Ready / Card 63.2 of 63.3 GB free / slot factory 0 clients. All lines inside the round panel, none clipped (the reviewer's reading of the photo) |
+| Phone browser (first phone test) | joined MFD-MAINT, page loaded, the Version row read `v0.1.0-43-gd361da8e03d4`; one log downloaded and opened on the phone |
+| "Download all logs as one tar" on the phone | **not tried**: the owner says the phone cannot read a tar. Open item for the owner, not a task; the page is not changed for it |
+| Clear and upload on the phone | not tried |
+| "Restart into normal operation" | the board returned to the normal display |
+
+**Not seen on the panel:** "Hold longer", "Close the throttle", "Readings dropped, try again", and entry on the 3 s adapter-linked path. The refusal texts seen cover the simulator linked and moving, other pages, adapter lost, and the 60 s wait; the stale, throttle-open and no-readings texts remain untested.
+
+**What these results show against the merge.** The merged build boots, runs normal operation with #152's health lines (sd_werr 0) for 48 s, enters maintenance by the no-adapter long press, serves the page to a phone, and restarts into normal operation. That puts the maintenance mode and #152 together on the board for the first time. It does not cover the rerun the merge calls for: owner test 11 (power cut while logging) on the merged build is still to do, as are a card-removed normal boot, an upload of the merged image, and the memory floor with #152's health task and the phone linked.
+
+**Owner's usage statement (2026-12-06), for what still needs testing.** Maintenance is never used while riding. At the bike a phone only downloads logs. Firmware uploads always come from a PC (Mac or Windows). Recorded as stated; no change to the page for it. It lowers the weight of the adapter-linked 3 s path and the phone upload and clear, and raises the weight of the PC upload and the phone log download.
 
 ## Owner bench tests (2026-12-06, owner-reported)
 
