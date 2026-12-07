@@ -10,6 +10,7 @@
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "esp_heap_caps.h"
 #include "i2c_bus.h"
 #include "mfd/imu.hpp"
 #include <cstring>
@@ -77,6 +78,14 @@ void log_task_cpu() {
     last_imu = imu; last_log = log; last_idle0 = idle0; last_idle1 = idle1; last_total = total;
 }
 #endif
+
+// Internal-heap checkpoint (#150 memory work): free, lifetime low-water and largest block.
+void mem_line(const char *where) {
+    ESP_LOGI(TAG, "mem %s int_free=%u int_min=%u int_largest=%u", where,
+             static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)),
+             static_cast<unsigned>(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL)),
+             static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)));
+}
 
 const char *state_name(State s) { return s == State::Ok ? "ok" : s == State::Stale ? "stale" : "missing"; }
 
@@ -171,6 +180,7 @@ ImuRing &imu_ring() { return ring; }
 #endif
 
 extern "C" void imu_start(void) {
+    mem_line("imu_start:before");
     // Priority 3, as the Bluetooth workers; the task blocks on the I2C driver, so its CPU time is short bursts.
     if (xTaskCreate(sampler, "imu", 4096, nullptr, 3, nullptr) != pdPASS) {
         ESP_LOGE(TAG, "state=missing sampler task not created");
@@ -180,4 +190,5 @@ extern "C" void imu_start(void) {
 #ifdef MFD_IMU_LOG
     imu_log_start();
 #endif
+    mem_line("imu_start:after");
 }

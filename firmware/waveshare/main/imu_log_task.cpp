@@ -14,6 +14,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include "esp_app_desc.h"
+#include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
@@ -60,6 +61,7 @@ void writer(void *) {
         vTaskDelete(nullptr);
         return;
     }
+    ESP_LOGI(TAG, "mem before-open int_free=%u int_min=%u", (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL), (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL));
     const unsigned index = highest_index();
     char name[16], path[64];
     std::snprintf(name, sizeof(name), "LOG%05u.IMU", index);
@@ -80,6 +82,7 @@ void writer(void *) {
         vTaskDelete(nullptr);
         return;
     }
+    ESP_LOGI(TAG, "mem after-open int_free=%u int_min=%u static_bytes ring=%u encoder=%u io=%u header=%u", (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL), (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL), (unsigned)sizeof(ImuRing), (unsigned)sizeof(encoder), (unsigned)sizeof(io_buffer), (unsigned)sizeof(header));
     ESP_LOGI(TAG, "on file=%s block_samples=%u odr=%gHz", name, static_cast<unsigned>(block_samples),
              odr_hz(imu_probe_result().config.odr));
     std::uint32_t blocks = 0, lost_total = 0;
