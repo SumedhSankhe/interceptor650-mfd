@@ -54,6 +54,30 @@ class Block:
 
 
 @dataclass
+class Jump:
+    """One place where the sensor timestamp did not advance by one step per sample set."""
+    where: str         # "in-block" or "between-blocks"
+    seq: int           # block number (for between-blocks: the block after the jump)
+    host_ms: int       # host time of that block's first sample
+    missing: int = 0   # sets the sensor produced that are not in the file (never read)
+    repeated: int = 0  # sets that appear more than once (read twice)
+
+
+@dataclass
+class Jumps:
+    """Sensor-timestamp analysis. The timestamp is assumed to advance by `step` counts per sample set, where step is the
+    median over blocks; the analysis is switched off (`step` is None, `reason` says why) when no whole step can be found,
+    so a different sensor mode produces no invented numbers."""
+    step: int = None
+    reason: str = ""
+    events: list = field(default_factory=list)
+    backwards: int = 0       # timestamp went back by more than half the counter range (restart?): not counted as missing
+
+    def total(self, where, what):
+        return sum(getattr(e, what) for e in self.events if e.where == where)
+
+
+@dataclass
 class Log:
     header: dict
     blocks: list = field(default_factory=list)
@@ -61,6 +85,7 @@ class Log:
     bad_regions: int = 0     # separate stretches of such bytes (each one is at least one damaged block)
     seq_gaps: int = 0        # places where the block number did not advance by one
     missing_blocks: int = 0  # blocks skipped at those places (modulo 65536)
+    jumps: "Jumps" = None    # sensor-timestamp jumps, set by parse() (see find_jumps)
 
     @property
     def acc_lsb_per_g(self):
@@ -77,6 +102,35 @@ class Log:
     @property
     def lost_samples(self):
         return sum(b.lost for b in self.blocks)
+
+    @property
+    def boot_id(self):
+        """The boot id of the header (ADR-019), or None for a file written before it existed."""
+        return self.header.get("boot_id")
+
+    @property
+    def text_log(self):
+        """The name of the boot's text log from the header (ADR-019), or None."""
+        return self.header.get("text_log")
+
+    @property
+    def samples(self):
+        return sum(b.count for b in self.blocks)
+
+    @property
+    def host_span_ms(self):
+        """Board time between the first sample of the first block and the first sample of the last block (32-bit
+        milliseconds, wrap handled), or 0 for fewer than two blocks."""
+        return (self.blocks[-1].host_ms - self.blocks[0].host_ms) & 0xFFFFFFFF if len(self.blocks) > 1 else 0
+
+    @property
+    def measured_rate(self):
+        """Sample sets per second of board time, from the samples before the last block and the host span; None if there
+        are fewer than two blocks. This is the rate of what the sensor delivered, with outages included."""
+        span = self.host_span_ms
+        if len(self.blocks) < 2 or span <= 0:
+            return None
+        return 1000.0 * (self.samples - self.blocks[-1].count) / span
 
 
 def parse_header(data):
@@ -118,6 +172,54 @@ def block_at(data, offset):
     return Block(offset, seq, count, host_ms, ts_first, ts_last, temperature, lost, samples), body + CRC_BYTES
 
 
+def ts_delta(a, b):
+    """Counter steps from a to b on the 24-bit sensor counter, or None if b is behind a by more than half the range."""
+    delta = (b - a) & 0xFFFFFF
+    return None if delta >= 0x800000 else delta
+
+
+def find_jumps(log):
+    """Sensor-timestamp jumps inside blocks and between consecutive blocks. The board's own `lost` field and the block
+    numbers only show what the writer dropped; a stretch the sensor produced but nothing read (the 0.99 s outage of the
+    2026-12-07 soak) shows only here. For a block of n samples the counter should cover (n-1) steps from first to last
+    sample: more is missing sets, fewer is a set read twice. Between two blocks with consecutive numbers the counter
+    should advance by one step. Damaged or skipped blocks are not analysed across (they are reported as damage)."""
+    jumps = Jumps()
+    spans = sorted(d / (b.count - 1) for b in log.blocks if b.count > 1 and (d := ts_delta(b.ts_first, b.ts_last)) is not None)
+    if not spans:
+        jumps.reason = "no block with two or more samples"
+        return jumps
+    median = spans[len(spans) // 2]
+    if round(median) < 1 or abs(median - round(median)) > 0.05:
+        jumps.reason = f"the sensor timestamp advances {median:.2f} counts per sample, not a whole number: jumps not computed"
+        return jumps
+    jumps.step = step = round(median)
+    previous = None
+    for b in log.blocks:
+        if b.count > 1:
+            delta = ts_delta(b.ts_first, b.ts_last)
+            if delta is None:
+                jumps.backwards += 1
+            else:
+                covered = round(delta / step) + 1  # sets the counter spans, first and last sample included
+                if covered > b.count:
+                    jumps.events.append(Jump("in-block", b.seq, b.host_ms, missing=covered - b.count))
+                elif covered < b.count:
+                    jumps.events.append(Jump("in-block", b.seq, b.host_ms, repeated=b.count - covered))
+        if previous is not None and ((b.seq - previous.seq) & 0xFFFF) == 1:
+            delta = ts_delta(previous.ts_last, b.ts_first)
+            if delta is None:
+                jumps.backwards += 1
+            else:
+                steps = round(delta / step)
+                if steps > 1:
+                    jumps.events.append(Jump("between-blocks", b.seq, b.host_ms, missing=steps - 1))
+                elif steps < 1:
+                    jumps.events.append(Jump("between-blocks", b.seq, b.host_ms, repeated=1))
+        previous = b
+    return jumps
+
+
 def parse(data):
     header, offset = parse_header(data)
     log = Log(header)
@@ -141,6 +243,7 @@ def parse(data):
                 log.bad_regions += 1
                 in_bad = True
             offset += 1
+    log.jumps = find_jumps(log)
     return log
 
 
@@ -191,6 +294,35 @@ def stats(values):
     return mean, math.sqrt(var), min(values), max(values)
 
 
+MAX_LISTED_JUMPS = 5
+
+
+def jump_lines(log):
+    """The sensor-timestamp section of the summary: sets the sensor produced that nothing read (missing), and sets read
+    twice (repeated), inside blocks and between blocks. 'Dropped by the board' above is a different count: samples the
+    writer could not keep up with."""
+    j = log.jumps
+    if j.step is None:
+        return [f"sensor timestamp jumps: not analysed ({j.reason})"]
+    rate = log.measured_rate
+    out = []
+    for where in ("in-block", "between-blocks"):
+        events = [e for e in j.events if e.where == where]
+        missing, repeated = j.total(where, "missing"), j.total(where, "repeated")
+        gaps = [e for e in events if e.missing]
+        text = (f"sensor timestamp jumps {where}: {len(gaps)} with missing sets ({missing} sets"
+                + (f", about {missing / rate:.2f} s at the measured {rate:.2f} sets/s" if rate and missing else "")
+                + f"), {sum(1 for e in events if e.repeated)} with repeated sets ({repeated} sets)")
+        out.append(text)
+        for e in gaps[:MAX_LISTED_JUMPS]:
+            out.append(f"  block {e.seq} (board time {e.host_ms / 1000:.3f} s): {e.missing} sets never read")
+        if len(gaps) > MAX_LISTED_JUMPS:
+            out.append(f"  ... and {len(gaps) - MAX_LISTED_JUMPS} more")
+    out.append(f"  timestamp step assumed {j.step} count(s) per sample set (the median over blocks)"
+               + (f"; {j.backwards} backwards step(s) not counted" if j.backwards else ""))
+    return out
+
+
 def summary(log):
     lines = []
     h = log.header
@@ -202,8 +334,10 @@ def summary(log):
     lines.append(f"blocks {len(log.blocks)}  samples {samples}  damaged regions {log.bad_regions} "
                  f"({log.bad_bytes} bytes)  block-number gaps {log.seq_gaps} ({log.missing_blocks} blocks missing)  "
                  f"samples dropped by the board {log.lost_samples}")
+    lines.append(f"boot_id {log.boot_id or '(not in this file)'}  text_log {log.text_log or '(not in this file)'}")
     if not log.blocks:
         return "\n".join(lines)
+    lines.extend(jump_lines(log))
     first, last = log.blocks[0], log.blocks[-1]
     span_ms = (last.host_ms - first.host_ms) & 0xFFFFFFFF
     lines.append(f"host time span {span_ms / 1000:.1f} s between the first and last block")
@@ -251,7 +385,8 @@ def main(argv=None):
                 w.writeheader()
                 w.writerows(table)
     print(summary(log))
-    return 1 if (log.bad_bytes or log.seq_gaps) else 0
+    missing = log.jumps.total("in-block", "missing") + log.jumps.total("between-blocks", "missing")
+    return 1 if (log.bad_bytes or log.seq_gaps or missing) else 0
 
 
 if __name__ == "__main__":

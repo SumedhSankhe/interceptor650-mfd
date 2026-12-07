@@ -8,6 +8,9 @@
 // beyond the filesystem's own locking. The display, telemetry and the sampler never wait for this task: a stalled
 // card fills the ring and the sampler drops (and counts) samples, reported in the next block's `lost` field.
 // Like sd_log.c, data is flushed and synced every 2 s, so an ignition-off loses at most about 2 s.
+// Log convention (ADR-019): the header names this boot's text log (text_log=) and carries the boot id (boot_id=, the id
+// on the text log's reset-reason line), and every 10 s one "imu_digest" line (mfd/imu_digest.hpp) goes through the
+// console into the text log, so the text log shows the sidecar's name, block range, losses and rate.
 #include <dirent.h>
 #include <cstdio>
 #include <cstring>
@@ -21,6 +24,10 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "imu_task.hpp"
+#include "mfd/imu_digest.hpp"
+#if MFD_HEALTH_LOG
+#include "board_health.h"
+#endif
 #include "sd_card.h"
 #include "sd_log.h"
 #include "imu_mem.h"
@@ -91,8 +98,9 @@ void writer(void *) {
     }
     ESP_LOGI(TAG, "mem before-open int_free=%u int_min=%u", (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL), (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL));
     const unsigned index = highest_index();
-    char name[16], path[64];
+    char name[16], text_name[16], path[64];
     std::snprintf(name, sizeof(name), "LOG%05u.IMU", index);
+    std::snprintf(text_name, sizeof(text_name), "LOG%05u.TXT", index);
     std::snprintf(path, sizeof(path), "%s/%s", dir_path, name);
     FILE *f = std::fopen(path, "wb");
     if (!f) {
@@ -102,7 +110,16 @@ void writer(void *) {
     }
     std::setvbuf(f, io_buffer, _IOFBF, io_buffer_bytes);
     const esp_app_desc_t *app = esp_app_get_description();
-    const std::size_t header_len = header_text(header, header_bytes, imu_probe_result(), app->version);
+#if MFD_HEALTH_LOG
+    const std::optional<std::uint32_t> boot_id = board_boot_id();
+#else
+    const std::optional<std::uint32_t> boot_id; // no reset-reason line without MFD_HEALTH_LOG: nothing to pair with
+#endif
+    Pairing pairing;
+    pairing.text_log = text_name;
+    if (boot_id) pairing.boot_id = *boot_id;
+    const std::size_t header_len =
+        header_text(header, header_bytes, imu_probe_result(), app->version, boot_id ? &pairing : nullptr);
     if (header_len == 0 || std::fwrite(header, 1, header_len, f) != header_len) {
         std::fclose(f);
         ESP_LOGW(TAG, "off reason=header-write-failed");
@@ -115,14 +132,20 @@ void writer(void *) {
     ESP_LOGI(TAG, "mem after-open int_free=%u int_min=%u psram_bytes ring=%u encoder=%u io=%u", (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL), (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL), (unsigned)sizeof(ImuRing), (unsigned)sizeof(BlockEncoder), (unsigned)io_buffer_bytes);
     ESP_LOGI(TAG, "on file=%s block_samples=%u odr=%gHz", name, static_cast<unsigned>(block_samples),
              odr_hz(imu_probe_result().config.odr));
+    const Config &cfg = imu_probe_result().config;
+    DigestAccumulator digest(acc_lsb_per_g(cfg.acc_range), gyr_lsb_per_dps(cfg.gyr_range), temperature_lsb_per_c);
+    static char digest_line[digest_max_line + 1]; // static: the task stack has under 3 KB spare (docs/verification-soak-2026-12-07.md)
+    constexpr int64_t digest_us = static_cast<int64_t>(digest_interval_ms) * 1000;
     std::uint32_t blocks = 0, lost_total = 0;
     int64_t last_sync = esp_timer_get_time();
+    int64_t last_digest = last_sync;
     int64_t last_status = last_sync;
     constexpr int64_t status_us = 60LL * 1000000;
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(drain_ms));
         LogSample s;
         while (imu_ring()->pop(s)) {
+            digest.add(s);
             if (encoder.add(s)) {
                 const std::size_t n = encoder.take();
                 if (std::fwrite(encoder.data(), 1, n, f) != n) {
@@ -131,12 +154,14 @@ void writer(void *) {
                     vTaskDelete(nullptr);
                     return;
                 }
+                digest.note_block(static_cast<std::uint16_t>(blocks)); // the block's `seq`: the encoder counts from 0
                 ++blocks;
             }
         }
         // Samples the sampler had to drop (a stalled card filled the ring) are reported with the next block.
         if (const std::uint32_t dropped = imu_ring()->take_dropped()) {
             encoder.note_lost(dropped);
+            digest.note_lost(dropped);
             lost_total += dropped;
             ESP_LOGW(TAG, "dropped=%u total=%u", static_cast<unsigned>(dropped), static_cast<unsigned>(lost_total));
         }
@@ -145,6 +170,11 @@ void writer(void *) {
             last_status = now;
             ESP_LOGI(TAG, "status blocks=%u dropped_total=%u stack_hwm_bytes=%u", static_cast<unsigned>(blocks),
                      static_cast<unsigned>(lost_total), static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));
+        }
+        if (now - last_digest >= digest_us) {
+            last_digest = now;
+            format_digest(digest_line, sizeof(digest_line), name, digest.take(), boot_id);
+            ESP_LOGI(TAG, "%s", digest_line);
         }
         if (now - last_sync >= sync_us) {
             std::fflush(f);

@@ -5,7 +5,9 @@
 // FILE (written by firmware/waveshare/main/imu_log_task.cpp as /sdcard/LOGS/LOGnnnnn.IMU, next to the boot's
 // LOGnnnnn.TXT; `sd get LOGnnnnn.IMU` sends it like any log):
 //   1. A text header of "key=value" lines, ending with the line "data=blocks". Everything needed to decode the
-//      data is in it: format version, sensor identity as read, range and scale, output rate, register read-back.
+//      data is in it: format version, sensor identity as read, range and scale, output rate, register read-back. Since
+//      ADR-019 it may also carry boot_id=<8 hex digits> (the id on the text log's reset-reason line) and
+//      text_log=LOGnnnnn.TXT (this boot's text log), after app= and before data=blocks.
 //   2. Binary blocks, back to back, all little-endian:
 //        0      u8   sync, 0xA5
 //        1      u8   n, the number of samples in this block (1..255; the writer uses block_samples)
@@ -47,9 +49,26 @@ constexpr std::uint16_t crc16(const std::uint8_t *data, std::size_t length, std:
     return crc;
 }
 
+// Pairing keys of the shared log convention (ADR-019): the boot id printed on the text log's reset-reason line, and the
+// name of this boot's text log. Both are additive header keys: the format version stays 1, and a file without them
+// (the bench files written before ADR-019) still decodes.
+struct Pairing {
+    std::uint32_t boot_id = 0;
+    const char *text_log = nullptr; // e.g. "LOG00049.TXT"; omitted from the header when null
+};
+
 // Text header for one file. Returns the length written (without a terminating NUL), or 0 if `capacity` is too small.
-inline std::size_t header_text(char *out, std::size_t capacity, const Probe &p, const char *app_version) {
+// `pairing` is null for a header without the ADR-019 keys.
+inline std::size_t header_text(char *out, std::size_t capacity, const Probe &p, const char *app_version,
+                               const Pairing *pairing = nullptr) {
     const Config &c = p.config;
+    char pair[64] = "";
+    if (pairing) {
+        const int m = std::snprintf(pair, sizeof(pair), "boot_id=%08x\n%s%s%s", static_cast<unsigned>(pairing->boot_id),
+                                    pairing->text_log ? "text_log=" : "", pairing->text_log ? pairing->text_log : "",
+                                    pairing->text_log ? "\n" : "");
+        if (m < 0 || static_cast<std::size_t>(m) >= sizeof(pair)) return 0;
+    }
     const int n = std::snprintf(
         out, capacity,
         "mfd_imu_log=%u\n"
@@ -71,12 +90,12 @@ inline std::size_t header_text(char *out, std::size_t capacity, const Probe &p, 
         "sample_type=i16le\n"
         "axes=sensor_frame,mounting_not_calibrated\n"
         "app=%s\n"
-        "%s",
+        "%s%s",
         log_format_version, p.address, p.who_am_i, p.revision, acc_full_scale_g(c.acc_range),
         acc_lsb_per_g(c.acc_range), gyr_full_scale_dps(c.gyr_range), gyr_lsb_per_dps(c.gyr_range),
         temperature_lsb_per_c, odr_hz(c.odr), p.readback[0], p.readback[1], p.readback[2], p.readback[3],
         p.readback[4], p.config_verified ? 1 : 0, static_cast<unsigned>(block_samples),
-        static_cast<unsigned>(sample_bytes), app_version ? app_version : "unknown", header_terminator);
+        static_cast<unsigned>(sample_bytes), app_version ? app_version : "unknown", pair, header_terminator);
     return (n > 0 && static_cast<std::size_t>(n) < capacity) ? static_cast<std::size_t>(n) : 0;
 }
 

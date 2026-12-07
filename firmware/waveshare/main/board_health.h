@@ -16,6 +16,10 @@ struct board_link_health {
     int8_t rssi_dbm;
 };
 
+// The boot id (ADR-019): one esp_random() word, drawn on first call and constant until the next reset. Identifies the
+// boot in the text log's reset-reason line and in sidecar files; not a secret.
+uint32_t board_boot_id(void);
+
 void board_health_boot(void);  // once per boot, after sd_log_start: the reset-reason line
 void board_health_start(void); // the periodic sampling task (low priority)
 

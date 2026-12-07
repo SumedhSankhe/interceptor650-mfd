@@ -125,10 +125,30 @@ void reset_names() {
     assert(std::string(reset_reason_name(16)) == "UNRECOGNISED");
     assert(std::string(reset_reason_name(-1)) == "UNRECOGNISED");
     char buf[96];
-    format_reset_line(buf, sizeof(buf), 9);
-    assert(std::string(buf) == "health reset_reason=9 reset_name=BROWNOUT");
-    format_reset_line(buf, sizeof(buf), 99);
-    assert(std::string(buf) == "health reset_reason=99 reset_name=UNRECOGNISED");
+    format_reset_line(buf, sizeof(buf), 9, 0x1a2b3c4du);
+    assert(std::string(buf) == "health reset_reason=9 reset_name=BROWNOUT boot_id=1a2b3c4d");
+    format_reset_line(buf, sizeof(buf), 99, 0xdeadbeefu);
+    assert(std::string(buf) == "health reset_reason=99 reset_name=UNRECOGNISED boot_id=deadbeef");
+}
+
+// ADR-019: the boot id is always 8 lower-case hex digits (leading zeros kept, a zero word printed), is the last field,
+// and the rest of the line is the #151 line unchanged.
+void boot_id_field() {
+    char buf[96];
+    format_reset_line(buf, sizeof(buf), 1, 0u);
+    assert(std::string(buf) == "health reset_reason=1 reset_name=POWERON boot_id=00000000");
+    format_reset_line(buf, sizeof(buf), 11, 0x0000abcdu);
+    assert(std::string(buf) == "health reset_reason=11 reset_name=USB boot_id=0000abcd");
+    format_reset_line(buf, sizeof(buf), 11, 0xffffffffu);
+    assert(std::string(buf) == "health reset_reason=11 reset_name=USB boot_id=ffffffff");
+    // The longest reset line (unrecognised, negative reason) stays far below the health line's buffer.
+    format_reset_line(buf, sizeof(buf), -2147483647 - 1, 0xffffffffu);
+    assert(std::strlen(buf) < 80);
+    // A short buffer truncates safely.
+    char small[20];
+    std::memset(small, 'X', sizeof(small));
+    const std::size_t n = format_reset_line(small, 12, 9, 1u);
+    assert(n < 12 && small[n] == '\0' && small[12] == 'X');
 }
 
 void interval_is_pinned() { assert(kIntervalMs == 10000); }
@@ -144,6 +164,7 @@ int main() {
     widest_line_fits_and_typical_size_is_recorded();
     truncation_never_overruns();
     reset_names();
+    boot_id_field();
     interval_is_pinned();
     std::cout << "health_log_test: all passed\n";
     return 0;

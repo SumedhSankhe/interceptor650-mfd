@@ -4,7 +4,7 @@
 // Two line kinds, both written to the console and so to the SD ride log (the log text starts after the logger's
 // "+SSSSS.mmm " stamp and the ESP-IDF "I (ms) health: " prefix):
 //
-//   health reset_reason=<enum> reset_name=<NAME>          once per boot
+//   health reset_reason=<enum> reset_name=<NAME> boot_id=<8 hex digits>   once per boot
 //   health uptime_ms=<n> int_free=<B> int_min=<B> int_big=<B> psram_free=<B> psram_min=<B> psram_big=<B>
 //          chip_temp_c=<C.t> sd=<on|off|-> sd_werr=<n> sd_wslow_ms=<n> sd_free_kb=<n>
 //          obd=<up|down|-> obd_disc=<n> obd_rssi=<dBm> phone=<up|down|-> phone_disc=<n> phone_rssi=<dBm>
@@ -13,6 +13,9 @@
 // A value that could not be read is printed as "-", never as 0. Units: bytes (B), milliseconds (ms), kibibytes (kb),
 // degrees Celsius of the CHIP (not the air), dBm. *_min is the lifetime minimum since boot; sd_wslow_ms is the slowest
 // card write since the previous line; *_disc counts disconnects since boot; an RSSI is printed only while the link is up.
+// boot_id is one 32-bit esp_random() word drawn once per boot, printed as 8 lower-case hex digits. It is an identifier that
+// pairs the files of one boot (the text log and any sidecar such as LOGnnnnn.IMU, ADR-019); it is not secret and not unique
+// by construction (a repeat is possible, about 1 in 4.3 billion per pair of boots, computed).
 // The values are measurements of the board's own state. No threshold or limit is defined here or anywhere else.
 #include <cstddef>
 #include <cstdint>
@@ -97,6 +100,10 @@ struct Out {
         ch('=');
     }
     void dash() { ch('-'); }
+    void hex32(std::uint32_t v) { // exactly 8 lower-case hex digits
+        for (int shift = 28; shift >= 0; shift -= 4)
+            ch("0123456789abcdef"[(v >> shift) & 0xF]);
+    }
     void u32(const char *name, const std::optional<std::uint32_t> &v) {
         key(name);
         if (v)
@@ -140,7 +147,7 @@ inline const char *reset_reason_name(int reason) {
 }
 
 // Returns the length written (always NUL-terminated when cap > 0).
-inline std::size_t format_reset_line(char *buf, std::size_t cap, int reason) {
+inline std::size_t format_reset_line(char *buf, std::size_t cap, int reason, std::uint32_t boot_id) {
     if (cap == 0)
         return 0;
     detail::Out o{buf, cap};
@@ -149,6 +156,8 @@ inline std::size_t format_reset_line(char *buf, std::size_t cap, int reason) {
     o.i32(reason);
     o.key("reset_name");
     o.str(reset_reason_name(reason));
+    o.key("boot_id");
+    o.hex32(boot_id);
     return o.len;
 }
 

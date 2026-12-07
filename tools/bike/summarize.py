@@ -11,11 +11,18 @@ link (pod) with its navigation frames and clock. The report may contain values o
 device address. Keep the log and the report private.
 
 Each log line is "<host UTC stamp> <board line>"; HOST lines are the capture tool's own.
+
+A text log LOGnnnnn.TXT may have a sidecar LOGnnnnn.IMU beside it (ADR-019: one session is the files LOGnnnnn.* of one
+boot). When it does, the report gains an "IMU sidecar" section read through tools/imu/decode_imu_log.py: samples,
+measured rate, lost samples, sensor-timestamp jumps, damage, the board time covered, and whether the boot id in the
+sidecar header matches the one on the text log's reset-reason line. The section also summarises the "imu_digest" lines
+in the text log, which need no decoder.
 """
 import re
 import sys
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta
+from pathlib import Path
 
 STAMP = re.compile(r"^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3})Z (.*)$")
 UPTIME = re.compile(r"^\+(\d+)\.(\d{3}) (.*)$")  # SD card log: "+<uptime s>.<ms> <line>"
@@ -102,7 +109,7 @@ def health_report(resets, samples):
     out = []
     for t, f in resets:
         out.append(f"  boot reset: {f.get('reset_name', '?')} (esp_reset_reason {f.get('reset_reason', '?')}) "
-                   f"at {t:%H:%M:%S}")
+                   f"at {t:%H:%M:%S}" + (f", boot id {f['boot_id']}" if f.get("boot_id") else ""))
     if not resets:
         out.append("  (no reset-reason line: image without MFD_HEALTH_LOG)")
     if not samples:
@@ -158,7 +165,88 @@ def as_float(value):
         return None
 
 
-def summarize(lines):
+def load_decoder():
+    """tools/imu/decode_imu_log.py, imported from its place in the repository (this file is in tools/bike/)."""
+    here = Path(__file__).resolve().parent.parent / "imu"
+    if str(here) not in sys.path:
+        sys.path.insert(0, str(here))
+    import decode_imu_log
+    return decode_imu_log
+
+
+def sidecar_for(log_path):
+    """The LOGnnnnn.IMU beside LOGnnnnn.TXT (same stem, either case of the extension), or None."""
+    p = Path(log_path)
+    for ext in (".IMU", ".imu"):
+        candidate = p.with_suffix(ext)
+        if candidate.is_file():
+            return candidate
+    return None
+
+
+def imu_report(sidecar, text_log_name, text_boot_ids, digests):
+    """Lines for the 'IMU sidecar' section (ADR-019). `sidecar` is a path or None; `text_log_name` the text log's file
+    name or None; `text_boot_ids` the boot ids on the text log's reset-reason lines; `digests` the parsed 'imu_digest'
+    lines [(time, fields)]. Values come from the file and the log; nothing is inferred beyond what is labelled."""
+    out = []
+    if sidecar is not None:
+        decoder = load_decoder()
+        try:
+            log = decoder.parse(Path(sidecar).read_bytes())
+        except decoder.FormatError as e:
+            out.append(f"  {Path(sidecar).name}: not readable ({e})")
+            log = None
+        if log is not None:
+            out.append(f"  sidecar {Path(sidecar).name}: {len(log.blocks)} blocks, {log.samples} samples, "
+                       f"app {log.header.get('app')}")
+            rate = log.measured_rate
+            if rate is not None:
+                out.append(f"  measured rate {rate:.2f} sets/s from board time (header declares "
+                           f"{float(log.header['odr_hz']):g} Hz, the configured value)")
+            if log.blocks:
+                first, last = log.blocks[0].host_ms / 1000, log.blocks[-1].host_ms / 1000
+                out.append(f"  board time covered {first:.1f} s to {last:.1f} s of uptime "
+                           f"({log.host_span_ms / 1000:.1f} s between the first and last block)")
+            out.append(f"  samples dropped by the board (lost) {log.lost_samples}; damaged regions {log.bad_regions} "
+                       f"({log.bad_bytes} bytes: CRC failures or a torn tail); block-number gaps {log.seq_gaps} "
+                       f"({log.missing_blocks} blocks missing)")
+            if log.blocks:
+                out += [line if line.startswith("  ") else "  " + line for line in decoder.jump_lines(log)]
+            ids = sorted(set(text_boot_ids))
+            if log.boot_id and ids:
+                verdict = "match" if ids == [log.boot_id] else f"MISMATCH (text log {', '.join(ids)})"
+                out.append(f"  boot id: sidecar header {log.boot_id}, text log reset line {ids[0]}: {verdict}")
+            elif log.boot_id:
+                out.append(f"  boot id: sidecar header {log.boot_id}; the text log has none to compare "
+                           "(no reset-reason line with boot_id)")
+            else:
+                out.append("  boot id: not in the sidecar header (written before ADR-019)")
+            if log.text_log and text_log_name:
+                stem = log.text_log.upper().rsplit(".", 1)[0]
+                name = text_log_name.upper()
+                same = name == log.text_log.upper() or name.startswith(stem + "-")  # a fetch collision copy
+                out.append(f"  text_log in the header: {log.text_log} (this log: {text_log_name}) "
+                           + ("match" if same else "MISMATCH"))
+    if digests:
+        def num(key):
+            vals = [as_float(f.get(key)) for _, f in digests]
+            return [v for v in vals if v is not None]
+        rates = num("sets_per_s")
+        out.append(f"  digest lines in the text log: {len(digests)} (file {digests[-1][1].get('file', '?')}, "
+                   f"last block range {digests[-1][1].get('blocks', '?')})")
+        out.append(f"    samples {sum(num('samples')):.0f}, lost {sum(num('lost')):.0f}, missed {sum(num('missed')):.0f}, "
+                   f"repeated {sum(num('repeated')):.0f} (sums over the digests; missed = sensor timestamp steps "
+                   "skipped, assuming 1 count per set)")
+        if rates:
+            out.append(f"    sets_per_s per digest: min {min(rates):.2f} max {max(rates):.2f}")
+    elif sidecar is not None:
+        out.append("  no 'imu_digest' lines in the text log (a build before ADR-019, or the log ended early)")
+    if sidecar is None and digests:
+        out.append("  the sidecar file was not found beside this log (fetch it with tools/bike/fetch.py)")
+    return out
+
+
+def summarize(lines, sidecar=None, text_log_name=None):
     report = []
     lines = list(lines)
     links = phone_links(lines)
@@ -178,6 +266,7 @@ def summarize(lines):
     nav_icons = Counter()
     heap_min = None
     health_resets, health_samples = [], []
+    imu_digests = []
 
     for t, text in lines:
         first = first or t
@@ -193,6 +282,8 @@ def summarize(lines):
                 alert_samples.append(f"{t:%H:%M:%S} {text[:140]}")
         if (b := body(text, "OBD status ")) is not None:
             status.append((t, fields(b)))
+        elif (b := body(text, "imu_digest ")) is not None:
+            imu_digests.append((t, fields(b)))
         elif body(text, "health reset_reason=") is not None:
             health_resets.append((t, fields(text)))
         elif body(text, "health uptime_ms=") is not None:
@@ -260,6 +351,11 @@ def summarize(lines):
 
     report.append("\nBoard health (issue #151; logged values only, no limits applied)")
     report += health_report(health_resets, health_samples)
+
+    if sidecar is not None or imu_digests:
+        report.append("\nIMU sidecar (ADR-019; logged values and the decoded file, no limits applied)")
+        report += imu_report(sidecar, text_log_name, [f["boot_id"] for _, f in health_resets if f.get("boot_id")],
+                             imu_digests)
 
     report.append("\nTelemetry (OBD ev: values as acquired)")
     for metric in sorted(events):
@@ -338,7 +434,8 @@ def main(argv=None):
     if len(argv) != 1:
         print(__doc__)
         return 2
-    print(summarize(parse(argv[0])))
+    sidecar = sidecar_for(argv[0]) if argv[0].lower().endswith(".txt") else None
+    print(summarize(parse(argv[0]), sidecar, Path(argv[0]).name))
     return 0
 
 

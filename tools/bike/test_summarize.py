@@ -117,5 +117,108 @@ class SummarizeTest(unittest.TestCase):
         self.assertIn("No stamped lines", summarize.summarize(iter(())))
 
 
+class ImuSectionTest(unittest.TestCase):
+    """ADR-019: summarize.py reads an adjacent LOGnnnnn.IMU through the decoder and the imu_digest lines of the text log."""
+
+    RESET = "+0.050 I (50) health: health reset_reason=1 reset_name=POWERON boot_id=1a2b3c4d"
+    DIGEST = ("+{t} I ({ms}) imu_log: imu_digest file=LOG00049.IMU blocks=0-43 samples=1109 lost=0 missed={missed} "
+              "repeated=0 sets_per_s=110.80 a_min_g=1.021 a_max_g=1.022 gyro_max_dps=0.9 temp_c=32.3 boot_id=1a2b3c4d")
+
+    def setUp(self):
+        import os
+        import sys
+        import tempfile
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "imu"))
+        import test_decode_imu_log as t
+        self.t = t
+        self._tmp = tempfile.TemporaryDirectory()
+        self.dir = self._tmp.name
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def write(self, name, data, mode="wb"):
+        import os
+        path = os.path.join(self.dir, name)
+        with open(path, mode) as f:
+            f.write(data)
+        return path
+
+    def sidecar_bytes(self, header, outage=True):
+        t = self.t
+        mid = t.run_block(1, 1025, 134, host_ms=1226) if outage else t.run_block(1, 1025, 24, host_ms=1226)
+        nxt = t.run_block(2, 1160 if outage else 1050, 24, host_ms=1452)
+        return header + t.run_block(0, 1000, 24, host_ms=1000) + mid + nxt
+
+    def text(self, reset=True, digests=True, missed=110):
+        lines = [self.RESET] if reset else []
+        lines.append("+1.000 I (1000) mfd: step=1")
+        if digests:
+            lines += [self.DIGEST.format(t="10.000", ms=10000, missed=0), self.DIGEST.format(t="20.000", ms=20000, missed=missed)]
+        return ("\n".join(lines) + "\n")
+
+    def report(self, text_name="LOG00049.TXT", **kw):
+        path = self.write(text_name, self.text(**kw), "w")
+        return summarize.summarize(summarize.parse(path), summarize.sidecar_for(path), text_name)
+
+    def test_section_with_matching_sidecar_and_digests(self):
+        self.write("LOG00049.IMU", self.sidecar_bytes(self.t.PAIRED_HEADER))
+        r = self.report()
+        self.assertIn("IMU sidecar", r)
+        self.assertIn("sidecar LOG00049.IMU: 3 blocks, 75 samples", r)
+        self.assertIn("samples dropped by the board (lost) 0; damaged regions 0", r)
+        self.assertIn("jumps in-block: 1 with missing sets (110 sets", r)  # what the old decoder summary did not show
+        self.assertIn("block 1 (board time 1.226 s): 110 sets never read", r)
+        self.assertIn("boot id: sidecar header 1a2b3c4d, text log reset line 1a2b3c4d: match", r)
+        self.assertIn("text_log in the header: LOG00049.TXT (this log: LOG00049.TXT) match", r)
+        self.assertIn("digest lines in the text log: 2 (file LOG00049.IMU, last block range 0-43)", r)
+        self.assertIn("missed 110", r)
+        self.assertIn("sets_per_s per digest: min 110.80 max 110.80", r)
+        self.assertIn("boot reset: POWERON (esp_reset_reason 1) at", r)
+        self.assertIn("boot id 1a2b3c4d", r)
+
+    def test_boot_id_mismatch_is_flagged(self):
+        self.write("LOG00049.IMU", self.sidecar_bytes(self.t.PAIRED_HEADER.replace(b"1a2b3c4d", b"99999999")))
+        self.assertIn("boot id: sidecar header 99999999, text log reset line 1a2b3c4d: MISMATCH", self.report())
+
+    def test_text_log_name_mismatch_is_flagged_but_a_collision_copy_matches(self):
+        self.write("LOG00049-1a2b3c4d.IMU", self.sidecar_bytes(self.t.PAIRED_HEADER))
+        self.assertIn("(this log: LOG00049-1a2b3c4d.TXT) match", self.report("LOG00049-1a2b3c4d.TXT"))
+        self.write("LOG00050.IMU", self.sidecar_bytes(self.t.PAIRED_HEADER))
+        self.assertIn("(this log: LOG00050.TXT) MISMATCH", self.report("LOG00050.TXT"))
+
+    def test_sidecar_without_pairing_keys(self):
+        self.write("LOG00049.IMU", self.sidecar_bytes(self.t.HEADER, outage=False))
+        r = self.report(reset=False, digests=False)
+        self.assertIn("boot id: not in the sidecar header (written before ADR-019)", r)
+        self.assertIn("no 'imu_digest' lines in the text log", r)
+        self.assertIn("0 with missing sets (0 sets)", r)
+
+    def test_digests_without_the_sidecar_file(self):
+        r = self.report()
+        self.assertIn("digest lines in the text log: 2", r)
+        self.assertIn("the sidecar file was not found beside this log", r)
+
+    def test_no_section_for_an_ordinary_text_log(self):
+        self.assertNotIn("IMU sidecar", self.report(reset=True, digests=False))
+
+    def test_damaged_sidecar_header_is_reported_not_raised(self):
+        self.write("LOG00049.IMU", b"not an imu record")
+        self.assertIn("LOG00049.IMU: not readable", self.report(digests=False))
+
+    def test_main_finds_the_adjacent_sidecar(self):
+        import contextlib
+        import io
+        self.write("LOG00049.IMU", self.sidecar_bytes(self.t.PAIRED_HEADER))
+        path = self.write("LOG00049.TXT", self.text(), "w")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(summarize.main([path]), 0)
+        self.assertIn("sidecar LOG00049.IMU: 3 blocks", out.getvalue())
+
+    def test_no_sidecar_lookup_for_a_host_capture(self):
+        path = self.write("session.log", "2026-12-03T10:00:00.000Z I (1) mfd: x" + chr(10), "w")
+        self.assertIsNone(summarize.sidecar_for(path))
+
 if __name__ == "__main__":
     unittest.main()
