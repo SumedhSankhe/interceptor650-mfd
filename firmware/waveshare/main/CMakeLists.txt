@@ -328,6 +328,16 @@ if(MFD_SD_LOG)
     target_sources(${COMPONENT_LIB} PRIVATE sd_log.c)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_SD_LOG=1)
 endif()
+if(MFD_HEALTH_LOG)
+    # Option, default OFF (issue #151, docs/verification-health-log.md): the reset reason once per boot and one health
+    # line every 10 s (heap, chip temperature, card, links), logging only. It reads the adapter and phone link state
+    # kept by the live image and the ride logger's counters, so it needs both.
+    if(NOT MFD_OBD_PHONE OR NOT MFD_SD_LOG)
+        message(FATAL_ERROR "MFD_HEALTH_LOG is an addition to the live image (MFD_OBD_PHONE) and needs MFD_SD_LOG")
+    endif()
+    target_sources(${COMPONENT_LIB} PRIVATE board_health.cpp)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_HEALTH_LOG=1)
+endif()
 if(MFD_LVGL_PSRAM)
     # LVGL object memory in PSRAM, with an internal fallback
     # (docs/verification-lvgl-psram.md). The allocator macros are defined project-wide in ../CMakeLists.txt.

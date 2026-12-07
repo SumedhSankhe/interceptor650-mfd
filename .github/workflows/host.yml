@@ -48,7 +48,9 @@ jobs:
           node --version
           npm --version
       - name: Test BLE and OBD Python tools
-        run: python3 -m unittest discover -s tools/ble -p "test_*.py"
+        run: |
+          python3 -m unittest discover -s tools/ble -p "test_*.py"
+          python3 -m unittest discover -s tools/bike -p "test_*.py"
       - name: Test the identifier scanner tools (#130)
         run: |
           python3 -m unittest discover -s tools/scanner -p "test_*.py"
@@ -70,6 +72,7 @@ jobs:
           g++ "${flags[@]}" firmware/test/ble_adv_gate_test.cpp -o simulator/build/ble_adv_gate_test
           g++ "${flags[@]}" firmware/test/maintenance_test.cpp -o simulator/build/maintenance_test
           echo '#include "mfd/maintenance.h"' | gcc -std=c11 -Wall -Wextra -Werror -pedantic -Ifirmware/include -fsyntax-only -x c -
+          g++ "${flags[@]}" firmware/test/health_log_test.cpp -o simulator/build/health_log_test
           echo '#include "mfd/ble_adv_gate.h"' | gcc -std=c11 -Wall -Wextra -Werror -pedantic -Ifirmware/include -fsyntax-only -x c -
           g++ "${flags[@]}" firmware/test/obd_test.cpp -o simulator/build/obd_test
           g++ "${flags[@]}" firmware/test/obd_decision_test.cpp -o simulator/build/obd_decision_test
@@ -78,6 +81,7 @@ jobs:
           g++ "${flags[@]}" firmware/test/obd_parameters_test.cpp -o simulator/build/obd_parameters_test
           g++ "${flags[@]}" firmware/test/obd_mode09_test.cpp -o simulator/build/obd_mode09_test
           g++ "${flags[@]}" firmware/test/obd_view_test.cpp -o simulator/build/obd_view_test
+          g++ "${flags[@]}" firmware/test/obd_end_to_end_test.cpp -o simulator/build/obd_end_to_end_test
           g++ "${flags[@]}" firmware/test/uds_scan_test.cpp -o simulator/build/uds_scan_test
           g++ "${flags[@]}" firmware/test/hmi_test.cpp -o simulator/build/hmi_test
           g++ "${flags[@]}" firmware/test/hmi_navigator_test.cpp -o simulator/build/hmi_navigator_test
@@ -99,6 +103,7 @@ jobs:
           simulator/build/cts_test
           simulator/build/ble_adv_gate_test
           simulator/build/maintenance_test
+          simulator/build/health_log_test
           simulator/build/obd_test
           simulator/build/obd_decision_test
           simulator/build/obd_acquisition_test
@@ -106,6 +111,7 @@ jobs:
           simulator/build/obd_parameters_test
           simulator/build/obd_mode09_test
           simulator/build/obd_view_test
+          simulator/build/obd_end_to_end_test
           simulator/build/uds_scan_test
           simulator/build/hmi_test
           simulator/build/hmi_navigator_test

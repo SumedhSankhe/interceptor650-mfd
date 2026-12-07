@@ -44,6 +44,9 @@
 #if defined(MFD_VGATE_CTS_BENCH) || defined(MFD_OBD_PHONE) // the adapter link shares this host
 #include "mfd/ble_adv_gate.h"
 #include "vgate_bench.h"
+#ifdef MFD_HEALTH_LOG
+#include "board_health.h"
+#endif
 #define ADV_GATE 1
 #endif
 #ifdef MFD_ANCS_CAPTURE
@@ -87,6 +90,9 @@ void ble_store_config_init(void);
 // All connection state below is touched only in the NimBLE host task (GAP/GATT callbacks,
 // callouts and posted events), so it needs no lock.
 static uint16_t conn = BLE_HS_CONN_HANDLE_NONE;
+#ifdef MFD_HEALTH_LOG
+static uint32_t phone_disconnects; // disconnects of the phone link since boot (host task writes, health task reads)
+#endif
 static uint8_t own_addr_type;
 static bool advertise = true, synced;
 // Off by default: CTS solicitation alone is the baseline; "solicit ancs" adds ANCS until restart.
@@ -341,6 +347,20 @@ static void on_adv_hold_timeout(struct ble_npl_event *ev) {
         return;
     printf("CTS advertising-hold-timeout ms=%d us=%lld\n", ADV_HOLD_MAX_MS, (long long)esp_timer_get_time());
     cts_adapter_connect_end();
+}
+#endif
+
+#ifdef MFD_HEALTH_LOG
+// Board health line (board_health.cpp, issue #151). Any task. The RSSI is the local controller's figure (HCI Read RSSI),
+// not a request to the phone.
+bool cts_phone_health(struct board_link_health *out) {
+    const uint16_t handle = __atomic_load_n(&conn, __ATOMIC_RELAXED);
+    out->up = handle != BLE_HS_CONN_HANDLE_NONE;
+    out->disconnects = __atomic_load_n(&phone_disconnects, __ATOMIC_RELAXED);
+    int8_t rssi = 0;
+    out->rssi_valid = out->up && ble_gap_conn_rssi(handle, &rssi) == 0;
+    out->rssi_dbm = out->rssi_valid ? rssi : 0;
+    return true;
 }
 #endif
 
@@ -823,6 +843,10 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
     case BLE_GAP_EVENT_DISCONNECT:
         printf("CTS link=0 reason=%d gen=%u us=%lld\n", event->disconnect.reason, (unsigned)link_gen,
                (long long)esp_timer_get_time());
+#ifdef MFD_HEALTH_LOG
+        if (event->disconnect.conn.conn_handle == conn)
+            __atomic_fetch_add(&phone_disconnects, 1, __ATOMIC_RELAXED);
+#endif
         conn = BLE_HS_CONN_HANDLE_NONE;
         reset_peer();
 #ifdef MFD_ANCS_CAPTURE

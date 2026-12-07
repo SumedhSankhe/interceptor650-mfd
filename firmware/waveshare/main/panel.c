@@ -452,6 +452,9 @@ static void monitor_refresh(lv_disp_drv_t *driver, uint32_t elapsed_ms, uint32_t
 #ifdef MFD_SD_LOG
 #include "sd_log.h"
 #endif
+#ifdef MFD_HEALTH_LOG
+#include "board_health.h"
+#endif
 
 #ifdef MFD_STARTUP_PARALLEL_LINKS
 // Option, default OFF (#75, docs/verification-parallel-links.md): start NimBLE and both links (the Vgate central and
@@ -494,6 +497,9 @@ void app_main(void)
 #ifdef MFD_SD_LOG
     if (!maint_boot)
         sd_log_start(); // first: every later console line is also written to the card
+#endif
+#ifdef MFD_HEALTH_LOG
+    board_health_boot(); // the reset reason, as the first board line of the ride log (#151)
 #endif
     READ_LCD_ID = read_lcd_id();
     ESP_LOGI(TAG, "panel selector=0x%02x", READ_LCD_ID);
@@ -708,6 +714,9 @@ void app_main(void)
 #endif
 #ifdef MFD_HEAP_REFRESH_LOG
     mfd_lvp_start();
+#endif
+#ifdef MFD_HEALTH_LOG
+    board_health_start();
 #endif
 #ifdef MFD_WIFI_BENCH
 

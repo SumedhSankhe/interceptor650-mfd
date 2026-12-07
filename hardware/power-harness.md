@@ -138,6 +138,8 @@ They do **not** show the socket's location on this bike, how the pod mounts, the
 
 **Load.** The owner reports the adapter supplies the required current. No numerical display-current measurement was supplied. Step 4 checks the newly assembled harness under display load.
 
+**Feed trace (draft).** The Euro 4 sheets' route from the battery to the socket, what closes the accessory relay, the consequences for the display and the open measurements are in [power-feed-trace.md](power-feed-trace.md).
+
 **Vehicle input protection (open).** The owner reports that the yellow socket shares a 15 A fused feed with the auxiliary lights and phone charger. Available current depends on their simultaneous draw and the ratings of the socket, contacts and wiring. Before connecting to the bike, trace the factory accessory fuse to the socket and compare its rating with the smallest input lead and connector rating. If the factory fuse cannot protect the branch, select a suitable branch fuse near the takeoff. Confirm transient protection for the converter’s advertised 6.3–22 V input range. The P6KE27A starts breakdown at 25.7 V, above that range. No external diode or capacitor has been selected.
 
 
