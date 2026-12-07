@@ -35,6 +35,16 @@ To cut a release of `live`, follow the checklist in [releases](releases.md).
 - **Who does what.** Tagging and publishing are owner actions (AGENTS.md). An agent can check the commit and `firmware/build.sh --version` beforehand, and verify the draft's files against `SHA256SUMS` afterwards.
 - **Current state (2026-12-04; main has moved on, see the [2026-12-05 checkpoint](PROJECT_STATE.md#checkpoint-2026-12-05)).** `v0.1.0` is tagged on `53df18978c08`; its draft pre-release was checked and its files flashed and checked on the board ([record](verification-release-v0-1-0.md)). Publishing is the owner's action and is not done by agents. Contents and unverified items: [PROJECT_STATE](PROJECT_STATE.md#first-release-v010-of-live-prepared-2026-12-04).
 
+## Wi-Fi maintenance handoff (#116)
+
+Merged as #149 (`c28155c`); the board runs `live` built from that commit. State, decisions and the untested list: [PROJECT_STATE.md](PROJECT_STATE.md#wi-fi-maintenance-mode-116-merged-2026-12-06-pacific); full record: [verification-wifi-maintenance.md](verification-wifi-maintenance.md).
+
+- **Enter on the bench:** no adapter in range, wait 60 s after power-on, hold the centre of Speed and RPM for 8 s. Or type `maint` on the USB console. Join `MFD-MAINT` with the password on the amber screen and open `http://192.168.4.1`. It restarts into normal operation after 180 s without page activity.
+- **Enter with an adapter linked:** speed 0, throttle at or below 16.5 %, hold 3 s. To rehearse this at the desk, `tools/obd/vgate_sim.py` draws random values, so pin PIDs `010D`, `010C` and `0111` from a wrapper outside the repository (the 2026-12-06 bench test did this; see the record).
+- **A USB flash resets the boot choice to `factory`.** The first page upload after it goes to `ota_1`.
+- **Before sealing the housing** (the owner's condition for sealing is that flash, download and clear work over Wi-Fi): store the access point password over USB (`maint pass <8 to 63 characters>` on the USB console in normal operation); run the 16.5 % limit once against the real ECU; decide the phone tar question.
+- Do not change the entry limits or timings without the owner: each is a recorded owner decision.
+
 ## Vgate adapter handoff (#2, #15)
 
 The delivered Vgate iCar Pro BLE 4.0 and its OBD-II to 6-position cable were identified off-bike on 2026-12-02 UTC; see the [Vgate bench record](verification-vgate-bench.md). The cable is mapped by continuity. On a bench supply the adapter advertises `IOS-Vlink` and carries ELM327 traffic over `0x18F0`: write to `0x2AF1`, notify on `0x2AF0`, `>` prompt. It answered `ATI`, `AT@1` and `ATRV` in under 50 ms. Reproduce with `tools/ble/vgate_probe.py` (read-only; logs stay private).
