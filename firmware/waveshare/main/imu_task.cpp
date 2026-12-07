@@ -61,16 +61,20 @@ void log_task_cpu() {
     static uint32_t last_imu, last_log, last_total;
     uint32_t total = 0;
     const UBaseType_t n = uxTaskGetSystemState(tasks, 48, &total);
-    uint32_t imu = 0, log = 0;
+    uint32_t imu = 0, log = 0, idle0 = 0, idle1 = 0;
+    static uint32_t last_idle0, last_idle1;
     for (UBaseType_t i = 0; i < n; ++i) {
         if (!strcmp(tasks[i].pcTaskName, "imu")) imu = tasks[i].ulRunTimeCounter;
         else if (!strcmp(tasks[i].pcTaskName, "imu_log")) log = tasks[i].ulRunTimeCounter;
+        else if (!strcmp(tasks[i].pcTaskName, "IDLE0")) idle0 = tasks[i].ulRunTimeCounter;
+        else if (!strcmp(tasks[i].pcTaskName, "IDLE1")) idle1 = tasks[i].ulRunTimeCounter;
     }
     const uint32_t dt = total - last_total;
-    if (dt) ESP_LOGI(TAG, "cpu imu_permille_of_one_core=%u imu_log_permille_of_one_core=%u window_us=%u",
+    if (dt) ESP_LOGI(TAG, "cpu imu_permille_of_one_core=%u imu_log_permille_of_one_core=%u idle0_permille=%u idle1_permille=%u window_us=%u",
                      static_cast<unsigned>(1000ULL * (imu - last_imu) / dt), static_cast<unsigned>(1000ULL * (log - last_log) / dt),
+                     static_cast<unsigned>(1000ULL * (idle0 - last_idle0) / dt), static_cast<unsigned>(1000ULL * (idle1 - last_idle1) / dt),
                      static_cast<unsigned>(dt));
-    last_imu = imu; last_log = log; last_total = total;
+    last_imu = imu; last_log = log; last_idle0 = idle0; last_idle1 = idle1; last_total = total;
 }
 #endif
 
