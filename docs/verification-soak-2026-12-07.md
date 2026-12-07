@@ -90,16 +90,17 @@ The lowest values were reached early and did not move afterwards.
 - Power cut at ignition-off (#147 procedure).
 - Wi-Fi maintenance boot with this image. The sensor no longer starts in that boot, by design of the #153 delayed start.
 
-## Card fetch over USB failed for the 33 MB `.IMU` (finding)
+## Card fetch over USB: failed attempts were a test-procedure fault, not evidence against USB
 
-- **What happened (measured):** `tools/bike/fetch.py` over the USB console could not fetch `LOG00049.IMU`.
-  - **While `live-imu` was still running:** three attempts came up short and failed the board's transfer check. The file was also growing during the transfer.
-  - **After the board was restored to factory `live`:** four more attempts were 3 to 14 KB short of 33,430,339 B, and two of them exactly 3,072 B short. All failed the CRC check.
-  - **After the failed attempts:** the card listing hung, and the board was hard-reset over USB. This wrote no flash, and factory `live` rebooted.
-- **Workaround:** the owner downloaded both files over Wi-Fi maintenance mode (#149). Both matched the card listing sizes exactly, and the `.IMU` decoded with no damaged regions.
-- **Hypothesis:** USB-CDC console bytes are dropped on long transfers, a round 3 KB at a time. That would show in a fetch of a known large file with host and board byte counters.
+- **What happened (measured):** every `fetch.py` attempt to fetch `LOG00049.IMU` over the USB console failed the board's transfer check.
+- **Why those attempts prove nothing about USB:**
+  - **The first three** ran while `live-imu` was still writing to the file, so its size changed during each transfer.
+  - **The next four** ran after the board was restored to factory `live`, but overlapped an earlier fetch loop that was still running on the same port. Its log ends after attempt 3, it never logged a result for attempt 4, and its process was still alive at 16:01Z. The second loop started at 16:03Z. Two readers on one serial port take bytes from each other's transfers. This is consistent with the short reads of 3 to 14 KB, but the byte split was not recorded.
+  - **No fetch was made of a closed file with only one reader on the port.**
+- **After the failed attempts:** the card listing hung, and the board was hard-reset over USB. This wrote no flash, and factory `live` rebooted.
+- **What worked:** the owner downloaded both files over Wi-Fi maintenance mode (#149). Both matched the card listing sizes exactly, and the `.IMU` decoded with no damaged regions.
 
-Large logs should be fetched over Wi-Fi until this is understood.
+**Open:** fetch a large closed file over USB with only one fetch process on the port (check for stray processes first) before drawing any conclusion about the USB path.
 
 ## Validation commands
 
