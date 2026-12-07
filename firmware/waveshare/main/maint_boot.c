@@ -10,6 +10,9 @@
 #include "freertos/task.h"
 #include "nvs.h"
 #include "nvs_flash.h"
+#ifdef MFD_SD_LOG
+#include "sd_log.h"
+#endif
 
 #define NS "mfd_maint"
 static const char *TAG = "maint";
@@ -197,6 +200,9 @@ esp_err_t maint_request_restart(void) {
     if (err != ESP_OK)
         return err;
     fflush(stdout);
+#ifdef MFD_SD_LOG
+    sd_log_flush(1500); // the decision line and this one reach the card before the restart (no log had them, 2026-12-06)
+#endif
     vTaskDelay(pdMS_TO_TICKS(100));
     esp_restart();
     return ESP_OK;
