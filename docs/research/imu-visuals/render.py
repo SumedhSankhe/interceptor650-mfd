@@ -200,12 +200,26 @@ def gmeter(lat, lon, brake_pk, acc_pk, trail=True, missing=False):
 PITCH_ZONE = 15  # PLACEHOLDER: nose-up pitch at which the glyph changes colour. Not a validated limit.
 
 
-def bike_glyph(col):
-    # abstract side view, front to the right. Wheel contacts at y = 70. Line art only, not a model of the motorcycle.
-    return (f'<g fill="none" stroke="{col}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">'
-            f'<circle cx="-92" cy="30" r="40"/><circle cx="92" cy="30" r="40"/>'
-            f'<path d="M-92 30L-36 -6L36 -14L66 -4M66 -4L92 30M-36 -6L-10 36L40 36L36 -14"/>'
-            f'<path d="M-76 -16L-30 -22M60 -12L72 -36L94 -36"/></g>')
+def bike_glyph(col, body_rot=0):
+    """Abstract side view, front to the right; wheel contacts at y = 70. Line art, not a model of the motorcycle.
+    The wheels stay put; the body (frame, tank, engine, fork) can rotate on its own, as it does on its suspension."""
+    wheels = '<circle cx="-92" cy="30" r="36"/><circle cx="92" cy="30" r="36"/>'
+    body = ('<path d="M-30 -12Q4 -34 46 -22L54 -2L-26 8Z"/>'  # tank
+            '<path d="M-92 -2L-26 -10"/><path d="M-104 0L-76 -6"/>'  # seat and rear fender
+            '<rect x="-22" y="12" width="62" height="32" rx="6"/>'  # engine
+            '<path d="M-92 30L-20 34"/><path d="M-14 46L-84 42"/>'  # swingarm, exhaust
+            '<path d="M52 -4L92 30"/><path d="M46 -22L58 -42L84 -42"/><circle cx="68" cy="-14" r="9"/>')  # fork, bars, lamp
+    return (f'<g fill="none" stroke="{col}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">{wheels}'
+            f'<g transform="rotate({body_rot:.1f} 0 10)">{body}</g></g>')
+
+
+PITCH_GAIN = 2.0  # schematic exaggeration of the drawn angle up to 10 deg; the numeral is the true value
+
+
+def pitch_vis(deg):
+    a = abs(deg)
+    v = PITCH_GAIN * a if a <= 10 else 2 * 10 + (a - 10)
+    return v if deg >= 0 else -v
 
 
 def pitch(deg, dive_pk, lift_pk, missing=False):
@@ -214,10 +228,15 @@ def pitch(deg, dive_pk, lift_pk, missing=False):
     col = C['al'] if deg >= PITCH_ZONE else C['p']
     out += f'<line x1="20" y1="{gy}" x2="446" y2="{gy}" stroke="{C["dim"]}" stroke-width="3" stroke-dasharray="3 9"/>'
     if not missing:
-        px, py = (-92, 70) if deg >= 0 else (92, 70)
-        # glyph origin placed so that the wheel contacts sit on the ground line
-        out += (f'<g transform="translate({CX} {gy}) scale(0.82) translate(0 -70)"><g transform="translate({px} {py}) '
-                f'rotate({-deg}) translate({-px} {-py})">{bike_glyph(col)}</g></g>')
+        vis = pitch_vis(deg)
+        wheelie = deg >= 8
+        # nose-up beyond 8 deg: the whole bike pivots on the rear tyre; otherwise only the body moves on its suspension
+        whole = f'rotate({-vis:.1f} -92 70)' if wheelie else ''
+        body_rot = 0 if wheelie else -vis
+        out += (f'<g transform="translate({CX} {gy}) scale(0.82) translate(0 -70)"><g transform="{whole}">'
+                f'{bike_glyph(col, body_rot)}</g></g>')
+        out += (f'<text x="446" y="{gy - 10}" text-anchor="end" font-family="Arial, sans-serif" font-weight="700" '
+                f'font-size="14" fill="{C["dim"]}" display="none"></text>')
     if missing:
         out += dash(CX, 316, 84)
     else:
@@ -256,10 +275,11 @@ def summary(l, r, brk, acc, ride='1h04', missing=False):
 # ---------------------------------------------------------------------------------------------------------------
 # 5. ATTITUDE: calm horizon
 # ---------------------------------------------------------------------------------------------------------------
+MINUS_ = chr(0x2212)
 PITCH_PX = 4.0  # horizon shift per degree of pitch
 
 
-def attitude(roll, pitch_deg, missing=False):
+def attitude(roll, pitch_deg, missing=False, extra=''):
     """roll: lean, negative = left. The horizon turns opposite to the lean. pitch_deg: + nose up."""
     out = ''
     if not missing:
@@ -274,6 +294,8 @@ def attitude(roll, pitch_deg, missing=False):
         g += '</g>'
         # roll scale on the rim, rotating with the horizon, read against the fixed pointer at the top
         for a in (-45, -30, -15, 0, 15, 30, 45):
+            if extra and abs(a - roll) > 58:
+                continue
             ang = -90 + a
             x1, y1 = pt(CX, CY, 202, ang)
             x2, y2 = pt(CX, CY, 222 if a % 30 == 0 else 214, ang)
@@ -296,7 +318,52 @@ def attitude(roll, pitch_deg, missing=False):
         out += T(CX, 392, f'{abs(roll):.0f}\u00b0', 54, C['p'])
         if side:
             out += T(CX - 62, 390, side, 30, C['ac'])
-    return face(out, bg=C['g'])
+    return face(out + extra, bg=C['g'])
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# 7. HUD: the attitude horizon with a vertical g tape on the right
+# ---------------------------------------------------------------------------------------------------------------
+BAR_X = 396
+BAR_HALF = 84  # px each side of centre; kept short so the bar sits inside the round mask
+
+
+def hud(roll, pitch_deg, g=None, peak=None, mode='lon', missing=False):
+    """mode 'lon': longitudinal g, zero-centred, acceleration up, braking down, scale +-1 g.
+    mode 'load': load factor, centred on 1.0, scale 0.5 to 1.5 (steady-turn value is 1/cos(lean))."""
+    if mode == 'lon':
+        lo, mid, hi, ticks, label = -1.0, 0.0, 1.0, [(-1, '%s1'), (-0.5, '.5'), (0, '0'), (0.5, '.5'), (1, '+1')], 'LON'
+        ticks = [(-1, '%s1' % MINUS_), (-0.5, ''), (0, '0'), (0.5, ''), (1, '+1')]
+    else:
+        lo, mid, hi, label = 0.5, 1.0, 1.5, 'LOAD'
+        ticks = [(0.5, '.5'), (0.75, ''), (1.0, '1'), (1.25, ''), (1.5, '1.5')]
+    k = BAR_HALF / (hi - mid)
+
+    def yy(v):
+        return CY - (v - mid) * k
+
+    o = ''
+    o += f'<line x1="{BAR_X}" y1="{yy(lo)}" x2="{BAR_X}" y2="{yy(hi)}" stroke="{C["s"]}" stroke-width="2"/>'
+    for v, lab in ticks:
+        major = abs(v - mid) < 1e-9 or abs(abs(v - mid) - (hi - mid)) < 1e-9
+        w = 16 if major else 9
+        o += (f'<line x1="{BAR_X - w}" y1="{f(yy(v))}" x2="{BAR_X}" y2="{f(yy(v))}" '
+              f'stroke="{C["p"] if abs(v - mid) < 1e-9 else C["s"]}" stroke-width="{3 if abs(v - mid) < 1e-9 else 2}"/>')
+        if lab:
+            o += T(BAR_X - 22, yy(v) + 6, lab, 16, C['s'], anchor='end')
+    o += T(BAR_X, yy(hi) - 18, label, 15, C['s'], ls=1.5)
+    if missing or g is None:
+        o += T(BAR_X, yy(lo) + 34, chr(0x2014), 24, C['s'])
+        return attitude(roll, pitch_deg, missing=True, extra=o) if missing else attitude(roll, pitch_deg, extra=o)
+    gc = max(lo, min(hi, g))
+    o += (f'<rect x="{BAR_X + 4}" y="{f(min(yy(mid), yy(gc)))}" width="8" height="{f(abs(yy(gc) - yy(mid)))}" '
+          f'fill="{C["ac"]}" opacity="0.9"/>')
+    o += f'<path d="M{BAR_X - 4} {f(yy(gc))}L{BAR_X - 24} {f(yy(gc) - 9)}L{BAR_X - 24} {f(yy(gc) + 9)}Z" fill="{C["p"]}"/>'
+    if peak is not None:
+        o += f'<path d="M{BAR_X + 18} {f(yy(peak))}l12 -7v14Z" fill="{C["ac"]}"/>'
+    txt = f'{g:+.2f}'.replace('-', MINUS_) if mode == 'lon' else f'{g:.2f}'
+    o += T(BAR_X, yy(lo) + 34, txt, 26, C['p'])
+    return attitude(roll, pitch_deg, extra=o)
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -339,7 +406,8 @@ def hybrid(kmh, rpm, th, peak_l, peak_r, missing=False):
                 x2, y2 = pt(mx, my, mr - 22, ang(s * pk))
                 out += f'<line x1="{f(x1)}" y1="{f(y1)}" x2="{f(x2)}" y2="{f(y2)}" stroke="{C["ac"]}" stroke-width="5" stroke-linecap="round"/>'
         nx, ny = pt(mx, my, mr + 3, ang(th))
-        out += f'<line x1="233" y1="525" x2="{f(nx)}" y2="{f(ny)}" stroke="{C["p"]}" stroke-width="6" stroke-linecap="round"/>'
+        bx, by = pt(mx, my, 104, ang(th))
+        out += f'<line x1="{f(bx)}" y1="{f(by)}" x2="{f(nx)}" y2="{f(ny)}" stroke="{C["p"]}" stroke-width="6" stroke-linecap="round"/>'
         side = 'L' if th < -0.5 else ('R' if th > 0.5 else '')
         out += T(CX, 338, f'{side} {abs(th):.0f}\u00b0'.strip(), 26, C['p'] if side else C['s'])
     else:
@@ -389,6 +457,14 @@ CONCEPTS = [
          states=[('level', 'Level', lambda: attitude(0, 0)),
                  ('lean', 'Left lean 24\u00b0, slight dive', lambda: attitude(-24, -2)),
                  ('missing', 'Sensor missing', lambda: attitude(0, 0, missing=True))]),
+    dict(id='hud', name='Attitude horizon with g tape (HUD)',
+         line='Concept 5 plus a vertical g tape on the right: thin scale, filled bar, pointer, readout and a peak marker.',
+         needs='Roll and pitch as concept 5, plus longitudinal acceleration with gravity removed (or load factor). All need fusion and mounting calibration.',
+         states=[('cruise', 'Level cruise, about 0 g', lambda: hud(0, 0, 0.0)),
+                 ('braking', 'Hard braking, nose down', lambda: hud(0, -4, -0.80, peak=-0.80)),
+                 ('exit', 'Corner exit, left 30\u00b0, +0.3 g', lambda: hud(-30, 0, 0.30, peak=-0.80)),
+                 ('load', 'Alternative: load factor in the same turn', lambda: hud(-30, 0, 1.15, peak=1.30, mode='load')),
+                 ('missing', 'Sensor missing', lambda: hud(0, 0, missing=True))]),
     dict(id='hybrid', name='Speed and RPM with lean',
          line='The gen3 Speed and RPM face; the charge meter is swapped for a lean needle with peak ticks.',
          needs='Roll angle as for Lean, plus the existing speed and RPM. Loses the charge meter here.',
@@ -439,6 +515,9 @@ def render_png(browser, svg_path, png_path, tmp):
         raise SystemExit(f'{png_path}: got {png_size(png_path)}, expected {SIZE}x{SIZE}')
 
 
+GALLERY_ORDER = None  # set after CONCEPTS: the HUD concept first
+
+
 GALLERY_HEAD = '''<!doctype html>
 <html lang="en">
 <head>
@@ -482,11 +561,12 @@ a { color: #E49C62; }
 def gallery():
     h = [GALLERY_HEAD]
     h.append('<section><h2>All concepts at physical size</h2><div class="phys">')
-    for c in CONCEPTS:
+    for c in GALLERY_ORDER:
         for sid, label, _ in c['states']:
             h.append(f'<div><img src="png/{c["id"]}-{sid}.png" alt="{c["name"]}, {label}"><span>{c["id"]} / {sid}</span></div>')
     h.append('</div></section>')
-    for n, c in enumerate(CONCEPTS, 1):
+    for c in GALLERY_ORDER:
+        n = CONCEPTS.index(c) + 1
         h.append(f'<section><h2>{n}. {c["name"]}</h2><p>{c["line"]}</p><p><b>Needs:</b> {c["needs"]}</p><div class="row">')
         for sid, label, _ in c['states']:
             h.append(f'<figure class="px"><img src="png/{c["id"]}-{sid}.png" width="466" height="466" alt="{c["name"]}, {label}">'
@@ -495,6 +575,9 @@ def gallery():
         h.append('</div></section>')
     h.append('</body></html>\n')
     return '\n'.join(h)
+
+
+GALLERY_ORDER = [c for c in CONCEPTS if c['id'] == 'hud'] + [c for c in CONCEPTS if c['id'] != 'hud']
 
 
 def main():

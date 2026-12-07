@@ -37,6 +37,11 @@ a { color: #E49C62; }
 </div>
 
 <section><h2>All concepts at physical size</h2><div class="phys">
+<div><img src="png/hud-cruise.png" alt="Attitude horizon with g tape (HUD), Level cruise, about 0 g"><span>hud / cruise</span></div>
+<div><img src="png/hud-braking.png" alt="Attitude horizon with g tape (HUD), Hard braking, nose down"><span>hud / braking</span></div>
+<div><img src="png/hud-exit.png" alt="Attitude horizon with g tape (HUD), Corner exit, left 30°, +0.3 g"><span>hud / exit</span></div>
+<div><img src="png/hud-load.png" alt="Attitude horizon with g tape (HUD), Alternative: load factor in the same turn"><span>hud / load</span></div>
+<div><img src="png/hud-missing.png" alt="Attitude horizon with g tape (HUD), Sensor missing"><span>hud / missing</span></div>
 <div><img src="png/lean-rest.png" alt="Lean with peak memory, At rest, no peaks yet"><span>lean / rest</span></div>
 <div><img src="png/lean-left.png" alt="Lean with peak memory, Hard left, peaks from earlier corners"><span>lean / left</span></div>
 <div><img src="png/lean-right.png" alt="Lean with peak memory, Right, past the placeholder zone"><span>lean / right</span></div>
@@ -55,6 +60,13 @@ a { color: #E49C62; }
 <div><img src="png/hybrid-upright.png" alt="Speed and RPM with lean, Upright cruise"><span>hybrid / upright</span></div>
 <div><img src="png/hybrid-left.png" alt="Speed and RPM with lean, Left corner"><span>hybrid / left</span></div>
 <div><img src="png/hybrid-missing.png" alt="Speed and RPM with lean, Lean missing, speed and RPM live"><span>hybrid / missing</span></div>
+</div></section>
+<section><h2>6. Attitude horizon with g tape (HUD)</h2><p>Concept 5 plus a vertical g tape on the right: thin scale, filled bar, pointer, readout and a peak marker.</p><p><b>Needs:</b> Roll and pitch as concept 5, plus longitudinal acceleration with gravity removed (or load factor). All need fusion and mounting calibration.</p><div class="row">
+<figure class="px"><img src="png/hud-cruise.png" width="466" height="466" alt="Attitude horizon with g tape (HUD), Level cruise, about 0 g"><figcaption><b>Level cruise, about 0 g</b>illustrative values &middot; <a href="svg/hud-cruise.svg">svg</a> &middot; <a href="png/hud-cruise.png">png</a></figcaption></figure>
+<figure class="px"><img src="png/hud-braking.png" width="466" height="466" alt="Attitude horizon with g tape (HUD), Hard braking, nose down"><figcaption><b>Hard braking, nose down</b>illustrative values &middot; <a href="svg/hud-braking.svg">svg</a> &middot; <a href="png/hud-braking.png">png</a></figcaption></figure>
+<figure class="px"><img src="png/hud-exit.png" width="466" height="466" alt="Attitude horizon with g tape (HUD), Corner exit, left 30°, +0.3 g"><figcaption><b>Corner exit, left 30°, +0.3 g</b>illustrative values &middot; <a href="svg/hud-exit.svg">svg</a> &middot; <a href="png/hud-exit.png">png</a></figcaption></figure>
+<figure class="px"><img src="png/hud-load.png" width="466" height="466" alt="Attitude horizon with g tape (HUD), Alternative: load factor in the same turn"><figcaption><b>Alternative: load factor in the same turn</b>illustrative values &middot; <a href="svg/hud-load.svg">svg</a> &middot; <a href="png/hud-load.png">png</a></figcaption></figure>
+<figure class="px"><img src="png/hud-missing.png" width="466" height="466" alt="Attitude horizon with g tape (HUD), Sensor missing"><figcaption><b>Sensor missing</b>illustrative values &middot; <a href="svg/hud-missing.svg">svg</a> &middot; <a href="png/hud-missing.png">png</a></figcaption></figure>
 </div></section>
 <section><h2>1. Lean with peak memory</h2><p>Rim scale in 5° segments over ±60°; large live angle; a peak tick and value per side.</p><p><b>Needs:</b> Roll angle (fusion + mounting calibration, neither exists), peak per side kept for the ride.</p><div class="row">
 <figure class="px"><img src="png/lean-rest.png" width="466" height="466" alt="Lean with peak memory, At rest, no peaks yet"><figcaption><b>At rest, no peaks yet</b>illustrative values &middot; <a href="svg/lean-rest.svg">svg</a> &middot; <a href="png/lean-rest.png">png</a></figcaption></figure>
@@ -81,7 +93,7 @@ a { color: #E49C62; }
 <figure class="px"><img src="png/attitude-lean.png" width="466" height="466" alt="Calm attitude horizon, Left lean 24°, slight dive"><figcaption><b>Left lean 24°, slight dive</b>illustrative values &middot; <a href="svg/attitude-lean.svg">svg</a> &middot; <a href="png/attitude-lean.png">png</a></figcaption></figure>
 <figure class="px"><img src="png/attitude-missing.png" width="466" height="466" alt="Calm attitude horizon, Sensor missing"><figcaption><b>Sensor missing</b>illustrative values &middot; <a href="svg/attitude-missing.svg">svg</a> &middot; <a href="png/attitude-missing.png">png</a></figcaption></figure>
 </div></section>
-<section><h2>6. Speed and RPM with lean</h2><p>The gen3 Speed and RPM face; the charge meter is swapped for a lean needle with peak ticks.</p><p><b>Needs:</b> Roll angle as for Lean, plus the existing speed and RPM. Loses the charge meter here.</p><div class="row">
+<section><h2>7. Speed and RPM with lean</h2><p>The gen3 Speed and RPM face; the charge meter is swapped for a lean needle with peak ticks.</p><p><b>Needs:</b> Roll angle as for Lean, plus the existing speed and RPM. Loses the charge meter here.</p><div class="row">
 <figure class="px"><img src="png/hybrid-upright.png" width="466" height="466" alt="Speed and RPM with lean, Upright cruise"><figcaption><b>Upright cruise</b>illustrative values &middot; <a href="svg/hybrid-upright.svg">svg</a> &middot; <a href="png/hybrid-upright.png">png</a></figcaption></figure>
 <figure class="px"><img src="png/hybrid-left.png" width="466" height="466" alt="Speed and RPM with lean, Left corner"><figcaption><b>Left corner</b>illustrative values &middot; <a href="svg/hybrid-left.svg">svg</a> &middot; <a href="png/hybrid-left.png">png</a></figcaption></figure>
 <figure class="px"><img src="png/hybrid-missing.png" width="466" height="466" alt="Speed and RPM with lean, Lean missing, speed and RPM live"><figcaption><b>Lean missing, speed and RPM live</b>illustrative values &middot; <a href="svg/hybrid-missing.svg">svg</a> &middot; <a href="png/hybrid-missing.png">png</a></figcaption></figure>
