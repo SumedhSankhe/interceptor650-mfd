@@ -424,6 +424,252 @@ def hybrid(kmh, rpm, th, peak_l, peak_r, missing=False):
 
 
 # ---------------------------------------------------------------------------------------------------------------
+# 7a to 7f: HUD variants. Same three states each; longitudinal g, acceleration up/right, braking down/left.
+# Rule for all of them: the horizon never crosses a g scale or a number (clip, backing plate or placement).
+# ---------------------------------------------------------------------------------------------------------------
+DEGC = chr(0xb0)
+DASHC = chr(0x2014)
+
+
+def gtext(g):
+    return f'{g:+.2f}'.replace('-', MINUS_)
+
+
+def lean_text(roll):
+    side = 'L' if roll < -0.5 else ('R' if roll > 0.5 else '')
+    return f'{side} {abs(roll):.0f}{DEGC}'.strip()
+
+
+def hz(roll, pitch_deg, scale=False, op=1.0):
+    """The horizon only: ground, line and pitch ladder, turned opposite to the lean. Optional rotating roll scale."""
+    g = (f'<g transform="rotate({f(-roll)} {CX} {CY})"><g transform="translate(0 {f(pitch_deg * PITCH_PX)})" opacity="{op}">'
+         f'<rect x="-200" y="{CY}" width="900" height="900" fill="{GROUND}"/>'
+         f'<line x1="-200" y1="{CY}" x2="700" y2="{CY}" stroke="{C["s"]}" stroke-width="3"/>')
+    for p in (-10, -5, 5, 10):
+        half = 34 if abs(p) == 10 else 20
+        y = CY - p * PITCH_PX
+        g += f'<line x1="{CX - half}" y1="{f(y)}" x2="{CX + half}" y2="{f(y)}" stroke="{C["dim"]}" stroke-width="3"/>'
+    g += '</g>'
+    if scale:
+        for a in (-45, -30, -15, 0, 15, 30, 45):
+            if abs(a - roll) > 58:
+                continue
+            x1, y1 = pt(CX, CY, 202, -90 + a)
+            x2, y2 = pt(CX, CY, 222 if a % 30 == 0 else 214, -90 + a)
+            g += (f'<line x1="{f(x1)}" y1="{f(y1)}" x2="{f(x2)}" y2="{f(y2)}" '
+                  f'stroke="{C["p"] if a == 0 else C["s"]}" stroke-width="{4 if a == 0 else 3}"/>')
+    return g + '</g>'
+
+
+def mark(cy=CY, inner=34, outer=92, col=None, wing_dy=0):
+    col = col or C['ac']
+    return (f'<g stroke="{col}" stroke-width="7" stroke-linecap="round" fill="none">'
+            f'<path d="M{CX - outer} {cy}H{CX - inner}M{CX + inner} {cy}H{CX + outer}"/></g>'
+            f'<circle cx="{CX}" cy="{cy}" r="7" fill="{col}"/>')
+
+
+def plate(cx, cy, w, h, op=0.94):
+    return f'<rect x="{f(cx - w / 2)}" y="{f(cy - h / 2)}" width="{w}" height="{h}" rx="9" fill="{C["g"]}" opacity="{op}"/>'
+
+
+def pointer_top():
+    return f'<path d="M{CX - 12} 30L{CX + 12} 30L{CX} 52Z" fill="{C["ac"]}"/>'
+
+
+def v7a(roll, pitch, g, peak):
+    """Curved rim tape: the horizon lives in an inner disc; the g scale is an arc on the right of the rim."""
+    R = 172
+    o = f'<defs><clipPath id="d"><circle cx="{CX}" cy="{CY}" r="{R}"/></clipPath></defs>'
+    o += f'<g clip-path="url(#d)">{hz(roll, pitch)}</g>' + mark(CY, 30, 80)
+    o += f'<circle cx="{CX}" cy="{CY}" r="{R + 2}" fill="none" stroke="{C["dim"]}" stroke-width="2"/>'
+    K = 40  # degrees of arc per g
+
+    def A(v):
+        return -K * v
+    r0 = 204
+    x1, y1 = pt(CX, CY, r0, A(1))
+    x2, y2 = pt(CX, CY, r0, A(-1))
+    o += f'<path d="M{f(x1)} {f(y1)}A{r0} {r0} 0 0 1 {f(x2)} {f(y2)}" fill="none" stroke="{C["off"]}" stroke-width="4"/>'
+    for v in (-1, -0.5, 0, 0.5, 1):
+        xa, ya = pt(CX, CY, r0 - (14 if v in (-1, 0, 1) else 8), A(v))
+        xb, yb = pt(CX, CY, r0 + (14 if v in (-1, 0, 1) else 8), A(v))
+        o += f'<line x1="{f(xa)}" y1="{f(ya)}" x2="{f(xb)}" y2="{f(yb)}" stroke="{C["p"] if v == 0 else C["s"]}" stroke-width="{3 if v == 0 else 2}"/>'
+    xp, yp = pt(CX, CY, r0, A(1) - 9)
+    xm, ym = pt(CX, CY, r0, A(-1) + 9)
+    o += T(xp, yp + 6, '+', 20, C['s']) + T(xm, ym + 6, MINUS_, 20, C['s'])
+    gc = max(-1, min(1, g))
+    if abs(gc) > 0.005:
+        xa, ya = pt(CX, CY, r0, 0)
+        xb, yb = pt(CX, CY, r0, A(gc))
+        o += (f'<path d="M{f(xa)} {f(ya)}A{r0} {r0} 0 0 {1 if gc < 0 else 0} {f(xb)} {f(yb)}" fill="none" '
+              f'stroke="{C["ac"]}" stroke-width="10"/>')
+    xt, yt = pt(CX, CY, r0 - 20, A(gc))
+    xu, yu = pt(CX, CY, r0 - 4, A(gc) - 4)
+    xv, yv = pt(CX, CY, r0 - 4, A(gc) + 4)
+    o += f'<path d="M{f(xt)} {f(yt)}L{f(xu)} {f(yu)}L{f(xv)} {f(yv)}Z" fill="{C["p"]}"/>'
+    if peak is not None:
+        xk, yk = pt(CX, CY, r0 + 18, A(peak))
+        o += f'<circle cx="{f(xk)}" cy="{f(yk)}" r="4.5" fill="{C["ac"]}"/>'
+    # roll: fixed scale at the top of the rim with a moving pointer
+    for a in (-30, -15, 0, 15, 30):
+        xa, ya = pt(CX, CY, 190, -90 + a)
+        xb, yb = pt(CX, CY, 212 if a % 30 == 0 else 204, -90 + a)
+        o += f'<line x1="{f(xa)}" y1="{f(ya)}" x2="{f(xb)}" y2="{f(yb)}" stroke="{C["s"]}" stroke-width="3"/>'
+    xa, ya = pt(CX, CY, 178, -90 + max(-45, min(45, roll)))
+    xb, yb = pt(CX, CY, 198, -90 + max(-45, min(45, roll)) - 3)
+    xc, yc = pt(CX, CY, 198, -90 + max(-45, min(45, roll)) + 3)
+    o += f'<path d="M{f(xa)} {f(ya)}L{f(xb)} {f(yb)}L{f(xc)} {f(yc)}Z" fill="{C["ac"]}"/>'
+    o += T(138, 396, lean_text(roll) if abs(roll) > 0.5 else '0' + DEGC, 38, C['p'])
+    o += T(290, 396, gtext(g), 38, C['p'])
+    return face(o)
+
+
+def v7b(roll, pitch, g, peak):
+    """Centre ladder: a black capsule over the horizon's centre holds the bike mark and a short vertical g ladder."""
+    o = hz(roll, pitch, scale=True)
+    o += pointer_top()
+    X0, X1, Y0, Y1 = 163, 303, 160, 306
+    o += f'<rect x="{X0}" y="{Y0}" width="{X1 - X0}" height="{Y1 - Y0}" rx="16" fill="{C["g"]}" stroke="{C["dim"]}" stroke-width="2"/>'
+    cy = (Y0 + Y1) // 2
+    o += (f'<g stroke="{C["ac"]}" stroke-width="6" stroke-linecap="round" fill="none"><path d="M{X0 + 10} {cy}h30M{X0 + 70} {cy}h14"/></g>'
+          f'<circle cx="{X0 + 55}" cy="{cy}" r="6" fill="{C["ac"]}"/>')
+    tx, half = 276, 52
+    o += f'<line x1="{tx}" y1="{cy - half}" x2="{tx}" y2="{cy + half}" stroke="{C["s"]}" stroke-width="2"/>'
+    for v in (-1, -0.5, 0, 0.5, 1):
+        w = 14 if v in (-1, 0, 1) else 8
+        o += f'<line x1="{tx - w}" y1="{f(cy - v * half)}" x2="{tx}" y2="{f(cy - v * half)}" stroke="{C["p"] if v == 0 else C["s"]}" stroke-width="{3 if v == 0 else 2}"/>'
+    gc = max(-1, min(1, g))
+    yy = cy - gc * half
+    o += f'<path d="M{tx - 16} {f(yy)}L{tx - 34} {f(yy - 8)}L{tx - 34} {f(yy + 8)}Z" fill="{C["p"]}"/>'
+    if abs(gc) > 0.005:
+        o += f'<rect x="{tx + 4}" y="{f(min(yy, cy))}" width="7" height="{f(abs(yy - cy))}" fill="{C["ac"]}"/>'
+    if peak is not None:
+        o += f'<path d="M{tx + 14} {f(cy - peak * half)}l-9 -6v12Z" fill="{C["ac"]}"/>'
+    o += plate(CX, 338, 150, 40) + T(CX, 350, gtext(g), 34, C['p'])
+    o += plate(CX, 392, 190, 46) + T(CX, 404, lean_text(roll) if abs(roll) > 0.5 else '0' + DEGC, 40, C['p'])
+    return face(o)
+
+
+def v7c(roll, pitch, g, peak):
+    """Split frame: the horizon in a rounded window above, a horizontal g bar below, readouts in the lower band."""
+    X0, X1, Y0, Y1 = 66, 400, 62, 270
+    o = (f'<defs><clipPath id="w"><rect x="{X0}" y="{Y0}" width="{X1 - X0}" height="{Y1 - Y0}" rx="26"/></clipPath></defs>'
+         f'<g clip-path="url(#w)"><g transform="translate(0 {Y0 + (Y1 - Y0) // 2 - CY})">{hz(roll, pitch)}</g></g>')
+    cy = (Y0 + Y1) // 2
+    o += mark(cy, 30, 80)
+    o += f'<rect x="{X0}" y="{Y0}" width="{X1 - X0}" height="{Y1 - Y0}" rx="26" fill="none" stroke="{C["dim"]}" stroke-width="2"/>'
+    o += f'<path d="M{CX - 11} {Y0 + 2}h22l-11 16Z" fill="{C["ac"]}"/>'
+    by, half = 310, 112  # horizontal bar: braking left, accelerating right
+    o += f'<line x1="{CX - half}" y1="{by}" x2="{CX + half}" y2="{by}" stroke="{C["s"]}" stroke-width="2"/>'
+    for v in (-1, -0.5, 0, 0.5, 1):
+        h = 16 if v in (-1, 0, 1) else 9
+        o += f'<line x1="{f(CX + v * half)}" y1="{by - h}" x2="{f(CX + v * half)}" y2="{by}" stroke="{C["p"] if v == 0 else C["s"]}" stroke-width="{3 if v == 0 else 2}"/>'
+    o += T(CX - half, by + 22, MINUS_ + '1', 15, C['s']) + T(CX + half, by + 22, '+1', 15, C['s'])
+    gc = max(-1, min(1, g))
+    xx = CX + gc * half
+    if abs(gc) > 0.005:
+        o += f'<rect x="{f(min(xx, CX))}" y="{by - 12}" width="{f(abs(xx - CX))}" height="8" fill="{C["ac"]}"/>'
+    o += f'<path d="M{f(xx)} {by + 1}l-8 14h16Z" fill="{C["p"]}"/>'
+    if peak is not None:
+        o += f'<path d="M{f(CX + peak * half)} {by - 22}l-6 -9h12Z" fill="{C["ac"]}"/>'
+    o += T(150, 402, lean_text(roll) if abs(roll) > 0.5 else '0' + DEGC, 40, C['p'])
+    o += T(316, 402, gtext(g), 40, C['p'])
+    return face(o)
+
+
+def v7d(roll, pitch, g, peak):
+    """Minimal HUD: horizon and roll scale only; stems on the bike-mark wings show g; one small number."""
+    o = hz(roll, pitch, scale=True) + pointer_top()
+    inner, outer, cy = 34, 92, CY
+    o += mark(cy, inner, outer)
+    # stems hang down from the wing ends for braking, rise for acceleration: 56 px per g
+    L = max(-1, min(1, g)) * 56
+    if abs(L) > 2:
+        for x in (CX - outer, CX + outer):
+            o += f'<line x1="{x}" y1="{cy}" x2="{x}" y2="{f(cy - L)}" stroke="{C["ac"]}" stroke-width="7" stroke-linecap="round"/>'
+    if peak is not None:
+        for x in (CX - outer, CX + outer):
+            o += f'<line x1="{x - 9}" y1="{f(cy - peak * 56)}" x2="{x + 9}" y2="{f(cy - peak * 56)}" stroke="{C["p"]}" stroke-width="3"/>'
+    o += plate(CX, 330, 120, 36) + T(CX, 342, gtext(g), 30, C['p'])
+    o += plate(CX, 392, 190, 46) + T(CX, 404, lean_text(roll) if abs(roll) > 0.5 else '0' + DEGC, 40, C['p'])
+    return face(o)
+
+
+def v7e(roll, pitch, g, peak):
+    """Bold single readout: big g number and a thin bar on top; a dimmed horizon in a lower band."""
+    o = T(CX, 172, gtext(g), 104, C['p'], font='Arial Black') + T(CX, 214, 'g', 24, C['s'])
+    by, half = 244, 110
+    o += f'<line x1="{CX - half}" y1="{by}" x2="{CX + half}" y2="{by}" stroke="{C["off"]}" stroke-width="4"/>'
+    for v in (-1, 0, 1):
+        o += f'<line x1="{CX + v * half}" y1="{by - 8}" x2="{CX + v * half}" y2="{by + 8}" stroke="{C["p"] if v == 0 else C["s"]}" stroke-width="{3 if v == 0 else 2}"/>'
+    gc = max(-1, min(1, g))
+    if abs(gc) > 0.005:
+        o += f'<rect x="{f(min(CX, CX + gc * half))}" y="{by - 5}" width="{f(abs(gc) * half)}" height="10" fill="{C["ac"]}"/>'
+    if peak is not None:
+        o += f'<path d="M{f(CX + peak * half)} {by + 12}l-6 9h12Z" fill="{C["ac"]}"/>'
+    Y0, Y1 = 268, 420
+    cy = (Y0 + Y1) // 2
+    o += (f'<defs><clipPath id="b"><rect x="0" y="{Y0}" width="466" height="{Y1 - Y0}"/></clipPath></defs>'
+          f'<g clip-path="url(#b)"><g transform="translate(0 {cy - CY})" opacity="0.7">{hz(roll, pitch)}</g></g>')
+    o += mark(cy, 24, 58, col=C['s'])
+    o += plate(CX, 448, 150, 30, 0.0) + T(CX, 455, lean_text(roll) if abs(roll) > 0.5 else '0' + DEGC, 28, C['s'])
+    return face(o)
+
+
+def v7f(roll, pitch, g, peak):
+    """Aircraft-style fixed tape on the left, on an opaque panel; the horizon is drawn behind the panel."""
+    o = hz(roll, pitch, scale=True) + pointer_top() + mark(CY, 38, 96)
+    X0, X1, Y0, Y1 = 34, 136, 112, 350
+    o += f'<rect x="{X0}" y="{Y0}" width="{X1 - X0}" height="{Y1 - Y0}" rx="14" fill="{C["g"]}" stroke="{C["dim"]}" stroke-width="2"/>'
+    tx, half, cy = 104, 74, 218
+    o += f'<line x1="{tx}" y1="{cy - half}" x2="{tx}" y2="{cy + half}" stroke="{C["s"]}" stroke-width="2"/>'
+    for v in (-1, -0.5, 0, 0.5, 1):
+        w = 14 if v in (-1, 0, 1) else 8
+        o += f'<line x1="{tx}" y1="{f(cy - v * half)}" x2="{tx + w}" y2="{f(cy - v * half)}" stroke="{C["p"] if v == 0 else C["s"]}" stroke-width="{3 if v == 0 else 2}"/>'
+        if v in (-1, 0, 1):
+            o += T(tx - 12, cy - v * half + 6, {-1: MINUS_ + '1', 0: '0', 1: '+1'}[v], 16, C['s'], anchor='end')
+    gc = max(-1, min(1, g))
+    yy = cy - gc * half
+    o += f'<path d="M{tx + 18} {f(yy)}L{tx + 34} {f(yy - 8)}L{tx + 34} {f(yy + 8)}Z" fill="{C["p"]}" display="none"/>'
+    if abs(gc) > 0.005:
+        o += f'<rect x="{tx - 11}" y="{f(min(yy, cy))}" width="8" height="{f(abs(yy - cy))}" fill="{C["ac"]}"/>'
+    o += f'<path d="M{tx + 2} {f(yy)}l-6 -7v14Z" fill="{C["p"]}" display="none"/>'
+    o += f'<path d="M{tx + 4} {f(yy)}L{tx + 20} {f(yy - 8)}V{f(yy + 8)}Z" fill="{C["p"]}"/>'
+    if peak is not None:
+        o += f'<path d="M{tx - 20} {f(cy - peak * half)}l-8 -6v12Z" fill="{C["ac"]}" display="none"/>'
+        o += f'<line x1="{tx - 30}" y1="{f(cy - peak * half)}" x2="{tx - 16}" y2="{f(cy - peak * half)}" stroke="{C["ac"]}" stroke-width="4"/>'
+    o += T(85, Y0 + 22, 'LON', 15, C['s'], ls=1.5)
+    o += T(85, Y1 - 14, gtext(g), 24, C['p'])
+    o += plate(CX + 30, 400, 200, 46) + T(CX + 30, 412, lean_text(roll) if abs(roll) > 0.5 else '0' + DEGC, 40, C['p'])
+    return face(o)
+
+
+HUD_STATES = [('cruise', 'Level cruise, about 0 g', 0, 0, 0.0, None),
+              ('braking', 'Hard braking, about −0.8 g, nose down', 0, -4, -0.80, -0.80),
+              ('exit', 'Corner exit, left 30°, about +0.3 g', -30, 0, 0.30, -0.80)]
+
+
+def hud_states(fn):
+    return [(sid, label, (lambda fn=fn, r=r, p=p, g=g, k=k: fn(r, p, g, k))) for sid, label, r, p, g, k in HUD_STATES]
+
+
+HUD_VARIANTS = [
+    ('hud7a', '7a Curved rim tape', 'The g scale is an arc on the right of the rim; the horizon lives in an inner disc and cannot reach it. Roll is a fixed top scale with a moving pointer.',
+     'Cleanest separation and reads like a gauge; the horizon disc is smaller (r 172 of 233) and the roll scale loses its 45° ticks.', v7a),
+    ('hud7b', '7b Centre ladder', 'A black capsule over the horizon centre holds the bike mark and a short vertical g ladder with caret and bar.',
+     'Everything is in one glance at the centre, like a flight-path caret; the horizon centre and pitch ladder are hidden and the ladder is small.', v7b),
+    ('hud7c', '7c Split frame', 'Horizon in a rounded window on top, a horizontal g bar below (braking left, acceleration right), lean and g in the lower band.',
+     'Zero overlap by construction and the biggest numbers; the horizon window is about 55 % of the circle and has no roll scale.', v7c),
+    ('hud7d', '7d Minimal HUD', 'Horizon and roll scale only; stems on the bike-mark wings rise for acceleration and hang for braking, plus one small number.',
+     'Calmest and lowest ink; g is read from stem length, which is less precise than a scale, and the number sits on a small backing.', v7d),
+    ('hud7e', '7e Bold readout', 'A very large g number with a thin bar on top and a dimmed horizon band below.',
+     'Best at a glance for g; the horizon is a strip about a third of the face, so attitude is secondary here.', v7e),
+    ('hud7f', '7f Left panel tape', 'Concept 7 mirrored to the left: the scale, bar and readout sit on an opaque panel so the horizon never touches them.',
+     'Closest to an aircraft HUD; the panel is a hard block on the left that hides part of the horizon.', v7f),
+]
+
+
+# ---------------------------------------------------------------------------------------------------------------
 # Concept table
 # ---------------------------------------------------------------------------------------------------------------
 CONCEPTS = [
@@ -475,6 +721,12 @@ CONCEPTS = [
 
 
 # ---------------------------------------------------------------------------------------------------------------
+for _id, _name, _line, _trade, _fn in HUD_VARIANTS:
+    CONCEPTS.append(dict(id=_id, name=_name, line=_line + ' Trade-off: ' + _trade,
+                         needs='As concept 7 (default LON tape): roll, pitch and longitudinal acceleration with gravity removed; fusion and mounting calibration do not exist yet.',
+                         states=hud_states(_fn)))
+
+
 def find_browser(cli):
     for p in [cli, os.environ.get('MFD_BROWSER'),
               r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe',
@@ -545,6 +797,10 @@ figcaption b { color: #ECE9E1; display: block; font-size: 17px; }
 .phys { display: flex; gap: 14px; align-items: flex-end; margin-top: 14px; flex-wrap: wrap; }
 .phys img { width: 1.43in; height: 1.43in; display: block; }
 .phys span { font-size: 12px; color: #A9A59A; display: block; text-align: center; }
+.cmp { display: grid; grid-template-columns: 150px repeat(3, 308px); gap: 14px; align-items: center; }
+.cmp b { color: #ECE9E1; font-size: 15px; text-align: center; }
+.cmp img { width: 308px; height: 308px; display: block; }
+.rl { color: #ECE9E1; font-size: 16px; font-weight: 700; }
 a { color: #E49C62; }
 </style>
 </head>
@@ -560,6 +816,14 @@ a { color: #E49C62; }
 
 def gallery():
     h = [GALLERY_HEAD]
+    h.append('<section><h2>Attitude horizon with g: comparison</h2><p>Rows are variants, columns the same three states: level cruise, hard braking, corner exit. Shown at about 0.66 scale; full size below. Illustrative values; longitudinal g throughout.</p><div class="cmp">')
+    rows = [(c['id'], c['name']) for c in GALLERY_ORDER if c['id'] in HUD_IDS]
+    h.append('<div></div><b>Level cruise</b><b>Hard braking</b><b>Corner exit</b>')
+    for cid, cname in rows:
+        h.append(f'<div class="rl">{"7 Current (right tape)" if cid == "hud" else cname}</div>')
+        for sid in ('cruise', 'braking', 'exit'):
+            h.append(f'<img src="png/{cid}-{sid}.png" alt="{cname}, {sid}">')
+    h.append('</div></section>')
     h.append('<section><h2>All concepts at physical size</h2><div class="phys">')
     for c in GALLERY_ORDER:
         for sid, label, _ in c['states']:
@@ -567,7 +831,8 @@ def gallery():
     h.append('</div></section>')
     for c in GALLERY_ORDER:
         n = CONCEPTS.index(c) + 1
-        h.append(f'<section><h2>{n}. {c["name"]}</h2><p>{c["line"]}</p><p><b>Needs:</b> {c["needs"]}</p><div class="row">')
+        title = c['name'] if c['id'].startswith('hud7') else f'{n}. {c["name"]}'
+        h.append(f'<section><h2>{title}</h2><p>{c["line"]}</p><p><b>Needs:</b> {c["needs"]}</p><div class="row">')
         for sid, label, _ in c['states']:
             h.append(f'<figure class="px"><img src="png/{c["id"]}-{sid}.png" width="466" height="466" alt="{c["name"]}, {label}">'
                      f'<figcaption><b>{label}</b>illustrative values &middot; <a href="svg/{c["id"]}-{sid}.svg">svg</a> &middot; '
@@ -577,7 +842,8 @@ def gallery():
     return '\n'.join(h)
 
 
-GALLERY_ORDER = [c for c in CONCEPTS if c['id'] == 'hud'] + [c for c in CONCEPTS if c['id'] != 'hud']
+HUD_IDS = ['hud'] + [x[0] for x in HUD_VARIANTS]
+GALLERY_ORDER = [c for c in CONCEPTS if c['id'] in HUD_IDS] + [c for c in CONCEPTS if c['id'] not in HUD_IDS]
 
 
 def main():
