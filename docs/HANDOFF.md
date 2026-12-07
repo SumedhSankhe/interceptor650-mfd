@@ -35,9 +35,19 @@ To cut a release of `live`, follow the checklist in [releases](releases.md).
 - **Who does what.** Tagging and publishing are owner actions (AGENTS.md). An agent can check the commit and `firmware/build.sh --version` beforehand, and verify the draft's files against `SHA256SUMS` afterwards.
 - **Current state (2026-12-04; main has moved on, see the [2026-12-05 checkpoint](PROJECT_STATE.md#checkpoint-2026-12-05)).** `v0.1.0` is tagged on `53df18978c08`; its draft pre-release was checked and its files flashed and checked on the board ([record](verification-release-v0-1-0.md)). Publishing is the owner's action and is not done by agents. Contents and unverified items: [PROJECT_STATE](PROJECT_STATE.md#first-release-v010-of-live-prepared-2026-12-04).
 
+## Bench pause and log handling (owner, 2026-12-07)
+
+- **No more testing** until the unit is ready to be mounted on the bike in its enclosure. Don't start bench sessions, soaks or new board images until then. State: [PROJECT_STATE](PROJECT_STATE.md#bench-pause-and-2026-12-07-merges).
+- **Getting logs off the card.** Use Wi-Fi maintenance for logs. The USB fetch is not reliable while the board is logging.
+- **If you fetch over USB anyway:**
+  - fetch only a file that is no longer being written;
+  - run exactly one fetch process, and check that nothing else holds the port first;
+  - don't reset the board to clear a hang without asking the owner.
+- **One boot, one stem (ADR-019).** `LOGnnnnn.TXT` and any `LOGnnnnn.IMU` share the `boot_id` on the reset line. Time IMU samples at the measured rate (about 110.8 sets/s), not the header's `odr_hz=125` (owner, 2026-12-07: 110 is fine).
+
 ## Wi-Fi maintenance handoff (#116)
 
-Merged as #149 (`c28155c`); the board runs `live` built from that commit. State, decisions and the untested list: [PROJECT_STATE.md](PROJECT_STATE.md#wi-fi-maintenance-mode-116-merged-2026-12-06-pacific); full record: [verification-wifi-maintenance.md](verification-wifi-maintenance.md).
+Merged as #149 (`c28155c`). The board now runs `live` from `5eba8c4` (#158), which includes it. State, decisions and the untested list: [PROJECT_STATE.md](PROJECT_STATE.md#wi-fi-maintenance-mode-116-merged-2026-12-06-pacific); full record: [verification-wifi-maintenance.md](verification-wifi-maintenance.md).
 
 - **Enter on the bench:** no adapter in range, wait 60 s after power-on, hold the centre of Speed and RPM for 8 s. Or type `maint` on the USB console. Join `MFD-MAINT` with the password on the amber screen and open `http://192.168.4.1`. It restarts into normal operation after 180 s without page activity.
 - **Enter with an adapter linked:** speed 0, throttle at or below 16.5 %, hold 3 s. To rehearse this at the desk, `tools/obd/vgate_sim.py` draws random values, so pin PIDs `010D`, `010C` and `0111` from a wrapper outside the repository (the 2026-12-06 bench test did this; see the record).
