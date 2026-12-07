@@ -32,6 +32,7 @@ constexpr int64_t status_period_us = 60LL * 1000000;
 
 #ifdef MFD_IMU_LOG
 ImuRing *ring = nullptr; // only the raw writer reads it; allocated in PSRAM by imu_start(), so an image without MFD_IMU_LOG carries none
+#endif
 Probe probe_result;
 std::atomic<int> probe_state{ImuProbePending};
 
