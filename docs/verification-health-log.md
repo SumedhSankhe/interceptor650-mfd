@@ -1,6 +1,6 @@
 # Board health log, first slice (#151, logging only)
 
-Status: implemented and built 2026-12-06; **nothing has run on the board**. The owner approved this slice on 2026-12-06 as an exception to the hardware-validation freeze. It covers logging to the SD ride log only. `BAT_ADC`, protective actions, limits and any display output are out of scope and not started.
+Status: implemented and built 2026-12-06; **bench-run once on the board on 2026-12-06 (UTC 2026-12-07), 12 minutes with the option and 12 minutes without, against the Vgate simulator, no phone** (section "Bench run" below). The phone link, a real adapter, a ride and the watchdog behaviours are not covered. The owner approved this slice on 2026-12-06 as an exception to the hardware-validation freeze. It covers logging to the SD ride log only. `BAT_ADC`, protective actions, limits and any display output are out of scope and not started.
 
 Separation used below: *measurement* is something read from a build or a run; *design* is what the code is written to do; *not verified* is everything that needs the board.
 
@@ -99,13 +99,51 @@ A typical line is 257 B (host test); with the logger's `+SSSS.mmm ` stamp (10 B)
 
 `.github/workflows/host.yml` now compiles and runs `health_log_test` with the other host tests. The rest of the C++ suite was not re-run: no shared header was changed.
 
+## Bench run (2026-12-06 Pacific; logs 2026-12-07 UTC)
+
+Setup. Board on USB (COM3), microSD fitted. Adapter: `tools/obd/vgate_sim.py` on the same PC (synthetic values; the board linked to it as to the Vgate). Phone: not exercised (no iPhone), so the phone fields read `down` throughout. Console captured with no reset (DTR and RTS low); card file fetched with `tools/bike/fetch.py`. Raw logs stay private (`~/mfd-private`); only the figures below are recorded.
+
+Board state found. The board did **not** boot the factory slot: the partition table was newer than `main`'s (factory 0x10000/3 MiB, ota_0 0x320000/3 MiB, ota_1 0x800000/4 MiB, ota_2 0xc00000/4 MiB) and `otadata` (sequence 5, valid) selected `ota_1`, which held `v0.1.0-34-gb15448a7c3fa` (compile time 16:12:35, 2026-12-06), a `mfd:`-line image from other work. Owner decision (option A): test in `ota_1` only. Backups taken first, outside the repository: app region, `nvs`, partition table, `otadata`, and `ota_1` read twice (identical SHA-256 `61dbaf29…bdee2`). Only `ota_1` was written (`esptool write-flash 0x800000`, hash verified each time); `otadata`, the partition table, `nvs`, the factory slot, `ota_0` and `ota_2` were not written by me.
+
+Images (same commit, same sdkconfig; the stack line was added in `2a84dbe`): with the option 2,353,888 B, `a34ac65fcf536e88d122c97f8c64df019d3ab60faeb7bd776bd1731e302e6813`; without 2,343,248 B, `6df8199097043456687ecd77ba53116ff47383c4a37c526535bd4f1e0356e4a4` (built with `-DMFD_HEALTH_LOG=ON` removed from the `live` row, so dirty).
+
+| Reading | With option | Without option |
+|---|---|---|
+| Run length (console capture) | about 12 min (74 health lines in the card file) | about 12 min |
+| Reset reason at boot | `reset_reason=11 reset_name=USB` (the esptool reset), first line of the card file at +0.051 s | n/a |
+| `health sd_free_first_ms` | 0 (the free-space call was instant; the card has a valid free-cluster record) | n/a |
+| `chip_temp_c` | 35.9 to 39.9 (chip, not ambient; bench, open air) | n/a |
+| `sd_werr` / slowest write per interval | 0 / 6 to 15 ms | n/a |
+| Adapter link | up on all 74 lines, 0 disconnects, RSSI -63 to -42 dBm (simulator on the same PC, so these dBm say nothing about the bike) | link up, 0 `ble_drops`, 0 timeouts |
+| Phone link | down on all lines, 0 disconnects (not exercised) | not exercised |
+| `OBD status` timeouts / `ble_drops` / `conn_fail` | 0 / 0 / 0 over 149 status lines | 0 / 0 / 0 |
+| Errors (`E (` lines, nonzero `rc=`) | none; `summarize.py`: "error/crash lines 0" | none seen |
+| Health task stack, free at its low point | **912 B of 4,096 B** (1,104 B for the first 5 min, then 912 B), once a minute | n/a |
+| Internal heap, steady state after 120 s (`mfd:` line `free=`, about 1,200 samples each) | min 86,987, median 92,135, max 95,847 B | min 92,143, median 97,283, max 101,635 B |
+| Internal heap lifetime minimum (`min=`) | 45,216 B | 41,596 B |
+| Largest internal block | 31,744 B (both) | 31,744 B |
+
+**Runtime memory.** The steady-state free internal heap is **about 5.1 KB lower with the option** (median 92,135 vs 97,283 = 5,148 B; minimum 86,987 vs 92,143 = 5,156 B). That is the 4,096 B stack, its control block, the line buffer and the temperature driver, as expected. The lifetime minimum does **not** show it: it was 45,216 B with the option and 41,596 B without, so it is set by a start-up transient that varies from boot to boot (the same image has shown 40,912 to 45,216 B at boot in these sessions), not by the steady state. One run each cannot separate the option's effect on that start-up low point. The steady-state figure is the one to use. Neither is the "55,400 B bench low"; the board's gen3 build here showed a start-up minimum of 40.9 to 45.2 KB in three boots (two with the option, one without; the original `ota_1` image after restore: 40,924 B).
+
+**Links.** With the RSSI query running every 10 s on the adapter link: no new `rc=` errors, no extra OBD timeouts, no link drop over 12 minutes (the without run also had none). The phone-link RSSI path was not exercised, so `ble_gap_conn_rssi()` on that link is untested. A longer run, and a run with a real adapter and phone, remain.
+
+**Not claimed:** any effect on rendering time (no refresh log was captured), or on the pod link.
+
+Review points handled:
+- The health task calls `ble_gap_conn_rssi()` from its own task rather than the host task; this run saw no sign of interference on the adapter link, as above.
+- The stack high-water line `health stack_hwm_bytes=<n>` is now permanent (once a minute); 912 B free is a margin, not a large one.
+- When a card write fails, the logger stops writing, so the line carrying `sd_werr` can no longer reach the card: the count then reaches the USB console only. That is acceptable (the line could not be saved anyway), and it means `sd_werr` in a card file is usually 0 by construction, except for a failed `fflush` or `fsync` while logging continues.
+- The task-watchdog finding (report-only, not a reset) is information for the owner; nothing was changed.
+
+Restore. `ota_1` was written back from the backup and checked: `esptool verify-flash` "Verification successful (digest matched)". The factory slot verifies against its backup. `otadata` is byte-identical to the backup. The board boots the original image (`mfd:` lines, `reset_reason=11`, no `health` lines). **`nvs` differs from its backup** (pages 2, 3 and 5 of 6 changed; I never wrote `nvs`): the running firmware writes to it at runtime, and which image did it, or what changed, is not established. The pre-run backup is kept. Whether a phone bond is still present was not checked (no phone).
+
 ## Overlap with draft PR #149 (Wi-Fi maintenance, #116)
 
 This work is independent of #149: it does not use its code and `main` has none of it. Both read `esp_reset_reason()`; each prints its own. A trial `git merge-tree` of this branch against the head of #149 on 2026-12-06 auto-merged `panel.c`, `cts_bench.c`, `vgate_bench.c`, `main/CMakeLists.txt` and `waveshare/README.md`, and conflicted in two files only: `firmware/build.sh` (both edit the `live` row) and `.github/workflows/host.yml` (adjacent lines). Whichever merges second needs a trivial rebase of those two files. `sd_log.c` is not touched by #149.
 
 ## Not verified (needs the board)
 
-- That the build runs: no image from this change has been flashed or booted.
+- (Superseded by the bench run above: the image boots and runs against the simulator.)
 - That the reset line appears once per boot and is the first board line in the SD file, and the reset names for real resets (power-on, brown-out, watchdog, panic).
 - That `chip_temp_c` reads at all. The sensor is untested in this project; the driver may fail to install, in which case the field is `-`. Its accuracy, and how the value relates to the housing and ambient, are unknown.
 - The 10 s task's effect on rendering, OBD timing, the pod link and the phone link, including the HCI RSSI command, `heap_caps_get_info` lock time and the first `esp_vfs_fat_info` scan.
