@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstring>
 #include <iostream>
+#include <string>
 
 namespace {
 mfd_maint_entry_input good() { // adapter linked, stationary, warm idle, throttle closed (0111 about 16 %)
@@ -65,6 +66,73 @@ void throttle_open_refused_at_any_rpm() {
 }
 
 // Row 3: linked but values unknown.
+void closed_throttle_limit_is_17_percent() {
+    static_assert(MFD_MAINT_CLOSED_THROTTLE_MAX_PCT == 17.0, "owner's bike test overturned 20 %; see the record");
+    auto in = good();
+    for (double closed : {15.7, 16.1, 16.5, 16.9, 17.0}) { // the closed readings seen in the ride log, and the limit itself
+        in.throttle_pct.value = closed;
+        assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_ALLOWED);
+    }
+    for (double open : {17.1, 18.0, 19.6, 20.0, 25.0}) { // 18.0 was the next reading up; 20 % used to be admitted
+        in.throttle_pct.value = open;
+        assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_THROTTLE_OPEN);
+        in.rpm.value = 2200.0; // held up to 2200 RPM with the throttle opened: refused, as the owner expected
+        assert(mfd_maint_entry_gate(&in) == MFD_MAINT_ENTRY_THROTTLE_OPEN);
+        in.rpm.value = 1100.0;
+    }
+}
+
+void release_feedback() {
+    mfd_maint_entry_result why = MFD_MAINT_ENTRY_ALLOWED;
+    // Adapter linked, a real attempt released before 3 s: "Hold longer".
+    auto in = good();
+    in.held_ms = MFD_MAINT_FEEDBACK_MS;
+    assert(mfd_maint_release_feedback(&in, true, &why) && why == MFD_MAINT_ENTRY_HOLD_TOO_SHORT);
+    in.held_ms = MFD_MAINT_HOLD_MS - 1;
+    assert(mfd_maint_release_feedback(&in, true, &why) && why == MFD_MAINT_ENTRY_HOLD_TOO_SHORT);
+    assert(std::string(mfd_maint_entry_text(why)) == "Hold longer");
+    // A tap under 0.7 s shows nothing.
+    in.held_ms = MFD_MAINT_FEEDBACK_MS - 1;
+    assert(!mfd_maint_release_feedback(&in, true, &why));
+    in.held_ms = 0;
+    assert(!mfd_maint_release_feedback(&in, true, &why));
+    // Not a real attempt: started off-centre, ended off-centre, or another screen.
+    in = good();
+    in.held_ms = 1500;
+    assert(!mfd_maint_release_feedback(&in, false, &why));
+    in.in_centre = false;
+    assert(!mfd_maint_release_feedback(&in, true, &why));
+    in = good();
+    in.held_ms = 1500;
+    in.speed_rpm_screen_shown = false;
+    assert(!mfd_maint_release_feedback(&in, true, &why));
+    // A release never says "Starting maintenance", whatever the readings.
+    for (uint32_t held : {0u, 700u, 2999u, 3000u, 8000u, 60000u}) {
+        in = good();
+        in.held_ms = held;
+        if (mfd_maint_release_feedback(&in, true, &why)) assert(why != MFD_MAINT_ENTRY_ALLOWED);
+    }
+    // No adapter ever: inside the first 60 s the answer stays "Wait after power-on"; after it, "Hold longer".
+    in = bench();
+    in.held_ms = 2000;
+    in.uptime_ms = 10 * 1000;
+    assert(mfd_maint_release_feedback(&in, true, &why) && why == MFD_MAINT_ENTRY_NO_ADAPTER_WAIT);
+    assert(std::string(mfd_maint_entry_text(why)) == "Wait after power-on");
+    in.uptime_ms = MFD_MAINT_NO_ADAPTER_WAIT_MS;
+    in.held_ms = MFD_MAINT_NO_ADAPTER_HOLD_MS - 1; // past the 3 s of the linked path, short of the 8 s here
+    assert(mfd_maint_release_feedback(&in, true, &why) && why == MFD_MAINT_ENTRY_HOLD_TOO_SHORT);
+    // The adapter lost after being linked: the gate's own answer.
+    in = good();
+    in.held_ms = 1000;
+    in.adapter_linked_now = false;
+    assert(mfd_maint_release_feedback(&in, true, &why) && why == MFD_MAINT_ENTRY_ADAPTER_LOST);
+    // A release with the readings stale still answers "Hold longer" first (a short press never reveals data state).
+    in = good();
+    in.held_ms = 1000;
+    in.throttle_pct.fresh_valid = false;
+    assert(mfd_maint_release_feedback(&in, true, &why) && why == MFD_MAINT_ENTRY_HOLD_TOO_SHORT);
+}
+
 void unknown_is_not_zero() {
     auto in = good();
     in.speed_kmh = {false, 0.0}; // stale, missing, error or unsupported carry no value: never zero
@@ -467,6 +535,8 @@ void passwords() {
 int main() {
     linked_allowed_for_zero_speed_and_closed_throttle();
     throttle_open_refused_at_any_rpm();
+    closed_throttle_limit_is_17_percent();
+    release_feedback();
     unknown_is_not_zero();
     freshness_must_hold_for_the_whole_press();
     no_adapter_path();

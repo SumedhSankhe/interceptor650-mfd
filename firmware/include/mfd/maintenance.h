@@ -31,8 +31,13 @@ extern "C" {
 #define MFD_MAINT_HOLD_MS 3000u                 // minimum hold of the long press with the adapter linked
 #define MFD_MAINT_NO_ADAPTER_HOLD_MS 8000u      // PLACEHOLDER: the longer hold of the no-adapter path
 #define MFD_MAINT_NO_ADAPTER_WAIT_MS 60000u     // PLACEHOLDER: time since power-on before the no-adapter path opens
-#define MFD_MAINT_CLOSED_THROTTLE_MAX_PCT 20.0  // PLACEHOLDER: 0111 reads about 16 % with the throttle closed
-                                                // (docs/verification-vgate-bench.md); set from logged data
+// Closed throttle reads 15.7 to 16.1 % on 0111 (steady), with 16.5 % and 16.9 % seen rarely; the next reading up in the
+// ride log is 18.0 % (docs/research/sd-logger-power-loss.md, closed-throttle limit). The owner's 2026-12-06 decision of
+// 20 % was overturned by the owner's bike test the same evening: with the engine held up to 2200 RPM the gate never
+// said "Close the throttle", so 17.0 % is the limit. No RPM limit (the throttle, not the RPM, says "idle").
+#define MFD_MAINT_CLOSED_THROTTLE_MAX_PCT 17.0
+#define MFD_MAINT_FEEDBACK_MS 700u    // a press held this long in the centre is a real attempt: the counter shows, and a
+                                      // release before the hold is met is answered on the panel (see release_feedback)
 #define MFD_MAINT_CENTRE_RADIUS_PX 90 // the press must start and stay within this radius of the panel centre
 
 typedef struct {
@@ -131,6 +136,21 @@ static inline mfd_maint_entry_result mfd_maint_entry_gate(const mfd_maint_entry_
     if (in->uptime_ms < MFD_MAINT_NO_ADAPTER_WAIT_MS) return MFD_MAINT_ENTRY_NO_ADAPTER_WAIT;
     if (in->held_ms < MFD_MAINT_NO_ADAPTER_HOLD_MS) return MFD_MAINT_ENTRY_HOLD_TOO_SHORT;
     return MFD_MAINT_ENTRY_ALLOWED;
+}
+
+// What the panel says when the finger is lifted before the hold was met. A press counts as a real attempt only when it
+// started and ended in the centre of the Speed and RPM screen and had reached MFD_MAINT_FEEDBACK_MS (the point where the
+// counter appears); a shorter tap, an off-centre press or another screen shows nothing here. The answer is the gate's own
+// (so the no-adapter wait inside the first 60 s stays "Wait after power-on", and a lost adapter stays "Adapter lost"). A
+// release can never say "Starting maintenance". Returns false for no feedback.
+static inline bool mfd_maint_release_feedback(const mfd_maint_entry_input *in, bool started_in_centre,
+                                              mfd_maint_entry_result *out) {
+    if (!started_in_centre || !in->in_centre || !in->speed_rpm_screen_shown) return false;
+    if (in->held_ms < MFD_MAINT_FEEDBACK_MS) return false;
+    const mfd_maint_entry_result r = mfd_maint_entry_gate(in);
+    if (r == MFD_MAINT_ENTRY_ALLOWED) return false;
+    *out = r;
+    return true;
 }
 
 // True when (x, y) is within radius_px of the centre of a width x height panel.

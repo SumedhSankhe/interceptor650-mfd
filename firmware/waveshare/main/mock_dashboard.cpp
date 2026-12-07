@@ -205,16 +205,36 @@ void maint_hint_show(const char *text, bool for_a_while) {
 
 void maintenance_press_event(lv_event_t *event) {
     const auto code = lv_event_get_code(event);
-    if (code == LV_EVENT_RELEASED || code == LV_EVENT_PRESS_LOST) {
-        if (maint_press.active && !maint_press.decided) maint_hint_hide();
-        maint_press.active = false;
-        return;
-    }
-    if (code != LV_EVENT_PRESSED && code != LV_EVENT_PRESSING) return;
     lv_point_t point{};
     lv_indev_get_point(lv_indev_get_act(), &point);
     const bool centre = mfd_maint_in_centre(point.x, point.y, 466, 466, MFD_MAINT_CENTRE_RADIUS_PX);
     const auto now = std::int64_t(now_ms());
+    if (code == LV_EVENT_RELEASED || code == LV_EVENT_PRESS_LOST) {
+        if (maint_press.active && !maint_press.decided) {
+            // Lifted before the hold was met: a real attempt (started and ended in the centre, reached the point where
+            // the counter shows) is answered, e.g. "Hold longer"; a short tap shows nothing (mfd_maint_release_feedback).
+            mfd_maint_entry_input in{};
+            maint_fill_readings(in);
+            in.speed_rpm_screen_shown = gen3_face_mode() == gen3::Mode::SpeedRpm;
+            in.in_centre = centre;
+            in.held_ms = std::uint32_t(now - maint_press.start_ms);
+            in.adapter_linked_now = vgate_link_connected();
+            in.adapter_ever_linked = vgate_link_ever_connected();
+            in.uptime_ms = std::uint64_t(esp_timer_get_time() / 1000);
+            in.data_ok_throughout = maint_press.data_ok;
+            mfd_maint_entry_result why{};
+            if (mfd_maint_release_feedback(&in, maint_press.started_in_centre, &why)) {
+                printf("MAINT entry gate=%s (released) linked=%d held_ms=%u\n", mfd_maint_entry_name(why),
+                       in.adapter_linked_now, unsigned(in.held_ms));
+                maint_hint_show(mfd_maint_entry_text(why), true);
+            } else {
+                maint_hint_hide();
+            }
+        }
+        maint_press.active = false;
+        return;
+    }
+    if (code != LV_EVENT_PRESSED && code != LV_EVENT_PRESSING) return;
     if (code == LV_EVENT_PRESSED) {
         maint_press = {true, centre, false, true, now, 0};
         return;
@@ -230,7 +250,7 @@ void maintenance_press_event(lv_event_t *event) {
         maint_fill_readings(sample);
         if (mfd_maint_data_check(&sample) != MFD_MAINT_ENTRY_ALLOWED) maint_press.data_ok = false;
     }
-    if (held >= 700 && maint_press.started_in_centre && centre && gen3_face_mode() == gen3::Mode::SpeedRpm) {
+    if (held >= std::int64_t(MFD_MAINT_FEEDBACK_MS) && maint_press.started_in_centre && centre && gen3_face_mode() == gen3::Mode::SpeedRpm) {
         const bool never = !linked && !vgate_link_ever_connected();
         const double need = double(never ? MFD_MAINT_NO_ADAPTER_HOLD_MS : MFD_MAINT_HOLD_MS) / 1000.0;
         char hint[48];
