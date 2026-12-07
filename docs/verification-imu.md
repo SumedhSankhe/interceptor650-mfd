@@ -121,9 +121,29 @@ The app SHA-256 changes on every rebuild (compile time is embedded); the manifes
 
 **`live` is unchanged in behaviour; its bytes are not identical.** `live` at this commit and at `main` have the same size, the same `sdkconfig` SHA-256 (`687658c4…730e9b`), and symbol tables whose 6,838 uniquely named symbols all have the same sizes. Compared instruction by instruction (`objdump -d` of both ELFs, 295,288 lines each), exactly 18 instructions differ, every one a `movi` of a constant between 0x10a and 0x28e: the source line numbers that `assert` and `ESP_ERROR_CHECK` embed in `panel.c`, moved by the lines added there (4 near the top, 9 after the touch callback). Other differences are the version string, build time and digests. The no-op lock calls compile away. This is a reading of the disassembly, not a bench result.
 
+### Bench results (2026-12-06, owner-authorised; board on the desk, still)
+
+Measurements first, hypotheses marked as such. `live-imu` built at `ee32185b404d` (clean; the version string `v0.1.0-30-gee32185b404d`; app 2,854,256 B, SHA-256 `363cd042…8d54`) was written to `ota_1` (0x800000) only, with esptool 5.7.0, hash-verified. `ota_1`, `nvs` and `otadata` were backed up first outside the repository. The board's `otadata` was blank, so it booted `factory`; a valid `otadata` entry selecting `ota_1` (sequence 2) was written to make `ota_1` boot. Console captured without toggling DTR/RTS. Raw captures are kept privately; the decoded summary below is from `LOG00027.IMU`.
+
+**Measured**
+- Probe: `imu: probe ok address=0x6b who_am_i=0x05 revision=0x7c acc=+-8g gyr=+-1024dps odr=125Hz verified=1 ctrl1=0x60 ctrl2=0x26 ctrl3=0x66 ctrl5=0x00 ctrl7=0x03`. The sensor answered at **0x6b**, not 0x6a, with the CTRL1 = 0x60 configuration (no interrupt enables) and no soft reset; all five registers read back as written.
+- Rate: 13,350 samples in 120.3 s of host time = **110.8 Hz, not the declared 125 Hz**. Zero repeated samples, zero block-number gaps, zero samples dropped by the board, zero CRC failures, zero bus errors (`imu: status state=ok samples=6642 errors=0` at 60 s). The sensor's own timestamp advanced exactly 1 count per sample. So reading the data does clear the ready flag, and every sample the sensor produced was logged.
+- Static readings, 13,350 samples, converted with the header's scale: mean ax −0.0103 g, ay −0.0041 g, az −1.0224 g; acceleration magnitude mean 1.0224 g (min 1.0135, max 1.0296); gyro mean gx −0.006, gy +0.987, gz −0.227 dps (standard deviations 0.077, 0.080, 0.256); one excursion of −18.7 dps on gz, 6 samples above 2 dps in magnitude. Sensor temperature 34.3 to 36.4 °C over the capture.
+- Log: 170,761 bytes for about 125 s on the card, `sd get` and the decoder worked over USB with `tools/bike/fetch.py`'s `Board` class (no new setup). SD write errors 0, slowest write 5 to 8 ms (`health` lines).
+- Memory (`health` lines at about 25 s, internal heap): `live-imu` free 61,607 B, low-water 18,460 B; `live` from main at 3558092 free 96,147 B, low-water 40,864 B; `live` from main at `c28155c` free 87,587 B, low-water 40,500 B. PSRAM free is the same (about 5.45 M). Different builds, so the difference of 26 to 35 KB free and about 22 KB of low-water is not a clean A/B, but it is larger than the static additions estimated above (about 23 KB). No CPU figure was taken.
+- A first run of the same image overflowed the 4 KB stack of the `imu_log` task (`***ERROR*** A stack overflow in task imu_log`, panic reset); the header buffer was moved off the stack and the stack raised to 6 KB, and the run above is after that fix (no overflow in 110 s).
+- Restore: `ota_1` and `otadata` rewritten from the backups, verified (`ota_1` hash `c2ecbe2f…c3682`), and the board boots `factory` (`v0.1.0-25-gc28155c56b8b`) with `health` lines, as found. `nvs` was never written by esptool; its contents differ from the backup because the running app writes it.
+
+**Hypotheses, not measured**
+- The sensor's true output rate is about 111 Hz for ODR code 6, perhaps within the part's tolerance of an internal oscillator. Only the vendor's nominal 125 Hz was available; the data sheet was not consulted.
+- Gyro bias of about 1 dps on y and 0.2 dps on z is the sensor's offset at rest; the −18.7 dps spike on z could be the desk or handling. Unknown without repeats.
+- The 2.2 % excess of the acceleration magnitude over 1 g is scale or offset error or local gravity; not separated here.
+
+**Not done on the bench** (listed in the lists below): touch with the IMU polling (nobody touched the screen), the adapter link (no adapter on the desk: `obd=down`, `phone=down`), CPU cost, six orientations.
+
 ## Findings for the owner
 
-- The vendor example uses address 0x6b; the board answered at 0x6a under the factory app. The firmware tries both and logs which answered.
+- The vendor example uses address 0x6b and the board answers there under project firmware (measured 2026-12-06); the earlier bench note had 0x6a. The firmware tries both.
 - `tools/bike/fetch.py --latest` would fetch only the `.TXT` of a boot, because `.IMU` sorts before `.TXT`; and it labels only the text log as "current". Fetch without `--latest`. Not changed here, since it belongs to the logging path another branch is editing.
 - `live-imu` repeats `live`'s options in the variant table; if `live`'s line changes, `live-imu` needs the same change.
 
@@ -133,10 +153,10 @@ Everything below needs the board, which this work did not touch. Owner direction
 
 ### (a) Bench checks, after the hardware is integrated
 
-- The real WHO_AM_I and revision under project firmware (0x05 and 0x7c under the factory app), and the address, 0x6a or 0x6b.
+- ~~WHO_AM_I and address under project firmware~~ measured 2026-12-06: 0x05, revision 0x7c, address 0x6b (see Bench results).
 - That the written configuration works as the vendor's does, in particular CTRL1 = 0x60 without the interrupt enables, no soft reset and no CTRL8 write; and that the read-back matches.
 - Whether the sensor needs a power-up wait longer than the three probe attempts allow.
-- Whether reading the data clears the STATUS0 ready flag. If it does not, the 4 ms poll logs re-reads (a host rate near 250 Hz and many identical consecutive samples in the decoder's summary; the log would be about 11.5 MB per hour, not 5.7). Whether the accelerometer and gyroscope ready bits set together (the vendor accepts either).
+- ~~Whether reading clears the ready flag~~ measured: it does (no repeats). Whether the accelerometer and gyroscope ready bits set together is still open.
 - The unit of the sensor timestamp (logged raw).
 - Bus timing with touch active: that touch never misses a poll, that the mutex waits stay short, that the 8 % wire occupancy does not disturb the RTC or touch, and the effect on frame times.
 - Bias and scale in six orientations at rest, with the raw readings kept; temperature drift; noise.
