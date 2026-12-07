@@ -1,0 +1,211 @@
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0x4 (SPI_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x1560
+load:0x403c8700,len:0xe68
+load:0x403cb700,len:0x3168
+entry 0x403c8940
+I (22) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (25) boot: compile time Dec  6 2026 23:57:16
+I (28) boot: chip revision: v0.3
+I (30) qio_mode: Enabling QIO for flash chip ISSI
+I (33) boot.esp32s3: Boot SPI Speed : 80MHz
+I (35) boot.esp32s3: SPI Mode       : SLOW READ
+I (37) boot.esp32s3: SPI Flash Size : 16MB
+I (41) boot: Partition Table:
+I (43) boot: ## Label            Usage          Type ST Offset   Length
+I (45) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (48) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (51) boot:  2 factory          factory app      00 00 00010000 00300000
+I (54) boot:  3 otadata          OTA data         01 00 00310000 00002000
+I (57) boot:  4 ota_0            OTA app          00 10 00320000 00300000
+I (60) boot:  5 ota_1            OTA app          00 11 00800000 00300000
+I (64) boot: Defaulting to factory image
+I (66) esp_image: segment 0: paddr=00010020 vaddr=3c090020 size=4e6b8h (321208) map
+I (92) esp_image: segment 1: paddr=0005e6e0 vaddr=3fc99800 size=01938h (  6456) load
+I (97) esp_image: segment 2: paddr=00060020 vaddr=42000020 size=86c50h (552016) map
+I (140) esp_image: segment 3: paddr=000e6c78 vaddr=3fc9b138 size=01d5ch (  7516) load
+I (144) esp_image: segment 4: paddr=000e89dc vaddr=40374000 size=15704h ( 87812) load
+I (154) esp_image: segment 5: paddr=000fe0e8 vaddr=50000000 size=00020h (    32) load
+I (158) boot: Loaded app from partition at offset 0x10000
+W (338) rtcinit: o_code calibration fail
+
+I (175) octal_psram: vendor id    : 0x0d (AP)
+I (177) octal_psram: dev id       : 0x02 (generation 3)
+I (179) octal_psram: density      : 0x03 (64 Mbit)
+I (181) octal_psram: good-die     : 0x01 (Pass)
+I (183) octal_psram: Latency      : 0x01 (Fixed)
+I (185) octal_psram: VCC          : 0x00 (1.8V)
+I (188) octal_psram: SRF          : 0x01 (Fast Refresh)
+I (190) octal_psram: BurstType    : 0x01 (Hybrid Wrap)
+I (192) octal_psram: BurstLen     : 0x01 (32 Byte)
+I (194) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+I (197) octal_psram: DriveStrength: 0x00 (1/1)
+I (199) MSPI Timing: Enter psram timing tuning
+W MSPI Timing: tuning fail, best point is fallen back to index 5
+I (205) esp_psram: Found 8MB PSRAM device
+I (207) esp_psram: Speed: 80MHz
+I (209) mmu_psram: Read only data copied and mapped to SPIRAM
+I (213) mmu_psram: Instructions copied and mapped to SPIRAM
+I (217) cpu_start: Multicore app
+I (221) esp_psram: SPI SRAM memory test OK
+I (231) cpu_start: GPIO 44 and 43 are used as console UART I/O pins
+I (233) cpu_start: Pro cpu start user code
+I (233) cpu_start: cpu freq: 240000000 Hz
+I (234) app_init: Application information:
+I (234) app_init: Project name:     interceptor650_mfd
+I (235) app_init: App version:      emulator-only-do-not-flash
+I (236) app_init: Compile time:     Dec  6 2026 23:57:05
+I (237) app_init: ELF file SHA256:  abbf5fd63...
+I (237) app_init: ESP-IDF:          v5.5.6
+I (237) efuse_init: Min chip rev:     v0.0
+I (238) efuse_init: Max chip rev:     v0.99 
+I (238) efuse_init: Chip rev:         v0.3
+I (239) heap_init: Initializing. RAM available for dynamic allocation:
+I (240) heap_init: At 3FCA2068 len 000476A8 (285 KiB): RAM
+I (241) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (241) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (242) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (243) esp_psram: Adding pool of 7296K of PSRAM memory to heap allocator
+I (244) esp_psram: Adding pool of 6K of PSRAM memory gap generated due to end address alignment of drom to the heap allocator
+I (247) spi_flash: detected chip: issi
+I (247) spi_flash: flash io: qio
+W (248) i2c: This driver is an old driver, please migrate your application code to adapt `driver/i2c_master.h`
+I (249) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (250) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (252) main_task: Started on CPU0
+I (257) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (266) main_task: Calling app_main()
+I (629) lcd_Model: 0x00
+I (633) example: panel selector=0x00
+W (636) example: virtual panel: SPI bus, panel IO and SH8601 commands skipped (emulator build)
+I (1648) example: shared I2C 400 kHz: ESP_OK
+I (1653) example: Initialize LVGL library
+I (1658) example: draw buffers: rows=116 count=2 bytes=108112 where=internal psram_tx=driver-staging internal_used=217096
+I (1668) example: Register display driver to LVGL
+I (1682) example: Install LVGL tick timer
+I (1686) example: Starting LVGL task
+I (1690) example: Start MFD mock timeline
+I (1700) example: refresh_ms=8 pixels=217156 refresh_us=5028
+I (1758) clock: rtc=bus-error error=ESP_ERR_TIMEOUT unix=-1 quality=0 raw=00 00 00 00 00 00 00 00 00 00 00 us=2092963
+I (1799) bench: tick=0 design=0 mode=0 us=2134617 rtc=0 layout=0 free=79303 min=56084 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|°C|95|°C|32|V|12.6|—|--:--
+I (1827) example: refresh_ms=10 pixels=217156 refresh_us=7760
+I (1832) example: first dashboard refresh: uptime_us=2167409 render_ms=10 pixels=217156
+I (1840) main_task: Returned from app_main()
+W (2418) imu: state=missing no device answered at 0x6a or 0x6b; image continues without it
+I (2824) bench: tick=1 design=0 mode=0 us=3159904 rtc=0 layout=0 free=96963 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|°C|96|°C|32|V|14.1|0:00|--:--
+I (2844) example: refresh_ms=4 pixels=217156 refresh_us=3056
+I (3823) bench: tick=2 design=0 mode=0 us=4159134 rtc=0 layout=0 free=96963 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|°C|97|°C|32|V|14.1|0:01|--:--
+I (3843) example: refresh_ms=4 pixels=217156 refresh_us=2821
+I (4847) bench: tick=3 design=0 mode=0 us=5183088 rtc=0 layout=0 free=96963 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|°C|98|°C|32|V|14.1|0:02|--:--
+I (4869) example: refresh_ms=6 pixels=217156 refresh_us=5427
+I (5824) bench: tick=4 design=0 mode=0 us=6160024 rtc=0 layout=0 free=97271 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|rpm|2600|km/h|—|LOAD %|22|TPS %|16|--:--
+I (5844) example: refresh_ms=2 pixels=217156 refresh_us=2737
+I (6822) bench: tick=5 design=0 mode=0 us=7158274 rtc=0 layout=0 free=97259 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|rpm|0|km/h|—|LOAD %|22|TPS %|16|--:--
+I (6852) example: refresh_ms=2 pixels=217156 refresh_us=2077
+I (7824) bench: tick=6 design=0 mode=0 us=8159997 rtc=0 layout=0 free=97259 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|rpm|2600|km/h|—|LOAD %|22|TPS %|16|--:--
+I (7847) example: refresh_ms=2 pixels=217156 refresh_us=3029
+I (8824) bench: tick=7 design=0 mode=0 us=9160056 rtc=0 layout=0 free=97123 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|rpm|—|km/h|—|LOAD %|—|TPS %|—|--:--
+I (8845) example: refresh_ms=2 pixels=217156 refresh_us=2642
+I (9824) bench: tick=8 design=0 mode=0 us=10160126 rtc=0 layout=0 free=97259 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|rpm|2600|km/h|—|LOAD %|22|TPS %|16|--:--
+I (9843) example: refresh_ms=2 pixels=217156 refresh_us=2167
+I (10824) bench: tick=9 design=0 mode=0 us=11160711 rtc=0 layout=0 free=97259 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|rpm|2600|km/h|—|LOAD %|22|TPS %|16|--:--
+I (10844) example: refresh_ms=2 pixels=217156 refresh_us=2188
+I (11823) bench: tick=10 design=0 mode=4 us=12160192 rtc=0 layout=0 free=97859 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|--:--|TROUBLE CODES|STORED|P0113|PENDING|P0135
+I (11843) example: refresh_ms=2 pixels=217156 refresh_us=2101
+I (12824) bench: tick=11 design=0 mode=4 us=13161033 rtc=0 layout=0 free=97647 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|--:--|TROUBLE CODES|STORED|P0113|STORED|P0135|AND 3 MORE
+I (12847) example: refresh_ms=2 pixels=217156 refresh_us=2247
+I (13828) bench: tick=12 design=0 mode=4 us=14164546 rtc=0 layout=0 free=97647 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|--:--|TROUBLE CODES|STORED|P0113|STORED|P0135|AND 3 MORE
+I (13851) example: refresh_ms=4 pixels=217156 refresh_us=2740
+I (14826) bench: tick=13 design=0 mode=0 us=15162771 rtc=0 layout=0 free=96915 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|°C|108|°C|32|V|12.6|0:12|--:--
+I (14848) example: refresh_ms=12 pixels=217156 refresh_us=3088
+I (15826) bench: tick=14 design=0 mode=0 us=16162617 rtc=0 layout=0 free=96783 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|°C|—|°C|—|V|12.6|0:13|--:--
+I (15850) example: refresh_ms=2 pixels=217156 refresh_us=2619
+I (16826) bench: tick=15 design=0 mode=0 us=17162433 rtc=0 layout=0 free=96915 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|°C|110|°C|32|V|14.1|0:14|--:--
+I (16848) example: refresh_ms=2 pixels=217156 refresh_us=2733
+I (17827) bench: tick=16 design=0 mode=0 us=18162955 rtc=0 layout=0 free=96915 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|°C|111|°C|32|V|14.1|0:15|--:--
+I (17849) example: refresh_ms=4 pixels=217156 refresh_us=2805
+I (18852) bench: tick=17 design=0 mode=0 us=19188830 rtc=0 layout=0 free=96783 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|°C|—|°C|—|V|—|0:16|--:--
+I (18883) example: refresh_ms=8 pixels=217156 refresh_us=8071
+I (19830) bench: tick=18 design=0 mode=0 us=20167229 rtc=0 layout=0 free=97123 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|rpm|—|km/h|—|LOAD %|—|TPS %|—|--:--
+I (19848) example: refresh_ms=2 pixels=217156 refresh_us=2291
+I (20828) bench: tick=19 design=0 mode=0 us=21165604 rtc=0 layout=0 free=97259 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|rpm|2750|km/h|—|LOAD %|22|TPS %|16|--:--
+I (20848) example: refresh_ms=2 pixels=217156 refresh_us=2274
+I (21824) bench: tick=20 design=0 mode=0 us=22160855 rtc=0 layout=0 free=97123 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|rpm|—|km/h|—|LOAD %|—|TPS %|—|--:--
+I (21845) example: refresh_ms=2 pixels=217156 refresh_us=2305
+I (22825) bench: tick=21 design=0 mode=0 us=23162391 rtc=0 layout=0 free=97259 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|rpm|2750|km/h|—|LOAD %|22|TPS %|16|--:--
+I (22846) example: refresh_ms=2 pixels=217156 refresh_us=2454
+I (23845) bench: tick=22 design=0 mode=1 us=24182297 rtc=0 layout=0 free=89655 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|D|C|13.8 V|—|MPH|0|RPM|--:--
+I (23882) example: refresh_ms=18 pixels=217156 refresh_us=18496
+I (24838) bench: tick=23 design=0 mode=1 us=25175321 rtc=0 layout=0 free=89655 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|D|C|13.8 V|—|MPH|1200|RPM|--:--
+I (24867) example: refresh_ms=14 pixels=217156 refresh_us=13109
+I (25839) bench: tick=24 design=0 mode=1 us=26175972 rtc=0 layout=0 free=89795 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (25869) example: refresh_ms=12 pixels=217156 refresh_us=12746
+I (26839) bench: tick=25 design=0 mode=1 us=27175975 rtc=0 layout=0 free=89795 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (26868) example: refresh_ms=12 pixels=217156 refresh_us=12682
+I (27837) bench: tick=26 design=0 mode=1 us=28174528 rtc=0 layout=0 free=89795 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (27864) example: refresh_ms=12 pixels=217156 refresh_us=12571
+I (28838) bench: tick=27 design=0 mode=1 us=29175813 rtc=0 layout=0 free=89827 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|0|RPM|--:--
+I (28866) example: refresh_ms=12 pixels=217156 refresh_us=12600
+I (29837) bench: tick=28 design=0 mode=1 us=30174826 rtc=0 layout=0 free=89795 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (29865) example: refresh_ms=12 pixels=217156 refresh_us=12352
+I (30838) bench: tick=29 design=0 mode=1 us=31175682 rtc=0 layout=0 free=89827 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|—|RPM|--:--
+I (30866) example: refresh_ms=12 pixels=217156 refresh_us=12541
+I (31845) bench: tick=30 design=0 mode=1 us=32182341 rtc=0 layout=0 free=89795 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (31883) example: refresh_ms=12 pixels=217156 refresh_us=13110
+I (32841) bench: tick=31 design=0 mode=1 us=33178400 rtc=0 layout=0 free=89795 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (32871) example: refresh_ms=12 pixels=217156 refresh_us=12589
+I (33841) bench: tick=32 design=0 mode=1 us=34178460 rtc=0 layout=0 free=89795 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (33869) example: refresh_ms=12 pixels=217156 refresh_us=12496
+I (34843) bench: tick=33 design=0 mode=1 us=35179853 rtc=0 layout=0 free=89795 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (34872) example: refresh_ms=12 pixels=217156 refresh_us=12812
+I (35840) bench: tick=34 design=0 mode=1 us=36178382 rtc=0 layout=0 free=89795 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (35870) example: refresh_ms=14 pixels=217156 refresh_us=13045
+I (36840) bench: tick=35 design=0 mode=1 us=37178469 rtc=0 layout=0 free=89827 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|0|RPM|--:--
+I (36868) example: refresh_ms=12 pixels=217156 refresh_us=12758
+I (37841) bench: tick=36 design=0 mode=1 us=38179292 rtc=0 layout=0 free=89827 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|—|RPM|--:--
+I (37870) example: refresh_ms=12 pixels=217156 refresh_us=12804
+I (38843) bench: tick=37 design=0 mode=1 us=39181511 rtc=0 layout=0 free=89795 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (38872) example: refresh_ms=12 pixels=217156 refresh_us=12773
+I (39843) bench: tick=38 design=0 mode=1 us=40180681 rtc=0 layout=0 free=89795 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2600|RPM|--:--
+I (39874) example: refresh_ms=14 pixels=217156 refresh_us=13034
+I (40841) bench: tick=39 design=0 mode=1 us=41179290 rtc=0 layout=0 free=89827 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|—|RPM|--:--
+I (40872) example: refresh_ms=14 pixels=217156 refresh_us=13010
+I (41842) bench: tick=40 design=0 mode=1 us=42179623 rtc=0 layout=0 free=89827 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|—|RPM|--:--
+I (41871) example: refresh_ms=12 pixels=217156 refresh_us=12939
+I (42841) bench: tick=41 design=0 mode=1 us=43178680 rtc=0 layout=0 free=89795 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2750|RPM|--:--
+I (42869) example: refresh_ms=12 pixels=217156 refresh_us=12400
+I (43839) bench: tick=42 design=0 mode=1 us=44177617 rtc=0 layout=0 free=89827 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|—|RPM|--:--
+I (43866) example: refresh_ms=12 pixels=217156 refresh_us=12194
+I (44840) bench: tick=43 design=0 mode=1 us=45178366 rtc=0 layout=0 free=89795 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|D|C|—|—|MPH|2750|RPM|--:--
+I (44868) example: refresh_ms=12 pixels=217156 refresh_us=12346
+I (45828) bench: tick=44 design=0 mode=2 us=46166803 rtc=0 layout=0 free=95651 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|2.4|km|NEXT|°C|95|V|12.6|--:--
+I (45853) example: refresh_ms=10 pixels=217156 refresh_us=8717
+I (46827) bench: tick=45 design=0 mode=2 us=47165310 rtc=0 layout=0 free=95651 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|2.4|km|NEXT|°C|96|V|14.1|--:--
+I (46849) example: refresh_ms=6 pixels=217156 refresh_us=6767
+I (47826) bench: tick=46 design=0 mode=2 us=48164528 rtc=0 layout=0 free=95651 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|2.4|km|NEXT|°C|97|V|14.1|--:--
+I (47849) example: refresh_ms=6 pixels=217156 refresh_us=6747
+I (48826) bench: tick=47 design=0 mode=2 us=49164456 rtc=0 layout=0 free=96155 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|400|m|°C|98|V|14.1|--:--
+I (48849) example: refresh_ms=6 pixels=217156 refresh_us=6055
+I (49829) bench: tick=48 design=0 mode=2 us=50167325 rtc=0 layout=0 free=95735 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|99|V|14.1|--:--
+I (49856) example: refresh_ms=6 pixels=217156 refresh_us=6281
+I (50827) bench: tick=49 design=0 mode=2 us=51165715 rtc=0 layout=0 free=95735 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|100|V|12.6|--:--
+I (50849) example: refresh_ms=6 pixels=217156 refresh_us=6094
+I (51826) bench: tick=50 design=0 mode=2 us=52165751 rtc=0 layout=0 free=95735 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|101|V|14.1|--:--
+I (51849) example: refresh_ms=6 pixels=217156 refresh_us=5953
+I (52828) bench: tick=51 design=0 mode=2 us=53167028 rtc=0 layout=0 free=95735 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|—|V|12.6|--:--
+I (52850) example: refresh_ms=8 pixels=217156 refresh_us=6358
+I (53827) bench: tick=52 design=0 mode=2 us=54166288 rtc=0 layout=0 free=95591 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|103|V|14.1|--:--
+I (53850) example: refresh_ms=6 pixels=217156 refresh_us=6165
+I (54827) bench: tick=53 design=0 mode=2 us=55166205 rtc=0 layout=0 free=95591 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|104|V|14.1|--:--
+I (54850) example: refresh_ms=6 pixels=217156 refresh_us=6144
+I (55827) bench: tick=54 design=0 mode=2 us=56166254 rtc=0 layout=0 free=95591 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|105|V|14.1|--:--
+I (55850) example: refresh_ms=8 pixels=217156 refresh_us=6337
+I (56827) bench: tick=55 design=0 mode=2 us=57166095 rtc=0 layout=0 free=95591 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|106|V|14.1|--:--
+I (56847) example: refresh_ms=6 pixels=217156 refresh_us=6379
+I (57828) bench: tick=56 design=0 mode=2 us=58167256 rtc=0 layout=0 free=95591 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|107|V|14.1|--:--
+I (57852) example: refresh_ms=6 pixels=217156 refresh_us=6256
+I (58827) bench: tick=57 design=0 mode=2 us=59166147 rtc=0 layout=0 free=95591 min=45840 largest=31744 psram=7474528 psmin=7474528 pslargest=7340032 reset=1 labels=|2|EXIT|400|m|°C|108|V|12.6|--:--
+I (58852) example: refresh_ms=6 pixels=217156 refresh_us=6361

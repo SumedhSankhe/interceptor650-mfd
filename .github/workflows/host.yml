@@ -56,6 +56,8 @@ jobs:
           python3 -m unittest discover -s tools/scanner -p "test_*.py"
           python3 -m unittest discover -s tools/obd -p "test_vgate_sim.py"
           python3 -m unittest discover -s tools/maint -p "test_*.py"
+      - name: Test the raw IMU record decoder (#150)
+        run: python3 -m unittest discover -s tools/imu -p "test_*.py"
       - name: Test the gen2 font glyph sets
         run: python3 -m unittest discover -s tools/fonts -p "test_*.py"
       - name: Build and test C++17 and SVG renderer
@@ -92,6 +94,8 @@ jobs:
           g++ "${flags[@]}" firmware/test/gen3_face_independent_test.cpp -o simulator/build/gen3_face_independent_test
           g++ "${flags[@]}" firmware/test/gen3_nav_independent_test.cpp -o simulator/build/gen3_nav_independent_test
           g++ "${flags[@]}" firmware/test/gen2_test.cpp -o simulator/build/gen2_test
+          g++ "${flags[@]}" firmware/test/imu_test.cpp -o simulator/build/imu_test
+          g++ "${flags[@]}" firmware/test/imu_log_test.cpp -o simulator/build/imu_log_test
           g++ "${flags[@]}" simulator/obd_replay.cpp -o simulator/build/obd_replay
           g++ "${flags[@]}" simulator/fixture.cpp -o simulator/build/fixture
           simulator/build/telemetry_test
@@ -122,6 +126,8 @@ jobs:
           simulator/build/gen3_face_independent_test
           simulator/build/gen3_nav_independent_test
           simulator/build/gen2_test
+          simulator/build/imu_test
+          simulator/build/imu_log_test
           python3 tools/obd/test_replay.py
           python3 simulator/test_render.py
       - name: Install browser dependencies

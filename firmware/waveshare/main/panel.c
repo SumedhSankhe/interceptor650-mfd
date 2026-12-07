@@ -65,6 +65,11 @@ extern void maint_screen_create(void);
 #endif
 #include "esp_lcd_sh8601.h"
 #include "touch_bsp.h"
+#include "i2c_bus.h"
+#ifdef MFD_IMU
+#include "imu_mem.h"
+void imu_start(void); // imu_task.cpp
+#endif
 #include "read_lcd_id_bsp.h"
 static const char *TAG = "example";
 static SemaphoreHandle_t lvgl_mux = NULL;
@@ -301,7 +306,12 @@ static void example_lvgl_touch_cb(lv_indev_drv_t *drv, lv_indev_data_t *data)
 #ifdef MFD_BLE_DUAL
     const int64_t touch_begin = esp_timer_get_time();
 #endif
-    uint8_t win = getTouch(&tp_x,&tp_y);
+    // The shared bus (i2c_bus.h): a no-op without MFD_IMU. On a timeout this poll reports "released".
+    uint8_t win = 0;
+    if (mfd_i2c_lock(20)) {
+        win = getTouch(&tp_x,&tp_y);
+        mfd_i2c_unlock();
+    }
 #ifdef MFD_BLE_DUAL
     dual_touch_sample(esp_timer_get_time() - touch_begin, win);
 #endif
@@ -566,6 +576,7 @@ void app_main(void)
     ESP_ERROR_CHECK(esp_lcd_panel_disp_on_off(panel_handle, false));
 #endif
 
+    mfd_i2c_bus_init();
     Touch_Init(); //Touch initialization
     // The vendor touch helper sets 600 kHz on the shared bus. The PCF85063A RTC on the same
     // lines is specified to 400 kHz (NXP data sheet Rev. 7.3), so lower the shared clock.
@@ -579,6 +590,9 @@ void app_main(void)
     };
     esp_err_t i2c_result = i2c_param_config(I2C_NUM_0, &shared_i2c);
     ESP_LOGI(TAG, "shared I2C 400 kHz: %s", esp_err_to_name(i2c_result));
+#if defined(MFD_IMU) && !MFD_IMU_DELAY_START
+    imu_start(); // the early start of the first slice; see imu_mem.h
+#endif
 
 #if EXAMPLE_PIN_NUM_BK_LIGHT >= 0
     ESP_LOGI(TAG, "Turn on LCD backlight");
@@ -709,6 +723,13 @@ void app_main(void)
         // Release the mutex
         example_lvgl_unlock();
     }
+#if defined(MFD_IMU) && MFD_IMU_DELAY_START
+    // QMI8658 sampler (imu_task.cpp); never takes the LVGL lock, takes the bus lock per transfer. Started here, after
+    // the startup animation and the parallel radio start, not before LVGL: the animation and the Bluetooth bring-up
+    // are the boot's memory peak (about 100 KB of internal heap in `live`), and the sampler's and writer's task
+    // stacks held across that peak took the internal-heap low-water from about 40 KB to about 10 KB (#150).
+    imu_start();
+#endif
 #if defined(MFD_RESOURCE_MONITOR) || defined(MFD_NVS_STRESS)
     resource_monitor_start();
 #endif
