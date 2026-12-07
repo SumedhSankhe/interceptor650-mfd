@@ -93,6 +93,7 @@ struct AcquisitionConfig {
     std::uint32_t poll_slow_ms = 10000;       // 0107 0109 011F 012F
     std::uint32_t poll_info_ms = 60000;       // 0101 0112 011C 0121; also once per link
     std::uint32_t dtc_ms = 60000;             // Modes 03, 07, 0A; also once per link after discovery
+    bool favour_key = false;                  // fast profile: 010B, 0111, 0103 before the other medium items (see fast_profile)
     unsigned max_consecutive_timeouts = 3;    // then drop the link and reconnect
     std::uint32_t discovery_retry_ms = 5000;  // retry of a failed bitmap read (for example key off)
     unsigned range_attempts = 3;              // for ranges after 0100; 0100 retries until the link ends
@@ -123,6 +124,19 @@ struct AcquisitionStats {
     std::uint64_t events_dropped = 0;
     std::uint64_t internal_errors = 0;   // a command missing from the allowlist table; nothing was sent
 };
+
+// The fast profile (#127, for a high-RPM highway run): the whole medium group (0111 010B 0104 010E 010D and the
+// short-term trims 0106 0108 and the loop status 0103) is read every second instead of every three. The priority
+// group is unchanged and always served first, the long-term trims stay at 10 s. At about 12 requests a second it needs
+// replies of roughly 60 ms each. With slower replies the link saturates: MAP (010B), throttle (0111) and the loop
+// status (0103) keep their 1 s, the other medium items stretch (an item three intervals overdue is served like a key
+// item, so none starves), and the priority group is never affected. Measured rates:
+// docs/verification-fast-profile.md. `live` selects it with MFD_OBD_FAST_PROFILE.
+inline AcquisitionConfig fast_profile(AcquisitionConfig c = {}) {
+    c.poll_medium_ms = 1000;
+    c.favour_key = true;
+    return c;
+}
 
 // The store settings that match an acquisition config: each tier's staleness follows its poll interval.
 inline ParameterConfig parameter_config(const AcquisitionConfig &c) {
@@ -468,16 +482,25 @@ private:
             name = bitmaps[next_base_ / 32];
             if (!next_base_ && !ecu_seen_) deadline = cfg_.first_deadline_ms;
         } else if (state_ == AcquisitionState::Polling) {
-            // Priority group first, then earliest due; ties go to the table order.
+            // Priority group first, then earliest due; ties go to the table order. With favour_key (fast profile) the
+            // key items 010B, 0111 and 0103 come before the rest of the medium group, and any other item that is
+            // already three intervals overdue is treated like a key item, so a saturated link stretches the others but
+            // never starves them.
+            auto rank = [&](unsigned i) {
+                if (i < priority_items) return 0;
+                if (!cfg_.favour_key) return 2;
+                const bool key = polls[i].kind == PollKind::Pid &&
+                                 (polls[i].pid == 0x0B || polls[i].pid == 0x11 || polls[i].pid == 0x03);
+                return key || now - poll_due_[i] >= 3ull * interval(i) ? 1 : 2;
+            };
             for (unsigned i = 0; i < poll_count; ++i) {
                 if (poll_due_[i] > now) continue;
                 if (polls[i].kind == PollKind::Pid && support_.supports(polls[i].pid) != true) continue;
                 if (polls[i].kind == PollKind::Dtc && !ecu_seen_) continue;  // only after a bitmap was read
                 if (pick >= 0) {
                     const auto p = static_cast<unsigned>(pick);
-                    const bool first = i < priority_items, held = p < priority_items;
-                    if (held && !first) continue;
-                    if (held == first && poll_due_[i] >= poll_due_[p]) continue;
+                    if (rank(i) > rank(p)) continue;
+                    if (rank(i) == rank(p) && poll_due_[i] >= poll_due_[p]) continue;
                 }
                 pick = static_cast<int>(i);
             }
