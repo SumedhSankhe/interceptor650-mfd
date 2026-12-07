@@ -133,7 +133,7 @@ ANCS mem t_us=<n> phase=<token> free_int=<B> largest_int=<B> min_int=<B> free_ps
   - One new file per boot: `/LOGS/LOGnnnnn.TXT`. Each line is prefixed with `+<uptime s>.<ms>`.
   - Written every 0.5 s and fsynced every 2 s; a power cut loses at most about 2 s (bench: 4 power cuts, every file ended on a complete line).
   - With no card, or an unreadable one, logging switches off. **The board never formats a card on its own.**
-- **Getting logs off without a card reader:** plug the board into the Mac or PC and run `python3 tools/bike/fetch.py`. It finds the board by its USB vendor ID, lists the logs (`sd ls`), and downloads the new ones (`sd get`) into `~/mfd-private/card/`, checking each against the board's size and CRC-32 (about 75 KB/s). Then run `python3 tools/bike/summarize.py ~/mfd-private/card/LOGnnnnn.TXT`; it maps uptime to the Royal Enfield app's clock when the file contains a time set.
+- **Getting logs off without a card reader:** plug the board into the Mac or PC and run `python3 tools/bike/fetch.py`. It finds the board by its USB vendor ID, lists the logs (`sd ls`), and downloads the new ones (`sd get`) into `~/mfd-private/card/`, checking each against the board's size and CRC-32 (about 75 KB/s). Then run `python3 tools/bike/summarize.py ~/mfd-private/card/LOGnnnnn.TXT` (an adjacent `LOGnnnnn.IMU` adds an IMU section); it maps uptime to the Royal Enfield app's clock when the file contains a time set.
 - **Console:**
   - `sd status`: logger state, file, KB written, dropped bytes.
   - `sd ls` and `sd get <name>`: used by `fetch.py`.
@@ -144,7 +144,7 @@ ANCS mem t_us=<n> phase=<token> free_int=<B> largest_int=<B> min_int=<B> free_ps
 
 `-DMFD_HEALTH_LOG=ON` (default OFF; set by `live`; needs `MFD_OBD_PHONE` and `MFD_SD_LOG`) adds `board_health.cpp`. It writes two kinds of line to the console, and so to the ride log. Nothing is shown on the display and nothing acts on a value.
 
-- **Once per boot**, right after the logger starts: `health reset_reason=<esp_reset_reason value> reset_name=<name>`.
+- **Once per boot**, right after the logger starts: `health reset_reason=<esp_reset_reason value> reset_name=<name> boot_id=<8 hex digits>` (one `esp_random()` word per boot; the same id is in the IMU sidecar header and digest, ADR-019).
 - **Every 10 s** (`mfd::health::kIntervalMs`): one `health uptime_ms=…` line with the internal heap and PSRAM (free, lifetime minimum, largest block), the on-chip temperature (the chip, not the air), the card (state, write errors, slowest write since the last line, free space) and the adapter and phone links (state, disconnects since boot, RSSI while up). A value that could not be read is `-`, never `0`. Field order and units: [`health_log.hpp`](../include/mfd/health_log.hpp), tested by `firmware/test/health_log_test.cpp`; `tools/bike/summarize.py` reads both lines.
 - **Independence:** one task at priority 1; no OBD request and no packet to the adapter or phone (the RSSI is the controller's own figure). The record, watchdog list, size cost and the bench steps still to do are in [docs/verification-health-log.md](../../docs/verification-health-log.md).
 
@@ -157,7 +157,7 @@ ANCS mem t_us=<n> phase=<token> free_int=<B> largest_int=<B> min_int=<B> free_ps
 Two build options, both default OFF and **not set in `live`**. `firmware/build.sh live-imu` is `live` plus both; `qemu-imu` is the emulator endurance image plus `MFD_IMU`. Neither is in `all` or CI. Record: [docs/verification-imu.md](../../docs/verification-imu.md). First slice only: read the QMI8658 and record raw data. No lean angle, no crash detection, nothing on the display.
 
 - `-DMFD_IMU=ON`: probes the sensor at boot (WHO_AM_I at 0x6a, then 0x6b; revision), configures ±8 g, ±1024 dps and 125 Hz, and samples it in its own task (`imu_task.cpp`, priority 3, never the LVGL lock). If the sensor does not answer the task ends after a few tries, the image runs as before and the console says `imu: state=missing`. It also adds the shared I²C bus mutex (`i2c_bus.h`) that the touch callback (`panel.c`), the RTC calls (`rtc.cpp`) and the IMU take around each transaction; without the option those are inline no-ops, so every other image is unchanged. The bus stays at 400 kHz.
-- `-DMFD_IMU_LOG=ON` (needs `MFD_IMU` and `MFD_SD_LOG`): writes the raw samples to `/LOGS/LOGnnnnn.IMU`, next to the boot's `LOGnnnnn.TXT`, about 1.6 KB/s (5.7 MB per hour). No file is created when no sensor answered. Format, rate and range are in the file's own text header. Download it with `python3 tools/bike/fetch.py` (without `--latest`, which takes only the newest name) and decode it with `python3 tools/imu/decode_imu_log.py <file> [--csv out.csv]`.
+- `-DMFD_IMU_LOG=ON` (needs `MFD_IMU` and `MFD_SD_LOG`): writes the raw samples to `/LOGS/LOGnnnnn.IMU`, next to the boot's `LOGnnnnn.TXT`, about 1.6 KB/s (5.7 MB per hour). No file is created when no sensor answered. Format, rate and range are in the file's own text header. Download it with `python3 tools/bike/fetch.py` (`--latest` takes the newest stem, its `.TXT` and `.IMU` together; ADR-019) and decode it with `python3 tools/imu/decode_imu_log.py <file> [--csv out.csv]`.
 - The portable code is `include/mfd/imu.hpp` and `include/mfd/imu_log.hpp`; the host tests are `imu_test` and `imu_log_test`.
 
 ## Tripper pod in live
