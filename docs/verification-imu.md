@@ -146,6 +146,36 @@ Source: QST *QMI8658C Datasheet*, Rev 0.6, 13 January 2021 (marked advance infor
 
 **Hypotheses, not measured.** The part's internal oscillator on this unit runs low, or its divider is not exactly the nominal ratio; the rate may scale with ODR code (110.80 × 2 = 221.6 Hz at code 5), or may not. Whether it moves with supply or temperature beyond the 2.4 °C seen here is unknown. A repeat at another ODR code, which this branch does not do, would show whether the factor is constant; it needs a configuration change and the owner's decision. Nothing was changed: the configured rate stays at code `0110`, and the log header's `odr_hz=125` is the configured value, not the measured one. Any use of the log's time axis must use the measured 110.80 sets/s (or the host time stamped on each block), not 125.
 
+### Six-position static runs (2026-12-06, owner placing the board; `LOG00031.IMU`)
+
+One continuous log, 53,625 samples over 483.9 s (no damaged blocks, no gaps, none dropped). The owner held the board screen up, screen down and on four edges (12, 3, 6 and 9 o'clock at the top) for about 40 s each, propped by hand against a support. The log was split into stationary stretches automatically (1 s windows with accelerometer standard deviation under 0.004 g, magnitude within 0.06 g of 1 g and low gyro rate), grouped by which sensor axis carried gravity. Units are the header's scale (4096 counts/g, 32 counts/dps). Readings in g are accelerometer output on that axis with that axis pointing up (+ means the output read +1 g).
+
+| Axis up | Seconds | ax (g) | ay (g) | az (g) | \|a\| (g) | gx (dps) | gy (dps) | gz (dps) | Temp (°C) |
+|---|---|---|---|---|---|---|---|---|---|
+| Z− (screen up, start) | 3–21 | −0.0073 | −0.0048 | −1.0222 | 1.0223 | −0.087 | +0.785 | −0.216 | 34.4 |
+| Z+ (screen down) | 51–95 | −0.0196 | −0.0244 | +0.9954 | 0.9959 | +0.000 | +0.418 | −0.246 | 34.2 |
+| X− | 124–152 | −0.9968 | +0.1568 | −0.0043 | 1.0090 | −0.075 | +0.529 | −0.265 | 33.4 |
+| Y− | 167–212 | −0.0231 | −1.0105 | −0.0128 | 1.0109 | +0.021 | +0.415 | −0.226 | 32.9 |
+| X+ | 264–296 | +0.9852 | −0.1032 | −0.0920 | 0.9948 | −0.072 | +0.698 | −0.195 | 32.9 |
+| Y+ | 341–375 | +0.0213 | +0.9885 | +0.0178 | 0.9889 | −0.080 | +0.627 | −0.233 | 33.1 |
+| Z− (screen up, end) | 396–482 | −0.0045 | −0.0093 | −1.0219 | 1.0220 | −0.162 | +0.758 | −0.224 | 33.2 |
+
+Other stationary stretches of the same poses agree: X− at 107–118 s (−0.9933 g, with the board still settling, gyro standard deviation up to 1 dps), X+ at 238–254 s (+0.9882 g) and 306–321 s (+0.9796 g), Y+ stretch at 380 s too short. A second screen-up stretch at 31–42 s was tilted (ax +0.060, ay +0.078 g) with the board being handled (gyro standard deviation 0.95 dps) and is excluded below. Per-run standard deviations at rest are 0.0005 to 0.001 g (accelerometer, flat poses) and 0.07 to 0.10 dps (gyro, flat poses); on the propped edge poses they are larger (up to 0.011 g and 1.0 dps), which is the support moving, not the sensor.
+
+**Accelerometer bias and scale from the ± pairs** (bias = (plus + minus)/2, scale = (plus − minus)/2 per 1 g; screen-up runs averaged, the handled stretch excluded):
+
+| Axis | Plus reading (g) | Minus reading (g) | Bias (g) | Scale (ideal 1) |
+|---|---|---|---|---|
+| X | +0.9843 (3 stretches) | −0.9951 (2 stretches) | −0.0054 | 0.9897 |
+| Y | +0.9885 | −1.0105 | −0.0110 | 0.9995 |
+| Z | +0.9954 | −1.0221 (2 runs) | −0.0133 | 1.0087 |
+
+**How far to trust these.** The edge poses were propped by hand and are tilted: the off-axis components reach 0.09 to 0.17 g (the X− pose has ay +0.157 g, about 9°), and the support moved. A tilt of θ lowers the dominant-axis reading by 1 − cos θ (1.2 % at 9°), so the X and Y scales and biases carry a systematic error of about that size and the X and Y figures are rough; the Z figures, from flat poses on the desk, are the cleanest. Single runs, one pose each (Y, and Z plus), so no repeat spread exists. The magnitude of the acceleration vector differs between poses (0.989 to 1.022 g), which a single scale and bias per axis only partly explains; it was not fitted further. This is the six-position check the issue asked for in a reduced form: it is not a calibration and no correction is applied anywhere.
+
+**Gyro bias per run** is in the table. gx −0.16 to +0.02 dps, gy +0.42 to +0.79 dps, gz −0.27 to −0.20 dps across poses at 32.9 to 34.4 °C; the earlier still run read gy +0.99 dps at 35 to 36 °C. The same pose gave gy +0.785 dps at the start and +0.758 dps at the end of the log (screen up). Sensor temperature fell from 34.4 to 32.9 °C during the run as the board was moved around (it is warmed by the board electronics). Hypotheses, not measured: gy bias depends on temperature and on orientation (g-sensitivity) and the two cannot be separated from these runs, and the board's warm-up state differs between the desk runs.
+
+**Orientation fact for the mount.** With the screen up the board reads az ≈ −1.02 g, so the sensor's +Z axis points out of the back of the board (down when the screen is up). The X and Y axes' placement on the round board (which edge each points to) was not recorded against the 12, 3, 6, 9 o'clock positions, only their sign against gravity; the order the owner used is above, but the log carries no marks.
+
 **Hypotheses, not measured**
 - Gyro bias of about 1 dps on y and 0.2 dps on z is the sensor's offset at rest; the −18.7 dps spike on z could be the desk or handling. Unknown without repeats.
 - The 2.2 % excess of the acceleration magnitude over 1 g is scale or offset error or local gravity; not separated here.
