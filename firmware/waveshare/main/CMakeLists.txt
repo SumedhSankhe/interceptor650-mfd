@@ -338,6 +338,22 @@ if(MFD_HEALTH_LOG)
     target_sources(${COMPONENT_LIB} PRIVATE board_health.cpp)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_HEALTH_LOG=1)
 endif()
+# QMI8658 motion sensor (#150, docs/verification-imu.md), both default OFF and not in `live`:
+#   MFD_IMU=ON: probe the sensor at boot (WHO_AM_I, revision), configure it, sample it in its own task. Adds the
+#     shared I2C bus mutex (i2c_bus.h) that touch, the RTC and the IMU take around each transaction. Without it
+#     those calls are inline no-ops and the image is unchanged.
+#   MFD_IMU_LOG=ON: write the raw samples to the SD card as LOGnnnnn.IMU (imu_log_task.cpp); needs MFD_IMU and MFD_SD_LOG.
+if(MFD_IMU)
+    target_sources(${COMPONENT_LIB} PRIVATE i2c_bus.c imu_task.cpp)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_IMU=1)
+endif()
+if(MFD_IMU_LOG)
+    if(NOT MFD_IMU OR NOT MFD_SD_LOG)
+        message(FATAL_ERROR "MFD_IMU_LOG needs MFD_IMU and MFD_SD_LOG")
+    endif()
+    target_sources(${COMPONENT_LIB} PRIVATE imu_log_task.cpp)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_IMU_LOG=1)
+endif()
 if(MFD_LVGL_PSRAM)
     # LVGL object memory in PSRAM, with an internal fallback
     # (docs/verification-lvgl-psram.md). The allocator macros are defined project-wide in ../CMakeLists.txt.

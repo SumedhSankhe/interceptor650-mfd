@@ -51,6 +51,7 @@ The adapter is a Vgate iCar Pro BLE 4.0, reached as a Bluetooth LE central. All 
 | `health_log.hpp` | The board health log lines (reset reason; heap, chip temperature, card and link figures every 10 s): field order, units and missing-value handling ([target README](waveshare/README.md#board-health-log-151-logging-only)) |
 | `ble_adv_gate.h` | When the phone-side advertiser may run beside the adapter link on the one Bluetooth host ([record](../docs/verification-adv-gate.md)) |
 | `uds_scan.hpp`, `uds_session.hpp` | The read-only identifier scanner used by the separate `scanner` image ([design note](../docs/research/did-scanner.md)) |
+| `imu.hpp`, `imu_log.hpp` | QMI8658 motion sensor, first slice (#150): register driver over an abstract bus, raw decoding, unit conversion, missing/stale monitor, mock provider; the compact raw record format, its encoder and the sample ring. Built into an image only with `MFD_IMU` / `MFD_IMU_LOG`, never in `live` ([record](../docs/verification-imu.md)); decoder: `tools/imu/decode_imu_log.py` |
 
 See also the [system architecture](../docs/architecture.md), [requirements](../docs/requirements.md) and [verification plan](../docs/verification.md).
 

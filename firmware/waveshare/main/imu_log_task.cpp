@@ -1,0 +1,121 @@
+// Raw IMU writer (MFD_IMU_LOG, #150): drains the sampler's ring into /sdcard/LOGS/LOGnnnnn.IMU, the compact binary
+// record defined in include/mfd/imu_log.hpp, next to the boot's LOGnnnnn.TXT.
+//
+// It does not touch sd_log.c. It waits until the console logger has mounted the card and opened its file
+// (sd_log_active()), takes the highest LOGnnnnn index in /LOGS (that is this boot's text log; sd_log.c numbers its
+// next file from the highest index of any name, so the two stay paired), and writes LOGnnnnn.IMU. No file is
+// created if no sensor answered. The card is shared with sd_log.c through the VFS; neither waits for the other
+// beyond the filesystem's own locking. The display, telemetry and the sampler never wait for this task: a stalled
+// card fills the ring and the sampler drops (and counts) samples, reported in the next block's `lost` field.
+// Like sd_log.c, data is flushed and synced every 2 s, so an ignition-off loses at most about 2 s.
+#include <dirent.h>
+#include <cstdio>
+#include <cstring>
+#include <sys/stat.h>
+#include <unistd.h>
+#include "esp_app_desc.h"
+#include "esp_log.h"
+#include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "imu_task.hpp"
+#include "sd_card.h"
+#include "sd_log.h"
+
+namespace {
+using namespace mfd::imu;
+constexpr const char *TAG = "imu_log";
+constexpr const char *dir_path = SD_MOUNT_POINT "/LOGS";
+constexpr int drain_ms = 100;
+constexpr int64_t sync_us = 2000000;
+constexpr int wait_probe_ms = 15000;
+constexpr int wait_card_ms = 60000;
+
+BlockEncoder encoder;
+char io_buffer[4096];
+
+unsigned highest_index() {
+    unsigned best = 0;
+    DIR *d = opendir(dir_path);
+    if (!d) return 0;
+    for (struct dirent *e; (e = readdir(d));) {
+        unsigned v;
+        if (std::sscanf(e->d_name, "LOG%5u", &v) == 1 && v > best) best = v;
+    }
+    closedir(d);
+    return best;
+}
+
+void writer(void *) {
+    for (int waited = 0; imu_probe_state() == ImuProbePending && waited < wait_probe_ms; waited += 100)
+        vTaskDelay(pdMS_TO_TICKS(100));
+    if (imu_probe_state() != ImuProbeOk) {
+        ESP_LOGW(TAG, "off reason=no-sensor (no file is created)");
+        vTaskDelete(nullptr);
+        return;
+    }
+    for (int waited = 0; !sd_log_active() && waited < wait_card_ms; waited += 100) vTaskDelay(pdMS_TO_TICKS(100));
+    if (!sd_log_active()) {
+        ESP_LOGW(TAG, "off reason=no-sd-log (no card, or the text log is off)");
+        vTaskDelete(nullptr);
+        return;
+    }
+    const unsigned index = highest_index();
+    char name[16], path[64];
+    std::snprintf(name, sizeof(name), "LOG%05u.IMU", index);
+    std::snprintf(path, sizeof(path), "%s/%s", dir_path, name);
+    FILE *f = std::fopen(path, "wb");
+    if (!f) {
+        ESP_LOGW(TAG, "off reason=open-failed path=%s", path);
+        vTaskDelete(nullptr);
+        return;
+    }
+    std::setvbuf(f, io_buffer, _IOFBF, sizeof(io_buffer));
+    char header[1024];
+    const esp_app_desc_t *app = esp_app_get_description();
+    const std::size_t header_len = header_text(header, sizeof(header), imu_probe_result(), app->version);
+    if (header_len == 0 || std::fwrite(header, 1, header_len, f) != header_len) {
+        std::fclose(f);
+        ESP_LOGW(TAG, "off reason=header-write-failed");
+        vTaskDelete(nullptr);
+        return;
+    }
+    ESP_LOGI(TAG, "on file=%s block_samples=%u odr=%gHz", name, static_cast<unsigned>(block_samples),
+             odr_hz(imu_probe_result().config.odr));
+    std::uint32_t blocks = 0, lost_total = 0;
+    int64_t last_sync = esp_timer_get_time();
+    for (;;) {
+        vTaskDelay(pdMS_TO_TICKS(drain_ms));
+        LogSample s;
+        while (imu_ring().pop(s)) {
+            if (encoder.add(s)) {
+                const std::size_t n = encoder.take();
+                if (std::fwrite(encoder.data(), 1, n, f) != n) {
+                    std::fclose(f);
+                    ESP_LOGW(TAG, "off reason=write-failed blocks=%u", static_cast<unsigned>(blocks));
+                    vTaskDelete(nullptr);
+                    return;
+                }
+                ++blocks;
+            }
+        }
+        // Samples the sampler had to drop (a stalled card filled the ring) are reported with the next block.
+        if (const std::uint32_t dropped = imu_ring().take_dropped()) {
+            encoder.note_lost(dropped);
+            lost_total += dropped;
+            ESP_LOGW(TAG, "dropped=%u total=%u", static_cast<unsigned>(dropped), static_cast<unsigned>(lost_total));
+        }
+        const int64_t now = esp_timer_get_time();
+        if (now - last_sync >= sync_us) {
+            std::fflush(f);
+            fsync(fileno(f));
+            last_sync = now;
+        }
+    }
+}
+} // namespace
+
+void imu_log_start(void) {
+    // Priority 1, as sd_log.c's writer, so the card never competes with the display or the links.
+    if (xTaskCreate(writer, "imu_log", 4096, nullptr, 1, nullptr) != pdPASS) ESP_LOGW(TAG, "off reason=task-not-created");
+}

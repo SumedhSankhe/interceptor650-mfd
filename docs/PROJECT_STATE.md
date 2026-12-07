@@ -6,6 +6,10 @@ Last updated: 2026-12-06 Pacific, night: Wi-Fi maintenance mode merged (#149) an
 
 Logging only, owner-authorized as an exception to the hardware-validation freeze: PR #152 adds `MFD_HEALTH_LOG` (on in `live`): the reset reason once per boot and a 10 s health line in the ride log. Built; first run on the board on 2026-12-06 evening inside the merged `live` (reset-reason line and 10 s health lines seen on the console and in the ride log, `sd_werr=0`; the owner's bench steps in the record were not run as written). Record, watchdog audit and the owner's bench steps: [verification-health-log.md](verification-health-log.md).
 
+## Motion sensor capture, first slice (#150, 2026-12-06 Pacific)
+
+PR #153 (open, not merged) reads the QMI8658 and records its raw data behind `MFD_IMU` and `MFD_IMU_LOG`, both off in `live`; host tests and the emulator only, no board evidence. Record and the not-verified list: [verification-imu.md](verification-imu.md).
+
 ## Navigation display changes (#136–#139, 2026-12-05 Pacific)
 
 Owner decisions and their evidence are in the [gen3 record](research/mfd-hmi-gen3.md#cruise-view-owner-decisions-2026-12-05) (Hybrid relayout, Cruise view, and the Navigation bottom line). These changes were made outside the hardware-validation freeze, at the owner's request. All four PRs are merged into `main`.

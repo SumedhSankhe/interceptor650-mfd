@@ -1,0 +1,161 @@
+# QMI8658 motion sensor: raw capture, first slice (#150)
+
+Recorded 2026-12-06 (Pacific) for the first slice of issue #150, which the owner approved the same day as an exception to the hardware-validation freeze. **Host tests and the emulator only: no board was flashed, no serial port was opened, and nothing in this record is a measurement of the sensor.** What this slice adds: the sensor read by project firmware behind two build options that are off in `live`, and its raw data recorded to the SD card. Out of scope and not started: lean angle, acceleration or braking processing, crash detection, vibration analysis, anything on the display, mounting calibration, bias and scale measurement. The IMU row of the [capability matrix](verification.md#current-waveshare-capability-matrix) stays CONDITIONAL until board evidence exists.
+
+## Sources
+
+Every register address, bit position, code and scale factor in the firmware comes from one place, the Waveshare example driver, repository `waveshareteam/ESP32-S3-Touch-AMOLED-1.43` at commit `39154b69667ae35597c326768c9811de727f7e3f` (the commit `firmware/docker` pins), files `examples/esp-idf/03_I2C_QMI8658/components/qmi8658c/qmi8658c.h` and `qmi8658c.c`. The tree `firmware/build.sh` keeps (`examples/esp-idf/07_LVGL_Test/components`) does not contain that example, so the files were read from the same pinned commit with `gh api`. **The QST QMI8658C data sheet was not consulted**: it is not in the repository and no revision of it has been confirmed. Nothing below is taken from memory of the data sheet.
+
+| Item | Value | Where in the vendor files |
+|---|---|---|
+| Registers | WHO_AM_I 0x00, revision 0x01, CTRL1 0x02, CTRL2 0x03, CTRL3 0x04, CTRL5 0x06, CTRL7 0x08, STATUS0 0x2E, timestamp 0x30–0x32, temperature 0x33–0x34, Ax…Gz 0x35–0x40 (16 bits each, low byte first) | `enum Qmi8658Register` (decimal there), `qmi8658_read_sensor_data`, `qmi8658_readTemp`, `qmi8658_read_timestamp` |
+| Identity | WHO_AM_I must read 0x05 | `qmi8658_get_id` |
+| Addresses | 0x6a (`QMI8658_SLAVE_ADDR_L`) and 0x6b (`_H`) | `qmi8658c.h`, `qmi8658_get_id` |
+| CTRL2 / CTRL3 | range code `<< 4` \| output-rate code; bit 7 self-test (left clear) | `enum qmi8658_AccRange`, `qmi8658_GyrRange`, `qmi8658_config_acc/gyro` |
+| Output-rate codes | 0 = 8000 Hz … 4 = 500, 5 = 250, 6 = 125, 7 = 62.5, 8 = 31.25 Hz (same codes for both sensors) | `enum qmi8658_AccOdr`, `qmi8658_GyrOdr` |
+| Scale | accelerometer 16384, 8192, 4096, 2048 counts/g for ±2, 4, 8, 16 g; gyroscope 2048 … 16 counts/dps for ±16 … ±2048 dps; temperature raw/256 = °C | `ssvt_a`, `ssvt_g`, `qmi8658_readTemp` |
+| Sensor enables | CTRL7 bit 0 accelerometer, bit 1 gyroscope | `QMI8658_ACC_ENABLE`, `_GYR_ENABLE`, `qmi8658_enableSensors` |
+| Data ready | STATUS0 `& 0x03` | `qmi8658_read_xyz` |
+| Init order | sensors off, CTRL2, CTRL3, CTRL5, sensors on, 1 ms | `qmi8658_config_reg`, `qmi8658_enableSensors` |
+
+The tests check these values against the vendor's decimal register numbers and its `1<<14`… scale factors (`firmware/test/imu_test.cpp`).
+
+**Values the vendor files give without a meaning, and one deliberate difference.** The vendor writes CTRL1 = `0x60 | INT1_ENABLE | INT2_ENABLE` (0x78). The files do not say what 0x60 means. The firmware writes 0x60 and leaves the two interrupt enables (0x08, 0x10) clear because INT (GPIO8) is not used; this is a change from the vendor's value and is untested on the board (see Not verified). CTRL5 is written 0x00 (both low-pass filters off), which is what the vendor's two configure functions leave when called with the filter disabled.
+
+**Deliberately not done, because the sources give no safe account of them:** the vendor's soft reset (register 0x60), its on-demand gyroscope calibration (about 2 s, needs the unit still, and changes the bias the bench work is meant to measure), the CTRL8 write, the FIFO and the CTRL9 commands, self-test, and any conversion of the sensor timestamp (its unit is not stated, so it is logged raw).
+
+**Address finding.** The vendor's example I²C helper (`I2C_writr_buff(0x6b, …)` in `qmi8658c.c`) uses 0x6b, while `hardware/README.md` and the USB bench record the sensor answering at 0x6a under the factory app. The firmware probes 0x6a first, then 0x6b, and records the address that answered in the log header and the console. Which one the board uses under project firmware is not verified.
+
+## What was chosen
+
+| Setting | Value | Why |
+|---|---|---|
+| Accelerometer range | ±8 g (4096 counts/g, 0.244 mg per count) | The vendor's own default pair (`qmi8658_config_reg(0)`). No measurement of the motorcycle exists to justify a narrower range, and headroom avoids clipping while the signal is unknown. |
+| Gyroscope range | ±1024 dps (32 counts/dps, 0.031 dps per count) | Same: the vendor default. Resolution is ample for later lean-angle work; the range is wide enough that a tip-over would not clip. |
+| Output rate | 125 Hz, both sensors | The vendor's table has no 100 Hz; 125 Hz is the entry nearest the 100 Hz in #150 (the vendor's own default is 250 Hz). It halves the 250 Hz volume while keeping a 62.5 Hz Nyquist limit, enough for the first uses (acceleration, lean, event timing). **It is not enough for engine vibration** (see Log size); that is a later owner decision. |
+| Filters | off | The raw record should show what the sensor produced; filtering can be done offline. |
+| Sampling | one task, polled every 4 ms (twice per output period) | The sensor and the MCU clocks are not synchronised; one poll per period would sooner or later skip a sample. The cost: if reading the data does not clear the ready flag, the extra poll logs a re-read of the same sample (see Not verified). |
+
+Range and rate are `Config` in `imu.hpp`; changing them is one line, and the log header records what was written and what read back.
+
+## Bus design
+
+The shared bus (port 0, GPIO47/48, 400 kHz, set in `panel.c`) is unchanged and stays at 400 kHz. Today the only serialization is the LVGL lock: the touch callback runs inside it and the RTC callers hold it (`rtc.hpp`). Sampling an IMU at 125 Hz under that lock would add 125 lock acquisitions per second to the rendering path, so the sampler does not take it.
+
+- A bus mutex (`i2c_bus.h`, `i2c_bus.c`): `mfd_i2c_lock(timeout_ms)` / `mfd_i2c_unlock()`. The touch callback takes it around `getTouch` (20 ms wait; on timeout that poll reports "released"), every RTC function takes it around its transfers (50 ms wait; on timeout it returns `ESP_ERR_TIMEOUT`; `rtc_set` holds it for its whole stop, write, release sequence), and the IMU's bus adapter takes it around each transaction (20 ms wait).
+- Lock order: a caller holding the LVGL lock may then take the bus lock; the IMU task takes only the bus lock and never the LVGL lock, so there is no cycle. The mutex is not recursive; `rtc.cpp` uses an unlocked internal helper where one public call used to call another.
+- **Without `MFD_IMU` the three functions are inline no-ops** (`lock` returns true), so `live` and every other image keep the LVGL lock as their only serialization. Evidence below.
+- Wire time, calculated (not measured): at 400 kHz a byte with its acknowledge is 9 bits, 2.5 µs per bit. A status read is 4 bytes plus start and stop, about 98 µs; the 17-byte burst read is 20 bytes, about 458 µs. At 250 status polls and 125 bursts a second that is about 82 ms per second, 8.2 % of the bus, plus driver overhead. Touch reads every LVGL input poll and the RTC reads at boot and on demand use far less. Whether this delays touch is a bench measurement.
+
+## Provider
+
+`include/mfd/imu.hpp` (portable, no RTOS, rendering or logging; time is an argument):
+
+- `RawSample`: six `int16` counts, the 24-bit sensor timestamp and the temperature count, kept exactly. `decode_burst` decodes registers 0x30–0x40.
+- Conversion to units is separate: `to_g(counts, AccRange)`, `to_dps(counts, GyrRange)`, `to_celsius(counts)`, using the cited scale factors. It needs the range, which the log header and `Config` carry.
+- `Monitor` holds the state. **Missing**: no sample since boot (the probe failed, or nothing read yet). **Ok**: the newest sample is at most 10 output periods old (80 ms at 125 Hz; a design choice, not a measured limit). **Stale**: a sample was taken but none for longer than that. A Stale or Missing reading still carries the last real sample (all zero while Missing); callers must test the state first.
+- `Provider` is the poll interface; `Qmi8658` is the register-level driver over an abstract `Bus`; `MockProvider` produces deterministic synthetic samples with `source() == Mock` and can be told to fail or drop out. The driver never configures a part whose WHO_AM_I is not 0x05.
+
+Firmware (`MFD_IMU`, `imu_task.cpp`): the task probes at boot (three attempts per address, retried three times 200 ms apart, because the sensor's power-up time is not in the sources used), prints `imu: probe ok address=… who_am_i=… revision=… … verified=…` or `imu: state=missing …`, then samples. If the sensor does not answer the task ends and the image runs as before. It prints `imu: state=…` on a state change and a status line every 60 s; nothing is shown on the display.
+
+## Raw log
+
+`MFD_IMU_LOG` (needs `MFD_IMU` and `MFD_SD_LOG`; `imu_log_task.cpp`) writes `/LOGS/LOGnnnnn.IMU`, next to the boot's `LOGnnnnn.TXT`. It does not touch `sd_log.c`: it waits for the text log to be active, takes the highest `LOGnnnnn` index in `/LOGS` (this boot's text log; `sd_log.c` numbers the next file from the highest index of any name, so they stay paired), and creates no file if no sensor answered. `sd ls` lists it and `sd get LOGnnnnn.IMU` sends it, unchanged. The ring between the sampler and the writer holds 256 samples (2 s); if the card stalls longer, samples are dropped, counted, and reported in the next block. Data is flushed and synced every 2 s, like the text log.
+
+**Format** (defined in `include/mfd/imu_log.hpp`): a text header of `key=value` lines ending with `data=blocks`, then binary blocks of 25 samples (200 ms at 125 Hz). A block is a 17-byte header (sync 0xA5, count, block number, host milliseconds, first and last sensor timestamp, temperature, samples lost before it), the samples as `i16` little-endian ax, ay, az, gx, gy, gz (12 bytes each), and a CRC-16/CCITT-FALSE. The header records the format version, the address, WHO_AM_I and revision as read, range and scale (`acc_range_g`, `acc_lsb_per_g`, `gyr_range_dps`, `gyr_lsb_per_dps`), `odr_hz`, the five control registers as read back, `config_verified`, the block and sample size, the axis note (`sensor_frame,mounting_not_calibrated`) and the app version. Raw counts are stored; physical units are computed from the header, never stored.
+
+**Size.** Plain text at 100 Hz is about 20 MB per hour (an estimate made when this slice was scoped, about 55 bytes a line), against about 10 MB for today's whole log. The binary block is 319 bytes per 25 samples, 12.76 bytes per sample (5.7 % overhead for sync, timestamps, CRC and loss counting):
+
+| Output rate | Bytes per second | MB per hour (10^6) |
+|---|---|---|
+| 31.25 Hz | 399 | 1.44 |
+| 62.5 Hz | 798 | 2.87 |
+| **125 Hz (chosen)** | **1,595** | **5.74** |
+| 250 Hz | 3,190 | 11.48 |
+| 500 Hz | 6,380 | 22.97 |
+
+Alternatives considered and not taken: a lower logged rate with min/max per window (smaller, but loses the waveform that every later idea is to be developed from); a compressed form such as deltas with variable-length integers (it could well halve the volume, but nothing says how compressible real data is, and it adds a decoder that must be right; it can be added behind the format version once a real log exists); a text form (above). Engine vibration of a parallel twin lies well above 62.5 Hz at running speed, so a vibration study needs 500 Hz or more, about 23 MB per hour with this format; that is a separate decision.
+
+The decoder is `tools/imu/decode_imu_log.py`: it converts with the file's own header scale, reports CRC failures, skipped blocks, samples the board dropped, the host-time rate against the declared rate and identical consecutive samples, and writes a CSV on request. `tools/bike/fetch.py` downloads the file with the others, but its `--latest` option takes the newest name, which sorts to the `.TXT`: fetch without it.
+
+## Results
+
+### Host tests
+
+Run in the project's pinned image (`mfd-idf:dev`, the same ESP-IDF v5.5.6 container as the builds, g++ of Ubuntu 24.04) with `g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/include`:
+
+| Command | Result |
+|---|---|
+| `imu_test` | `imu_test: ok` |
+| `imu_log_test` | `imu_log_test: ok` |
+| every test in `firmware/test` (28 files, including the two above) compiled with the flags above and run | all passed |
+| `python3 -I -m unittest discover -s tools/imu -p "test_*.py"` | 18 tests, OK |
+| `python3 -I -m unittest discover -s firmware -p "test_*.py"` | 35 tests, OK (includes the variant table and manifest tests) |
+
+What they cover: register constants against the vendor values; the 17-byte burst decode; the scale factors at every range (full scale times scale is exactly the 16-bit range) and unit conversion; the missing, ok and stale monitor, including that stale follows the output rate; the driver's exact write sequence over a fake register-file bus, the probe at 0x6a and 0x6b, an unknown WHO_AM_I never configured, no write to the reset, CTRL8 or CTRL9 registers, polling (no data, either ready bit, bus error); the mock provider, deterministic and with failures and dropout; the encoder and block decoder round trip including partial blocks, loss saturation, block-number wrap, and rejection of every single flipped bit; the sample ring (full ring drops and counts, never overwrites, wraps); a golden block whose bytes were produced by an independent Python encoder and are checked by both the C++ encoder test and the Python decoder test. The fake bus is a register file, not a model of the part.
+
+### Emulator
+
+Which emulator models what: the [virtual-targets record](verification-virtual.md) already states that Espressif QEMU has no I²C controller on the ESP32-S3 (transfers time out) and that esp-emu has an I²C master with register-file devices only when given `--i2c-dev`, with an absent address NACKing. Neither models a QMI8658 or any device at 0x6a by default. Images: `qemu-imu`, the QEMU endurance image plus `MFD_IMU`, built by `firmware/build.sh qemu-imu`; baseline `qemu-endurance` built from `main` (`7e4dca2`). esp-emu v1.3.0 (SHA-256 `b4b7a4b5…feac2`, checked), QEMU `esp_develop_9.2.2`, both through `firmware/virtual/espemu_run.sh` and `qemu_run.sh` in the pinned container with no network and no devices.
+
+| Run | Result | File |
+|---|---|---|
+| esp-emu, no device at 0x6a, 60 s | Boots. `imu: state=missing no device answered at 0x6a or 0x6b; image continues without it` at 888 ms. `clock: rtc=bus-error error=ESP_FAIL` as on `main`; the 60 per-tick `labels=` lines are identical to `main`'s (same checksum); 61 refreshes each. The log differs from `main`'s only in compile time, image segment sizes, the heap start address and the one `imu:` line. Free internal heap at tick 1: 96,963 B against 97,323 B on `main` (the finished task's stack; the 125 Hz ring exists only with `MFD_IMU_LOG`). | `docs/evidence/2026-12-06-imu/espemu-qemu-imu-console.txt` |
+| QEMU, no controller, 60 s | Boots. `imu: state=missing …` at 2,418 ms (each transfer waits out its timeout). `clock: rtc=bus-error error=ESP_ERR_TIMEOUT` as on `main`. 58 ticks each; one of the first 55 `labels=` lines differs from `main`'s (tick 19, the mock timeline's phase against QEMU's unsynchronised clock; not an IMU effect), the log otherwise differs only as above. | `qemu-qemu-imu-uart.txt` |
+| esp-emu with a register file at 0x6a (`--i2c-dev 0:0x6a,fill=0,reg=0x00=0x05,reg=0x01=0x7c,reg=0x2e=0x03,reg=0x39=0x00,reg=0x3a=0x10`), 75 s | **An emulator model of a register file, not the sensor.** `imu: probe ok address=0x6a who_am_i=0x05 revision=0x7c acc=+-8g gyr=+-1024dps odr=125Hz verified=1 ctrl1=0x60 ctrl2=0x26 ctrl3=0x66 ctrl5=0x00 ctrl7=0x03`, then `state=ok`. The file stores writes, so the read-back matched. Because the model's STATUS0 is a constant 0x03, every 4 ms poll finds data: 15,001 samples in 60 s (250 a second), which shows the polling rate and the "re-read" case, not a sensor rate. The RTC still reads as a bus error; touch is not polled in the emulator image. | `espemu-qemu-imu-regfile-console.txt` |
+
+What the emulator does not show: the real part's answers, the logging path (the emulator images have no SD card, so `MFD_IMU_LOG` is covered by the host tests and the build only), touch behaviour (the virtual panel image skips touch polling), real bus timing or any contention. The comparison with `main` is the record that an IMU-less run changes nothing visible; it is not a timing comparison.
+
+### Builds
+
+`firmware/build.sh live live-imu qemu-imu`, from a clean checkout at `85e688e94665a1019798008beefa371aa62aa4dd` (`dirty: false`, version `v0.1.0-26-g85e688e94665`), container `interceptor650-mfd-idf:ctx-a6b159735be447f3`, ESP-IDF v5.5.6, vendor commit `39154b6`. The `main` baseline is `7e4dca2`, built the same way (version `v0.1.0-23-g7e4dca202cce`).
+
+| Image | App size (B) | App SHA-256 | Notes |
+|---|---|---|---|
+| `live` at this commit | 2,343,248 | `b89aaf3238009aeb88aec8b28fbce09b01617442ffb4b3f06559d714aa61aabb` | `sha256_excluding_build_time` `2027e53c…b549` |
+| `live` at `main` `7e4dca2` | 2,343,248 | `513d13db38e021183a83b6f86de4d056e04f538cd7f9a4e6ba9d249446c4bf44` | `sha256_excluding_build_time` `1bc27601…baaf` |
+| `live-imu` (`MFD_IMU`, `MFD_IMU_LOG`) | 2,349,888 | `0f27da906df1ec2397da63ed2b49cebddc8a84665fdcf45131bf12685a4c3a7b` | **+6,640 B (+0.28 %) over `live`**; 74.7 % of the 3,145,728 B application partition |
+| `qemu-imu` | 975,152 | `cfb849c053b35b5c3b72dbf588d30a9c9325d8d4c50e6cc002282b9c27d5297b` | emulator only; +4,000 B over `main`'s `qemu-endurance` (971,152) |
+
+The app SHA-256 changes on every rebuild (compile time is embedded); the manifests are in `firmware/waveshare/builds/<variant>/mfd-build-manifest.json` (not committed). `live-imu` adds static RAM: the 256-sample ring (about 6 KB), the 3 KB encoder buffer, a 4 KB file buffer and two task stacks (4 KB each) are the largest; the internal-heap floor under `live-imu` is not measured.
+
+**`live` is unchanged in behaviour; its bytes are not identical.** `live` at this commit and at `main` have the same size, the same `sdkconfig` SHA-256 (`687658c4…730e9b`), and symbol tables whose 6,838 uniquely named symbols all have the same sizes. Compared instruction by instruction (`objdump -d` of both ELFs, 295,288 lines each), exactly 18 instructions differ, every one a `movi` of a constant between 0x10a and 0x28e: the source line numbers that `assert` and `ESP_ERROR_CHECK` embed in `panel.c`, moved by the lines added there (4 near the top, 9 after the touch callback). Other differences are the version string, build time and digests. The no-op lock calls compile away. This is a reading of the disassembly, not a bench result.
+
+## Findings for the owner
+
+- The vendor example uses address 0x6b; the board answered at 0x6a under the factory app. The firmware tries both and logs which answered.
+- `tools/bike/fetch.py --latest` would fetch only the `.TXT` of a boot, because `.IMU` sorts before `.TXT`; and it labels only the text log as "current". Fetch without `--latest`. Not changed here, since it belongs to the logging path another branch is editing.
+- `live-imu` repeats `live`'s options in the variant table; if `live`'s line changes, `live-imu` needs the same change.
+
+## Not verified
+
+Everything below needs the board, which this work did not touch. Owner direction (2026-12-06): #150 stays open until the hardware is wired in, mounted on the bike and tested there; the real testing happens on the bike. This PR is the first slice and does not close it.
+
+### (a) Bench checks, after the hardware is integrated
+
+- The real WHO_AM_I and revision under project firmware (0x05 and 0x7c under the factory app), and the address, 0x6a or 0x6b.
+- That the written configuration works as the vendor's does, in particular CTRL1 = 0x60 without the interrupt enables, no soft reset and no CTRL8 write; and that the read-back matches.
+- Whether the sensor needs a power-up wait longer than the three probe attempts allow.
+- Whether reading the data clears the STATUS0 ready flag. If it does not, the 4 ms poll logs re-reads (a host rate near 250 Hz and many identical consecutive samples in the decoder's summary; the log would be about 11.5 MB per hour, not 5.7). Whether the accelerometer and gyroscope ready bits set together (the vendor accepts either).
+- The unit of the sensor timestamp (logged raw).
+- Bus timing with touch active: that touch never misses a poll, that the mutex waits stay short, that the 8 % wire occupancy does not disturb the RTC or touch, and the effect on frame times.
+- Bias and scale in six orientations at rest, with the raw readings kept; temperature drift; noise.
+- Writing at 125 Hz to the real card on the bench: dropped-sample counts, SD write stalls, and `sd get` of a multi-megabyte `.IMU` over USB.
+
+### (b) On-bike tests, once the unit is wired and mounted
+
+- The mounting orientation of the sensor frame against the motorcycle (the log's axes are the sensor's).
+- Vibration level and content, and whether 125 Hz is usable for any of it.
+- A recorded ride: the `.IMU` log of a real ride, its usable signal, and dropped samples over the ride.
+- Log size in real use against the calculated 5.74 MB per hour.
+- The memory floor in real use: internal-heap and stack low-water of `live-imu` against `live` (`resource_monitor`) with the sampler and the writer running; only static additions and the emulator's free heap are recorded here.
+- A power cut at ignition-off: how much of the `.IMU` tail is lost (the design flushes every 2 s, as the text log does; see the [power-loss research](research/sd-logger-power-loss.md)).
+
+## Board steps for the owner, later
+
+1. Build `firmware/build.sh live-imu`; flash the app only (as for `scanner`: bench kind, `live` partition layout), with a card fitted. Keep `live` as the image of record.
+2. Boot with the unit still. The console should print `imu: probe ok address=0x6a …` (or `0x6b`); record the line, including `verified=`. Then `LOGnnnnn.IMU` should appear beside the boot's text log.
+3. Rest the unit in six orientations (each face up) for about a minute each, noting the times; download with `python3 tools/bike/fetch.py` (no `--latest`) and `python3 tools/imu/decode_imu_log.py <file> --csv <out>`. Check the host rate, repeated samples and dropped samples in the summary first.
+4. Handle the touch screen continuously for a few minutes while it logs; compare touch behaviour and the `bench` frame times with `live`.
+5. Capture the heap and stack low-water lines of `live-imu` against `live` over a normal session.
+6. Only then decide the range and rate for the vibration question and which of the four ideas to build.
