@@ -113,6 +113,111 @@ class ParseTest(unittest.TestCase):
         self.assertEqual([b.seq for b in log.blocks], [0, 2])
 
 
+PAIRED_HEADER = HEADER.replace(b"app=test\n", b"app=test\nboot_id=1a2b3c4d\ntext_log=LOG00049.TXT\n")
+
+
+def run_block(seq, ts_first, span, n=25, host_ms=None):
+    """A block of n samples whose first and last sensor timestamps are span counts apart (n - 1 for a clean block)."""
+    return block_of(seq, n=n, host_ms=1000 + 226 * seq if host_ms is None else host_ms,
+                    ts_first=ts_first & 0xFFFFFF, ts_last=(ts_first + span) & 0xFFFFFF)
+
+
+class PairingHeaderTest(unittest.TestCase):
+    """ADR-019: boot_id= and text_log= are additive header keys; files without them still decode."""
+
+    def test_paired_header_is_read(self):
+        log = d.parse(PAIRED_HEADER + block_of(0))
+        self.assertEqual((log.boot_id, log.text_log), ("1a2b3c4d", "LOG00049.TXT"))
+        self.assertEqual(log.header["mfd_imu_log"], "1")  # no version bump
+        self.assertIn("boot_id 1a2b3c4d  text_log LOG00049.TXT", d.summary(log))
+
+    def test_old_header_still_decodes(self):
+        log = d.parse(HEADER + block_of(0))
+        self.assertEqual((log.boot_id, log.text_log), (None, None))
+        self.assertIn("boot_id (not in this file)  text_log (not in this file)", d.summary(log))
+
+
+class JumpsTest(unittest.TestCase):
+    """Sensor-timestamp jumps inside and between blocks (the gap the 2026-12-07 soak found: the decoder reported 0 gaps
+    for a file with a 110-set outage inside one block)."""
+
+    def stream(self, *blocks):
+        return d.parse(HEADER + b"".join(blocks))
+
+    def test_clean_stream_has_no_events(self):
+        log = self.stream(*(run_block(i, 1000 + 25 * i, 24) for i in range(6)))
+        self.assertEqual((log.jumps.step, log.jumps.events), (1, []))
+        self.assertIn("0 with missing sets (0 sets)", d.summary(log))
+
+    def test_outage_inside_a_block_is_reported(self):
+        # The soak's block 38974: 25 samples across 135 sets, so 110 sets were never read. The `lost` field is 0.
+        log = self.stream(run_block(0, 1000, 24), run_block(1, 1025, 134), run_block(2, 1160, 24))
+        self.assertEqual(log.lost_samples, 0)
+        self.assertEqual(len(log.jumps.events), 1)
+        e = log.jumps.events[0]
+        self.assertEqual((e.where, e.seq, e.missing, e.repeated), ("in-block", 1, 110, 0))
+        text = d.summary(log)
+        self.assertIn("jumps in-block: 1 with missing sets (110 sets", text)
+        self.assertIn("block 1 (board time 1.226 s): 110 sets never read", text)
+        self.assertIn("samples dropped by the board 0", text)  # a different count, unchanged
+
+    def test_a_set_read_twice_is_reported_as_repeated(self):
+        log = self.stream(run_block(0, 1000, 24), run_block(1, 1025, 23), run_block(2, 1049, 24))
+        self.assertEqual([(e.where, e.missing, e.repeated) for e in log.jumps.events], [("in-block", 0, 1)])
+        self.assertIn("1 with repeated sets (1 sets)", d.summary(log))
+
+    def test_jump_between_blocks(self):
+        # Block 1 starts 10 counts after block 0's last sample: 9 sets in between were never read.
+        log = self.stream(run_block(0, 1000, 24), run_block(1, 1034, 24), run_block(2, 1059, 24))
+        self.assertEqual([(e.where, e.seq, e.missing) for e in log.jumps.events], [("between-blocks", 1, 9)])
+
+    def test_repeat_across_a_block_boundary(self):
+        log = self.stream(run_block(0, 1000, 24), run_block(1, 1024, 24))  # first sample of 1 == last of 0
+        self.assertEqual([(e.where, e.repeated) for e in log.jumps.events], [("between-blocks", 1)])
+
+    def test_24_bit_wrap_is_not_a_jump(self):
+        start = 0xFFFFFF - 30
+        log = self.stream(*(run_block(i, start + 25 * i, 24) for i in range(4)))
+        self.assertEqual(log.jumps.events, [])
+
+    def test_block_number_gap_is_damage_not_a_timestamp_jump(self):
+        log = self.stream(run_block(0, 1000, 24), run_block(2, 1050, 24))
+        self.assertEqual(log.seq_gaps, 1)
+        self.assertEqual(log.jumps.events, [])
+
+    def test_a_step_that_is_not_a_whole_number_switches_the_analysis_off(self):
+        log = self.stream(*(block_of(i, ts_first=i * 100, ts_last=i * 100 + 36) for i in range(4)))  # 1.5 counts/sample
+        self.assertIsNone(log.jumps.step)
+        self.assertEqual(log.jumps.events, [])
+        self.assertIn("not analysed", d.summary(log))
+
+    def test_larger_whole_step_is_used(self):
+        # 40 counts per sample (as the existing summary test): a jump is measured in sets, not counts.
+        blocks = [run_block(0, 0, 24 * 40), run_block(1, 25 * 40, 24 * 40 + 3 * 40), run_block(2, 25 * 40 + 27 * 40 + 160, 24 * 40)]
+        log = self.stream(*blocks)
+        self.assertEqual(log.jumps.step, 40)
+        self.assertEqual([(e.where, e.missing) for e in log.jumps.events], [("in-block", 3), ("between-blocks", 3)])
+
+    def test_backwards_timestamp_is_counted_not_invented(self):
+        log = self.stream(run_block(0, 5000, 24), run_block(1, 100, 24), run_block(2, 125, 24))
+        self.assertEqual(log.jumps.backwards, 1)
+        self.assertEqual(log.jumps.events, [])
+
+    def test_cli_exit_code_reports_missing_sets(self):
+        data = HEADER + run_block(0, 1000, 24) + run_block(1, 1025, 134) + run_block(2, 1160, 24)
+        code, text, _ = CliTest().run_main(data)
+        self.assertEqual(code, 1)
+        self.assertIn("110 sets never read", text)
+        code, _, _ = CliTest().run_main(HEADER + run_block(0, 1000, 24) + run_block(1, 1025, 23) + run_block(2, 1048, 24))
+        self.assertEqual(code, 0)  # a repeated set is noted, not a gap
+
+    def test_log_helpers_for_the_summarizer(self):
+        log = self.stream(*(run_block(i, 1000 + 25 * i, 24, host_ms=1000 + 250 * i) for i in range(5)))
+        self.assertEqual(log.samples, 125)
+        self.assertEqual(log.host_span_ms, 1000)
+        self.assertAlmostEqual(log.measured_rate, 100.0)  # 100 samples before the last block in 1.000 s
+
+
 class ConversionTest(unittest.TestCase):
     def test_rows_convert_with_the_headers_scale(self):
         data = HEADER + encode_block(0, [(4096, -4096, 2048, 32, -32, 16)], temperature=25 * 256)

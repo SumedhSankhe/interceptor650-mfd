@@ -66,6 +66,35 @@ void test_header() {
     assert(header_text(buf, sizeof(buf), p, nullptr) > 0 && std::string(buf).find("app=unknown\n") != std::string::npos);
 }
 
+// ADR-019: the header may carry boot_id= and text_log= after app= and before the terminator; without them it is the
+// header #153 wrote (version 1 either way).
+void test_header_pairing() {
+    Probe p;
+    p.ok = true;
+    p.address = 0x6b;
+    p.who_am_i = 0x05;
+    p.revision = 0x7c;
+    p.config = default_config;
+    p.config_verified = true;
+    char plain[1024], paired[1024];
+    const std::size_t plain_n = header_text(plain, sizeof(plain), p, "v-test");
+    const Pairing pairing{0x0000abcdu, "LOG00049.TXT"};
+    const std::size_t paired_n = header_text(paired, sizeof(paired), p, "v-test", &pairing);
+    assert(plain_n > 0 && paired_n > plain_n);
+    const std::string a(plain), b(paired);
+    assert(a.find("boot_id=") == std::string::npos && a.find("text_log=") == std::string::npos);
+    assert(b.find("app=v-test\nboot_id=0000abcd\ntext_log=LOG00049.TXT\ndata=blocks\n") != std::string::npos);
+    assert(b.find("mfd_imu_log=1\n") == 0);
+    // Only the two keys differ.
+    assert(b.size() - a.size() == std::strlen("boot_id=0000abcd\ntext_log=LOG00049.TXT\n"));
+    // A boot id with no text log name still prints the id; a name that is too long is refused, not cut.
+    const Pairing id_only{0xffffffffu, nullptr};
+    assert(header_text(paired, sizeof(paired), p, "v-test", &id_only) > 0);
+    assert(std::string(paired).find("boot_id=ffffffff\ndata=blocks") != std::string::npos);
+    const Pairing too_long{1u, "LOG00049.TXT.and.a.very.long.name.that.cannot.be.a.fat.name.at.all.0123456789"};
+    assert(header_text(paired, sizeof(paired), p, "v-test", &too_long) == 0);
+}
+
 void test_golden_block() {
     BlockEncoder enc;
     assert(!enc.add(make(1, -2, 3, -4, 5, -6, 0x000010, 0x01020304)));
@@ -183,6 +212,7 @@ void test_size_budget() {
 int main() {
     test_crc();
     test_header();
+    test_header_pairing();
     test_golden_block();
     test_round_trip();
     test_sequence_wraps();

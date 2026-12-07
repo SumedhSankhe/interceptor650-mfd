@@ -19,8 +19,10 @@ Separation used below: *measurement* is something read from a build or a run; *d
 One line at boot, early in the log:
 
 ~~~text
-health reset_reason=<esp_reset_reason() value> reset_name=<name>
+health reset_reason=<esp_reset_reason() value> reset_name=<name> boot_id=<8 hex digits>
 ~~~
+
+`boot_id` was added by ADR-019 (2026-12-07): one `esp_random()` word per boot, repeated in the IMU sidecar header and digest so the files of one boot can be paired. Lines written before then end after `reset_name`.
 
 One line every `kIntervalMs` = 10,000 ms (field order is fixed). Fields in order: `uptime_ms`, `int_free`, `int_min`, `int_big` (internal 8-bit heap: free, lifetime minimum, largest free block, bytes), `psram_free`, `psram_min`, `psram_big`, `chip_temp_c`, `sd`, `sd_werr`, `sd_wslow_ms`, `sd_free_kb`, `obd`, `obd_disc`, `obd_rssi`, `phone`, `phone_disc`, `phone_rssi`.
 

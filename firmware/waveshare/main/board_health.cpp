@@ -19,6 +19,7 @@
 #include "driver/temperature_sensor.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
+#include "esp_random.h"
 #include "esp_system.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
@@ -99,6 +100,16 @@ Card card_of() {
 }
 
 char line[kMaxLine + 1];
+} // namespace
+
+// One 32-bit esp_random() word per boot, drawn on first use and then fixed (ADR-019). The reset-reason line prints it and
+// the IMU sidecar header and digest repeat it, so the files of one boot can be paired. Any task.
+extern "C" uint32_t board_boot_id(void) {
+    static const uint32_t id = esp_random();
+    return id;
+}
+
+namespace {
 
 void health_task(void *) {
     temperature_init();
@@ -125,7 +136,7 @@ void health_task(void *) {
 
 extern "C" void board_health_boot(void) {
     const int reason = static_cast<int>(esp_reset_reason());
-    format_reset_line(line, sizeof(line), reason);
+    format_reset_line(line, sizeof(line), reason, board_boot_id());
     ESP_LOGI(TAG, "%s", line);
 }
 
