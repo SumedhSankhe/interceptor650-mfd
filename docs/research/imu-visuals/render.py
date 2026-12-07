@@ -1,0 +1,529 @@
+#!/usr/bin/env python3
+"""Regenerate the IMU design visuals: SVG sources, 466 x 466 PNGs and gallery.html.
+
+Design exercise only. Nothing here is firmware, and every value drawn is ILLUSTRATIVE (see README.md).
+
+Usage (from anywhere):
+    python docs/research/imu-visuals/render.py              # SVG + PNG + gallery
+    python docs/research/imu-visuals/render.py --no-png     # SVG + gallery only
+    python docs/research/imu-visuals/render.py --browser PATH_TO_MSEDGE_OR_CHROME
+
+PNGs are captured with headless Microsoft Edge (or Chrome) at device scale 1, as the gen3 renders were. Text uses
+Arial and Arial Black, as the gen3 gallery does (the firmware embeds Liberation Sans Bold and Orbitron Black, which
+these stand in for). The script needs Python 3 and a Chromium-based browser; no packages.
+"""
+import argparse
+import math
+import os
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+import time
+import zlib
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SIZE = 466
+CX = CY = 233
+
+# Night palette, copied from docs/research/mfd-hmi-gen3/gallery.html (PAL.night).
+C = dict(g='#000000', p='#EFD2AA', s='#C09C77', ac='#E49C62', ok='#9CCB7A', cold='#7FB8E6', al='#FF7A4D',
+         off='#2A2520', zone='#5A2E20', dim='#5A5045')
+EDGE = '#4A4A44'  # the panel-edge ring; drawn in these images only, it is not part of the face
+GROUND = '#17120D'  # attitude concept: ground half, a dark warm tone derived from `off`; a design choice
+
+
+def f(n):
+    return f'{n:.1f}'
+
+
+def pt(cx, cy, r, deg):
+    t = math.radians(deg)
+    return cx + r * math.cos(t), cy + r * math.sin(t)
+
+
+def seg(cx, cy, r1, r2, a0, a1):
+    x0, y0 = pt(cx, cy, r1, a0)
+    x1, y1 = pt(cx, cy, r2, a0)
+    x2, y2 = pt(cx, cy, r2, a1)
+    x3, y3 = pt(cx, cy, r1, a1)
+    return (f'M{f(x0)} {f(y0)}L{f(x1)} {f(y1)}A{r2} {r2} 0 0 1 {f(x2)} {f(y2)}'
+            f'L{f(x3)} {f(y3)}A{r1} {r1} 0 0 0 {f(x0)} {f(y0)}Z')
+
+
+def T(x, y, s, size, fill, anchor='middle', font='Arial', ls=0, op=1):
+    w = 900 if font == 'Arial Black' else 700
+    extra = f' letter-spacing="{ls}"' if ls else ''
+    extra += f' opacity="{op}"' if op != 1 else ''
+    return (f'<text x="{f(x)}" y="{f(y)}" text-anchor="{anchor}" font-family="{font}, Arial, sans-serif" '
+            f'font-weight="{w}" font-size="{size}" fill="{fill}"{extra}>{s}</text>')
+
+
+def clock(t='13:05', y=68, size=26):
+    return T(CX, y, t, size, C['s'])
+
+
+def dash(x, y, size, fill=None, anchor='middle'):
+    return T(x, y, '\u2014', size, fill or C['s'], anchor)
+
+
+def face(inner, bg=None):
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{SIZE}" height="{SIZE}" viewBox="0 0 {SIZE} {SIZE}">'
+            f'<defs><clipPath id="m"><circle cx="{CX}" cy="{CY}" r="233"/></clipPath></defs>'
+            f'<rect width="{SIZE}" height="{SIZE}" fill="#000"/>'
+            f'<g clip-path="url(#m)"><rect width="{SIZE}" height="{SIZE}" fill="{bg or C["g"]}"/>{inner}</g>'
+            f'<circle cx="{CX}" cy="{CY}" r="232.5" fill="none" stroke="{EDGE}" stroke-width="1"/></svg>')
+
+
+def deg_sign(x_center, y, digits, size, dsize, col):
+    """A degree sign just right of a centred numeral of `digits` Arial Black digits."""
+    half = digits * 0.37 * size
+    return T(x_center + half + 6, y, '\u00b0', dsize, col, anchor='start')
+
+
+def fmt_deg(v):
+    return f'{abs(v):.0f}'
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# 1. LEAN: rim scale with peak memory per side
+# ---------------------------------------------------------------------------------------------------------------
+LEAN_GAIN = 1.5  # degrees of rim arc per degree of lean: +-60 deg lean fills the top half circle
+LEAN_ZONE = 45   # PLACEHOLDER: lean at which the lit segments change colour. Not a validated limit.
+
+
+def lean_angle(th):
+    return -90 + LEAN_GAIN * th
+
+
+def lean(th, peak_l, peak_r, missing=False):
+    out = ''
+    for i in range(-12, 12):
+        lo, hi = 5 * i, 5 * i + 5
+        lit = (not missing) and ((th > 0 and i >= 0 and lo < th) or (th < 0 and i < 0 and hi > th))
+        zone = abs(lo if i >= 0 else hi) >= LEAN_ZONE - 5 and (i >= 0 and lo >= LEAN_ZONE - 5 or i < 0 and hi <= -(LEAN_ZONE - 5))
+        fill = (C['al'] if zone else C['p']) if lit else (C['zone'] if zone else C['off'])
+        out += f'<path d="{seg(CX, CY, 199, 221, lean_angle(lo) + 1.2, lean_angle(hi) - 1.2)}" fill="{fill}"/>'
+    # peak memory ticks (one per side), drawn inside the ring
+    for pk, sgn in ((peak_l, -1), (peak_r, 1)):
+        if pk:
+            a = lean_angle(sgn * pk)
+            x1, y1 = pt(CX, CY, 172, a)
+            x2, y2 = pt(CX, CY, 196, a)
+            out += f'<line x1="{f(x1)}" y1="{f(y1)}" x2="{f(x2)}" y2="{f(y2)}" stroke="{C["ac"]}" stroke-width="5" stroke-linecap="round"/>'
+    # live marker
+    if not missing:
+        a = lean_angle(th)
+        x1, y1 = pt(CX, CY, 170, a - 2.6)
+        x2, y2 = pt(CX, CY, 170, a + 2.6)
+        x3, y3 = pt(CX, CY, 192, a)
+        out += f'<path d="M{f(x1)} {f(y1)}L{f(x2)} {f(y2)}L{f(x3)} {f(y3)}Z" fill="{C["p"]}"/>'
+    # centre readout
+    if missing:
+        out += dash(CX, 262, 110)
+    else:
+        out += T(CX, 262, fmt_deg(th), 130, C['p'], font='Arial Black')
+        out += deg_sign(CX, 196, len(fmt_deg(th)), 130, 44, C['s'])
+        side = 'L' if th < 0 else ('R' if th > 0 else '')
+        if side:
+            out += T(CX, 300, side, 30, C['ac'])
+    # peak readouts
+    out += T(150, 392, 'L PEAK', 19, C['s'], ls=1)
+    out += T(316, 392, 'R PEAK', 19, C['s'], ls=1)
+    out += (T(150, 352, fmt_deg(peak_l), 56, C['p']) if peak_l else dash(150, 352, 50)) if not missing else dash(150, 352, 50)
+    out += (T(316, 352, fmt_deg(peak_r), 56, C['p']) if peak_r else dash(316, 352, 50)) if not missing else dash(316, 352, 50)
+    return face(out)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# 2. G-METER: friction circle with a trail
+# ---------------------------------------------------------------------------------------------------------------
+G_PX = 100  # pixels per 1 g on the dial
+
+
+def ease(t):
+    return t * t * (3 - 2 * t)
+
+
+def gtrail(ax_end, ay_end, n=18, span=0.9):
+    """Synthetic trail: the last n points, 0.1 s apart (ILLUSTRATIVE shape only), easing out to the end point."""
+    pts = []
+    for k in range(n):
+        u = 1 - k * span / (n - 1)  # newest first
+        pts.append((ax_end * ease(max(u, 0)), ay_end * ease(max(u, 0))))
+    return pts[::-1]  # oldest first
+
+
+def gmeter(lat, lon, brake_pk, acc_pk, trail=True, missing=False):
+    """lat: + right; lon: + forward acceleration (dot up), - braking (dot down), both in g."""
+    cx, cy = CX, 196
+    out = ''
+    for g, dashed in ((0.5, True), (1.0, False)):
+        r = g * G_PX
+        out += (f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{C["off"] if dashed else C["dim"]}" '
+                f'stroke-width="{2 if dashed else 3}"' + (' stroke-dasharray="3 7"' if dashed else '') + '/>')
+    out += f'<line x1="{cx - G_PX - 14}" y1="{cy}" x2="{cx + G_PX + 14}" y2="{cy}" stroke="{C["off"]}" stroke-width="2"/>'
+    out += f'<line x1="{cx}" y1="{cy - G_PX - 14}" x2="{cx}" y2="{cy + G_PX + 14}" stroke="{C["off"]}" stroke-width="2"/>'
+    out += T(cx, cy - G_PX - 22, 'ACC', 17, C['s'], ls=1.5)
+    out += T(cx, cy + G_PX + 36, 'BRK', 17, C['s'], ls=1.5)
+    out += T(cx - G_PX - 22, cy + 6, 'L', 19, C['s'])
+    out += T(cx + G_PX + 22, cy + 6, 'R', 19, C['s'])
+    out += T(cx + G_PX - 6, cy - 6, '1', 15, C['dim'], anchor='end')
+    out += T(cx + G_PX / 2 - 6, cy - 6, '.5', 15, C['dim'], anchor='end')
+    if not missing:
+        pts = gtrail(lat, lon) if trail else [(lat, lon)]
+        for k, (x, y) in enumerate(pts[:-1]):
+            u = (k + 1) / len(pts)
+            out += (f'<circle cx="{f(cx + x * G_PX)}" cy="{f(cy - y * G_PX)}" r="{f(3 + 7 * u)}" fill="{C["s"]}" '
+                    f'opacity="{0.25 + 0.6 * u:.2f}"/>')
+        x, y = pts[-1]
+        mag = math.hypot(x, y)
+        col = C['al'] if mag > 0.9 else C['ac']
+        out += f'<circle cx="{f(cx + x * G_PX)}" cy="{f(cy - y * G_PX)}" r="13" fill="{col}"/>'
+        # peak braking memory: a hollow tick on the BRK axis
+        if brake_pk:
+            out += f'<path d="M{cx - 9} {f(cy + brake_pk * G_PX)}h18" stroke="{C["ac"]}" stroke-width="4" stroke-linecap="round"/>'
+        if acc_pk:
+            out += f'<path d="M{cx - 9} {f(cy - acc_pk * G_PX)}h18" stroke="{C["ac"]}" stroke-width="4" stroke-linecap="round"/>'
+    # peaks
+    out += T(150, 402, 'BRK g', 19, C['s'], ls=1)
+    out += T(316, 402, 'ACC g', 19, C['s'], ls=1)
+    for xx, v in ((150, brake_pk), (316, acc_pk)):
+        out += T(xx, 372, f'{v:.2f}', 46, C['p']) if (v and not missing) else dash(xx, 368, 44)
+    return face(out)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# 3. PITCH: side view, braking dive and wheelie
+# ---------------------------------------------------------------------------------------------------------------
+PITCH_ZONE = 15  # PLACEHOLDER: nose-up pitch at which the glyph changes colour. Not a validated limit.
+
+
+def bike_glyph(col):
+    # abstract side view, front to the right. Wheel contacts at y = 70. Line art only, not a model of the motorcycle.
+    return (f'<g fill="none" stroke="{col}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">'
+            f'<circle cx="-92" cy="30" r="40"/><circle cx="92" cy="30" r="40"/>'
+            f'<path d="M-92 30L-36 -6L36 -14L66 -4M66 -4L92 30M-36 -6L-10 36L40 36L36 -14"/>'
+            f'<path d="M-76 -16L-30 -22M60 -12L72 -36L94 -36"/></g>')
+
+
+def pitch(deg, dive_pk, lift_pk, missing=False):
+    out = ''
+    gy = 222  # ground line y
+    col = C['al'] if deg >= PITCH_ZONE else C['p']
+    out += f'<line x1="20" y1="{gy}" x2="446" y2="{gy}" stroke="{C["dim"]}" stroke-width="3" stroke-dasharray="3 9"/>'
+    if not missing:
+        px, py = (-92, 70) if deg >= 0 else (92, 70)
+        # glyph origin placed so that the wheel contacts sit on the ground line
+        out += (f'<g transform="translate({CX} {gy}) scale(0.82) translate(0 -70)"><g transform="translate({px} {py}) '
+                f'rotate({-deg}) translate({-px} {-py})">{bike_glyph(col)}</g></g>')
+    if missing:
+        out += dash(CX, 316, 84)
+    else:
+        txt = f'{deg:+.0f}' if round(deg) else '0'.replace('-', '\u2212')
+        out += T(CX, 316, txt, 84, C['p'], font='Arial Black')
+        out += deg_sign(CX, 270, len(txt) - 0.35, 84, 34, C['s'])
+    out += T(150, 402, 'DIVE', 19, C['s'], ls=1)
+    out += T(316, 402, 'LIFT', 19, C['s'], ls=1)
+    for xx, v in ((150, dive_pk), (316, lift_pk)):
+        out += T(xx, 370, f'{v:.0f}\u00b0' if (v and not missing) else '\u2014', 40, C['p'] if (v and not missing) else C['s'])
+    return face(out)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# 4. RIDE SUMMARY card
+# ---------------------------------------------------------------------------------------------------------------
+def icon_clock(x, y, s, col):
+    k = s / 100
+    return (f'<g transform="translate({f(x)} {f(y)}) scale({k})" fill="none" stroke="{col}" stroke-width="7" '
+            f'stroke-linecap="round"><circle cx="50" cy="54" r="36"/><path d="M50 32v22l14 10M40 8h20M50 8v10"/></g>')
+
+
+def summary(l, r, brk, acc, ride='1h04', missing=False):
+    out = clock('13:05', 68, 26)
+    tiles = [(149, 'LEAN L \u00b0', f'{l:.0f}'), (317, 'LEAN R \u00b0', f'{r:.0f}'),
+             (149, 'BRAKE g', f'{brk:.2f}'), (317, 'ACCEL g', f'{acc:.2f}')]
+    for k, (x, head, val) in enumerate(tiles):
+        row = 165 if k < 2 else 300
+        out += T(x, row - 22, head, 23, C['s'])
+        out += (dash(x, row + 38, 56) if missing else T(x, row + 38, val, 62, C['p']))
+    out += f'<rect x="93" y="236" width="280" height="2" fill="{C["off"]}"/>'
+    out += icon_clock(CX - 62, 372, 38, C['s']) + T(CX - 14, 400, ride if not missing else '\u2014', 30, C['s'], anchor='start')
+    return face(out)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# 5. ATTITUDE: calm horizon
+# ---------------------------------------------------------------------------------------------------------------
+PITCH_PX = 4.0  # horizon shift per degree of pitch
+
+
+def attitude(roll, pitch_deg, missing=False):
+    """roll: lean, negative = left. The horizon turns opposite to the lean. pitch_deg: + nose up."""
+    out = ''
+    if not missing:
+        shift = pitch_deg * PITCH_PX
+        g = (f'<g transform="rotate({f(-roll)} {CX} {CY})"><g transform="translate(0 {f(shift)})">'
+             f'<rect x="-200" y="{CY}" width="900" height="900" fill="{GROUND}"/>'
+             f'<line x1="-200" y1="{CY}" x2="700" y2="{CY}" stroke="{C["s"]}" stroke-width="3"/>')
+        for p in (-10, -5, 5, 10):
+            half = 34 if abs(p) == 10 else 20
+            y = CY - p * PITCH_PX
+            g += f'<line x1="{CX - half}" y1="{f(y)}" x2="{CX + half}" y2="{f(y)}" stroke="{C["dim"]}" stroke-width="3"/>'
+        g += '</g>'
+        # roll scale on the rim, rotating with the horizon, read against the fixed pointer at the top
+        for a in (-45, -30, -15, 0, 15, 30, 45):
+            ang = -90 + a
+            x1, y1 = pt(CX, CY, 202, ang)
+            x2, y2 = pt(CX, CY, 222 if a % 30 == 0 else 214, ang)
+            g += (f'<line x1="{f(x1)}" y1="{f(y1)}" x2="{f(x2)}" y2="{f(y2)}" '
+                  f'stroke="{C["p"] if a == 0 else C["s"]}" stroke-width="{4 if a == 0 else 3}"/>')
+        g += '</g>'
+        out += g
+    else:
+        out += f'<line x1="0" y1="{CY}" x2="466" y2="{CY}" stroke="{C["off"]}" stroke-width="3" stroke-dasharray="3 9"/>'
+    # fixed pointer at the top
+    out += f'<path d="M{CX - 12} 30L{CX + 12} 30L{CX} 52Z" fill="{C["ac"]}"/>'
+    # fixed bike reference
+    out += (f'<g stroke="{C["ac"]}" stroke-width="7" stroke-linecap="round" fill="none">'
+            f'<path d="M{CX - 92} {CY}H{CX - 34}M{CX + 34} {CY}H{CX + 92}"/></g><circle cx="{CX}" cy="{CY}" r="7" fill="{C["ac"]}"/>')
+    # readouts, low and small: this view is meant to be calm
+    if missing:
+        out += dash(CX, 390, 46)
+    else:
+        side = 'L' if roll < -0.5 else ('R' if roll > 0.5 else '')
+        out += T(CX, 392, f'{abs(roll):.0f}\u00b0', 54, C['p'])
+        if side:
+            out += T(CX - 62, 390, side, 30, C['ac'])
+    return face(out, bg=C['g'])
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# 6. HYBRID: the gen3 Speed and RPM face with a lean needle in place of the charge meter
+# ---------------------------------------------------------------------------------------------------------------
+def hybrid(kmh, rpm, th, peak_l, peak_r, missing=False):
+    out = clock('13:05', 68, 26)
+    lit = int(rpm / 300 + 0.5)
+    for i in range(30):
+        a0 = 135 + i * 9 + 1.2
+        a1 = 135 + (i + 1) * 9 - 1.2
+        inzone = i >= round(7000 / 300)
+        fill = (C['al'] if inzone else C['p']) if i < lit else (C['zone'] if inzone else C['off'])
+        out += f'<path d="{seg(CX, CY, 199, 221, a0, a1)}" fill="{fill}"/>'
+    mx, my, mr = 233, 525, 149
+    k = 0.6  # degrees of arc per degree of lean: +-50 deg lean spans 60 degrees
+
+    def ang(v):
+        return 270 + k * v
+
+    def arc(v0, v1, col, w=7):
+        x0, y0 = pt(mx, my, mr, ang(v0))
+        x1, y1 = pt(mx, my, mr, ang(v1))
+        return f'<path d="M{f(x0)} {f(y0)}A{mr} {mr} 0 0 1 {f(x1)} {f(y1)}" fill="none" stroke="{col}" stroke-width="{w}"/>'
+
+    out += arc(-50, -LEAN_ZONE, C['al']) + arc(-LEAN_ZONE + 1, 0, C['dim']) + arc(0, LEAN_ZONE - 1, C['dim']) + arc(LEAN_ZONE, 50, C['al'])
+    for v in range(-50, 51, 10):
+        x1, y1 = pt(mx, my, mr + 8, ang(v))
+        x2, y2 = pt(mx, my, mr + (25 if v == 0 else 19), ang(v))
+        out += (f'<line x1="{f(x1)}" y1="{f(y1)}" x2="{f(x2)}" y2="{f(y2)}" stroke="{C["p"] if v == 0 else C["s"]}" '
+                f'stroke-width="{4 if v == 0 else 2}"/>')
+    x, y = pt(mx, my, mr + 16, ang(-50) - 6)
+    out += T(x, y + 8, 'L', 23, C['s'], font='Arial Black')
+    x, y = pt(mx, my, mr + 16, ang(50) + 6)
+    out += T(x, y + 8, 'R', 23, C['s'], font='Arial Black')
+    if not missing:
+        for pk, s in ((peak_l, -1), (peak_r, 1)):
+            if pk:
+                x1, y1 = pt(mx, my, mr - 6, ang(s * pk))
+                x2, y2 = pt(mx, my, mr - 22, ang(s * pk))
+                out += f'<line x1="{f(x1)}" y1="{f(y1)}" x2="{f(x2)}" y2="{f(y2)}" stroke="{C["ac"]}" stroke-width="5" stroke-linecap="round"/>'
+        nx, ny = pt(mx, my, mr + 3, ang(th))
+        out += f'<line x1="233" y1="525" x2="{f(nx)}" y2="{f(ny)}" stroke="{C["p"]}" stroke-width="6" stroke-linecap="round"/>'
+        side = 'L' if th < -0.5 else ('R' if th > 0.5 else '')
+        out += T(CX, 338, f'{side} {abs(th):.0f}\u00b0'.strip(), 26, C['p'] if side else C['s'])
+    else:
+        out += dash(CX, 338, 26)
+    txt = f'{rpm:,}'
+    w_num = sum(13 if ch == ',' else 26.7 for ch in txt)
+    x0 = CX - (w_num + 8 + 52) / 2
+    rpm_row = (T(x0, 288, txt, 40, C['p'], font='Arial Black', anchor='start')
+               + T(x0 + w_num + 8, 288, 'RPM', 19, C['s'], anchor='start', ls=1))
+    out += (f'<g>{T(CX, 214, str(kmh), 118, C["p"], font="Arial Black")}</g>'
+            f'{T(CX, 238, "KM/H", 19, C["s"], ls=1)}'
+            f'{rpm_row}')
+    return face(out)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Concept table
+# ---------------------------------------------------------------------------------------------------------------
+CONCEPTS = [
+    dict(id='lean', name='Lean with peak memory',
+         line='Rim scale in 5\u00b0 segments over \u00b160\u00b0; large live angle; a peak tick and value per side.',
+         needs='Roll angle (fusion + mounting calibration, neither exists), peak per side kept for the ride.',
+         states=[('rest', 'At rest, no peaks yet', lambda: lean(0, 0, 0)),
+                 ('left', 'Hard left, peaks from earlier corners', lambda: lean(-38, 47, 41)),
+                 ('right', 'Right, past the placeholder zone', lambda: lean(46, 44, 46)),
+                 ('missing', 'Sensor missing (explicit state)', lambda: lean(0, 0, 0, missing=True))]),
+    dict(id='gmeter', name='G-meter with trail',
+         line='Friction circle, 0.5 g and 1 g rings, a fading trail, peak braking and acceleration ticks.',
+         needs='Longitudinal and lateral acceleration (gravity removed: fusion + calibration), peaks per ride.',
+         states=[('rest', 'At rest', lambda: gmeter(0, 0, 0, 0, trail=False)),
+                 ('braking', 'Hard braking', lambda: gmeter(0.05, -0.86, 0.86, 0.38)),
+                 ('exit', 'Corner exit, left', lambda: gmeter(-0.52, 0.34, 0.86, 0.38))]),
+    dict(id='pitch', name='Pitch: dive and wheelie',
+         line='Side-view line art on a ground line; angle read out; peak dive and lift.',
+         needs='Pitch angle (fusion + mounting calibration; nose-up sign depends on mounting).',
+         states=[('level', 'Level', lambda: pitch(0, 0, 0)),
+                 ('dive', 'Braking dive', lambda: pitch(-5, 5, 9)),
+                 ('lift', 'Wheelie', lambda: pitch(21, 5, 21))]),
+    dict(id='summary', name='Ride summary card',
+         line='After the ride: max lean each side, max braking g, max acceleration g, ride time.',
+         needs='Peaks over the whole ride (stored with the ride; needs all of the above).',
+         states=[('ride', 'After a ride', lambda: summary(47, 41, 0.86, 0.38)),
+                 ('missing', 'No motion data (dashes)', lambda: summary(0, 0, 0, 0, missing=True))]),
+    dict(id='attitude', name='Calm attitude horizon',
+         line='Dim horizon with a roll scale and a fixed bike mark; small readout. Quiet, for steady riding.',
+         needs='Roll and pitch (fusion + mounting calibration).',
+         states=[('level', 'Level', lambda: attitude(0, 0)),
+                 ('lean', 'Left lean 24\u00b0, slight dive', lambda: attitude(-24, -2)),
+                 ('missing', 'Sensor missing', lambda: attitude(0, 0, missing=True))]),
+    dict(id='hybrid', name='Speed and RPM with lean',
+         line='The gen3 Speed and RPM face; the charge meter is swapped for a lean needle with peak ticks.',
+         needs='Roll angle as for Lean, plus the existing speed and RPM. Loses the charge meter here.',
+         states=[('upright', 'Upright cruise', lambda: hybrid(62, 2900, 0, 0, 0)),
+                 ('left', 'Left corner', lambda: hybrid(48, 3400, -38, 47, 41)),
+                 ('missing', 'Lean missing, speed and RPM live', lambda: hybrid(62, 2900, 0, 0, 0, missing=True))]),
+]
+
+
+# ---------------------------------------------------------------------------------------------------------------
+def find_browser(cli):
+    for p in [cli, os.environ.get('MFD_BROWSER'),
+              r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe',
+              r'C:\Program Files\Microsoft\Edge\Application\msedge.exe',
+              r'C:\Program Files\Google\Chrome\Application\chrome.exe',
+              shutil.which('msedge'), shutil.which('google-chrome'), shutil.which('chromium')]:
+        if p and os.path.exists(p):
+            return p
+    return None
+
+
+def png_size(path):
+    with open(path, 'rb') as fh:
+        d = fh.read(24)
+    return struct.unpack('>II', d[16:24])
+
+
+def render_png(browser, svg_path, png_path, tmp):
+    prof = tempfile.mkdtemp(dir=tmp)
+    cmd = [browser, '--headless', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=1',
+           f'--user-data-dir={prof}', f'--window-size={SIZE},{SIZE}', f'--screenshot={png_path}',
+           'file:///' + os.path.abspath(svg_path).replace(os.sep, '/')]
+    if os.path.exists(png_path):
+        os.remove(png_path)
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+    # Edge can return before the screenshot is on disk: wait for it to appear and stop growing.
+    last = -1
+    for _ in range(300):
+        if os.path.exists(png_path):
+            size = os.path.getsize(png_path)
+            if size > 0 and size == last:
+                break
+            last = size
+        time.sleep(0.1)
+    if not os.path.exists(png_path):
+        raise SystemExit(f'browser wrote no PNG (exit {r.returncode}): {r.stderr[-400:]}')
+    if png_size(png_path) != (SIZE, SIZE):
+        raise SystemExit(f'{png_path}: got {png_size(png_path)}, expected {SIZE}x{SIZE}')
+
+
+GALLERY_HEAD = '''<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IMU display concepts: render gallery</title>
+<!--
+Generated by render.py. Design exercise only: no firmware, no sensor connected to a display. Every value drawn is
+ILLUSTRATIVE. Lean and pitch need sensor fusion and a mounting calibration that do not exist yet.
+-->
+<style>
+body { margin: 0; padding: 32px; background: #151513; color: #ECE9E1; font-family: Arial, "Liberation Sans", sans-serif; }
+h1 { margin: 0 0 8px; font-size: 30px; }
+h2 { margin: 0 0 6px; font-size: 24px; }
+p { margin: 0 0 8px; max-width: 980px; color: #A9A59A; font-size: 15px; line-height: 21px; }
+p b { color: #ECE9E1; }
+section { margin: 0 0 44px; }
+.note { border-left: 3px solid #E49C62; padding-left: 12px; margin-bottom: 28px; }
+.row { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+figure { margin: 0; }
+figcaption { font-size: 15px; line-height: 20px; margin-top: 8px; color: #A9A59A; max-width: 466px; }
+figcaption b { color: #ECE9E1; display: block; font-size: 17px; }
+.px img { width: 466px; height: 466px; display: block; }
+/* 1.43 in across the 466 px circle, at CSS inches (96 CSS px per inch). A screen's real size varies; see README. */
+.phys { display: flex; gap: 14px; align-items: flex-end; margin-top: 14px; flex-wrap: wrap; }
+.phys img { width: 1.43in; height: 1.43in; display: block; }
+.phys span { font-size: 12px; color: #A9A59A; display: block; text-align: center; }
+a { color: #E49C62; }
+</style>
+</head>
+<body>
+<h1>IMU display concepts</h1>
+<div class="note">
+<p><b>Design only.</b> No firmware, no build option, nothing flashed or drawn by LVGL. All numbers on the faces are <b>illustrative</b>, not measurements and not from a ride log. Lean, pitch and g-force from the raw QMI8658 need sensor fusion and a mounting calibration that do not exist yet. Labels are placeholders.</p>
+<p>The thin ring is the panel edge, drawn in these images only. The panel is 466 &times; 466 px; the face is clipped to its inscribed circle, as in the gen3 gallery. Night palette only; the day palette is not drawn.</p>
+<p><b>Physical size:</b> the small images use CSS <code>1.43in</code>, which browsers fix at 96 CSS px per inch, so the on-screen size is approximate and depends on the display's scaling. 1.43 in is taken as the panel diameter, 466 px across (about 326 px per inch on the panel).</p>
+</div>
+'''
+
+
+def gallery():
+    h = [GALLERY_HEAD]
+    h.append('<section><h2>All concepts at physical size</h2><div class="phys">')
+    for c in CONCEPTS:
+        for sid, label, _ in c['states']:
+            h.append(f'<div><img src="png/{c["id"]}-{sid}.png" alt="{c["name"]}, {label}"><span>{c["id"]} / {sid}</span></div>')
+    h.append('</div></section>')
+    for n, c in enumerate(CONCEPTS, 1):
+        h.append(f'<section><h2>{n}. {c["name"]}</h2><p>{c["line"]}</p><p><b>Needs:</b> {c["needs"]}</p><div class="row">')
+        for sid, label, _ in c['states']:
+            h.append(f'<figure class="px"><img src="png/{c["id"]}-{sid}.png" width="466" height="466" alt="{c["name"]}, {label}">'
+                     f'<figcaption><b>{label}</b>illustrative values &middot; <a href="svg/{c["id"]}-{sid}.svg">svg</a> &middot; '
+                     f'<a href="png/{c["id"]}-{sid}.png">png</a></figcaption></figure>')
+        h.append('</div></section>')
+    h.append('</body></html>\n')
+    return '\n'.join(h)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--no-png', action='store_true')
+    ap.add_argument('--browser')
+    a = ap.parse_args()
+    os.makedirs(os.path.join(HERE, 'svg'), exist_ok=True)
+    os.makedirs(os.path.join(HERE, 'png'), exist_ok=True)
+    jobs = []
+    for c in CONCEPTS:
+        for sid, _, fn in c['states']:
+            p = os.path.join(HERE, 'svg', f'{c["id"]}-{sid}.svg')
+            with open(p, 'w', encoding='utf-8', newline='\n') as fh:
+                fh.write(fn() + '\n')
+            jobs.append((p, os.path.join(HERE, 'png', f'{c["id"]}-{sid}.png')))
+    with open(os.path.join(HERE, 'gallery.html'), 'w', encoding='utf-8', newline='\n') as fh:
+        fh.write(gallery())
+    print(f'{len(jobs)} SVGs and gallery.html written')
+    if a.no_png:
+        return
+    browser = find_browser(a.browser)
+    if not browser:
+        sys.exit('No Edge/Chrome found: pass --browser PATH or use --no-png')
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+        for svg, png in jobs:
+            render_png(browser, svg, png, tmp)
+            print('png', os.path.basename(png))
+
+
+if __name__ == '__main__':
+    main()
