@@ -4,13 +4,17 @@
 # survives and an app-only flash of `live` at 0x10000 still works. New: otadata, and two more app slots.
 #   factory  `live`, the everyday image
 #   ota_0    the #130 identifier scanner image (local only)
-#   ota_1    reserved for #116 (firmware update from a desktop); unused until then
+#   ota_1    #116 Wi-Fi firmware update, slot A, 4 MiB (see docs/verification-wifi-maintenance.md)
+#   ota_2    #116 Wi-Fi firmware update, slot B, 4 MiB, ends at 0x1000000 (the end of the 16 MB flash). An update always
+#            writes the one that is not running; factory (USB only) and ota_0 (scanner) are never written by an update.
+#            Owner decision 2026-12-06: the table cannot change once the unit is sealed, so the update slots get 4 MiB.
 # Boot: with otadata blank (or erased) the bootloader runs factory. The console command `scanner` (in live) and
 # `live` (in the scanner) switch by writing or erasing otadata. 0x620000-0x7FFFFF stays free (the startup-fault
-# test image reads a raw flash word at 0x700000).
+# test image reads a raw flash word at 0x700000). Flash is fully allocated above that.
 nvs,      data, nvs,     0x9000,   0x6000,
 phy_init, data, phy,     0xf000,   0x1000,
 factory,  app,  factory, 0x10000,  3M,
 otadata,  data, ota,     0x310000, 0x2000,
 ota_0,    app,  ota_0,   0x320000, 3M,
-ota_1,    app,  ota_1,   0x800000, 3M,
+ota_1,    app,  ota_1,   0x800000, 4M,
+ota_2,    app,  ota_2,   0xC00000, 4M,

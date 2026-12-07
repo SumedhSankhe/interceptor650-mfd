@@ -55,6 +55,7 @@ jobs:
         run: |
           python3 -m unittest discover -s tools/scanner -p "test_*.py"
           python3 -m unittest discover -s tools/obd -p "test_vgate_sim.py"
+          python3 -m unittest discover -s tools/maint -p "test_*.py"
       - name: Test the gen2 font glyph sets
         run: python3 -m unittest discover -s tools/fonts -p "test_*.py"
       - name: Build and test C++17 and SVG renderer
@@ -69,6 +70,8 @@ jobs:
           g++ "${flags[@]}" firmware/test/clock_test.cpp -o simulator/build/clock_test
           g++ "${flags[@]}" firmware/test/cts_test.cpp -o simulator/build/cts_test
           g++ "${flags[@]}" firmware/test/ble_adv_gate_test.cpp -o simulator/build/ble_adv_gate_test
+          g++ "${flags[@]}" firmware/test/maintenance_test.cpp -o simulator/build/maintenance_test
+          echo '#include "mfd/maintenance.h"' | gcc -std=c11 -Wall -Wextra -Werror -pedantic -Ifirmware/include -fsyntax-only -x c -
           g++ "${flags[@]}" firmware/test/health_log_test.cpp -o simulator/build/health_log_test
           echo '#include "mfd/ble_adv_gate.h"' | gcc -std=c11 -Wall -Wextra -Werror -pedantic -Ifirmware/include -fsyntax-only -x c -
           g++ "${flags[@]}" firmware/test/obd_test.cpp -o simulator/build/obd_test
@@ -99,6 +102,7 @@ jobs:
           simulator/build/clock_test
           simulator/build/cts_test
           simulator/build/ble_adv_gate_test
+          simulator/build/maintenance_test
           simulator/build/health_log_test
           simulator/build/obd_test
           simulator/build/obd_decision_test

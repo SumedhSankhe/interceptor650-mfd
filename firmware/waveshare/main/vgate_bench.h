@@ -32,6 +32,7 @@ int vgate_link_write(const char *wire, size_t len, uint32_t gen);      // 0 on s
 void vgate_link_counters(uint32_t out[7]);       // scans, connects, drops, conn_fail, stuck, disc_fail, write_err
 void vgate_link_mem_line(const char *phase);
 bool vgate_link_connected(void);                 // the adapter link holds a connection (host task)
+bool vgate_link_ever_connected(void);            // a connection was made at any time since power-on
 
 #ifdef __cplusplus
 }

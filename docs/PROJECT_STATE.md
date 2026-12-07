@@ -23,6 +23,10 @@ Owner decisions and their evidence are in the [gen3 record](research/mfd-hmi-gen
 
 **Not verified.** The cruise hand-over (needs the app to advance, so a ride with a long straight followed by a turn); the 60 s and 1 mi thresholds (placeholders); the phone-state icons on the panel (they need a warning from the app); the day palette; and highway timing above about 60 mph, which is still open research.
 
+## Wi-Fi maintenance mode prototype (#116, 2026-12-05 Pacific, draft PR)
+
+A prototype on the owner's go-ahead: a flag-gated maintenance boot of `live`, an access point and page for ride-log download and clearing and for firmware update with rollback, with the owner's later entry rules (engine idling, no-adapter bench entry). Record, results and decisions still open: [verification-wifi-maintenance.md](verification-wifi-maintenance.md). Not merged. The board holds the prototype `live` in `factory` with the new bootloader (rollback) and partition table (`ota_2`); normal `live` loses 21.4 KB of internal RAM in this design, which the owner has to accept or avoid before sealing. The long-press entry, the card-removed cases and true power cuts are untested.
+
 ## Checkpoint 2026-12-05
 
 Reconciled with GitHub on 2026-12-05 (main at `8a01328`, #131). Where an older section or the [issue inventory](#issue-inventory-checkpoint-2026-12-02-utc) disagrees with this section, this section is current.

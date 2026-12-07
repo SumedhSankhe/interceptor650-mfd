@@ -1,0 +1,11 @@
+# (Entries are listed in ascending offset order, as the table generator requires.) The board layout of firmware/waveshare/partitions.csv plus two data partitions that hold the images to install. They sit in
+# the free gap 0x620000-0x7FFFFF and stay clear of 0x700000 (the startup-fault test image reads a raw word there).
+nvs,      data, nvs,     0x9000,   0x6000,
+phy_init, data, phy,     0xf000,   0x1000,
+factory,  app,  factory, 0x10000,  3M,
+otadata,  data, ota,     0x310000, 0x2000,
+ota_0,    app,  ota_0,   0x320000, 3M,
+stage,    data, 0x40,    0x620000, 0x80000,
+stage2,   data, 0x40,    0x6A0000, 0x50000,
+ota_1,    app,  ota_1,   0x800000, 4M,
+ota_2,    app,  ota_2,   0xC00000, 4M,

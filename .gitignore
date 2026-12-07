@@ -15,3 +15,6 @@ simulator/node_modules/
 
 # Assembled project microsite (site/tools/build_site.py)
 /build/
+
+# QEMU boot-flow stand-in builds (firmware/virtual/qemu_maint)
+firmware/virtual/qemu_maint/build*/

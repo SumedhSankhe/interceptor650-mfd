@@ -1,0 +1,1349 @@
+# maint1.log
+07:55:05 I (8160) mfd: step=5 mode=0 uptime_us=7309359 free=79991 min=30516 largest=31744 design=0 first_dashboard_ms=6720 reset_reason=11
+07:55:08 MAINT request=ESP_OK restart=1
+07:55:08 rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+07:55:08 I (478) boot: Loaded app from partition at offset 0x10000
+07:55:08 MAINT boot=maintenance-requested slot=factory request=1 unhealthy_boots=1 pending_verify=0
+07:55:09 MAINT mem tag=before-wifi internal_free=191175 internal_min=152012 internal_largest=106496 psram_free=5664348 psram_min=5654104 psram_largest=5505024 clients=0 state="Starting" uptime_ms=784
+07:55:09 MAINT card="ok" total=63266062336 free=63174803456
+07:55:09 MAINT ap=ESP_OK http=ESP_OK ssid=MFD-MAINT ip=192.168.4.1 auth=wpa2-psk password_stored=0
+07:55:09 MAINT mem tag=after-wifi-http internal_free=117019 internal_min=84988 internal_largest=45056 psram_free=5578568 psram_min=5578568 psram_largest=5505024 clients=0 state="Starting" uptime_ms=1014
+07:55:09 MAINT mem tag=maintenance-idle-start internal_free=108107 internal_min=76076 internal_largest=34816 psram_free=5578568 psram_min=5578568 psram_largest=5505024 clients=0 state="Starting" uptime_ms=1016
+07:55:14 MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568156 psram_largest=5505024 clients=0 state="Ready" uptime_ms=5017
+07:55:18 MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568156 psram_largest=5505024 clients=0 state="Ready" uptime_ms=10018
+07:55:23 MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568156 psram_largest=5505024 clients=0 state="Ready" uptime_ms=15019
+07:55:28 MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568156 psram_largest=5505024 clients=0 state="Ready" uptime_ms=20020
+07:55:34 MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568156 psram_largest=5505024 clients=0 state="Ready" uptime_ms=25021
+07:55:39 MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568156 psram_largest=5505024 clients=0 state="Ready" uptime_ms=30022
+07:55:43 MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568156 psram_largest=5505024 clients=0 state="Ready" uptime_ms=35023
+07:55:48 MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568156 psram_largest=5505024 clients=0 state="Ready" uptime_ms=40024
+07:55:53 MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568156 psram_largest=5505024 clients=0 state="Ready" uptime_ms=45025
+07:55:59 MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568156 psram_largest=5505024 clients=0 state="Ready" uptime_ms=50026
+07:56:03 MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568156 psram_largest=5505024 clients=0 state="Ready" uptime_ms=55027
+07:56:08 MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568156 psram_largest=5505024 clients=0 state="Ready" uptime_ms=60028
+07:56:14 MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568156 psram_largest=5505024 clients=0 state="Ready" uptime_ms=65029
+07:56:19 MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568156 psram_largest=5505024 clients=0 state="Ready" uptime_ms=70030
+07:56:23 MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568156 psram_largest=5505024 clients=0 state="Ready" uptime_ms=75031
+07:56:28 MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568156 psram_largest=5505024 clients=0 state="Ready" uptime_ms=80032
+07:56:33 MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568156 psram_largest=5505024 clients=0 state="Ready" uptime_ms=85033
+07:56:34 MAINT client=joined clients=1
+07:56:38 MAINT mem tag=periodic internal_free=112003 internal_min=76076 internal_largest=34816 psram_free=5577012 psram_min=5558004 psram_largest=5505024 clients=1 state="Ready" uptime_ms=90034
+07:56:43 MAINT mem tag=periodic internal_free=112003 internal_min=76076 internal_largest=34816 psram_free=5577012 psram_min=5558004 psram_largest=5505024 clients=1 state="Ready" uptime_ms=95035
+07:56:49 MAINT mem tag=periodic internal_free=112003 internal_min=76076 internal_largest=34816 psram_free=5577012 psram_min=5558004 psram_largest=5505024 clients=1 state="Ready" uptime_ms=100036
+07:56:54 MAINT mem tag=periodic internal_free=112003 internal_min=76076 internal_largest=34816 psram_free=5577008 psram_min=5558004 psram_largest=5505024 clients=1 state="Ready" uptime_ms=105037
+07:56:59 MAINT mem tag=periodic internal_free=112003 internal_min=76076 internal_largest=34816 psram_free=5577008 psram_min=5558004 psram_largest=5505024 clients=1 state="Ready" uptime_ms=110038
+07:57:04 MAINT mem tag=periodic internal_free=111023 internal_min=76076 internal_largest=34816 psram_free=5560492 psram_min=5542860 psram_largest=5505024 clients=1 state="Sending LOG00264.TXT" uptime_ms=115039
+07:57:08 MAINT mem tag=periodic internal_free=111539 internal_min=76076 internal_largest=34816 psram_free=5546408 psram_min=5527236 psram_largest=5505024 clients=1 state="Sending LOG00264.TXT" uptime_ms=120041
+07:57:13 MAINT mem tag=periodic internal_free=111023 internal_min=76076 internal_largest=34816 psram_free=5558892 psram_min=5527236 psram_largest=5505024 clients=1 state="Sending LOG00264.TXT" uptime_ms=125043
+07:57:17 MAINT download name=LOG00264.TXT bytes=4158216 range=0 complete=1 ms=13316 kbytes_per_s=304
+07:57:17 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5573728 psram_min=5527236 psram_largest=5505024 clients=1 state="Sending LOG00264.TXT" uptime_ms=128144
+07:57:18 MAINT mem tag=periodic internal_free=111235 internal_min=76076 internal_largest=34816 psram_free=5573344 psram_min=5527236 psram_largest=5505024 clients=1 state="Ready" uptime_ms=130045
+07:57:24 MAINT mem tag=periodic internal_free=111023 internal_min=76076 internal_largest=34816 psram_free=5558892 psram_min=5527236 psram_largest=5505024 clients=1 state="Sending LOG00270.TXT" uptime_ms=135047
+07:57:29 MAINT mem tag=periodic internal_free=111023 internal_min=76076 internal_largest=34816 psram_free=5555772 psram_min=5527232 psram_largest=5505024 clients=1 state="Sending LOG00270.TXT" uptime_ms=140049
+07:57:33 MAINT download name=LOG00270.TXT bytes=4732172 range=0 complete=1 ms=13334 kbytes_per_s=346
+07:57:33 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5575288 psram_min=5527232 psram_largest=5505024 clients=1 state="Sending LOG00270.TXT" uptime_ms=144434
+07:57:33 MAINT mem tag=periodic internal_free=112003 internal_min=76076 internal_largest=34816 psram_free=5577008 psram_min=5527232 psram_largest=5505024 clients=1 state="Ready" uptime_ms=145052
+07:57:38 MAINT mem tag=periodic internal_free=112003 internal_min=76076 internal_largest=34816 psram_free=5577008 psram_min=5527232 psram_largest=5505024 clients=1 state="Ready" uptime_ms=150053
+07:57:43 MAINT mem tag=periodic internal_free=112003 internal_min=76076 internal_largest=34816 psram_free=5577008 psram_min=5527232 psram_largest=5505024 clients=1 state="Ready" uptime_ms=155054
+07:57:47 MAINT download name=LOG00001.TXT bytes=622170 range=0 complete=1 ms=994 kbytes_per_s=611
+07:57:47 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=31744 psram_free=5575280 psram_min=5527232 psram_largest=5505024 clients=1 state="Sending LOG00001.TXT" uptime_ms=158712
+07:57:47 MAINT download name=LOG00002.TXT bytes=52170 range=0 complete=1 ms=91 kbytes_per_s=557
+07:57:47 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=31744 psram_free=5570612 psram_min=5527232 psram_largest=5505024 clients=1 state="Sending LOG00002.TXT" uptime_ms=158817
+07:57:47 MAINT download name=LOG00003.TXT bytes=14030 range=0 complete=1 ms=23 kbytes_per_s=577
+07:57:47 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=31744 psram_free=5564380 psram_min=5527232 psram_largest=5505024 clients=1 state="Sending LOG00003.TXT" uptime_ms=158896
+07:57:48 MAINT download name=LOG00004.TXT bytes=263173 range=0 complete=1 ms=428 kbytes_per_s=599
+07:57:48 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=31744 psram_free=5576876 psram_min=5527232 psram_largest=5505024 clients=1 state="Sending LOG00004.TXT" uptime_ms=159338
+07:57:48 MAINT mem tag=periodic internal_free=111023 internal_min=76076 internal_largest=34816 psram_free=5558904 psram_min=5527232 psram_largest=5505024 clients=1 state="Sending LOG00005.TXT" uptime_ms=160055
+07:57:53 MAINT mem tag=periodic internal_free=111539 internal_min=76076 internal_largest=31744 psram_free=5546408 psram_min=5527232 psram_largest=5505024 clients=1 state="Sending LOG00005.TXT" uptime_ms=165057
+07:57:58 MAINT download name=LOG00005.TXT bytes=3443384 range=0 complete=1 ms=9719 kbytes_per_s=345
+07:57:58 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5575300 psram_min=5527232 psram_largest=5505024 clients=1 state="Sending LOG00005.TXT" uptime_ms=169067
+07:57:58 MAINT download name=LOG00006.TXT bytes=14952 range=0 complete=1 ms=35 kbytes_per_s=412
+07:57:58 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570588 psram_min=5527232 psram_largest=5505024 clients=1 state="Sending LOG00006.TXT" uptime_ms=169131
+07:57:58 MAINT mem tag=periodic internal_free=111023 internal_min=76076 internal_largest=34816 psram_free=5560472 psram_min=5527232 psram_largest=5505024 clients=1 state="Sending LOG00007.TXT" uptime_ms=170059
+07:57:59 MAINT download name=LOG00007.TXT bytes=571720 range=0 complete=1 ms=1610 kbytes_per_s=346
+07:57:59 MAINT mem tag=download-end internal_free=117647 internal_min=76076 internal_largest=34816 psram_free=5565056 psram_min=5527232 psram_largest=5505024 clients=1 state="Sending LOG00007.TXT" uptime_ms=170770
+07:57:59 MAINT download name=LOG00008.TXT bytes=8234 range=0 complete=1 ms=11 kbytes_per_s=699
+07:57:59 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5565920 psram_min=5527232 psram_largest=5505024 clients=1 state="Sending LOG00008.TXT" uptime_ms=170795
+07:58:00 MAINT download name=LOG00009.TXT bytes=801343 range=0 complete=1 ms=1312 kbytes_per_s=596
+07:58:00 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=31744 psram_free=5570420 psram_min=5527232 psram_largest=5505024 clients=1 state="Sending LOG00009.TXT" uptime_ms=172122
+07:58:01 MAINT download name=LOG00010.TXT bytes=8232 range=0 complete=1 ms=11 kbytes_per_s=681
+07:58:01 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=31744 psram_free=5564188 psram_min=5527232 psram_largest=5505024 clients=1 state="Sending LOG00010.TXT" uptime_ms=172154
+07:58:03 MAINT download name=LOG00011.TXT bytes=642101 range=0 complete=1 ms=2016 kbytes_per_s=310
+07:58:03 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5575296 psram_min=5527232 psram_largest=5505024 clients=1 state="Sending LOG00011.TXT" uptime_ms=174184
+07:58:03 MAINT download name=LOG00012.TXT bytes=9619 range=0 complete=1 ms=13 kbytes_per_s=714
+07:58:03 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5567492 psram_min=5527232 psram_largest=5505024 clients=1 state="Sending LOG00012.TXT" uptime_ms=174251
+07:58:04 MAINT mem tag=periodic internal_free=111539 internal_min=76076 internal_largest=34816 psram_free=5546400 psram_min=5527232 psram_largest=5505024 clients=1 state="Sending LOG00013.TXT" uptime_ms=175061
+07:58:04 MAINT download name=LOG00013.TXT bytes=528152 range=0 complete=1 ms=1324 kbytes_per_s=389
+07:58:04 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570600 psram_min=5527232 psram_largest=5505024 clients=1 state="Sending LOG00013.TXT" uptime_ms=175649
+07:58:04 MAINT download name=LOG00014.TXT bytes=9598 range=0 complete=1 ms=13 kbytes_per_s=714
+07:58:04 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5564352 psram_min=5527232 psram_largest=5505024 clients=1 state="Sending LOG00014.TXT" uptime_ms=175698
+07:58:06 MAINT download name=LOG00015.TXT bytes=1158510 range=0 complete=1 ms=1945 kbytes_per_s=581
+07:58:06 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5572000 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00015.TXT" uptime_ms=177691
+07:58:06 MAINT download name=LOG00016.TXT bytes=13210 range=0 complete=1 ms=19 kbytes_per_s=663
+07:58:06 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5564364 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00016.TXT" uptime_ms=177722
+07:58:09 MAINT mem tag=periodic internal_free=111539 internal_min=76076 internal_largest=31744 psram_free=5546424 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00017.TXT" uptime_ms=180063
+07:58:13 MAINT mem tag=periodic internal_free=111539 internal_min=76076 internal_largest=34816 psram_free=5546424 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00017.TXT" uptime_ms=185065
+07:58:14 MAINT download name=LOG00017.TXT bytes=3146860 range=0 complete=1 ms=7565 kbytes_per_s=406
+07:58:14 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5575304 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00017.TXT" uptime_ms=185309
+07:58:14 MAINT download name=LOG00018.TXT bytes=203777 range=0 complete=1 ms=661 kbytes_per_s=300
+07:58:14 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5565932 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00018.TXT" uptime_ms=185989
+07:58:16 MAINT download name=LOG00019.TXT bytes=480898 range=0 complete=1 ms=1343 kbytes_per_s=349
+07:58:16 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5573720 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00019.TXT" uptime_ms=187392
+07:58:17 MAINT download name=LOG00020.TXT bytes=226221 range=0 complete=1 ms=698 kbytes_per_s=316
+07:58:17 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5571968 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00020.TXT" uptime_ms=188158
+07:58:17 MAINT download name=LOG00021.TXT bytes=71018 range=0 complete=1 ms=377 kbytes_per_s=183
+07:58:17 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570612 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00021.TXT" uptime_ms=188566
+07:58:17 MAINT download name=LOG00022.TXT bytes=91912 range=0 complete=1 ms=175 kbytes_per_s=510
+07:58:17 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5564348 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00022.TXT" uptime_ms=188787
+07:58:17 MAINT download name=LOG00023.TXT bytes=65900 range=0 complete=1 ms=112 kbytes_per_s=570
+07:58:17 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5575300 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00023.TXT" uptime_ms=188934
+07:58:18 MAINT mem tag=periodic internal_free=111023 internal_min=76076 internal_largest=31744 psram_free=5558904 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00024.TXT" uptime_ms=190067
+07:58:21 MAINT download name=LOG00024.TXT bytes=1690143 range=0 complete=1 ms=3877 kbytes_per_s=425
+07:58:21 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5575288 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00024.TXT" uptime_ms=192823
+07:58:22 MAINT download name=LOG00025.TXT bytes=179521 range=0 complete=1 ms=696 kbytes_per_s=251
+07:58:22 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5572160 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00025.TXT" uptime_ms=193561
+07:58:23 MAINT download name=LOG00026.TXT bytes=130901 range=0 complete=1 ms=547 kbytes_per_s=233
+07:58:23 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5569032 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00026.TXT" uptime_ms=194120
+07:58:23 MAINT download name=LOG00027.TXT bytes=247370 range=0 complete=1 ms=754 kbytes_per_s=320
+07:58:23 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5575300 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00027.TXT" uptime_ms=194976
+07:58:24 MAINT mem tag=periodic internal_free=111539 internal_min=76076 internal_largest=34816 psram_free=5546412 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00028.TXT" uptime_ms=195071
+07:58:28 MAINT download name=LOG00028.TXT bytes=1719673 range=0 complete=1 ms=4395 kbytes_per_s=382
+07:58:28 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5562576 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00028.TXT" uptime_ms=199384
+07:58:29 MAINT mem tag=periodic internal_free=111539 internal_min=76076 internal_largest=34816 psram_free=5546408 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00029.TXT" uptime_ms=200073
+07:58:32 MAINT download name=LOG00029.TXT bytes=1807211 range=0 complete=1 ms=4124 kbytes_per_s=427
+07:58:32 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5568836 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00029.TXT" uptime_ms=203523
+07:58:32 MAINT download name=LOG00030.TXT bytes=167372 range=0 complete=1 ms=285 kbytes_per_s=572
+07:58:32 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5572156 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00030.TXT" uptime_ms=203828
+07:58:34 MAINT mem tag=periodic internal_free=111023 internal_min=76076 internal_largest=34816 psram_free=5560472 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00031.TXT" uptime_ms=205075
+07:58:36 MAINT download name=LOG00031.TXT bytes=1754346 range=0 complete=1 ms=3561 kbytes_per_s=481
+07:58:36 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5573732 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00031.TXT" uptime_ms=207416
+07:58:38 MAINT download name=LOG00032.TXT bytes=676391 range=0 complete=1 ms=2171 kbytes_per_s=304
+07:58:38 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5569032 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00032.TXT" uptime_ms=209660
+07:58:39 MAINT mem tag=periodic internal_free=111023 internal_min=76076 internal_largest=34816 psram_free=5554220 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00033.TXT" uptime_ms=210077
+07:58:40 MAINT download name=LOG00033.TXT bytes=1063224 range=0 complete=1 ms=1780 kbytes_per_s=583
+07:58:40 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5571948 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00033.TXT" uptime_ms=211481
+07:58:44 MAINT mem tag=periodic internal_free=111023 internal_min=76076 internal_largest=34816 psram_free=5558920 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00034.TXT" uptime_ms=215079
+07:58:48 MAINT download name=LOG00034.TXT bytes=2920230 range=0 complete=1 ms=8434 kbytes_per_s=338
+07:58:48 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5572168 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00034.TXT" uptime_ms=219943
+07:58:49 MAINT download name=LOG00035.TXT bytes=8060 range=0 complete=1 ms=11 kbytes_per_s=714
+07:58:49 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5565912 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00035.TXT" uptime_ms=219991
+07:58:49 MAINT mem tag=periodic internal_free=111539 internal_min=76076 internal_largest=34816 psram_free=5546424 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00036.TXT" uptime_ms=220081
+07:58:50 MAINT download name=LOG00036.TXT bytes=1029449 range=0 complete=1 ms=1956 kbytes_per_s=513
+07:58:50 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5572160 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00036.TXT" uptime_ms=221983
+07:58:53 MAINT download name=LOG00037.TXT bytes=941984 range=0 complete=1 ms=2965 kbytes_per_s=310
+07:58:53 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5567468 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00037.TXT" uptime_ms=224962
+07:58:53 MAINT mem tag=periodic internal_free=111023 internal_min=76076 internal_largest=34816 psram_free=5558912 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00038.TXT" uptime_ms=225085
+07:58:57 MAINT download name=LOG00038.TXT bytes=2027113 range=0 complete=1 ms=4013 kbytes_per_s=493
+07:58:57 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5575292 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00038.TXT" uptime_ms=229006
+07:58:58 MAINT mem tag=periodic internal_free=111023 internal_min=76076 internal_largest=34816 psram_free=5558912 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00039.TXT" uptime_ms=230087
+07:59:03 MAINT download name=LOG00039.TXT bytes=2088029 range=0 complete=1 ms=5162 kbytes_per_s=394
+07:59:03 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5567480 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00039.TXT" uptime_ms=234189
+07:59:03 MAINT download name=LOG00040.TXT bytes=113920 range=0 complete=1 ms=188 kbytes_per_s=589
+07:59:03 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5568816 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00040.TXT" uptime_ms=234394
+07:59:03 MAINT download name=LOG00041.TXT bytes=136764 range=0 complete=1 ms=221 kbytes_per_s=601
+07:59:03 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5567308 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00041.TXT" uptime_ms=234631
+07:59:03 MAINT download name=LOG00042.TXT bytes=31466 range=0 complete=1 ms=90 kbytes_per_s=339
+07:59:03 MAINT mem tag=download-end internal_free=117647 internal_min=76076 internal_largest=34816 psram_free=5560356 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00042.TXT" uptime_ms=234755
+07:59:03 MAINT download name=LOG00043.TXT bytes=16351 range=0 complete=1 ms=35 kbytes_per_s=446
+07:59:03 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5569040 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00043.TXT" uptime_ms=234809
+07:59:03 MAINT download name=LOG00044.TXT bytes=16425 range=0 complete=1 ms=35 kbytes_per_s=448
+07:59:03 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5575300 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00044.TXT" uptime_ms=234859
+07:59:03 MAINT download name=LOG00045.TXT bytes=16351 range=0 complete=1 ms=31 kbytes_per_s=501
+07:59:03 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5569036 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00045.TXT" uptime_ms=234928
+07:59:03 MAINT download name=LOG00046.TXT bytes=16351 range=0 complete=1 ms=36 kbytes_per_s=433
+07:59:03 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5569036 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00046.TXT" uptime_ms=234979
+07:59:04 MAINT download name=LOG00047.TXT bytes=16351 range=0 complete=1 ms=28 kbytes_per_s=556
+07:59:04 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5569048 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00047.TXT" uptime_ms=235046
+07:59:04 MAINT mem tag=periodic internal_free=111023 internal_min=76076 internal_largest=34816 psram_free=5558904 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00048.TXT" uptime_ms=235089
+07:59:04 MAINT download name=LOG00048.TXT bytes=16425 range=0 complete=1 ms=34 kbytes_per_s=460
+07:59:04 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5575288 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00048.TXT" uptime_ms=235112
+07:59:04 MAINT download name=LOG00049.TXT bytes=15072 range=0 complete=1 ms=32 kbytes_per_s=447
+07:59:04 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570600 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00049.TXT" uptime_ms=235161
+07:59:04 MAINT download name=LOG00050.TXT bytes=10005 range=0 complete=1 ms=13 kbytes_per_s=716
+07:59:04 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5564352 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00050.TXT" uptime_ms=235189
+07:59:04 MAINT download name=LOG00051.TXT bytes=10005 range=0 complete=1 ms=13 kbytes_per_s=703
+07:59:04 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5564352 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00051.TXT" uptime_ms=235230
+07:59:04 MAINT download name=LOG00052.TXT bytes=10005 range=0 complete=1 ms=13 kbytes_per_s=706
+07:59:04 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5564336 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00052.TXT" uptime_ms=235262
+07:59:04 MAINT download name=LOG00053.TXT bytes=10005 range=0 complete=1 ms=13 kbytes_per_s=725
+07:59:04 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5564352 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00053.TXT" uptime_ms=235308
+07:59:04 MAINT download name=LOG00054.TXT bytes=167918 range=0 complete=1 ms=269 kbytes_per_s=609
+07:59:04 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5572160 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00054.TXT" uptime_ms=235609
+07:59:05 MAINT download name=LOG00055.TXT bytes=331749 range=0 complete=1 ms=526 kbytes_per_s=615
+07:59:05 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=31744 psram_free=5567480 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00055.TXT" uptime_ms=236150
+07:59:05 MAINT download name=LOG00056.TXT bytes=465925 range=0 complete=1 ms=740 kbytes_per_s=614
+07:59:05 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5567480 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00056.TXT" uptime_ms=236929
+07:59:05 MAINT download name=LOG00057.TXT bytes=35878 range=0 complete=1 ms=63 kbytes_per_s=554
+07:59:05 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570600 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00057.TXT" uptime_ms=237011
+07:59:06 MAINT download name=LOG00058.TXT bytes=88307 range=0 complete=1 ms=131 kbytes_per_s=658
+07:59:06 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5567484 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00058.TXT" uptime_ms=237174
+07:59:06 MAINT download name=LOG00059.TXT bytes=202863 range=0 complete=1 ms=424 kbytes_per_s=466
+07:59:06 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5569040 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00059.TXT" uptime_ms=237613
+07:59:09 MAINT mem tag=periodic internal_free=111539 internal_min=76076 internal_largest=31744 psram_free=5546404 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00060.TXT" uptime_ms=240091
+07:59:09 MAINT download name=LOG00060.TXT bytes=955998 range=0 complete=1 ms=2938 kbytes_per_s=317
+07:59:09 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=31744 psram_free=5569036 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00060.TXT" uptime_ms=240593
+07:59:11 MAINT download name=LOG00061.TXT bytes=918797 range=0 complete=1 ms=2119 kbytes_per_s=423
+07:59:11 MAINT mem tag=download-end internal_free=122003 internal_min=76076 internal_largest=34816 psram_free=5565056 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00061.TXT" uptime_ms=242742
+07:59:11 MAINT download name=LOG00062.TXT bytes=130649 range=0 complete=1 ms=206 kbytes_per_s=619
+07:59:11 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570376 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00062.TXT" uptime_ms=242963
+07:59:12 MAINT download name=LOG00063.TXT bytes=516497 range=0 complete=1 ms=872 kbytes_per_s=577
+07:59:12 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5572180 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00063.TXT" uptime_ms=243854
+07:59:12 MAINT download name=LOG00064.TXT bytes=36692 range=0 complete=1 ms=65 kbytes_per_s=550
+07:59:12 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570600 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00064.TXT" uptime_ms=243936
+07:59:12 MAINT download name=LOG00065.TXT bytes=39789 range=0 complete=1 ms=60 kbytes_per_s=644
+07:59:12 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5567468 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00065.TXT" uptime_ms=244011
+07:59:13 MAINT download name=LOG00066.TXT bytes=127435 range=0 complete=1 ms=207 kbytes_per_s=598
+07:59:13 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5571976 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00066.TXT" uptime_ms=244254
+07:59:14 MAINT mem tag=periodic internal_free=111539 internal_min=76076 internal_largest=34816 psram_free=5555792 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00067.TXT" uptime_ms=245093
+07:59:14 MAINT download name=LOG00067.TXT bytes=735832 range=0 complete=1 ms=1168 kbytes_per_s=614
+07:59:14 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570440 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00067.TXT" uptime_ms=245459
+07:59:14 MAINT download name=LOG00068.TXT bytes=141976 range=0 complete=1 ms=221 kbytes_per_s=627
+07:59:14 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5564352 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00068.TXT" uptime_ms=245701
+07:59:14 MAINT download name=LOG00069.TXT bytes=1407 range=0 complete=1 ms=2 kbytes_per_s=470
+07:59:14 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5573456 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00069.TXT" uptime_ms=245723
+07:59:14 MAINT download name=LOG00070.TXT bytes=3508 range=0 complete=1 ms=5 kbytes_per_s=630
+07:59:14 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570620 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00070.TXT" uptime_ms=245786
+07:59:16 MAINT download name=LOG00071.TXT bytes=814297 range=0 complete=1 ms=1327 kbytes_per_s=599
+07:59:16 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=31744 psram_free=5573548 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00071.TXT" uptime_ms=247130
+07:59:16 MAINT download name=LOG00072.TXT bytes=10857 range=0 complete=1 ms=15 kbytes_per_s=693
+07:59:16 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=31744 psram_free=5562796 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00072.TXT" uptime_ms=247174
+07:59:16 MAINT download name=LOG00073.TXT bytes=287109 range=0 complete=1 ms=446 kbytes_per_s=628
+07:59:16 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=31744 psram_free=5569048 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00073.TXT" uptime_ms=247666
+07:59:16 MAINT download name=LOG00074.TXT bytes=36282 range=0 complete=1 ms=64 kbytes_per_s=548
+07:59:16 MAINT mem tag=download-end internal_free=117647 internal_min=76076 internal_largest=34816 psram_free=5560356 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00074.TXT" uptime_ms=247749
+07:59:16 MAINT download name=LOG00075.TXT bytes=76907 range=0 complete=1 ms=124 kbytes_per_s=603
+07:59:16 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5564348 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00075.TXT" uptime_ms=247910
+07:59:16 MAINT download name=LOG00076.TXT bytes=53252 range=0 complete=1 ms=83 kbytes_per_s=622
+07:59:16 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5565912 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00076.TXT" uptime_ms=248030
+07:59:17 MAINT download name=LOG00077.TXT bytes=52236 range=0 complete=1 ms=81 kbytes_per_s=627
+07:59:17 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570600 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00077.TXT" uptime_ms=248128
+07:59:17 MAINT download name=LOG00078.TXT bytes=53325 range=0 complete=1 ms=99 kbytes_per_s=521
+07:59:17 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570592 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00078.TXT" uptime_ms=248296
+07:59:17 MAINT download name=LOG00079.TXT bytes=53405 range=0 complete=1 ms=86 kbytes_per_s=599
+07:59:17 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570576 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00079.TXT" uptime_ms=248439
+07:59:17 MAINT download name=LOG00080.TXT bytes=142704 range=0 complete=1 ms=218 kbytes_per_s=637
+07:59:17 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5564364 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00080.TXT" uptime_ms=248698
+07:59:17 MAINT download name=LOG00081.TXT bytes=30999 range=0 complete=1 ms=54 kbytes_per_s=560
+07:59:17 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5572180 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00081.TXT" uptime_ms=248824
+07:59:17 MAINT download name=LOG00082.TXT bytes=58388 range=0 complete=1 ms=94 kbytes_per_s=605
+07:59:17 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5564380 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00082.TXT" uptime_ms=248958
+07:59:17 MAINT download name=LOG00083.TXT bytes=59920 range=0 complete=1 ms=96 kbytes_per_s=604
+07:59:17 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5564380 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00083.TXT" uptime_ms=249080
+07:59:18 MAINT download name=LOG00084.TXT bytes=58624 range=0 complete=1 ms=87 kbytes_per_s=654
+07:59:18 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5564380 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00084.TXT" uptime_ms=249188
+07:59:18 MAINT download name=LOG00085.TXT bytes=59799 range=0 complete=1 ms=106 kbytes_per_s=547
+07:59:18 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5575096 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00085.TXT" uptime_ms=249317
+07:59:18 MAINT download name=LOG00086.TXT bytes=59647 range=0 complete=1 ms=96 kbytes_per_s=605
+07:59:18 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5564360 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00086.TXT" uptime_ms=249429
+07:59:18 MAINT download name=LOG00087.TXT bytes=101623 range=0 complete=1 ms=158 kbytes_per_s=626
+07:59:18 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5575316 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00087.TXT" uptime_ms=249617
+07:59:18 MAINT download name=LOG00088.TXT bytes=30584 range=0 complete=1 ms=70 kbytes_per_s=424
+07:59:18 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5572180 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00088.TXT" uptime_ms=249703
+07:59:18 MAINT download name=LOG00089.TXT bytes=11498 range=0 complete=1 ms=16 kbytes_per_s=668
+07:59:18 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5562820 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00089.TXT" uptime_ms=249771
+07:59:18 MAINT download name=LOG00090.TXT bytes=62260 range=0 complete=1 ms=129 kbytes_per_s=468
+07:59:18 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5575304 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00090.TXT" uptime_ms=249937
+07:59:18 MAINT download name=LOG00091.TXT bytes=4518 range=0 complete=1 ms=6 kbytes_per_s=653
+07:59:18 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5569060 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00091.TXT" uptime_ms=250010
+07:59:18 MAINT mem tag=periodic internal_free=111023 internal_min=76076 internal_largest=34816 psram_free=5558928 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00092.TXT" uptime_ms=250095
+07:59:18 MAINT download name=LOG00092.TXT bytes=47877 range=0 complete=1 ms=90 kbytes_per_s=515
+07:59:18 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5561024 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00092.TXT" uptime_ms=250139
+07:59:19 MAINT download name=LOG00093.TXT bytes=4518 range=0 complete=1 ms=6 kbytes_per_s=664
+07:59:19 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5569052 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00093.TXT" uptime_ms=250184
+07:59:19 MAINT download name=LOG00094.TXT bytes=48599 range=0 complete=1 ms=89 kbytes_per_s=529
+07:59:19 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5571952 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00094.TXT" uptime_ms=250295
+07:59:19 MAINT download name=LOG00095.TXT bytes=6356 range=0 complete=1 ms=9 kbytes_per_s=679
+07:59:19 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5565764 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00095.TXT" uptime_ms=250322
+07:59:19 MAINT download name=LOG00096.TXT bytes=50001 range=0 complete=1 ms=108 kbytes_per_s=450
+07:59:19 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5573756 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00096.TXT" uptime_ms=250479
+07:59:19 MAINT download name=LOG00097.TXT bytes=4611 range=0 complete=1 ms=7 kbytes_per_s=618
+07:59:19 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5569048 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00097.TXT" uptime_ms=250565
+07:59:19 MAINT download name=LOG00098.TXT bytes=47925 range=0 complete=1 ms=72 kbytes_per_s=646
+07:59:19 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570616 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00098.TXT" uptime_ms=250683
+07:59:19 MAINT download name=LOG00099.TXT bytes=11498 range=0 complete=1 ms=16 kbytes_per_s=676
+07:59:19 MAINT mem tag=download-end internal_free=117647 internal_min=76076 internal_largest=34816 psram_free=5552560 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00099.TXT" uptime_ms=250735
+07:59:19 MAINT download name=LOG00100.TXT bytes=52811 range=0 complete=1 ms=81 kbytes_per_s=632
+07:59:19 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570604 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00100.TXT" uptime_ms=250864
+07:59:19 MAINT download name=LOG00101.TXT bytes=6554 range=0 complete=1 ms=9 kbytes_per_s=687
+07:59:19 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5567472 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00101.TXT" uptime_ms=250895
+07:59:20 MAINT download name=LOG00102.TXT bytes=134345 range=0 complete=1 ms=217 kbytes_per_s=603
+07:59:20 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570604 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00102.TXT" uptime_ms=251153
+07:59:20 MAINT download name=LOG00103.TXT bytes=11498 range=0 complete=1 ms=15 kbytes_per_s=708
+07:59:20 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5562804 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00103.TXT" uptime_ms=251194
+07:59:20 MAINT download name=LOG00104.TXT bytes=53511 range=0 complete=1 ms=107 kbytes_per_s=484
+07:59:20 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570364 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00104.TXT" uptime_ms=251345
+07:59:20 MAINT download name=LOG00105.TXT bytes=42052 range=0 complete=1 ms=70 kbytes_per_s=579
+07:59:20 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5564352 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00105.TXT" uptime_ms=251454
+07:59:20 MAINT download name=LOG00106.TXT bytes=45146 range=0 complete=1 ms=78 kbytes_per_s=565
+07:59:20 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5571984 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00106.TXT" uptime_ms=251583
+07:59:20 MAINT download name=LOG00107.TXT bytes=41315 range=0 complete=1 ms=62 kbytes_per_s=650
+07:59:20 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5565912 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00107.TXT" uptime_ms=251664
+07:59:20 MAINT download name=LOG00108.TXT bytes=11498 range=0 complete=1 ms=15 kbytes_per_s=706
+07:59:20 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5562520 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00108.TXT" uptime_ms=251722
+07:59:20 MAINT download name=LOG00109.TXT bytes=60257 range=0 complete=1 ms=126 kbytes_per_s=465
+07:59:20 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5571836 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00109.TXT" uptime_ms=251896
+07:59:21 MAINT download name=LOG00110.TXT bytes=51987 range=0 complete=1 ms=92 kbytes_per_s=548
+07:59:21 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5573732 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00110.TXT" uptime_ms=252022
+07:59:21 MAINT download name=LOG00111.TXT bytes=50846 range=0 complete=1 ms=95 kbytes_per_s=522
+07:59:21 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5572172 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00111.TXT" uptime_ms=252184
+07:59:21 MAINT download name=LOG00112.TXT bytes=183323 range=0 complete=1 ms=301 kbytes_per_s=593
+07:59:21 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570440 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00112.TXT" uptime_ms=252508
+07:59:21 MAINT download name=LOG00113.TXT bytes=23397 range=0 complete=1 ms=47 kbytes_per_s=482
+07:59:21 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570620 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00113.TXT" uptime_ms=252587
+07:59:21 MAINT download name=LOG00114.TXT bytes=44979 range=0 complete=1 ms=76 kbytes_per_s=572
+07:59:21 MAINT mem tag=download-end internal_free=117647 internal_min=76076 internal_largest=34816 psram_free=5563488 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00114.TXT" uptime_ms=252735
+07:59:21 MAINT download name=LOG00115.TXT bytes=45806 range=0 complete=1 ms=84 kbytes_per_s=527
+07:59:21 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5573732 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00115.TXT" uptime_ms=252861
+07:59:21 MAINT download name=LOG00116.TXT bytes=39915 range=0 complete=1 ms=66 kbytes_per_s=590
+07:59:21 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5567488 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00116.TXT" uptime_ms=252960
+07:59:22 MAINT download name=LOG00117.TXT bytes=45333 range=0 complete=1 ms=70 kbytes_per_s=624
+07:59:22 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5562816 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00117.TXT" uptime_ms=253138
+07:59:22 MAINT download name=LOG00118.TXT bytes=44833 range=0 complete=1 ms=76 kbytes_per_s=568
+07:59:22 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5575304 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00118.TXT" uptime_ms=253250
+07:59:22 MAINT download name=LOG00119.TXT bytes=30491 range=0 complete=1 ms=49 kbytes_per_s=598
+07:59:22 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5572172 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00119.TXT" uptime_ms=253318
+07:59:22 MAINT download name=LOG00120.TXT bytes=51212 range=0 complete=1 ms=110 kbytes_per_s=451
+07:59:22 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5567480 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00120.TXT" uptime_ms=253486
+07:59:22 MAINT download name=LOG00121.TXT bytes=52137 range=0 complete=1 ms=89 kbytes_per_s=570
+07:59:22 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5567492 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00121.TXT" uptime_ms=253598
+07:59:22 MAINT download name=LOG00122.TXT bytes=52270 range=0 complete=1 ms=96 kbytes_per_s=527
+07:59:22 MAINT mem tag=download-end internal_free=122003 internal_min=76076 internal_largest=34816 psram_free=5560360 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00122.TXT" uptime_ms=253731
+07:59:22 MAINT download name=LOG00123.TXT bytes=52326 range=0 complete=1 ms=129 kbytes_per_s=393
+07:59:22 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5572184 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00123.TXT" uptime_ms=253889
+07:59:22 MAINT download name=LOG00124.TXT bytes=51951 range=0 complete=1 ms=85 kbytes_per_s=590
+07:59:22 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5572164 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00124.TXT" uptime_ms=253997
+07:59:22 MAINT download name=LOG00125.TXT bytes=23207 range=0 complete=1 ms=34 kbytes_per_s=653
+07:59:22 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5567464 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00125.TXT" uptime_ms=254068
+07:59:23 MAINT download name=LOG00126.TXT bytes=55426 range=0 complete=1 ms=95 kbytes_per_s=566
+07:59:23 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5567488 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00126.TXT" uptime_ms=254185
+07:59:23 MAINT download name=LOG00127.TXT bytes=45670 range=0 complete=1 ms=87 kbytes_per_s=509
+07:59:23 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5571944 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00127.TXT" uptime_ms=254324
+07:59:23 MAINT download name=LOG00128.TXT bytes=45418 range=0 complete=1 ms=80 kbytes_per_s=548
+07:59:23 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5573732 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00128.TXT" uptime_ms=254439
+07:59:23 MAINT download name=LOG00129.TXT bytes=40127 range=0 complete=1 ms=84 kbytes_per_s=461
+07:59:23 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5565892 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00129.TXT" uptime_ms=254574
+07:59:23 MAINT download name=LOG00130.TXT bytes=45381 range=0 complete=1 ms=92 kbytes_per_s=477
+07:59:23 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5573728 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00130.TXT" uptime_ms=254714
+07:59:23 MAINT download name=LOG00131.TXT bytes=30772 range=0 complete=1 ms=58 kbytes_per_s=516
+07:59:23 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5562376 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00131.TXT" uptime_ms=254825
+07:59:23 MAINT download name=LOG00132.TXT bytes=51817 range=0 complete=1 ms=121 kbytes_per_s=415
+07:59:23 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5575316 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00132.TXT" uptime_ms=255030
+07:59:23 MAINT mem tag=periodic internal_free=111023 internal_min=76076 internal_largest=34816 psram_free=5558924 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00133.TXT" uptime_ms=255097
+07:59:24 MAINT download name=LOG00133.TXT bytes=49861 range=0 complete=1 ms=125 kbytes_per_s=389
+07:59:24 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5569060 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00133.TXT" uptime_ms=255203
+07:59:24 MAINT download name=LOG00134.TXT bytes=49280 range=0 complete=1 ms=96 kbytes_per_s=497
+07:59:24 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570616 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00134.TXT" uptime_ms=255326
+07:59:24 MAINT download name=LOG00135.TXT bytes=50904 range=0 complete=1 ms=92 kbytes_per_s=536
+07:59:24 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5575316 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00135.TXT" uptime_ms=255445
+07:59:24 MAINT download name=LOG00136.TXT bytes=48709 range=0 complete=1 ms=364 kbytes_per_s=130
+07:59:24 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5567480 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00136.TXT" uptime_ms=255841
+07:59:24 MAINT download name=LOG00137.TXT bytes=2941 range=0 complete=1 ms=4 kbytes_per_s=592
+07:59:24 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570588 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00137.TXT" uptime_ms=255882
+07:59:26 MAINT download name=LOG00138.TXT bytes=782799 range=0 complete=1 ms=1708 kbytes_per_s=447
+07:59:26 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=31744 psram_free=5575300 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00138.TXT" uptime_ms=257611
+07:59:26 MAINT download name=LOG00139.TXT bytes=2751 range=0 complete=1 ms=4 kbytes_per_s=574
+07:59:26 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=31744 psram_free=5572148 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00139.TXT" uptime_ms=257635
+07:59:28 MAINT download name=LOG00140.TXT bytes=799933 range=0 complete=1 ms=2392 kbytes_per_s=326
+07:59:28 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5573740 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00140.TXT" uptime_ms=260065
+07:59:28 MAINT mem tag=periodic internal_free=111891 internal_min=76076 internal_largest=34816 psram_free=5573568 psram_min=5525544 psram_largest=5505024 clients=1 state="Ready" uptime_ms=260099
+07:59:29 MAINT download name=LOG00141.TXT bytes=30429 range=0 complete=1 ms=59 kbytes_per_s=498
+07:59:29 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570392 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00141.TXT" uptime_ms=260204
+07:59:29 MAINT download name=LOG00142.TXT bytes=33410 range=0 complete=1 ms=60 kbytes_per_s=541
+07:59:29 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5575292 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00142.TXT" uptime_ms=260333
+07:59:29 MAINT download name=LOG00143.TXT bytes=32817 range=0 complete=1 ms=81 kbytes_per_s=393
+07:59:29 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570600 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00143.TXT" uptime_ms=260445
+07:59:29 MAINT download name=LOG00144.TXT bytes=31535 range=0 complete=1 ms=51 kbytes_per_s=596
+07:59:29 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570428 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00144.TXT" uptime_ms=260537
+07:59:29 MAINT download name=LOG00145.TXT bytes=31853 range=0 complete=1 ms=56 kbytes_per_s=552
+07:59:29 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5575300 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00145.TXT" uptime_ms=260615
+07:59:29 MAINT download name=LOG00146.TXT bytes=32601 range=0 complete=1 ms=50 kbytes_per_s=635
+07:59:29 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570600 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00146.TXT" uptime_ms=260711
+07:59:29 MAINT download name=LOG00147.TXT bytes=31535 range=0 complete=1 ms=59 kbytes_per_s=521
+07:59:29 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5572188 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00147.TXT" uptime_ms=260823
+07:59:29 MAINT download name=LOG00148.TXT bytes=32817 range=0 complete=1 ms=51 kbytes_per_s=618
+07:59:29 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5573736 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00148.TXT" uptime_ms=260923
+07:59:29 MAINT download name=LOG00149.TXT bytes=31782 range=0 complete=1 ms=62 kbytes_per_s=492
+07:59:29 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5573756 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00149.TXT" uptime_ms=261074
+07:59:30 MAINT download name=LOG00150.TXT bytes=33413 range=0 complete=1 ms=57 kbytes_per_s=565
+07:59:30 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5573760 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00150.TXT" uptime_ms=261176
+07:59:30 MAINT download name=LOG00151.TXT bytes=33410 range=0 complete=1 ms=58 kbytes_per_s=555
+07:59:30 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5569064 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00151.TXT" uptime_ms=261302
+07:59:30 MAINT download name=LOG00152.TXT bytes=33117 range=0 complete=1 ms=53 kbytes_per_s=609
+07:59:30 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570628 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00152.TXT" uptime_ms=261389
+07:59:30 MAINT download name=LOG00153.TXT bytes=33039 range=0 complete=1 ms=60 kbytes_per_s=529
+07:59:30 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570620 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00153.TXT" uptime_ms=261479
+07:59:30 MAINT download name=LOG00154.TXT bytes=31534 range=0 complete=1 ms=65 kbytes_per_s=466
+07:59:30 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5575320 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00154.TXT" uptime_ms=261582
+07:59:30 MAINT download name=LOG00155.TXT bytes=33046 range=0 complete=1 ms=54 kbytes_per_s=597
+07:59:30 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570640 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00155.TXT" uptime_ms=261674
+07:59:30 MAINT download name=LOG00156.TXT bytes=31852 range=0 complete=1 ms=57 kbytes_per_s=539
+07:59:30 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570612 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00156.TXT" uptime_ms=261774
+07:59:30 MAINT download name=LOG00157.TXT bytes=32528 range=0 complete=1 ms=50 kbytes_per_s=629
+07:59:30 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5565484 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00157.TXT" uptime_ms=261861
+07:59:31 MAINT download name=LOG00158.TXT bytes=32600 range=0 complete=1 ms=61 kbytes_per_s=518
+07:59:31 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570612 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00158.TXT" uptime_ms=262003
+07:59:31 MAINT download name=LOG00159.TXT bytes=31781 range=0 complete=1 ms=56 kbytes_per_s=552
+07:59:31 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570440 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00159.TXT" uptime_ms=262124
+07:59:31 MAINT download name=LOG00160.TXT bytes=33037 range=0 complete=1 ms=56 kbytes_per_s=574
+07:59:31 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5573740 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00160.TXT" uptime_ms=262213
+07:59:31 MAINT download name=LOG00161.TXT bytes=31338 range=0 complete=1 ms=50 kbytes_per_s=602
+07:59:31 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570440 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00161.TXT" uptime_ms=262343
+07:59:31 MAINT download name=LOG00162.TXT bytes=44230 range=0 complete=1 ms=80 kbytes_per_s=533
+07:59:31 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5575140 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00162.TXT" uptime_ms=262460
+07:59:31 MAINT download name=LOG00163.TXT bytes=32403 range=0 complete=1 ms=51 kbytes_per_s=614
+07:59:31 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570600 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00163.TXT" uptime_ms=262532
+07:59:31 MAINT download name=LOG00164.TXT bytes=33410 range=0 complete=1 ms=57 kbytes_per_s=563
+07:59:31 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5573728 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00164.TXT" uptime_ms=262612
+07:59:31 MAINT download name=LOG00165.TXT bytes=33248 range=0 complete=1 ms=73 kbytes_per_s=439
+07:59:31 MAINT mem tag=download-end internal_free=117647 internal_min=76076 internal_largest=34816 psram_free=5560344 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00165.TXT" uptime_ms=262769
+07:59:31 MAINT download name=LOG00166.TXT bytes=31785 range=0 complete=1 ms=78 kbytes_per_s=394
+07:59:31 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570612 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00166.TXT" uptime_ms=262889
+07:59:31 MAINT download name=LOG00167.TXT bytes=32822 range=0 complete=1 ms=51 kbytes_per_s=618
+07:59:31 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5573728 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00167.TXT" uptime_ms=263005
+07:59:32 MAINT download name=LOG00168.TXT bytes=31854 range=0 complete=1 ms=77 kbytes_per_s=401
+07:59:32 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5575312 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00168.TXT" uptime_ms=263192
+07:59:32 MAINT download name=LOG00169.TXT bytes=31783 range=0 complete=1 ms=50 kbytes_per_s=614
+07:59:32 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570436 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00169.TXT" uptime_ms=263301
+07:59:32 MAINT download name=LOG00170.TXT bytes=31461 range=0 complete=1 ms=49 kbytes_per_s=623
+07:59:32 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5572020 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00170.TXT" uptime_ms=263375
+07:59:32 MAINT download name=LOG00171.TXT bytes=33551 range=0 complete=1 ms=79 kbytes_per_s=409
+07:59:32 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5569064 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00171.TXT" uptime_ms=263500
+07:59:32 MAINT download name=LOG00172.TXT bytes=31710 range=0 complete=1 ms=80 kbytes_per_s=386
+07:59:32 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5572160 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00172.TXT" uptime_ms=263688
+07:59:32 MAINT download name=LOG00173.TXT bytes=31339 range=0 complete=1 ms=74 kbytes_per_s=412
+07:59:32 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570436 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00173.TXT" uptime_ms=263810
+07:59:32 MAINT download name=LOG00174.TXT bytes=44223 range=0 complete=1 ms=78 kbytes_per_s=547
+07:59:32 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5575320 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00174.TXT" uptime_ms=263927
+07:59:33 MAINT download name=LOG00175.TXT bytes=33037 range=0 complete=1 ms=73 kbytes_per_s=441
+07:59:33 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5573760 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00175.TXT" uptime_ms=264044
+07:59:33 MAINT download name=LOG00176.TXT bytes=31409 range=0 complete=1 ms=61 kbytes_per_s=499
+07:59:33 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5572184 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00176.TXT" uptime_ms=264174
+07:59:33 MAINT download name=LOG00177.TXT bytes=32820 range=0 complete=1 ms=65 kbytes_per_s=489
+07:59:33 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5573768 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00177.TXT" uptime_ms=264290
+07:59:33 MAINT download name=LOG00178.TXT bytes=33123 range=0 complete=1 ms=51 kbytes_per_s=631
+07:59:33 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5568816 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00178.TXT" uptime_ms=264413
+07:59:33 MAINT download name=LOG00179.TXT bytes=33249 range=0 complete=1 ms=74 kbytes_per_s=434
+07:59:33 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5573588 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00179.TXT" uptime_ms=264512
+07:59:33 MAINT download name=LOG00180.TXT bytes=31333 range=0 complete=1 ms=49 kbytes_per_s=616
+07:59:33 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5572188 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00180.TXT" uptime_ms=264604
+07:59:33 MAINT download name=LOG00181.TXT bytes=31532 range=0 complete=1 ms=48 kbytes_per_s=630
+07:59:33 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5572200 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00181.TXT" uptime_ms=264718
+07:59:33 MAINT download name=LOG00182.TXT bytes=32601 range=0 complete=1 ms=63 kbytes_per_s=505
+07:59:33 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570612 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00182.TXT" uptime_ms=264811
+07:59:33 MAINT download name=LOG00183.TXT bytes=33411 range=0 complete=1 ms=60 kbytes_per_s=542
+07:59:33 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5569028 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00183.TXT" uptime_ms=264910
+07:59:34 MAINT download name=LOG00184.TXT bytes=32094 range=0 complete=1 ms=71 kbytes_per_s=439
+07:59:34 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570624 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00184.TXT" uptime_ms=265089
+07:59:34 MAINT mem tag=periodic internal_free=111891 internal_min=76076 internal_largest=34816 psram_free=5576684 psram_min=5525544 psram_largest=5505024 clients=1 state="Ready" uptime_ms=265100
+07:59:34 MAINT download name=LOG00185.TXT bytes=32602 range=0 complete=1 ms=69 kbytes_per_s=454
+07:59:34 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5562796 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00185.TXT" uptime_ms=265209
+07:59:34 MAINT download name=LOG00186.TXT bytes=32601 range=0 complete=1 ms=64 kbytes_per_s=493
+07:59:34 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570444 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00186.TXT" uptime_ms=265326
+07:59:34 MAINT download name=LOG00187.TXT bytes=32092 range=0 complete=1 ms=65 kbytes_per_s=478
+07:59:34 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570604 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00187.TXT" uptime_ms=265454
+07:59:34 MAINT download name=LOG00188.TXT bytes=33408 range=0 complete=1 ms=80 kbytes_per_s=405
+07:59:34 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5569044 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00188.TXT" uptime_ms=265566
+07:59:34 MAINT download name=LOG00189.TXT bytes=31111 range=0 complete=1 ms=66 kbytes_per_s=457
+07:59:34 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5572164 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00189.TXT" uptime_ms=265710
+07:59:34 MAINT download name=LOG00190.TXT bytes=44552 range=0 complete=1 ms=182 kbytes_per_s=237
+07:59:34 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5573516 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00190.TXT" uptime_ms=265946
+07:59:35 MAINT download name=LOG00191.TXT bytes=31339 range=0 complete=1 ms=229 kbytes_per_s=133
+07:59:35 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5572188 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00191.TXT" uptime_ms=266199
+07:59:35 MAINT download name=LOG00192.TXT bytes=29842 range=0 complete=1 ms=72 kbytes_per_s=400
+07:59:35 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5564368 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00192.TXT" uptime_ms=266325
+07:59:35 MAINT download name=LOG00193.TXT bytes=33030 range=0 complete=1 ms=70 kbytes_per_s=459
+07:59:35 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5573744 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00193.TXT" uptime_ms=266477
+07:59:35 MAINT download name=LOG00194.TXT bytes=32597 range=0 complete=1 ms=134 kbytes_per_s=237
+07:59:35 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5573536 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00194.TXT" uptime_ms=266694
+07:59:35 MAINT download name=LOG00195.TXT bytes=27564 range=0 complete=1 ms=65 kbytes_per_s=410
+07:59:35 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5576884 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00195.TXT" uptime_ms=266809
+07:59:35 MAINT download name=LOG00196.TXT bytes=38042 range=0 complete=1 ms=234 kbytes_per_s=158
+07:59:35 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570628 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00196.TXT" uptime_ms=267097
+07:59:36 MAINT download name=LOG00197.TXT bytes=27712 range=0 complete=1 ms=104 kbytes_per_s=258
+07:59:36 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5564388 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00197.TXT" uptime_ms=267265
+07:59:36 MAINT download name=LOG00198.TXT bytes=44018 range=0 complete=1 ms=406 kbytes_per_s=105
+07:59:36 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5564360 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00198.TXT" uptime_ms=267814
+07:59:37 MAINT download name=LOG00199.TXT bytes=27413 range=0 complete=1 ms=162 kbytes_per_s=164
+07:59:37 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5562804 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00199.TXT" uptime_ms=268197
+07:59:37 MAINT download name=LOG00200.TXT bytes=44629 range=0 complete=1 ms=261 kbytes_per_s=166
+07:59:37 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5573496 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00200.TXT" uptime_ms=268504
+07:59:37 MAINT download name=LOG00201.TXT bytes=27493 range=0 complete=1 ms=110 kbytes_per_s=242
+07:59:37 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5564368 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00201.TXT" uptime_ms=268638
+07:59:37 MAINT download name=LOG00202.TXT bytes=44484 range=0 complete=1 ms=135 kbytes_per_s=320
+07:59:37 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5573588 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00202.TXT" uptime_ms=268936
+07:59:38 MAINT download name=LOG00203.TXT bytes=31672 range=0 complete=1 ms=55 kbytes_per_s=561
+07:59:38 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5572168 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00203.TXT" uptime_ms=269016
+07:59:38 MAINT download name=LOG00204.TXT bytes=31564 range=0 complete=1 ms=94 kbytes_per_s=327
+07:59:38 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570628 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00204.TXT" uptime_ms=269136
+07:59:38 MAINT download name=LOG00205.TXT bytes=27421 range=0 complete=1 ms=40 kbytes_per_s=665
+07:59:38 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5565932 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00205.TXT" uptime_ms=269202
+07:59:38 MAINT download name=LOG00206.TXT bytes=44554 range=0 complete=1 ms=195 kbytes_per_s=222
+07:59:38 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5571840 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00206.TXT" uptime_ms=269424
+07:59:38 MAINT download name=LOG00207.TXT bytes=32821 range=0 complete=1 ms=106 kbytes_per_s=302
+07:59:38 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5573768 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00207.TXT" uptime_ms=269566
+07:59:38 MAINT download name=LOG00208.TXT bytes=31630 range=0 complete=1 ms=56 kbytes_per_s=545
+07:59:38 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570404 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00208.TXT" uptime_ms=269648
+07:59:38 MAINT download name=LOG00209.TXT bytes=31875 range=0 complete=1 ms=59 kbytes_per_s=522
+07:59:38 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570596 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00209.TXT" uptime_ms=269781
+07:59:38 MAINT download name=LOG00210.TXT bytes=32596 range=0 complete=1 ms=160 kbytes_per_s=197
+07:59:38 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5569060 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00210.TXT" uptime_ms=269999
+07:59:39 MAINT mem tag=periodic internal_free=111539 internal_min=76076 internal_largest=34816 psram_free=5546412 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00211.TXT" uptime_ms=270102
+07:59:39 MAINT download name=LOG00211.TXT bytes=31118 range=0 complete=1 ms=93 kbytes_per_s=326
+07:59:39 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5561008 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00211.TXT" uptime_ms=270118
+07:59:39 MAINT download name=LOG00212.TXT bytes=42655 range=0 complete=1 ms=86 kbytes_per_s=483
+07:59:39 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5564380 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00212.TXT" uptime_ms=270283
+07:59:39 MAINT download name=LOG00213.TXT bytes=32381 range=0 complete=1 ms=65 kbytes_per_s=481
+07:59:39 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570620 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00213.TXT" uptime_ms=270448
+07:59:39 MAINT download name=LOG00214.TXT bytes=31120 range=0 complete=1 ms=59 kbytes_per_s=512
+07:59:39 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5572180 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00214.TXT" uptime_ms=270573
+07:59:39 MAINT download name=LOG00215.TXT bytes=43957 range=0 complete=1 ms=111 kbytes_per_s=385
+07:59:39 MAINT mem tag=download-end internal_free=117647 internal_min=76076 internal_largest=34816 psram_free=5565068 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00215.TXT" uptime_ms=270739
+07:59:39 MAINT download name=LOG00216.TXT bytes=31981 range=0 complete=1 ms=48 kbytes_per_s=647
+07:59:39 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570608 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00216.TXT" uptime_ms=270833
+07:59:39 MAINT download name=LOG00217.TXT bytes=32182 range=0 complete=1 ms=60 kbytes_per_s=520
+07:59:39 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570608 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00217.TXT" uptime_ms=270955
+07:59:40 MAINT download name=LOG00218.TXT bytes=32601 range=0 complete=1 ms=56 kbytes_per_s=561
+07:59:40 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570600 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00218.TXT" uptime_ms=271065
+07:59:40 MAINT download name=LOG00219.TXT bytes=31120 range=0 complete=1 ms=56 kbytes_per_s=542
+07:59:40 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5572164 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00219.TXT" uptime_ms=271189
+07:59:40 MAINT download name=LOG00220.TXT bytes=43785 range=0 complete=1 ms=86 kbytes_per_s=496
+07:59:40 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5576860 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00220.TXT" uptime_ms=271308
+07:59:40 MAINT download name=LOG00221.TXT bytes=32597 range=0 complete=1 ms=69 kbytes_per_s=461
+07:59:40 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570604 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00221.TXT" uptime_ms=271414
+07:59:40 MAINT download name=LOG00222.TXT bytes=119873 range=0 complete=1 ms=204 kbytes_per_s=573
+07:59:40 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5572180 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00222.TXT" uptime_ms=271666
+07:59:40 MAINT download name=LOG00223.TXT bytes=2866 range=0 complete=1 ms=4 kbytes_per_s=599
+07:59:40 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5572172 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00223.TXT" uptime_ms=271712
+07:59:42 MAINT download name=LOG00224.TXT bytes=777476 range=0 complete=1 ms=1877 kbytes_per_s=404
+07:59:42 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570392 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00224.TXT" uptime_ms=273643
+07:59:42 MAINT download name=LOG00225.TXT bytes=74538 range=0 complete=1 ms=131 kbytes_per_s=555
+07:59:42 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5564352 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00225.TXT" uptime_ms=273817
+07:59:44 MAINT mem tag=periodic internal_free=111023 internal_min=76076 internal_largest=34816 psram_free=5554212 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00226.TXT" uptime_ms=275104
+07:59:47 MAINT download name=LOG00226.TXT bytes=1694888 range=0 complete=1 ms=4926 kbytes_per_s=335
+07:59:47 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5567480 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00226.TXT" uptime_ms=278798
+07:59:47 MAINT download name=LOG00227.TXT bytes=6284 range=0 complete=1 ms=9 kbytes_per_s=666
+07:59:47 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5567476 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00227.TXT" uptime_ms=278844
+07:59:47 MAINT download name=LOG00228.TXT bytes=7274 range=0 complete=1 ms=10 kbytes_per_s=661
+07:59:47 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5565888 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00228.TXT" uptime_ms=278901
+07:59:47 MAINT download name=LOG00229.TXT bytes=13038 range=0 complete=1 ms=34 kbytes_per_s=363
+07:59:47 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5564352 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00229.TXT" uptime_ms=278967
+07:59:49 MAINT mem tag=periodic internal_free=111539 internal_min=76076 internal_largest=31744 psram_free=5546404 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00230.TXT" uptime_ms=280106
+07:59:49 MAINT download name=LOG00230.TXT bytes=183024 range=0 complete=1 ms=1123 kbytes_per_s=159
+07:59:49 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=31744 psram_free=5567480 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00230.TXT" uptime_ms=280121
+07:59:49 MAINT download name=LOG00231.TXT bytes=2178 range=0 complete=1 ms=4 kbytes_per_s=503
+07:59:49 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=31744 psram_free=5575300 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00231.TXT" uptime_ms=280164
+07:59:50 MAINT download name=LOG00232.TXT bytes=951007 range=0 complete=1 ms=1577 kbytes_per_s=588
+07:59:50 MAINT mem tag=download-end internal_free=117647 internal_min=76076 internal_largest=34816 psram_free=5565048 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00232.TXT" uptime_ms=281769
+07:59:51 MAINT download name=LOG00233.TXT bytes=159269 range=0 complete=1 ms=283 kbytes_per_s=549
+07:59:51 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5575068 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00233.TXT" uptime_ms=282105
+07:59:54 MAINT mem tag=periodic internal_free=111539 internal_min=76076 internal_largest=34816 psram_free=5546412 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00234.TXT" uptime_ms=285108
+07:59:54 MAINT download name=LOG00234.TXT bytes=1555222 range=0 complete=1 ms=3784 kbytes_per_s=401
+07:59:54 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570428 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00234.TXT" uptime_ms=285915
+07:59:59 MAINT mem tag=periodic internal_free=111539 internal_min=76076 internal_largest=34816 psram_free=5546400 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00235.TXT" uptime_ms=290110
+08:00:03 MAINT download name=LOG00235.TXT bytes=2335835 range=0 complete=1 ms=8159 kbytes_per_s=279
+08:00:03 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5564348 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00235.TXT" uptime_ms=294184
+08:00:03 MAINT download name=LOG00236.TXT bytes=7083 range=0 complete=1 ms=10 kbytes_per_s=689
+08:00:03 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5567492 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00236.TXT" uptime_ms=294254
+08:00:03 MAINT download name=LOG00237.TXT bytes=29910 range=0 complete=1 ms=53 kbytes_per_s=549
+08:00:03 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5573716 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00237.TXT" uptime_ms=294399
+08:00:03 MAINT download name=LOG00239.TXT bytes=12104 range=0 complete=1 ms=30 kbytes_per_s=383
+08:00:03 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5565908 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00239.TXT" uptime_ms=294628
+08:00:03 MAINT download name=LOG00240.TXT bytes=14494 range=0 complete=1 ms=45 kbytes_per_s=312
+08:00:03 MAINT mem tag=download-end internal_free=117647 internal_min=76076 internal_largest=34816 psram_free=5552544 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00240.TXT" uptime_ms=294760
+08:00:03 MAINT download name=LOG00241.TXT bytes=4605 range=0 complete=1 ms=6 kbytes_per_s=676
+08:00:03 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5569032 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00241.TXT" uptime_ms=294839
+08:00:03 MAINT download name=LOG00242.TXT bytes=17130 range=0 complete=1 ms=34 kbytes_per_s=487
+08:00:03 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5573732 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00242.TXT" uptime_ms=294901
+08:00:03 MAINT download name=LOG00243.TXT bytes=7878 range=0 complete=1 ms=11 kbytes_per_s=672
+08:00:03 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5569044 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00243.TXT" uptime_ms=295030
+08:00:03 MAINT download name=LOG00244.TXT bytes=7356 range=0 complete=1 ms=10 kbytes_per_s=696
+08:00:03 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5565916 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00244.TXT" uptime_ms=295087
+08:00:03 MAINT mem tag=periodic internal_free=111891 internal_min=76076 internal_largest=34816 psram_free=5570448 psram_min=5525544 psram_largest=5505024 clients=1 state="Ready" uptime_ms=295112
+08:00:04 MAINT download name=LOG00245.TXT bytes=128736 range=0 complete=1 ms=216 kbytes_per_s=579
+08:00:04 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5575288 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00245.TXT" uptime_ms=295383
+08:00:04 MAINT download name=LOG00246.TXT bytes=141214 range=0 complete=1 ms=265 kbytes_per_s=518
+08:00:04 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5575288 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00246.TXT" uptime_ms=295714
+08:00:04 MAINT download name=LOG00247.TXT bytes=0 range=0 complete=1 ms=0 kbytes_per_s=0
+08:00:04 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5575312 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00247.TXT" uptime_ms=295764
+08:00:04 MAINT download name=LOG00248.TXT bytes=161902 range=0 complete=1 ms=321 kbytes_per_s=491
+08:00:04 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5572168 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00248.TXT" uptime_ms=296147
+08:00:05 MAINT download name=LOG00249.TXT bytes=0 range=0 complete=1 ms=0 kbytes_per_s=0
+08:00:05 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5575320 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00249.TXT" uptime_ms=296193
+08:00:05 MAINT download name=LOG00250.TXT bytes=74507 range=0 complete=1 ms=132 kbytes_per_s=548
+08:00:05 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5564380 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00250.TXT" uptime_ms=296357
+08:00:07 MAINT download name=LOG00251.TXT bytes=465215 range=0 complete=1 ms=2162 kbytes_per_s=210
+08:00:07 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5569032 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00251.TXT" uptime_ms=298570
+08:00:08 MAINT download name=LOG00252.TXT bytes=220098 range=0 complete=1 ms=969 kbytes_per_s=221
+08:00:08 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5569028 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00252.TXT" uptime_ms=299591
+08:00:08 MAINT mem tag=periodic internal_free=111539 internal_min=76076 internal_largest=34816 psram_free=5546392 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00253.TXT" uptime_ms=300113
+08:00:10 MAINT download name=LOG00253.TXT bytes=469830 range=0 complete=1 ms=1849 kbytes_per_s=248
+08:00:10 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5562780 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00253.TXT" uptime_ms=301508
+08:00:10 MAINT download name=LOG00254.TXT bytes=9242 range=0 complete=1 ms=13 kbytes_per_s=691
+08:00:10 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5564348 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00254.TXT" uptime_ms=301559
+08:00:10 MAINT download name=LOG00255.TXT bytes=15530 range=0 complete=1 ms=27 kbytes_per_s=560
+08:00:10 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570596 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00255.TXT" uptime_ms=301627
+08:00:11 MAINT download name=LOG00256.TXT bytes=324388 range=0 complete=1 ms=550 kbytes_per_s=575
+08:00:11 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570216 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00256.TXT" uptime_ms=302211
+08:00:12 MAINT download name=LOG00257.TXT bytes=383128 range=0 complete=1 ms=1132 kbytes_per_s=330
+08:00:12 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5569028 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00257.TXT" uptime_ms=303373
+08:00:13 MAINT download name=LOG00258.TXT bytes=447133 range=0 complete=1 ms=1336 kbytes_per_s=326
+08:00:13 MAINT mem tag=download-end internal_free=117647 internal_min=76076 internal_largest=34816 psram_free=5558788 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00258.TXT" uptime_ms=304754
+08:00:14 MAINT mem tag=periodic internal_free=111023 internal_min=76076 internal_largest=34816 psram_free=5560472 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00259.TXT" uptime_ms=305115
+08:00:15 MAINT download name=LOG00259.TXT bytes=938257 range=0 complete=1 ms=2349 kbytes_per_s=389
+08:00:15 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5569040 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00259.TXT" uptime_ms=307144
+08:00:17 MAINT download name=LOG00260.TXT bytes=308316 range=0 complete=1 ms=953 kbytes_per_s=315
+08:00:17 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5572156 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00260.TXT" uptime_ms=308153
+08:00:18 MAINT download name=LOG00261.TXT bytes=469811 range=0 complete=1 ms=1176 kbytes_per_s=389
+08:00:18 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5562780 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00261.TXT" uptime_ms=309368
+08:00:19 MAINT mem tag=periodic internal_free=111023 internal_min=76076 internal_largest=34816 psram_free=5558888 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00262.TXT" uptime_ms=310117
+08:00:21 MAINT download name=LOG00262.TXT bytes=1341137 range=0 complete=1 ms=3193 kbytes_per_s=410
+08:00:21 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570408 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00262.TXT" uptime_ms=312603
+08:00:21 MAINT download name=LOG00263.TXT bytes=61964 range=0 complete=1 ms=114 kbytes_per_s=528
+08:00:21 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5573720 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00263.TXT" uptime_ms=312805
+08:00:24 MAINT mem tag=periodic internal_free=111023 internal_min=76076 internal_largest=34816 psram_free=5558904 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00264.TXT" uptime_ms=315119
+08:00:29 MAINT mem tag=periodic internal_free=111539 internal_min=76076 internal_largest=34816 psram_free=5546400 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00264.TXT" uptime_ms=320121
+08:00:33 MAINT mem tag=periodic internal_free=111023 internal_min=76076 internal_largest=34816 psram_free=5558904 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00264.TXT" uptime_ms=325123
+08:00:34 MAINT download name=LOG00264.TXT bytes=4158216 range=0 complete=1 ms=12756 kbytes_per_s=318
+08:00:34 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5573712 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00264.TXT" uptime_ms=325590
+08:00:35 MAINT download name=LOG00265.TXT bytes=445573 range=0 complete=1 ms=1128 kbytes_per_s=385
+08:00:35 MAINT mem tag=download-end internal_free=117647 internal_min=76076 internal_largest=34816 psram_free=5565052 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00265.TXT" uptime_ms=326771
+08:00:35 MAINT download name=LOG00266.TXT bytes=7881 range=0 complete=1 ms=11 kbytes_per_s=684
+08:00:35 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5565912 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00266.TXT" uptime_ms=326812
+08:00:35 MAINT download name=LOG00267.TXT bytes=2178 range=0 complete=1 ms=4 kbytes_per_s=515
+08:00:35 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5572140 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00267.TXT" uptime_ms=326885
+08:00:36 MAINT download name=LOG00268.TXT bytes=62788 range=0 complete=1 ms=110 kbytes_per_s=553
+08:00:36 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5572156 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00268.TXT" uptime_ms=327033
+08:00:36 MAINT download name=LOG00269.TXT bytes=128665 range=0 complete=1 ms=496 kbytes_per_s=253
+08:00:36 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570428 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00269.TXT" uptime_ms=327560
+08:00:39 MAINT mem tag=periodic internal_free=111023 internal_min=76076 internal_largest=34816 psram_free=5560464 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00270.TXT" uptime_ms=330125
+08:00:44 MAINT mem tag=periodic internal_free=111023 internal_min=76076 internal_largest=34816 psram_free=5554204 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00270.TXT" uptime_ms=335127
+08:00:46 MAINT download name=LOG00270.TXT bytes=4732172 range=0 complete=1 ms=9602 kbytes_per_s=481
+08:00:46 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5572000 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00270.TXT" uptime_ms=337249
+08:00:46 MAINT download name=LOG00271.TXT bytes=5712 range=0 complete=1 ms=8 kbytes_per_s=649
+08:00:46 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5569024 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00271.TXT" uptime_ms=337321
+08:00:49 MAINT mem tag=periodic internal_free=111023 internal_min=76076 internal_largest=34816 psram_free=5560480 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00272.TXT" uptime_ms=340130
+08:00:49 MAINT download name=LOG00272.TXT bytes=1301729 range=0 complete=1 ms=3212 kbytes_per_s=395
+08:00:49 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5569056 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00272.TXT" uptime_ms=340567
+08:00:49 MAINT download name=LOG00273.TXT bytes=86034 range=0 complete=1 ms=147 kbytes_per_s=569
+08:00:49 MAINT mem tag=download-end internal_free=117647 internal_min=76076 internal_largest=34816 psram_free=5561924 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00273.TXT" uptime_ms=340751
+08:00:49 MAINT download name=LOG00274.TXT bytes=64825 range=0 complete=1 ms=111 kbytes_per_s=567
+08:00:49 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570608 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00274.TXT" uptime_ms=340896
+08:00:50 MAINT download name=LOG00275.TXT bytes=145755 range=0 complete=1 ms=232 kbytes_per_s=611
+08:00:50 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5564372 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00275.TXT" uptime_ms=341172
+08:00:50 MAINT download name=LOG00276.TXT bytes=60990 range=0 complete=1 ms=102 kbytes_per_s=580
+08:00:50 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5564348 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00276.TXT" uptime_ms=341324
+08:00:50 MAINT download name=LOG00277.TXT bytes=35843 range=0 complete=1 ms=58 kbytes_per_s=594
+08:00:50 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5568880 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00277.TXT" uptime_ms=341417
+08:00:50 MAINT download name=LOG00278.TXT bytes=63590 range=0 complete=1 ms=130 kbytes_per_s=474
+08:00:50 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570440 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00278.TXT" uptime_ms=341588
+08:00:51 MAINT download name=LOG00279.TXT bytes=440546 range=0 complete=1 ms=1243 kbytes_per_s=346
+08:00:51 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570608 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00279.TXT" uptime_ms=342884
+08:00:51 MAINT download name=LOG00280.TXT bytes=12107 range=0 complete=1 ms=17 kbytes_per_s=661
+08:00:51 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5565940 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00280.TXT" uptime_ms=342932
+08:00:52 MAINT download name=LOG00281.TXT bytes=60332 range=0 complete=1 ms=108 kbytes_per_s=541
+08:00:52 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5575304 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00281.TXT" uptime_ms=343132
+08:00:52 MAINT download name=LOG00282.TXT bytes=47389 range=0 complete=1 ms=79 kbytes_per_s=582
+08:00:52 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570380 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00282.TXT" uptime_ms=343241
+08:00:52 MAINT download name=LOG00283.TXT bytes=69609 range=0 complete=1 ms=104 kbytes_per_s=647
+08:00:52 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5564368 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00283.TXT" uptime_ms=343387
+08:00:52 MAINT download name=LOG00284.TXT bytes=0 range=0 complete=1 ms=0 kbytes_per_s=0
+08:00:52 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5575304 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00284.TXT" uptime_ms=343440
+08:00:52 MAINT download name=LOG00285.TXT bytes=51531 range=0 complete=1 ms=85 kbytes_per_s=591
+08:00:52 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5575288 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00285.TXT" uptime_ms=343555
+08:00:52 MAINT download name=LOG00286.TXT bytes=48866 range=0 complete=1 ms=74 kbytes_per_s=639
+08:00:52 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570612 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00286.TXT" uptime_ms=343680
+08:00:53 MAINT download name=LOG00287.TXT bytes=291889 range=0 complete=1 ms=530 kbytes_per_s=537
+08:00:53 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5575308 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00287.TXT" uptime_ms=344266
+08:00:53 MAINT download name=LOG00288.TXT bytes=0 range=0 complete=1 ms=0 kbytes_per_s=0
+08:00:53 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5575320 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00288.TXT" uptime_ms=344298
+08:00:53 MAINT download name=LOG00289.TXT bytes=51556 range=0 complete=1 ms=82 kbytes_per_s=608
+08:00:53 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5573748 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00289.TXT" uptime_ms=344427
+08:00:53 MAINT download name=LOG00290.TXT bytes=48396 range=0 complete=1 ms=87 kbytes_per_s=540
+08:00:53 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570608 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00290.TXT" uptime_ms=344601
+08:00:53 MAINT download name=LOG00291.TXT bytes=77310 range=0 complete=1 ms=129 kbytes_per_s=581
+08:00:53 MAINT mem tag=download-end internal_free=117647 internal_min=76076 internal_largest=34816 psram_free=5563488 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00291.TXT" uptime_ms=344763
+08:00:53 MAINT download name=LOG00292.TXT bytes=97842 range=0 complete=1 ms=153 kbytes_per_s=622
+08:00:53 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5573740 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00292.TXT" uptime_ms=345002
+08:00:54 MAINT mem tag=periodic internal_free=111023 internal_min=76076 internal_largest=34816 psram_free=5558912 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00293.TXT" uptime_ms=345132
+08:00:54 MAINT download name=LOG00293.TXT bytes=97254 range=0 complete=1 ms=154 kbytes_per_s=614
+08:00:54 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5572164 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00293.TXT" uptime_ms=345195
+08:00:54 MAINT download name=LOG00294.TXT bytes=31282 range=0 complete=1 ms=58 kbytes_per_s=524
+08:00:54 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5572180 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00294.TXT" uptime_ms=345314
+08:00:54 MAINT download name=LOG00295.TXT bytes=137399 range=0 complete=1 ms=208 kbytes_per_s=642
+08:00:54 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570608 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00295.TXT" uptime_ms=345564
+08:00:54 MAINT download name=LOG00296.TXT bytes=95109 range=0 complete=1 ms=159 kbytes_per_s=582
+08:00:54 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5573704 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00296.TXT" uptime_ms=345781
+08:00:54 MAINT download name=LOG00297.TXT bytes=91663 range=0 complete=1 ms=144 kbytes_per_s=620
+08:00:54 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5564324 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00297.TXT" uptime_ms=345957
+08:00:55 MAINT download name=LOG00298.TXT bytes=127577 range=0 complete=1 ms=221 kbytes_per_s=561
+08:00:55 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5561056 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00298.TXT" uptime_ms=346212
+08:00:55 MAINT download name=LOG00299.TXT bytes=205302 range=0 complete=1 ms=328 kbytes_per_s=610
+08:00:55 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5564328 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00299.TXT" uptime_ms=346591
+08:00:55 MAINT download name=LOG00300.TXT bytes=45102 range=0 complete=1 ms=77 kbytes_per_s=565
+08:00:55 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5575280 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00300.TXT" uptime_ms=346721
+08:00:55 MAINT download name=LOG00301.TXT bytes=73814 range=0 complete=1 ms=124 kbytes_per_s=578
+08:00:55 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5565912 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00301.TXT" uptime_ms=346883
+08:00:55 MAINT download name=LOG00302.TXT bytes=72797 range=0 complete=1 ms=127 kbytes_per_s=555
+08:00:55 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5567480 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00302.TXT" uptime_ms=347066
+08:00:58 MAINT download name=LOG00303.TXT bytes=616992 range=0 complete=1 ms=2158 kbytes_per_s=279
+08:00:58 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570600 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00303.TXT" uptime_ms=349260
+08:00:58 MAINT download name=LOG00304.TXT bytes=2178 range=0 complete=1 ms=4 kbytes_per_s=514
+08:00:58 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570428 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00304.TXT" uptime_ms=349326
+08:00:58 MAINT download name=LOG00305.TXT bytes=63913 range=0 complete=1 ms=100 kbytes_per_s=623
+08:00:58 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570600 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00305.TXT" uptime_ms=349486
+08:00:58 MAINT download name=LOG00306.TXT bytes=55601 range=0 complete=1 ms=91 kbytes_per_s=591
+08:00:58 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5565676 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00306.TXT" uptime_ms=349614
+08:00:58 MAINT download name=LOG00307.TXT bytes=98301 range=0 complete=1 ms=167 kbytes_per_s=572
+08:00:58 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5562816 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00307.TXT" uptime_ms=349862
+08:00:59 MAINT download name=LOG00308.TXT bytes=105518 range=0 complete=1 ms=174 kbytes_per_s=589
+08:00:59 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5569048 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00308.TXT" uptime_ms=350125
+08:00:59 MAINT mem tag=periodic internal_free=111891 internal_min=76076 internal_largest=34816 psram_free=5575096 psram_min=5525544 psram_largest=5505024 clients=1 state="Ready" uptime_ms=350134
+08:00:59 MAINT download name=LOG00309.TXT bytes=85198 range=0 complete=1 ms=151 kbytes_per_s=548
+08:00:59 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570592 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00309.TXT" uptime_ms=350313
+08:00:59 MAINT download name=LOG00310.TXT bytes=97561 range=0 complete=1 ms=165 kbytes_per_s=576
+08:00:59 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5565920 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00310.TXT" uptime_ms=350526
+08:00:59 MAINT download name=LOG00311.TXT bytes=110581 range=0 complete=1 ms=193 kbytes_per_s=556
+08:00:59 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5564340 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00311.TXT" uptime_ms=350824
+08:00:59 MAINT download name=LOG00312.TXT bytes=0 range=0 complete=1 ms=0 kbytes_per_s=0
+08:00:59 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5575276 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00312.TXT" uptime_ms=350881
+08:00:59 MAINT download name=LOG00313.TXT bytes=85283 range=0 complete=1 ms=127 kbytes_per_s=651
+08:00:59 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5573728 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00313.TXT" uptime_ms=351041
+08:01:00 MAINT download name=LOG00314.TXT bytes=96993 range=0 complete=1 ms=167 kbytes_per_s=566
+08:01:00 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5571932 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00314.TXT" uptime_ms=351296
+08:01:00 MAINT download name=LOG00315.TXT bytes=96676 range=0 complete=1 ms=161 kbytes_per_s=585
+08:01:00 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5562796 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00315.TXT" uptime_ms=351495
+08:01:03 MAINT download name=LOG00316.TXT bytes=1287820 range=0 complete=1 ms=2868 kbytes_per_s=438
+08:01:03 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=31744 psram_free=5564360 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00316.TXT" uptime_ms=354418
+08:01:04 MAINT mem tag=periodic internal_free=111539 internal_min=76076 internal_largest=34816 psram_free=5546400 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00317.TXT" uptime_ms=355136
+08:01:07 MAINT download name=LOG00317.TXT bytes=1204356 range=0 complete=1 ms=4133 kbytes_per_s=284
+08:01:07 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5565908 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00317.TXT" uptime_ms=358622
+08:01:09 MAINT mem tag=periodic internal_free=111539 internal_min=76076 internal_largest=34816 psram_free=5546396 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00318.TXT" uptime_ms=360138
+08:01:13 MAINT download name=LOG00318.TXT bytes=2133827 range=0 complete=1 ms=5880 kbytes_per_s=354
+08:01:13 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=31744 psram_free=5570588 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00318.TXT" uptime_ms=364566
+08:01:13 MAINT download name=LOG00319.TXT bytes=6192 range=0 complete=1 ms=9 kbytes_per_s=668
+08:01:13 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=31744 psram_free=5567468 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00319.TXT" uptime_ms=364615
+08:01:14 MAINT download name=LOG00320.TXT bytes=194696 range=0 complete=1 ms=395 kbytes_per_s=480
+08:01:14 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5572148 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00320.TXT" uptime_ms=365073
+08:01:14 MAINT mem tag=periodic internal_free=111023 internal_min=76076 internal_largest=34816 psram_free=5558912 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00321.TXT" uptime_ms=365140
+08:01:19 MAINT mem tag=periodic internal_free=111023 internal_min=76076 internal_largest=34816 psram_free=5560472 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00321.TXT" uptime_ms=370142
+08:01:23 MAINT download name=LOG00321.TXT bytes=4077841 range=0 complete=1 ms=9487 kbytes_per_s=419
+08:01:23 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570600 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00321.TXT" uptime_ms=374597
+08:01:24 MAINT mem tag=periodic internal_free=111539 internal_min=76076 internal_largest=34816 psram_free=5546400 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00322.TXT" uptime_ms=375144
+08:01:24 MAINT download name=LOG00322.TXT bytes=356082 range=0 complete=1 ms=930 kbytes_per_s=373
+08:01:24 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5575284 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00322.TXT" uptime_ms=375584
+08:01:24 MAINT download name=LOG00323.TXT bytes=2178 range=0 complete=1 ms=4 kbytes_per_s=504
+08:01:24 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5570428 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00323.TXT" uptime_ms=375656
+08:01:27 MAINT download name=LOG00324.TXT bytes=1104056 range=0 complete=1 ms=2862 kbytes_per_s=376
+08:01:27 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5565736 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00324.TXT" uptime_ms=378570
+08:01:28 MAINT download name=LOG00325.TXT bytes=357637 range=0 complete=1 ms=1321 kbytes_per_s=264
+08:01:28 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5564356 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00325.TXT" uptime_ms=379927
+08:01:29 MAINT mem tag=periodic internal_free=111539 internal_min=76076 internal_largest=34816 psram_free=5546408 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00326.TXT" uptime_ms=380146
+08:01:29 MAINT download name=LOG00326.TXT bytes=261798 range=0 complete=1 ms=417 kbytes_per_s=611
+08:01:29 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5569040 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00326.TXT" uptime_ms=380401
+08:01:29 MAINT download name=LOG00327.TXT bytes=105522 range=0 complete=1 ms=189 kbytes_per_s=542
+08:01:29 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5565888 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00327.TXT" uptime_ms=380657
+08:01:29 MAINT download name=LOG00328.TXT bytes=211057 range=0 complete=1 ms=375 kbytes_per_s=548
+08:01:29 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5572164 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00328.TXT" uptime_ms=381073
+08:01:30 MAINT download name=LOG00329.TXT bytes=7076 range=0 complete=1 ms=9 kbytes_per_s=694
+08:01:30 MAINT mem tag=download-end internal_free=111759 internal_min=76076 internal_largest=34816 psram_free=5567472 psram_min=5525544 psram_largest=5505024 clients=1 state="Sending LOG00329.TXT" uptime_ms=381150
+08:01:34 MAINT mem tag=periodic internal_free=112003 internal_min=76076 internal_largest=34816 psram_free=5577000 psram_min=5525544 psram_largest=5505024 clients=1 state="Ready" uptime_ms=385148
+08:01:39 MAINT mem tag=periodic internal_free=112003 internal_min=76076 internal_largest=34816 psram_free=5577000 psram_min=5525544 psram_largest=5505024 clients=1 state="Ready" uptime_ms=390149
+08:01:43 MAINT mem tag=periodic internal_free=112003 internal_min=76076 internal_largest=34816 psram_free=5577000 psram_min=5525544 psram_largest=5505024 clients=1 state="Ready" uptime_ms=395150
+08:01:49 MAINT mem tag=periodic internal_free=112003 internal_min=76076 internal_largest=34816 psram_free=5577000 psram_min=5525544 psram_largest=5505024 clients=1 state="Ready" uptime_ms=400151
+08:01:54 MAINT mem tag=periodic internal_free=112003 internal_min=76076 internal_largest=34816 psram_free=5577000 psram_min=5525544 psram_largest=5505024 clients=1 state="Ready" uptime_ms=405152
+08:01:59 MAINT mem tag=periodic internal_free=112003 internal_min=76076 internal_largest=34816 psram_free=5577016 psram_min=5525544 psram_largest=5505024 clients=1 state="Ready" uptime_ms=410153
+08:02:04 MAINT mem tag=periodic internal_free=112003 internal_min=76076 internal_largest=34816 psram_free=5577016 psram_min=5525544 psram_largest=5505024 clients=1 state="Ready" uptime_ms=415155
+08:02:09 MAINT mem tag=periodic internal_free=111235 internal_min=76076 internal_largest=34816 psram_free=5576464 psram_min=5525544 psram_largest=5505024 clients=1 state="Clearing logs" uptime_ms=420156
+08:02:13 MAINT clear deleted=329 failed=0 deleted_bytes=85070951 free_before=63174803456 free_after=63264915456 total=63266062336
+08:02:14 MAINT mem tag=periodic internal_free=111891 internal_min=76076 internal_largest=34816 psram_free=5575140 psram_min=5525544 psram_largest=5505024 clients=1 state="Ready" uptime_ms=425158
+08:02:19 MAINT mem tag=periodic internal_free=112003 internal_min=76076 internal_largest=34816 psram_free=5577008 psram_min=5525544 psram_largest=5505024 clients=1 state="Ready" uptime_ms=430159
+08:02:24 MAINT mem tag=periodic internal_free=112003 internal_min=76076 internal_largest=34816 psram_free=5577008 psram_min=5525544 psram_largest=5505024 clients=1 state="Ready" uptime_ms=435160
+08:02:29 MAINT mem tag=periodic internal_free=111503 internal_min=76076 internal_largest=34816 psram_free=5558688 psram_min=5525544 psram_largest=5505024 clients=1 state="Receiving firmware 45%" uptime_ms=440161
+08:02:33 MAINT update ok=1 slot=ota_1 bytes=2822528 ms=8083 kbytes_per_s=340 sha256=5679869cddf67f080d572b6040aa9aabbdcbb975ed6dffe74d6104001de48102 digest_checked=1 version=v0.1.0-19-g043699f96d05-dirty
+08:02:33 MAINT mem tag=update-end internal_free=111567 internal_min=76076 internal_largest=34816 psram_free=5576840 psram_min=5525544 psram_largest=5505024 clients=1 state="Receiving firmware 100%" uptime_ms=444647
+08:02:34 MAINT mem tag=periodic internal_free=111567 internal_min=76076 internal_largest=34816 psram_free=5576840 psram_min=5525544 psram_largest=5505024 clients=1 state="Installed ota_1; restarting" uptime_ms=445163
+08:02:35 MAINT client=left clients=0
+08:02:35 rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+08:02:35 I (489) boot: Loaded app from partition at offset 0x800000
+08:02:35 MAINT boot=maintenance-update-confirm slot=ota_1 request=0 unhealthy_boots=0 pending_verify=1
+08:02:36 MAINT mem tag=before-wifi internal_free=191131 internal_min=152228 internal_largest=106496 psram_free=5664352 psram_min=5654108 psram_largest=5505024 clients=0 state="Starting" uptime_ms=784
+08:02:36 MAINT card="ok" total=63266062336 free=63264915456
+08:02:36 MAINT ap=ESP_OK http=ESP_OK ssid=MFD-MAINT ip=192.168.4.1 auth=wpa2-psk password_stored=0
+08:02:36 MAINT mem tag=after-wifi-http internal_free=116987 internal_min=84956 internal_largest=45056 psram_free=5578584 psram_min=5578584 psram_largest=5505024 clients=0 state="Starting" uptime_ms=1014
+08:02:36 MAINT mem tag=maintenance-idle-start internal_free=108075 internal_min=76044 internal_largest=34816 psram_free=5578584 psram_min=5578584 psram_largest=5505024 clients=0 state="Starting" uptime_ms=1016
+08:02:37 MAINT confirmed=1 err=ESP_OK ap=1 http=1
+08:02:41 MAINT mem tag=periodic internal_free=112839 internal_min=76044 internal_largest=34816 psram_free=5578524 psram_min=5568176 psram_largest=5505024 clients=0 state="Update confirmed" uptime_ms=5031
+08:02:46 MAINT mem tag=periodic internal_free=111967 internal_min=76044 internal_largest=34816 psram_free=5577392 psram_min=5567072 psram_largest=5505024 clients=0 state="Update confirmed" uptime_ms=10032
+08:02:51 MAINT mem tag=periodic internal_free=112839 internal_min=76044 internal_largest=34816 psram_free=5578356 psram_min=5567072 psram_largest=5505024 clients=0 state="Update confirmed" uptime_ms=15033
+08:02:55 MAINT mem tag=periodic internal_free=112839 internal_min=76044 internal_largest=34816 psram_free=5578356 psram_min=5567072 psram_largest=5505024 clients=0 state="Update confirmed" uptime_ms=20034
+08:03:00 MAINT mem tag=periodic internal_free=112839 internal_min=76044 internal_largest=34816 psram_free=5578356 psram_min=5567072 psram_largest=5505024 clients=0 state="Update confirmed" uptime_ms=25035
+08:03:06 MAINT mem tag=periodic internal_free=112839 internal_min=76044 internal_largest=34816 psram_free=5578356 psram_min=5567072 psram_largest=5505024 clients=0 state="Update confirmed" uptime_ms=30036
+08:03:11 MAINT mem tag=periodic internal_free=112839 internal_min=76044 internal_largest=34816 psram_free=5578356 psram_min=5567072 psram_largest=5505024 clients=0 state="Update confirmed" uptime_ms=35037
+08:03:16 MAINT mem tag=periodic internal_free=112839 internal_min=76044 internal_largest=34816 psram_free=5578356 psram_min=5567072 psram_largest=5505024 clients=0 state="Update confirmed" uptime_ms=40038
+08:03:21 MAINT mem tag=periodic internal_free=112839 internal_min=76044 internal_largest=34816 psram_free=5578356 psram_min=5567072 psram_largest=5505024 clients=0 state="Update confirmed" uptime_ms=45039
+08:03:26 MAINT mem tag=periodic internal_free=112839 internal_min=76044 internal_largest=34816 psram_free=5578356 psram_min=5567072 psram_largest=5505024 clients=0 state="Update confirmed" uptime_ms=50040
+08:03:31 MAINT mem tag=periodic internal_free=112839 internal_min=76044 internal_largest=34816 psram_free=5578356 psram_min=5567072 psram_largest=5505024 clients=0 state="Update confirmed" uptime_ms=55041
+08:03:35 MAINT mem tag=periodic internal_free=112839 internal_min=76044 internal_largest=34816 psram_free=5578356 psram_min=5567072 psram_largest=5505024 clients=0 state="Update confirmed" uptime_ms=60042
+08:03:40 MAINT mem tag=periodic internal_free=112839 internal_min=76044 internal_largest=34816 psram_free=5578356 psram_min=5567072 psram_largest=5505024 clients=0 state="Update confirmed" uptime_ms=65043
+08:03:46 MAINT mem tag=periodic internal_free=112839 internal_min=76044 internal_largest=34816 psram_free=5578356 psram_min=5567072 psram_largest=5505024 clients=0 state="Update confirmed" uptime_ms=70044
+08:03:51 MAINT mem tag=periodic internal_free=112839 internal_min=76044 internal_largest=34816 psram_free=5578356 psram_min=5567072 psram_largest=5505024 clients=0 state="Update confirmed" uptime_ms=75045
+08:03:56 MAINT mem tag=periodic internal_free=112839 internal_min=76044 internal_largest=34816 psram_free=5578356 psram_min=5567072 psram_largest=5505024 clients=0 state="Update confirmed" uptime_ms=80046
+08:04:00 MAINT mem tag=periodic internal_free=112839 internal_min=76044 internal_largest=34816 psram_free=5578356 psram_min=5567072 psram_largest=5505024 clients=0 state="Update confirmed" uptime_ms=85047
+08:04:05 MAINT mem tag=periodic internal_free=112839 internal_min=76044 internal_largest=34816 psram_free=5578356 psram_min=5567072 psram_largest=5505024 clients=0 state="Update confirmed" uptime_ms=90048
+08:04:11 MAINT mem tag=periodic internal_free=112839 internal_min=76044 internal_largest=34816 psram_free=5578356 psram_min=5567072 psram_largest=5505024 clients=0 state="Update confirmed" uptime_ms=95049
+08:04:16 MAINT mem tag=periodic internal_free=112839 internal_min=76044 internal_largest=34816 psram_free=5578356 psram_min=5567072 psram_largest=5505024 clients=0 state="Update confirmed" uptime_ms=100050
+08:04:21 MAINT mem tag=periodic internal_free=112839 internal_min=76044 internal_largest=34816 psram_free=5578356 psram_min=5567072 psram_largest=5505024 clients=0 state="Update confirmed" uptime_ms=105051
+08:04:26 MAINT mem tag=periodic internal_free=112839 internal_min=76044 internal_largest=34816 psram_free=5578356 psram_min=5567072 psram_largest=5505024 clients=0 state="Update confirmed" uptime_ms=110052
+08:04:30 MAINT mem tag=periodic internal_free=112839 internal_min=76044 internal_largest=34816 psram_free=5578356 psram_min=5567072 psram_largest=5505024 clients=0 state="Update confirmed" uptime_ms=115053
+08:04:36 MAINT mem tag=periodic internal_free=111967 internal_min=76044 internal_largest=34816 psram_free=5577392 psram_min=5567072 psram_largest=5505024 clients=0 state="Update confirmed" uptime_ms=120054
+08:04:41 MAINT mem tag=periodic internal_free=112839 internal_min=76044 internal_largest=34816 psram_free=5578356 psram_min=5567072 psram_largest=5505024 clients=0 state="Update confirmed" uptime_ms=125056
+08:04:46 MAINT mem tag=periodic internal_free=112839 internal_min=76044 internal_largest=34816 psram_free=5578356 psram_min=5567072 psram_largest=5505024 clients=0 state="Update confirmed" uptime_ms=130057
+08:04:51 MAINT mem tag=periodic internal_free=112839 internal_min=76044 internal_largest=34816 psram_free=5578356 psram_min=5567072 psram_largest=5505024 clients=0 state="Update confirmed" uptime_ms=135058
+08:04:55 MAINT mem tag=periodic internal_free=112839 internal_min=76044 internal_largest=34816 psram_free=5578356 psram_min=5567072 psram_largest=5505024 clients=0 state="Update confirmed" uptime_ms=140059
+08:05:00 MAINT mem tag=periodic internal_free=112839 internal_min=76044 internal_largest=34816 psram_free=5578356 psram_min=5567072 psram_largest=5505024 clients=0 state="Update confirmed" uptime_ms=145061
+08:05:06 MAINT mem tag=periodic internal_free=112839 internal_min=76044 internal_largest=34816 psram_free=5578356 psram_min=5567072 psram_largest=5505024 clients=0 state="Update confirmed" uptime_ms=150062
+08:05:11 MAINT mem tag=periodic internal_free=112839 internal_min=76044 internal_largest=34816 psram_free=5578356 psram_min=5567072 psram_largest=5505024 clients=0 state="Update confirmed" uptime_ms=155063
+08:05:15 MAINT mem tag=periodic internal_free=111967 internal_min=76044 internal_largest=34816 psram_free=5577392 psram_min=5567072 psram_largest=5505024 clients=0 state="Update confirmed" uptime_ms=160064
+08:05:21 MAINT mem tag=periodic internal_free=112839 internal_min=76044 internal_largest=34816 psram_free=5578356 psram_min=5567072 psram_largest=5505024 clients=0 state="Update confirmed" uptime_ms=165065
+08:05:26 MAINT mem tag=periodic internal_free=112839 internal_min=76044 internal_largest=34816 psram_free=5578356 psram_min=5567072 psram_largest=5505024 clients=0 state="Update confirmed" uptime_ms=170066
+08:05:31 MAINT mem tag=periodic internal_free=112839 internal_min=76044 internal_largest=34816 psram_free=5578356 psram_min=5567072 psram_largest=5505024 clients=0 state="Update confirmed" uptime_ms=175067
+08:05:36 MAINT mem tag=periodic internal_free=112839 internal_min=76044 internal_largest=34816 psram_free=5578356 psram_min=5567072 psram_largest=5505024 clients=0 state="Update confirmed" uptime_ms=180068
+08:05:37 MAINT exit reason=idle-timeout restart=1
+08:05:37 rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+08:05:38 I (480) boot: Loaded app from partition at offset 0x800000
+08:05:38 MAINT boot=normal slot=ota_1 request=0 unhealthy_boots=0 pending_verify=0
+08:05:38 SD mount=ok err=ESP_OK
+08:05:38 SD fs total_mb=60335 free_mb=60334
+08:05:38 SD log=on file=LOG00001.TXT elf=7642f908 compiled=Dec  6 2026_07:53:18
+08:06:08 MAINT healthy=1 uptime_ms=30000 counter=0
+08:06:22 I (45122) mfd: step=79 mode=0 uptime_us=44271138 free=79999 min=20532 largest=31744 design=0 first_dashboard_ms=6679 reset_reason=3
+08:06:38 MAINT pass=ESP_OK
+08:06:40 MAINT request=ESP_OK restart=1
+08:06:40 rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+08:06:40 I (478) boot: Loaded app from partition at offset 0x800000
+08:06:41 MAINT boot=maintenance-requested slot=ota_1 request=1 unhealthy_boots=0 pending_verify=0
+08:06:41 MAINT mem tag=before-wifi internal_free=191175 internal_min=152012 internal_largest=106496 psram_free=5664352 psram_min=5654108 psram_largest=5505024 clients=0 state="Starting" uptime_ms=784
+08:06:41 MAINT card="ok" total=63266062336 free=63264849920
+08:06:42 MAINT ap=ESP_OK http=ESP_OK ssid=MFD-MAINT ip=192.168.4.1 auth=wpa2-psk password_stored=1
+08:06:42 MAINT mem tag=after-wifi-http internal_free=117019 internal_min=84988 internal_largest=45056 psram_free=5578584 psram_min=5578584 psram_largest=5505024 clients=0 state="Starting" uptime_ms=1011
+08:06:42 MAINT mem tag=maintenance-idle-start internal_free=108107 internal_min=76076 internal_largest=34816 psram_free=5578584 psram_min=5578584 psram_largest=5505024 clients=0 state="Starting" uptime_ms=1013
+08:06:46 MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=5014
+08:06:51 MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=10015
+08:06:56 MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=15016
+08:07:01 MAINT client=joined clients=1
+08:07:01 MAINT mem tag=periodic internal_free=112003 internal_min=76076 internal_largest=34816 psram_free=5577208 psram_min=5568172 psram_largest=5505024 clients=1 state="Ready" uptime_ms=20017
+08:07:06 MAINT mem tag=periodic internal_free=112003 internal_min=76076 internal_largest=34816 psram_free=5577000 psram_min=5559744 psram_largest=5505024 clients=1 state="Ready" uptime_ms=25018
+08:07:11 MAINT mem tag=periodic internal_free=111503 internal_min=76076 internal_largest=34816 psram_free=5548100 psram_min=5535820 psram_largest=5505024 clients=1 state="Receiving firmware 5%" uptime_ms=30019
+08:07:16 MAINT mem tag=periodic internal_free=111503 internal_min=76076 internal_largest=34816 psram_free=5548100 psram_min=5535804 psram_largest=5505024 clients=1 state="Receiving firmware 71%" uptime_ms=35021
+08:07:18 MAINT update ok=1 slot=ota_2 bytes=2821456 ms=8503 kbytes_per_s=324 sha256=3cdee728b2feb20772747e6a5f48a448ddfd0125592c801af1efc640ff946b63 digest_checked=1 version=v0.1.0-19-g043699f96d05-dirty
+08:07:18 MAINT mem tag=update-end internal_free=111567 internal_min=76076 internal_largest=34816 psram_free=5576840 psram_min=5535804 psram_largest=5505024 clients=1 state="Receiving firmware 100%" uptime_ms=37538
+08:07:20 MAINT client=left clients=0
+08:07:20 rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+08:07:20 I (489) boot: Loaded app from partition at offset 0xb00000
+08:07:21 MAINT test-fault=crash-before-confirm
+08:07:21 abort() was called at PC 0x42027d8b on core 0
+08:07:21 rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+08:07:21 I (487) boot: Loaded app from partition at offset 0x800000
+08:07:21 MAINT boot=normal slot=ota_1 request=0 unhealthy_boots=0 pending_verify=0
+08:07:22 SD mount=ok err=ESP_OK
+08:07:22 SD fs total_mb=60335 free_mb=60334
+08:07:22 SD log=on file=LOG00002.TXT elf=7642f908 compiled=Dec  6 2026_07:53:18
+08:07:52 MAINT healthy=1 uptime_ms=30000 counter=0
+08:07:52 MAINT request=ESP_OK restart=1
+08:07:52 rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+08:07:53 I (478) boot: Loaded app from partition at offset 0x800000
+08:07:53 MAINT boot=maintenance-requested slot=ota_1 request=1 unhealthy_boots=0 pending_verify=0
+08:07:54 MAINT mem tag=before-wifi internal_free=191175 internal_min=152012 internal_largest=106496 psram_free=5664352 psram_min=5654108 psram_largest=5505024 clients=0 state="Starting" uptime_ms=784
+08:07:54 MAINT card="ok" total=63266062336 free=63264817152
+08:07:54 MAINT ap=ESP_OK http=ESP_OK ssid=MFD-MAINT ip=192.168.4.1 auth=wpa2-psk password_stored=1
+08:07:54 MAINT mem tag=after-wifi-http internal_free=117011 internal_min=84980 internal_largest=45056 psram_free=5578584 psram_min=5578584 psram_largest=5505024 clients=0 state="Starting" uptime_ms=1034
+08:07:54 MAINT mem tag=maintenance-idle-start internal_free=108099 internal_min=76068 internal_largest=34816 psram_free=5578584 psram_min=5578584 psram_largest=5505024 clients=0 state="Starting" uptime_ms=1036
+08:07:58 MAINT mem tag=periodic internal_free=112931 internal_min=76068 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=5037
+08:08:03 MAINT mem tag=periodic internal_free=112931 internal_min=76068 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=10038
+08:08:08 MAINT mem tag=periodic internal_free=112931 internal_min=76068 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=15039
+08:08:10 MAINT client=joined clients=1
+08:08:13 MAINT mem tag=periodic internal_free=111579 internal_min=76068 internal_largest=34816 psram_free=5546336 psram_min=5536072 psram_largest=5505024 clients=1 state="Receiving firmware 0%" uptime_ms=20040
+08:08:18 MAINT mem tag=periodic internal_free=111579 internal_min=76068 internal_largest=34816 psram_free=5546332 psram_min=5535904 psram_largest=5505024 clients=1 state="Receiving firmware 45%" uptime_ms=25042
+08:08:23 MAINT update ok=1 slot=ota_2 bytes=2821456 ms=11093 kbytes_per_s=248 sha256=a02955159950a7309c48fb45d6bd3b92b759af790a2870841e132c8d09e235db digest_checked=1 version=v0.1.0-19-g043699f96d05-dirty
+08:08:23 MAINT mem tag=update-end internal_free=111643 internal_min=76068 internal_largest=34816 psram_free=5576840 psram_min=5535904 psram_largest=5505024 clients=1 state="Receiving firmware 100%" uptime_ms=29610
+08:08:23 MAINT mem tag=periodic internal_free=111643 internal_min=76068 internal_largest=34816 psram_free=5576840 psram_min=5535904 psram_largest=5505024 clients=1 state="Installed ota_2; restarting" uptime_ms=30044
+08:08:24 MAINT client=left clients=0
+08:08:24 rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+08:08:25 I (493) boot: Loaded app from partition at offset 0xb00000
+08:08:25 MAINT test-fault=hang-before-confirm
+08:09:55 MAINT confirm-deadline-expired=1 action=restart-for-rollback
+08:09:55 rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+08:09:56 I (488) boot: Loaded app from partition at offset 0x800000
+08:09:56 MAINT boot=normal slot=ota_1 request=0 unhealthy_boots=0 pending_verify=0
+08:09:56 SD mount=ok err=ESP_OK
+08:09:56 SD fs total_mb=60335 free_mb=60334
+08:09:56 SD log=on file=LOG00003.TXT elf=7642f908 compiled=Dec  6 2026_07:53:18
+08:10:26 MAINT healthy=1 uptime_ms=30000 counter=0
+08:10:42 MAINT request=ESP_OK restart=1
+08:10:42 rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+08:10:42 I (478) boot: Loaded app from partition at offset 0x800000
+08:10:42 MAINT boot=maintenance-requested slot=ota_1 request=1 unhealthy_boots=0 pending_verify=0
+08:10:43 MAINT mem tag=before-wifi internal_free=191175 internal_min=152012 internal_largest=106496 psram_free=5664352 psram_min=5654108 psram_largest=5505024 clients=0 state="Starting" uptime_ms=784
+08:10:43 MAINT card="ok" total=63266062336 free=63264751616
+08:10:44 MAINT ap=ESP_OK http=ESP_OK ssid=MFD-MAINT ip=192.168.4.1 auth=wpa2-psk password_stored=1
+08:10:44 MAINT mem tag=after-wifi-http internal_free=117019 internal_min=84988 internal_largest=45056 psram_free=5578584 psram_min=5578584 psram_largest=5505024 clients=0 state="Starting" uptime_ms=1018
+08:10:44 MAINT mem tag=maintenance-idle-start internal_free=108107 internal_min=76076 internal_largest=34816 psram_free=5578584 psram_min=5578584 psram_largest=5505024 clients=0 state="Starting" uptime_ms=1020
+08:10:47 MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=5021
+08:10:52 MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=10022
+08:10:58 MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=15023
+08:10:59 MAINT client=joined clients=1
+08:11:03 MAINT mem tag=periodic internal_free=111587 internal_min=76076 internal_largest=34816 psram_free=5548104 psram_min=5537860 psram_largest=5505024 clients=1 state="Receiving firmware 0%" uptime_ms=20024
+08:11:07 MAINT mem tag=periodic internal_free=111587 internal_min=76076 internal_largest=34816 psram_free=5546316 psram_min=5533984 psram_largest=5505024 clients=1 state="Receiving firmware 26%" uptime_ms=25026
+08:11:12 MAINT mem tag=periodic internal_free=111587 internal_min=76076 internal_largest=34816 psram_free=5548104 psram_min=5533984 psram_largest=5505024 clients=1 state="Receiving firmware 90%" uptime_ms=30028
+08:11:14 MAINT update ok=1 slot=ota_2 bytes=2822592 ms=12698 kbytes_per_s=217 sha256=10fd491da2f3b6ca56b34ade17f08991e02bf9e13b625bf632b8eeb56c60f123 digest_checked=1 version=v0.1.0-19-g043699f96d05-dirty
+08:11:14 MAINT mem tag=update-end internal_free=111651 internal_min=76076 internal_largest=34816 psram_free=5576840 psram_min=5533984 psram_largest=5505024 clients=1 state="Receiving firmware 100%" uptime_ms=31149
+08:11:15 MAINT client=left clients=0
+08:11:15 rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+08:11:16 I (493) boot: Loaded app from partition at offset 0xb00000
+08:11:16 MAINT boot=maintenance-update-confirm slot=ota_2 request=0 unhealthy_boots=0 pending_verify=1
+08:11:17 MAINT mem tag=before-wifi internal_free=191131 internal_min=151968 internal_largest=106496 psram_free=5664304 psram_min=5654060 psram_largest=5505024 clients=0 state="Starting" uptime_ms=785
+08:11:17 MAINT card="ok" total=63266062336 free=63264751616
+08:11:17 MAINT ap=ESP_OK http=ESP_OK ssid=MFD-MAINT ip=192.168.4.1 auth=wpa2-psk password_stored=1
+08:11:17 MAINT mem tag=after-wifi-http internal_free=116987 internal_min=84956 internal_largest=45056 psram_free=5578536 psram_min=5578536 psram_largest=5505024 clients=0 state="Starting" uptime_ms=1015
+08:11:17 MAINT mem tag=maintenance-idle-start internal_free=108075 internal_min=76044 internal_largest=34816 psram_free=5578536 psram_min=5578536 psram_largest=5505024 clients=0 state="Starting" uptime_ms=1017
+08:11:18 MAINT confirmed=1 err=ESP_OK ap=1 http=1
+08:11:21 MAINT mem tag=periodic internal_free=112839 internal_min=76044 internal_largest=34816 psram_free=5578476 psram_min=5568140 psram_largest=5505024 clients=0 state="Update confirmed" uptime_ms=5032
+08:11:22 MAINT client=joined clients=1
+08:11:26 MAINT mem tag=periodic internal_free=111891 internal_min=76044 internal_largest=34816 psram_free=5577068 psram_min=5566784 psram_largest=5505024 clients=1 state="Update confirmed" uptime_ms=10034
+08:11:28 MAINT client=left clients=0
+08:11:29 MAINT client=joined clients=1
+08:11:31 MAINT mem tag=periodic internal_free=111891 internal_min=76044 internal_largest=34816 psram_free=5576904 psram_min=5566620 psram_largest=5505024 clients=1 state="Update confirmed" uptime_ms=15035
+08:11:31 MAINT exit reason=requested restart=1
+08:11:32 MAINT client=left clients=0
+08:11:32 rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+08:11:32 I (480) boot: Loaded app from partition at offset 0xb00000
+08:11:33 MAINT boot=normal slot=ota_2 request=0 unhealthy_boots=0 pending_verify=0
+08:11:33 MAINT test-fault=crash-in-normal-boot
+08:11:33 abort() was called at PC 0x42027ee3 on core 0
+08:11:33 rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+08:11:33 I (478) boot: Loaded app from partition at offset 0xb00000
+08:11:34 MAINT boot=normal slot=ota_2 request=0 unhealthy_boots=1 pending_verify=0
+08:11:34 MAINT test-fault=crash-in-normal-boot
+08:11:34 abort() was called at PC 0x42027ee3 on core 0
+08:11:34 rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+08:11:34 I (478) boot: Loaded app from partition at offset 0xb00000
+08:11:35 MAINT boot=normal slot=ota_2 request=0 unhealthy_boots=2 pending_verify=0
+08:11:35 MAINT test-fault=crash-in-normal-boot
+08:11:35 abort() was called at PC 0x42027ee3 on core 0
+08:11:35 rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+08:11:35 I (478) boot: Loaded app from partition at offset 0xb00000
+08:11:35 MAINT boot=maintenance-failed-boots slot=ota_2 request=0 unhealthy_boots=3 pending_verify=0
+08:11:36 MAINT mem tag=before-wifi internal_free=191175 internal_min=152012 internal_largest=106496 psram_free=5664304 psram_min=5654060 psram_largest=5505024 clients=0 state="Starting" uptime_ms=785
+08:11:36 MAINT card="ok" total=63266062336 free=63264751616
+08:11:36 MAINT ap=ESP_OK http=ESP_OK ssid=MFD-MAINT ip=192.168.4.1 auth=wpa2-psk password_stored=1
+08:11:36 MAINT mem tag=after-wifi-http internal_free=117019 internal_min=84988 internal_largest=45056 psram_free=5578536 psram_min=5578536 psram_largest=5505024 clients=0 state="Starting" uptime_ms=1014
+08:11:36 MAINT mem tag=maintenance-idle-start internal_free=108107 internal_min=76076 internal_largest=34816 psram_free=5578536 psram_min=5578536 psram_largest=5505024 clients=0 state="Starting" uptime_ms=1016
+08:11:41 MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578504 psram_min=5568140 psram_largest=5505024 clients=0 state="Ready" uptime_ms=5017
+08:11:45 MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578504 psram_min=5568140 psram_largest=5505024 clients=0 state="Ready" uptime_ms=10018
+08:11:50 MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578504 psram_min=5568140 psram_largest=5505024 clients=0 state="Ready" uptime_ms=15019
+08:11:55 MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578504 psram_min=5568140 psram_largest=5505024 clients=0 state="Ready" uptime_ms=20020
+08:12:00 MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578504 psram_min=5568140 psram_largest=5505024 clients=0 state="Ready" uptime_ms=25021
+08:12:05 MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578504 psram_min=5568140 psram_largest=5505024 clients=0 state="Ready" uptime_ms=30022
+08:12:10 MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578504 psram_min=5568140 psram_largest=5505024 clients=0 state="Ready" uptime_ms=35023
+08:12:15 MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578504 psram_min=5568140 psram_largest=5505024 clients=0 state="Ready" uptime_ms=40024
+08:12:20 MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578504 psram_min=5568140 psram_largest=5505024 clients=0 state="Ready" uptime_ms=45025
+08:12:24 MAINT client=joined clients=1
+08:12:25 MAINT mem tag=periodic internal_free=112003 internal_min=76076 internal_largest=34816 psram_free=5576956 psram_min=5566680 psram_largest=5505024 clients=1 state="Ready" uptime_ms=50026
+08:12:30 MAINT mem tag=periodic internal_free=111503 internal_min=76076 internal_largest=34816 psram_free=5560396 psram_min=5536032 psram_largest=5505024 clients=1 state="Receiving firmware 0%" uptime_ms=55027
+08:12:35 MAINT mem tag=periodic internal_free=111503 internal_min=76076 internal_largest=34816 psram_free=5546284 psram_min=5535768 psram_largest=5505024 clients=1 state="Receiving firmware 62%" uptime_ms=60029
+08:12:39 MAINT update ok=1 slot=ota_1 bytes=2822528 ms=12511 kbytes_per_s=220 sha256=5679869cddf67f080d572b6040aa9aabbdcbb975ed6dffe74d6104001de48102 digest_checked=1 version=v0.1.0-19-g043699f96d05-dirty
+08:12:39 MAINT mem tag=update-end internal_free=111567 internal_min=76076 internal_largest=34816 psram_free=5576784 psram_min=5535764 psram_largest=5505024 clients=1 state="Receiving firmware 100%" uptime_ms=63242
+08:12:40 MAINT client=left clients=0
+08:12:40 rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+08:12:41 I (489) boot: Loaded app from partition at offset 0x800000
+08:12:41 MAINT boot=maintenance-update-confirm slot=ota_1 request=0 unhealthy_boots=0 pending_verify=1
+08:12:42 MAINT mem tag=before-wifi internal_free=191131 internal_min=151968 internal_largest=106496 psram_free=5664352 psram_min=5654108 psram_largest=5505024 clients=0 state="Starting" uptime_ms=784
+08:12:42 MAINT card="ok" total=63266062336 free=63264751616
+08:12:42 MAINT ap=ESP_OK http=ESP_OK ssid=MFD-MAINT ip=192.168.4.1 auth=wpa2-psk password_stored=1
+08:12:42 MAINT mem tag=after-wifi-http internal_free=116987 internal_min=84956 internal_largest=45056 psram_free=5578584 psram_min=5578584 psram_largest=5505024 clients=0 state="Starting" uptime_ms=1015
+08:12:42 MAINT mem tag=maintenance-idle-start internal_free=108075 internal_min=76044 internal_largest=34816 psram_free=5578584 psram_min=5578584 psram_largest=5505024 clients=0 state="Starting" uptime_ms=1017
+08:12:43 MAINT confirmed=1 err=ESP_OK ap=1 http=1
+08:12:46 MAINT mem tag=periodic internal_free=112839 internal_min=76044 internal_largest=34816 psram_free=5578524 psram_min=5568172 psram_largest=5505024 clients=0 state="Update confirmed" uptime_ms=5034
+08:12:47 MAINT client=joined clients=1
+08:12:51 MAINT mem tag=periodic internal_free=111891 internal_min=76044 internal_largest=34816 psram_free=5576972 psram_min=5566712 psram_largest=5505024 clients=1 state="Update confirmed" uptime_ms=10035
+08:12:53 MAINT client=left clients=0
+08:12:54 MAINT client=joined clients=1
+08:12:56 MAINT mem tag=periodic internal_free=111891 internal_min=76044 internal_largest=34816 psram_free=5576960 psram_min=5561504 psram_largest=5505024 clients=1 state="Update confirmed" uptime_ms=15036
+08:13:01 MAINT mem tag=periodic internal_free=111891 internal_min=76044 internal_largest=34816 psram_free=5576960 psram_min=5561504 psram_largest=5505024 clients=1 state="Update confirmed" uptime_ms=20037
+08:13:05 MAINT update ok=0 reason=too-small
+08:13:05 MAINT update bytes=0 of=240000 ms=0
+08:13:05 MAINT update ok=0 reason=bad-magic
+08:13:06 MAINT update bytes=0 of=200001 ms=0
+08:13:06 MAINT update ok=0 reason=bad-segment-count
+08:13:06 MAINT mem tag=periodic internal_free=111427 internal_min=76044 internal_largest=34816 psram_free=5550068 psram_min=5548248 psram_largest=5505024 clients=1 state="Ready (update refused)" uptime_ms=25038
+08:13:11 MAINT mem tag=periodic internal_free=111479 internal_min=76044 internal_largest=34816 psram_free=5548084 psram_min=5535912 psram_largest=5505024 clients=1 state="Receiving firmware 5%" uptime_ms=30044
+08:13:16 MAINT mem tag=periodic internal_free=111479 internal_min=76044 internal_largest=34816 psram_free=5548084 psram_min=5535804 psram_largest=5505024 clients=1 state="Receiving firmware 71%" uptime_ms=35046
+08:13:18 MAINT update ok=0 reason=digest-mismatch
+08:13:19 MAINT update ok=0 reason=bad-digest-format
+08:13:21 MAINT mem tag=periodic internal_free=111407 internal_min=76044 internal_largest=34816 psram_free=5567708 psram_min=5535804 psram_largest=5505024 clients=1 state="Ready (update refused)" uptime_ms=40048
+08:13:26 MAINT mem tag=periodic internal_free=111891 internal_min=76044 internal_largest=34816 psram_free=5576960 psram_min=5535804 psram_largest=5505024 clients=1 state="Ready (update refused)" uptime_ms=45055
+08:13:31 MAINT mem tag=periodic internal_free=111891 internal_min=76044 internal_largest=34816 psram_free=5576960 psram_min=5535804 psram_largest=5505024 clients=1 state="Ready (update refused)" uptime_ms=50057
+08:13:36 MAINT mem tag=periodic internal_free=111891 internal_min=76044 internal_largest=34816 psram_free=5576960 psram_min=5535804 psram_largest=5505024 clients=1 state="Ready (update refused)" uptime_ms=55059
+08:13:41 MAINT mem tag=periodic internal_free=111891 internal_min=76044 internal_largest=34816 psram_free=5576960 psram_min=5535804 psram_largest=5505024 clients=1 state="Ready (update refused)" uptime_ms=60060
+08:13:46 MAINT mem tag=periodic internal_free=111891 internal_min=76044 internal_largest=34816 psram_free=5576960 psram_min=5535804 psram_largest=5505024 clients=1 state="Ready (update refused)" uptime_ms=65062
+# powercut.log
+rst:0x15 (USB_UART_CHIP_RESET),boot:0x8 (SPI_FAST_FLASH_BOOT)
+I (478) boot: Loaded app from partition at offset 0x800000
+MAINT boot=normal slot=ota_1 request=0 unhealthy_boots=0 pending_verify=0
+SD mount=ok err=ESP_OK
+SD fs total_mb=60335 free_mb=60333
+SD log=on file=LOG00011.TXT elf=7642f908 compiled=Dec  6 2026_07:53:18
+MAINT request=ESP_OK restart=1
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+I (480) boot: Loaded app from partition at offset 0x800000
+MAINT boot=maintenance-requested slot=ota_1 request=1 unhealthy_boots=1 pending_verify=0
+MAINT mem tag=before-wifi internal_free=191175 internal_min=152012 internal_largest=106496 psram_free=5664352 psram_min=5654108 psram_largest=5505024 clients=0 state="Starting" uptime_ms=785
+MAINT card="ok" total=63266062336 free=63264686080
+MAINT ap=ESP_OK http=ESP_OK ssid=MFD-MAINT ip=192.168.4.1 auth=wpa2-psk password_stored=1
+MAINT mem tag=after-wifi-http internal_free=117019 internal_min=84988 internal_largest=45056 psram_free=5578584 psram_min=5578584 psram_largest=5505024 clients=0 state="Starting" uptime_ms=1011
+MAINT mem tag=maintenance-idle-start internal_free=108107 internal_min=76076 internal_largest=34816 psram_free=5578584 psram_min=5578584 psram_largest=5505024 clients=0 state="Starting" uptime_ms=1013
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=5014
+MAINT client=joined clients=1
+rst:0x15 (USB_UART_CHIP_RESET),boot:0x8 (SPI_FAST_FLASH_BOOT)
+I (478) boot: Loaded app from partition at offset 0x800000
+MAINT boot=normal slot=ota_1 request=0 unhealthy_boots=0 pending_verify=0
+SD mount=ok err=ESP_OK
+SD fs total_mb=60335 free_mb=60333
+SD log=on file=LOG00012.TXT elf=7642f908 compiled=Dec  6 2026_07:53:18
+I (7116) mfd: step=3 mode=0 uptime_us=6266984 free=79991 min=29584 largest=31744 design=0 first_dashboard_ms=6678 reset_reason=11
+MAINT request=ESP_OK restart=1
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+I (478) boot: Loaded app from partition at offset 0x800000
+MAINT boot=maintenance-requested slot=ota_1 request=1 unhealthy_boots=1 pending_verify=0
+MAINT mem tag=before-wifi internal_free=191175 internal_min=152012 internal_largest=106496 psram_free=5664352 psram_min=5654108 psram_largest=5505024 clients=0 state="Starting" uptime_ms=785
+MAINT card="ok" total=63266062336 free=63264653312
+MAINT ap=ESP_OK http=ESP_OK ssid=MFD-MAINT ip=192.168.4.1 auth=wpa2-psk password_stored=1
+MAINT mem tag=after-wifi-http internal_free=117019 internal_min=84988 internal_largest=45056 psram_free=5578584 psram_min=5578584 psram_largest=5505024 clients=0 state="Starting" uptime_ms=1013
+MAINT mem tag=maintenance-idle-start internal_free=108107 internal_min=76076 internal_largest=34816 psram_free=5578584 psram_min=5578584 psram_largest=5505024 clients=0 state="Starting" uptime_ms=1015
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=5016
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=10017
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=15018
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=20019
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=25020
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=30021
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=35022
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=40023
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=45024
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=50025
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=55026
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=60027
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=65028
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=70029
+MAINT client=joined clients=1
+MAINT mem tag=periodic internal_free=111587 internal_min=76076 internal_largest=34816 psram_free=5548124 psram_min=5539400 psram_largest=5505024 clients=1 state="Receiving firmware 0%" uptime_ms=75030
+MAINT mem tag=periodic internal_free=111587 internal_min=76076 internal_largest=34816 psram_free=5551536 psram_min=5535920 psram_largest=5505024 clients=1 state="Receiving firmware 54%" uptime_ms=80032
+MAINT update ok=1 slot=ota_2 bytes=2822528 ms=8686 kbytes_per_s=317 sha256=5679869cddf67f080d572b6040aa9aabbdcbb975ed6dffe74d6104001de48102 digest_checked=1 version=v0.1.0-19-g043699f96d05-dirty
+MAINT mem tag=update-end internal_free=111651 internal_min=76076 internal_largest=34816 psram_free=5576840 psram_min=5535812 psram_largest=5505024 clients=1 state="Receiving firmware 100%" uptime_ms=83908
+MAINT mem tag=periodic internal_free=111539 internal_min=76076 internal_largest=34816 psram_free=5574792 psram_min=5535812 psram_largest=5505024 clients=1 state="Installed ota_2; restarting" uptime_ms=85034
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+I (490) boot: Loaded app from partition at offset 0xb00000
+MAINT boot=maintenance-update-confirm slot=ota_2 request=0 unhealthy_boots=0 pending_verify=1
+MAINT mem tag=before-wifi internal_free=191131 internal_min=152228 internal_largest=106496 psram_free=5664352 psram_min=5654108 psram_largest=5505024 clients=0 state="Starting" uptime_ms=784
+MAINT card="ok" total=63266062336 free=63264653312
+MAINT ap=ESP_OK http=ESP_OK ssid=MFD-MAINT ip=192.168.4.1 auth=wpa2-psk password_stored=1
+MAINT mem tag=after-wifi-http internal_free=116987 internal_min=84956 internal_largest=45056 psram_free=5578584 psram_min=5578584 psram_largest=5505024 clients=0 state="Starting" uptime_ms=1013
+MAINT mem tag=maintenance-idle-start internal_free=108075 internal_min=76044 internal_largest=34816 psram_free=5578584 psram_min=5578584 psram_largest=5505024 clients=0 state="Starting" uptime_ms=1015
+MAINT confirmed=1 err=ESP_OK ap=1 http=1
+MAINT mem tag=periodic internal_free=112839 internal_min=76044 internal_largest=34816 psram_free=5578524 psram_min=5568172 psram_largest=5505024 clients=0 state="Update confirmed" uptime_ms=5030
+MAINT client=joined clients=1
+MAINT client=left clients=0
+MAINT client=joined clients=1
+MAINT mem tag=periodic internal_free=111891 internal_min=76044 internal_largest=34816 psram_free=5576936 psram_min=5566840 psram_largest=5505024 clients=1 state="Update confirmed" uptime_ms=10032
+MAINT mem tag=periodic internal_free=111891 internal_min=76044 internal_largest=34816 psram_free=5576960 psram_min=5564928 psram_largest=5505024 clients=1 state="Update confirmed" uptime_ms=15033
+MAINT client=left clients=0
+MAINT client=joined clients=1
+MAINT mem tag=periodic internal_free=111891 internal_min=76044 internal_largest=34816 psram_free=5577084 psram_min=5564928 psram_largest=5505024 clients=1 state="Update confirmed" uptime_ms=20034
+rst:0x15 (USB_UART_CHIP_RESET),boot:0x8 (SPI_FAST_FLASH_BOOT)
+I (498) boot: Loaded app from partition at offset 0xb00000
+MAINT boot=normal slot=ota_2 request=0 unhealthy_boots=0 pending_verify=0
+SD mount=ok err=ESP_OK
+SD fs total_mb=60335 free_mb=60333
+SD log=on file=LOG00013.TXT elf=7642f908 compiled=Dec  6 2026_07:53:18
+MAINT request=ESP_OK restart=1
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+I (478) boot: Loaded app from partition at offset 0xb00000
+MAINT boot=maintenance-requested slot=ota_2 request=1 unhealthy_boots=1 pending_verify=0
+MAINT mem tag=before-wifi internal_free=191175 internal_min=152012 internal_largest=106496 psram_free=5664352 psram_min=5654108 psram_largest=5505024 clients=0 state="Starting" uptime_ms=785
+MAINT card="ok" total=63266062336 free=63264620544
+MAINT ap=ESP_OK http=ESP_OK ssid=MFD-MAINT ip=192.168.4.1 auth=wpa2-psk password_stored=1
+MAINT mem tag=after-wifi-http internal_free=117019 internal_min=84988 internal_largest=45056 psram_free=5578584 psram_min=5578584 psram_largest=5505024 clients=0 state="Starting" uptime_ms=1015
+MAINT mem tag=maintenance-idle-start internal_free=108107 internal_min=76076 internal_largest=34816 psram_free=5578584 psram_min=5578584 psram_largest=5505024 clients=0 state="Starting" uptime_ms=1017
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=5018
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=10019
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=15020
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=20021
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=25022
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=30023
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=35024
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=40025
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=45026
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=50027
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=55028
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=60029
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=65030
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=70031
+MAINT client=joined clients=1
+MAINT mem tag=periodic internal_free=111535 internal_min=76076 internal_largest=34816 psram_free=5548120 psram_min=5546188 psram_largest=5505024 clients=1 state="Receiving firmware 0%" uptime_ms=75032
+MAINT mem tag=periodic internal_free=111535 internal_min=76076 internal_largest=34816 psram_free=5558688 psram_min=5535824 psram_largest=5505024 clients=1 state="Receiving firmware 54%" uptime_ms=80034
+MAINT update ok=1 slot=ota_1 bytes=2822528 ms=8635 kbytes_per_s=319 sha256=5679869cddf67f080d572b6040aa9aabbdcbb975ed6dffe74d6104001de48102 digest_checked=1 version=v0.1.0-19-g043699f96d05-dirty
+MAINT mem tag=update-end internal_free=111599 internal_min=76076 internal_largest=34816 psram_free=5576840 psram_min=5535824 psram_largest=5505024 clients=1 state="Receiving firmware 100%" uptime_ms=83822
+MAINT mem tag=periodic internal_free=111599 internal_min=76076 internal_largest=34816 psram_free=5576836 psram_min=5535824 psram_largest=5505024 clients=1 state="Installed ota_1; restarting" uptime_ms=85036
+MAINT client=left clients=0
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+I (491) boot: Loaded app from partition at offset 0x800000
+MAINT boot=maintenance-update-confirm slot=ota_1 request=0 unhealthy_boots=0 pending_verify=1
+MAINT mem tag=before-wifi internal_free=191131 internal_min=151968 internal_largest=106496 psram_free=5664352 psram_min=5654108 psram_largest=5505024 clients=0 state="Starting" uptime_ms=784
+MAINT card="ok" total=63266062336 free=63264620544
+MAINT ap=ESP_OK http=ESP_OK ssid=MFD-MAINT ip=192.168.4.1 auth=wpa2-psk password_stored=1
+MAINT mem tag=after-wifi-http internal_free=116987 internal_min=84956 internal_largest=45056 psram_free=5578584 psram_min=5578584 psram_largest=5505024 clients=0 state="Starting" uptime_ms=1016
+MAINT mem tag=maintenance-idle-start internal_free=108075 internal_min=76044 internal_largest=34816 psram_free=5578584 psram_min=5578584 psram_largest=5505024 clients=0 state="Starting" uptime_ms=1018
+MAINT confirmed=1 err=ESP_OK ap=1 http=1
+MAINT mem tag=periodic internal_free=112839 internal_min=76044 internal_largest=34816 psram_free=5578524 psram_min=5568172 psram_largest=5505024 clients=0 state="Update confirmed" uptime_ms=5033
+MAINT client=joined clients=1
+MAINT client=left clients=0
+MAINT client=joined clients=1
+MAINT mem tag=periodic internal_free=111779 internal_min=76044 internal_largest=34816 psram_free=5573520 psram_min=5566836 psram_largest=5505024 clients=1 state="Update confirmed" uptime_ms=10034
+MAINT mem tag=periodic internal_free=111891 internal_min=76044 internal_largest=34816 psram_free=5576956 psram_min=5559680 psram_largest=5505024 clients=1 state="Update confirmed" uptime_ms=15035
+MAINT client=left clients=0
+MAINT client=joined clients=1
+MAINT mem tag=periodic internal_free=111891 internal_min=76044 internal_largest=34816 psram_free=5577084 psram_min=5559680 psram_largest=5505024 clients=1 state="Update confirmed" uptime_ms=20036
+MAINT mem tag=periodic internal_free=111479 internal_min=76044 internal_largest=34816 psram_free=5548068 psram_min=5527308 psram_largest=5505024 clients=1 state="Receiving firmware 14%" uptime_ms=25037
+rst:0x15 (USB_UART_CHIP_RESET),boot:0x8 (SPI_FAST_FLASH_BOOT)
+I (478) boot: Loaded app from partition at offset 0x800000
+MAINT boot=normal slot=ota_1 request=0 unhealthy_boots=0 pending_verify=0
+SD mount=ok err=ESP_OK
+SD fs total_mb=60335 free_mb=60333
+SD log=on file=LOG00014.TXT elf=7642f908 compiled=Dec  6 2026_07:53:18
+I (11623) mfd: step=12 mode=0 uptime_us=10774124 free=80003 min=30516 largest=31744 design=0 first_dashboard_ms=6678 reset_reason=11
+MAINT request=ESP_OK restart=1
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+I (478) boot: Loaded app from partition at offset 0x800000
+MAINT boot=maintenance-requested slot=ota_1 request=1 unhealthy_boots=1 pending_verify=0
+MAINT mem tag=before-wifi internal_free=191175 internal_min=152272 internal_largest=106496 psram_free=5664352 psram_min=5654108 psram_largest=5505024 clients=0 state="Starting" uptime_ms=785
+MAINT card="ok" total=63266062336 free=63264587776
+MAINT ap=ESP_OK http=ESP_OK ssid=MFD-MAINT ip=192.168.4.1 auth=wpa2-psk password_stored=1
+MAINT mem tag=after-wifi-http internal_free=117019 internal_min=84988 internal_largest=45056 psram_free=5578584 psram_min=5578584 psram_largest=5505024 clients=0 state="Starting" uptime_ms=1016
+MAINT mem tag=maintenance-idle-start internal_free=108107 internal_min=76076 internal_largest=34816 psram_free=5578584 psram_min=5578584 psram_largest=5505024 clients=0 state="Starting" uptime_ms=1018
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=5019
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=10020
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=15021
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=20022
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=25023
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=30024
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=35025
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=40026
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=45027
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=50028
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=55029
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=60030
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=65031
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=70032
+MAINT client=joined clients=1
+MAINT mem tag=periodic internal_free=111587 internal_min=76076 internal_largest=34816 psram_free=5546368 psram_min=5537624 psram_largest=5505024 clients=1 state="Receiving firmware 0%" uptime_ms=75033
+MAINT mem tag=periodic internal_free=111587 internal_min=76076 internal_largest=34816 psram_free=5548104 psram_min=5535812 psram_largest=5505024 clients=1 state="Receiving firmware 52%" uptime_ms=80035
+MAINT update ok=1 slot=ota_2 bytes=2822528 ms=8804 kbytes_per_s=313 sha256=5679869cddf67f080d572b6040aa9aabbdcbb975ed6dffe74d6104001de48102 digest_checked=1 version=v0.1.0-19-g043699f96d05-dirty
+MAINT mem tag=update-end internal_free=111651 internal_min=76076 internal_largest=34816 psram_free=5576840 psram_min=5535812 psram_largest=5505024 clients=1 state="Receiving firmware 100%" uptime_ms=83969
+MAINT mem tag=periodic internal_free=111651 internal_min=76076 internal_largest=34816 psram_free=5576840 psram_min=5535812 psram_largest=5505024 clients=1 state="Installed ota_2; restarting" uptime_ms=85037
+MAINT client=left clients=0
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+I (491) boot: Loaded app from partition at offset 0xb00000
+MAINT boot=maintenance-update-confirm slot=ota_2 request=0 unhealthy_boots=0 pending_verify=1
+MAINT mem tag=before-wifi internal_free=191131 internal_min=151968 internal_largest=106496 psram_free=5664352 psram_min=5654108 psram_largest=5505024 clients=0 state="Starting" uptime_ms=784
+MAINT card="ok" total=63266062336 free=63264587776
+MAINT ap=ESP_OK http=ESP_OK ssid=MFD-MAINT ip=192.168.4.1 auth=wpa2-psk password_stored=1
+MAINT mem tag=after-wifi-http internal_free=116847 internal_min=84816 internal_largest=43008 psram_free=5578568 psram_min=5578568 psram_largest=5505024 clients=0 state="Starting" uptime_ms=1012
+MAINT mem tag=maintenance-idle-start internal_free=108067 internal_min=76036 internal_largest=34816 psram_free=5578584 psram_min=5578568 psram_largest=5505024 clients=0 state="Starting" uptime_ms=1014
+MAINT confirmed=1 err=ESP_OK ap=1 http=1
+MAINT client=joined clients=1
+MAINT mem tag=periodic internal_free=111883 internal_min=76036 internal_largest=34816 psram_free=5577096 psram_min=5566836 psram_largest=5505024 clients=1 state="Update confirmed" uptime_ms=5030
+MAINT client=left clients=0
+MAINT client=joined clients=1
+MAINT mem tag=periodic internal_free=111883 internal_min=76036 internal_largest=34816 psram_free=5576928 psram_min=5566832 psram_largest=5505024 clients=1 state="Update confirmed" uptime_ms=10031
+MAINT mem tag=periodic internal_free=111883 internal_min=76036 internal_largest=34816 psram_free=5576960 psram_min=5557948 psram_largest=5505024 clients=1 state="Update confirmed" uptime_ms=15033
+MAINT client=left clients=0
+MAINT client=joined clients=1
+MAINT mem tag=periodic internal_free=111883 internal_min=76036 internal_largest=34816 psram_free=5577084 psram_min=5557948 psram_largest=5505024 clients=1 state="Update confirmed" uptime_ms=20034
+MAINT mem tag=periodic internal_free=111471 internal_min=76036 internal_largest=34816 psram_free=5558668 psram_min=5533660 psram_largest=5505024 clients=1 state="Receiving firmware 16%" uptime_ms=25035
+rst:0x15 (USB_UART_CHIP_RESET),boot:0x8 (SPI_FAST_FLASH_BOOT)
+I (478) boot: Loaded app from partition at offset 0xb00000
+MAINT boot=normal slot=ota_2 request=0 unhealthy_boots=0 pending_verify=0
+SD mount=ok err=ESP_OK
+SD fs total_mb=60335 free_mb=60333
+SD log=on file=LOG00015.TXT elf=7642f908 compiled=Dec  6 2026_07:53:18
+MAINT request=ESP_OK restart=1
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+I (478) boot: Loaded app from partition at offset 0xb00000
+MAINT boot=maintenance-requested slot=ota_2 request=1 unhealthy_boots=1 pending_verify=0
+MAINT mem tag=before-wifi internal_free=191175 internal_min=152012 internal_largest=106496 psram_free=5664352 psram_min=5654108 psram_largest=5505024 clients=0 state="Starting" uptime_ms=785
+MAINT card="ok" total=63266062336 free=63264555008
+MAINT ap=ESP_OK http=ESP_OK ssid=MFD-MAINT ip=192.168.4.1 auth=wpa2-psk password_stored=1
+MAINT mem tag=after-wifi-http internal_free=117019 internal_min=84988 internal_largest=45056 psram_free=5578584 psram_min=5578584 psram_largest=5505024 clients=0 state="Starting" uptime_ms=1014
+MAINT mem tag=maintenance-idle-start internal_free=108107 internal_min=76076 internal_largest=34816 psram_free=5578584 psram_min=5578584 psram_largest=5505024 clients=0 state="Starting" uptime_ms=1016
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=5017
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=10018
+MAINT client=joined clients=1
+MAINT mem tag=periodic internal_free=111535 internal_min=76076 internal_largest=34816 psram_free=5548104 psram_min=5537868 psram_largest=5505024 clients=1 state="Receiving firmware 0%" uptime_ms=15019
+MAINT mem tag=periodic internal_free=111535 internal_min=76076 internal_largest=34816 psram_free=5548096 psram_min=5535840 psram_largest=5505024 clients=1 state="Receiving firmware 42%" uptime_ms=20021
+MAINT update ok=1 slot=ota_1 bytes=2822528 ms=9863 kbytes_per_s=279 sha256=5679869cddf67f080d572b6040aa9aabbdcbb975ed6dffe74d6104001de48102 digest_checked=1 version=v0.1.0-19-g043699f96d05-dirty
+MAINT mem tag=update-end internal_free=111599 internal_min=76076 internal_largest=34816 psram_free=5576840 psram_min=5535828 psram_largest=5505024 clients=1 state="Receiving firmware 100%" uptime_ms=24692
+MAINT mem tag=periodic internal_free=111599 internal_min=76076 internal_largest=34816 psram_free=5576840 psram_min=5535828 psram_largest=5505024 clients=1 state="Installed ota_1; restarting" uptime_ms=25023
+MAINT client=left clients=0
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+I (492) boot: Loaded app from partition at offset 0x800000
+MAINT boot=maintenance-update-confirm slot=ota_1 request=0 unhealthy_boots=0 pending_verify=1
+MAINT mem tag=before-wifi internal_free=191131 internal_min=151968 internal_largest=106496 psram_free=5664352 psram_min=5654108 psram_largest=5505024 clients=0 state="Starting" uptime_ms=784
+MAINT card="ok" total=63266062336 free=63264555008
+MAINT ap=ESP_OK http=ESP_OK ssid=MFD-MAINT ip=192.168.4.1 auth=wpa2-psk password_stored=1
+MAINT mem tag=after-wifi-http internal_free=116987 internal_min=84956 internal_largest=45056 psram_free=5578584 psram_min=5578584 psram_largest=5505024 clients=0 state="Starting" uptime_ms=1016
+MAINT mem tag=maintenance-idle-start internal_free=108075 internal_min=76044 internal_largest=34816 psram_free=5578584 psram_min=5578584 psram_largest=5505024 clients=0 state="Starting" uptime_ms=1018
+MAINT confirmed=1 err=ESP_OK ap=1 http=1
+MAINT client=joined clients=1
+MAINT mem tag=periodic internal_free=111891 internal_min=76044 internal_largest=34816 psram_free=5576972 psram_min=5566712 psram_largest=5505024 clients=1 state="Update confirmed" uptime_ms=5033
+MAINT client=left clients=0
+MAINT client=joined clients=1
+MAINT mem tag=periodic internal_free=111891 internal_min=76044 internal_largest=34816 psram_free=5576936 psram_min=5566708 psram_largest=5505024 clients=1 state="Update confirmed" uptime_ms=10034
+MAINT mem tag=periodic internal_free=111891 internal_min=76044 internal_largest=34816 psram_free=5576960 psram_min=5566696 psram_largest=5505024 clients=1 state="Update confirmed" uptime_ms=15035
+MAINT client=left clients=0
+MAINT client=joined clients=1
+MAINT mem tag=periodic internal_free=111891 internal_min=76044 internal_largest=34816 psram_free=5576960 psram_min=5566696 psram_largest=5505024 clients=1 state="Update confirmed" uptime_ms=20037
+MAINT mem tag=periodic internal_free=111479 internal_min=76044 internal_largest=34816 psram_free=5546316 psram_min=5532496 psram_largest=5505024 clients=1 state="Receiving firmware 14%" uptime_ms=25039
+rst:0x15 (USB_UART_CHIP_RESET),boot:0x8 (SPI_FAST_FLASH_BOOT)
+I (478) boot: Loaded app from partition at offset 0x800000
+MAINT boot=normal slot=ota_1 request=0 unhealthy_boots=0 pending_verify=0
+SD mount=ok err=ESP_OK
+SD fs total_mb=60335 free_mb=60333
+SD log=on file=LOG00016.TXT elf=7642f908 compiled=Dec  6 2026_07:53:18
+MAINT request=ESP_OK restart=1
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+I (478) boot: Loaded app from partition at offset 0x800000
+MAINT boot=maintenance-requested slot=ota_1 request=1 unhealthy_boots=1 pending_verify=0
+MAINT mem tag=before-wifi internal_free=191175 internal_min=152012 internal_largest=106496 psram_free=5664352 psram_min=5654108 psram_largest=5505024 clients=0 state="Starting" uptime_ms=785
+MAINT card="ok" total=63266062336 free=63264522240
+MAINT ap=ESP_OK http=ESP_OK ssid=MFD-MAINT ip=192.168.4.1 auth=wpa2-psk password_stored=1
+MAINT mem tag=after-wifi-http internal_free=117019 internal_min=84988 internal_largest=45056 psram_free=5578584 psram_min=5578584 psram_largest=5505024 clients=0 state="Starting" uptime_ms=1014
+MAINT mem tag=maintenance-idle-start internal_free=108107 internal_min=76076 internal_largest=34816 psram_free=5578584 psram_min=5578584 psram_largest=5505024 clients=0 state="Starting" uptime_ms=1016
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=5017
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=10018
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=15019
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=20020
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=25021
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=30022
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=35023
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=40024
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=45025
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=50026
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=55027
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=60028
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=65029
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=70030
+MAINT client=joined clients=1
+MAINT mem tag=periodic internal_free=111535 internal_min=76076 internal_largest=34816 psram_free=5548124 psram_min=5539416 psram_largest=5505024 clients=1 state="Receiving firmware 0%" uptime_ms=75031
+MAINT mem tag=periodic internal_free=111535 internal_min=76076 internal_largest=34816 psram_free=5546332 psram_min=5535924 psram_largest=5505024 clients=1 state="Receiving firmware 5%" uptime_ms=80033
+MAINT mem tag=periodic internal_free=111535 internal_min=76076 internal_largest=34816 psram_free=5546340 psram_min=5535924 psram_largest=5505024 clients=1 state="Receiving firmware 71%" uptime_ms=85035
+MAINT update ok=1 slot=ota_2 bytes=2822528 ms=12462 kbytes_per_s=221 sha256=5679869cddf67f080d572b6040aa9aabbdcbb975ed6dffe74d6104001de48102 digest_checked=1 version=v0.1.0-19-g043699f96d05-dirty
+MAINT mem tag=update-end internal_free=111599 internal_min=76076 internal_largest=34816 psram_free=5576840 psram_min=5535816 psram_largest=5505024 clients=1 state="Receiving firmware 100%" uptime_ms=87622
+MAINT client=left clients=0
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+I (492) boot: Loaded app from partition at offset 0xb00000
+MAINT boot=maintenance-update-confirm slot=ota_2 request=0 unhealthy_boots=0 pending_verify=1
+MAINT mem tag=before-wifi internal_free=191131 internal_min=152228 internal_largest=106496 psram_free=5664352 psram_min=5654108 psram_largest=5505024 clients=0 state="Starting" uptime_ms=784
+MAINT card="ok" total=63266062336 free=63264522240
+MAINT ap=ESP_OK http=ESP_OK ssid=MFD-MAINT ip=192.168.4.1 auth=wpa2-psk password_stored=1
+MAINT mem tag=after-wifi-http internal_free=116987 internal_min=84956 internal_largest=45056 psram_free=5578584 psram_min=5578584 psram_largest=5505024 clients=0 state="Starting" uptime_ms=1017
+MAINT mem tag=maintenance-idle-start internal_free=108075 internal_min=76044 internal_largest=34816 psram_free=5578584 psram_min=5578584 psram_largest=5505024 clients=0 state="Starting" uptime_ms=1019
+MAINT confirmed=1 err=ESP_OK ap=1 http=1
+MAINT mem tag=periodic internal_free=112839 internal_min=76044 internal_largest=34816 psram_free=5578524 psram_min=5568172 psram_largest=5505024 clients=0 state="Update confirmed" uptime_ms=5034
+MAINT client=joined clients=1
+# sdcut.log
+rst:0x15 (USB_UART_CHIP_RESET),boot:0x8 (SPI_FAST_FLASH_BOOT)
+I (478) boot: Loaded app from partition at offset 0xb00000
+MAINT boot=normal slot=ota_2 request=0 unhealthy_boots=0 pending_verify=0
+SD mount=ok err=ESP_OK
+SD fs total_mb=60335 free_mb=60333
+SD log=on file=LOG00017.TXT elf=7642f908 compiled=Dec  6 2026_07:53:18
+I (7613) mfd: step=4 mode=0 uptime_us=6764055 free=79991 min=31788 largest=31744 design=0 first_dashboard_ms=6675 reset_reason=11
+rst:0x15 (USB_UART_CHIP_RESET),boot:0x8 (SPI_FAST_FLASH_BOOT)
+I (478) boot: Loaded app from partition at offset 0xb00000
+MAINT boot=normal slot=ota_2 request=0 unhealthy_boots=1 pending_verify=0
+SD mount=ok err=ESP_OK
+SD fs total_mb=60335 free_mb=60333
+SD log=on file=LOG00018.TXT elf=7642f908 compiled=Dec  6 2026_07:53:18
+rst:0x15 (USB_UART_CHIP_RESET),boot:0x8 (SPI_FAST_FLASH_BOOT)
+I (478) boot: Loaded app from partition at offset 0xb00000
+MAINT boot=normal slot=ota_2 request=0 unhealthy_boots=2 pending_verify=0
+SD mount=ok err=ESP_OK
+SD fs total_mb=60335 free_mb=60333
+SD log=on file=LOG00019.TXT elf=7642f908 compiled=Dec  6 2026_07:53:18
+rst:0x15 (USB_UART_CHIP_RESET),boot:0x8 (SPI_FAST_FLASH_BOOT)
+I (478) boot: Loaded app from partition at offset 0xb00000
+MAINT boot=maintenance-failed-boots slot=ota_2 request=0 unhealthy_boots=3 pending_verify=0
+MAINT mem tag=before-wifi internal_free=191175 internal_min=152272 internal_largest=106496 psram_free=5664352 psram_min=5654108 psram_largest=5505024 clients=0 state="Starting" uptime_ms=785
+MAINT card="ok" total=63266062336 free=63264423936
+MAINT ap=ESP_OK http=ESP_OK ssid=MFD-MAINT ip=192.168.4.1 auth=wpa2-psk password_stored=1
+MAINT mem tag=after-wifi-http internal_free=117019 internal_min=84988 internal_largest=45056 psram_free=5578584 psram_min=5578584 psram_largest=5505024 clients=0 state="Starting" uptime_ms=1012
+MAINT mem tag=maintenance-idle-start internal_free=108107 internal_min=76076 internal_largest=34816 psram_free=5578584 psram_min=5578584 psram_largest=5505024 clients=0 state="Starting" uptime_ms=1014
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=5015
+MAINT mem tag=periodic internal_free=112939 internal_min=76076 internal_largest=34816 psram_free=5578552 psram_min=5568172 psram_largest=5505024 clients=0 state="Ready" uptime_ms=10016
+rst:0x15 (USB_UART_CHIP_RESET),boot:0x8 (SPI_FAST_FLASH_BOOT)
+I (478) boot: Loaded app from partition at offset 0xb00000
+MAINT boot=normal slot=ota_2 request=0 unhealthy_boots=0 pending_verify=0
+SD mount=ok err=ESP_OK
+SD fs total_mb=60335 free_mb=60333
+SD log=on file=LOG00020.TXT elf=7642f908 compiled=Dec  6 2026_07:53:18
+I (18617) mfd: step=26 mode=0 uptime_us=17768121 free=80003 min=30516 largest=31744 design=0 first_dashboard_ms=6678 reset_reason=11
+rst:0x15 (USB_UART_CHIP_RESET),boot:0x8 (SPI_FAST_FLASH_BOOT)
+I (478) boot: Loaded app from partition at offset 0xb00000
+MAINT boot=normal slot=ota_2 request=0 unhealthy_boots=1 pending_verify=0
+SD mount=ok err=ESP_OK
+SD fs total_mb=60335 free_mb=60333
+SD log=on file=LOG00021.TXT elf=7642f908 compiled=Dec  6 2026_07:53:18
+rst:0x15 (USB_UART_CHIP_RESET),boot:0x8 (SPI_FAST_FLASH_BOOT)
+I (478) boot: Loaded app from partition at offset 0xb00000
+MAINT boot=normal slot=ota_2 request=0 unhealthy_boots=2 pending_verify=0
+SD mount=ok err=ESP_OK
+SD fs total_mb=60335 free_mb=60333
+SD log=on file=LOG00022.TXT elf=7642f908 compiled=Dec  6 2026_07:53:18
+MAINT healthy=1 uptime_ms=30000 counter=0
+# new-live.log
+07:49:22 I (483) boot: Loaded app from partition at offset 0x10000
+07:49:23 MAINT boot=normal slot=factory request=0 unhealthy_boots=0 pending_verify=0
+07:49:23 SD mount=ok err=ESP_OK
+07:49:23 SD fs total_mb=60335 free_mb=60248
+07:49:23 SD log=on file=LOG00327.TXT elf=23e5d2bb compiled=Dec  6 2026_07:45:37
+07:49:30 I (7623) mfd: step=4 mode=0 uptime_us=6768295 free=80003 min=30516 largest=31744 design=0 first_dashboard_ms=6682 reset_reason=11
+07:49:53 MAINT healthy=1 uptime_ms=30000 counter=0
+07:50:12 I (50124) mfd: step=89 mode=0 uptime_us=49270050 free=79999 min=30516 largest=31744 design=0 first_dashboard_ms=6682 reset_reason=11
+07:51:01 MAINT request=ESP_OK restart=1
+07:51:01 rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+07:51:02 I (478) boot: Loaded app from partition at offset 0x10000
+07:51:02 MAINT boot=maintenance-requested slot=factory request=1 unhealthy_boots=0 pending_verify=0
+07:51:03 MAINT mem tag=before-wifi internal_free=191175 internal_min=152012 internal_largest=106496 psram_free=5664348 psram_min=5654104 psram_largest=5505024 clients=0 state="Starting" uptime_ms=784
+07:51:03 MAINT card="ok" total=63266062336 free=63175065600
+07:51:03 MAINT ap=ESP_OK http=ESP_ERR_INVALID_ARG ssid=MFD-MAINT ip=192.168.4.1 auth=wpa2-psk password_stored=0
+07:51:03 MAINT mem tag=after-wifi-http internal_free=128019 internal_min=95988 internal_largest=55296 psram_free=5579244 psram_min=5579244 psram_largest=5505024 clients=0 state="Starting" uptime_ms=1018
+07:51:03 MAINT mem tag=maintenance-idle-start internal_free=119107 internal_min=87076 internal_largest=47104 psram_free=5579244 psram_min=5579244 psram_largest=5505024 clients=0 state="Starting" uptime_ms=1020
+07:51:07 MAINT mem tag=periodic internal_free=123827 internal_min=87076 internal_largest=47104 psram_free=5579200 psram_min=5568764 psram_largest=5505024 clients=0 state="Starting" uptime_ms=5021
+07:51:12 MAINT mem tag=periodic internal_free=123827 internal_min=87076 internal_largest=47104 psram_free=5579196 psram_min=5568764 psram_largest=5505024 clients=0 state="Starting" uptime_ms=10022
+07:51:17 MAINT mem tag=periodic internal_free=123827 internal_min=87076 internal_largest=47104 psram_free=5579200 psram_min=5568764 psram_largest=5505024 clients=0 state="Starting" uptime_ms=15023
+07:51:22 MAINT mem tag=periodic internal_free=123827 internal_min=87076 internal_largest=47104 psram_free=5579200 psram_min=5568764 psram_largest=5505024 clients=0 state="Starting" uptime_ms=20024
+07:51:27 MAINT mem tag=periodic internal_free=123827 internal_min=87076 internal_largest=47104 psram_free=5579200 psram_min=5568764 psram_largest=5505024 clients=0 state="Starting" uptime_ms=25025
+07:51:31 MAINT exit reason=requested restart=1
+07:51:32 rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+07:51:32 I (480) boot: Loaded app from partition at offset 0x10000
+07:51:32 MAINT boot=normal slot=factory request=0 unhealthy_boots=0 pending_verify=0
+07:51:32 SD mount=ok err=ESP_OK
+07:51:32 SD fs total_mb=60335 free_mb=60248
+07:51:33 SD log=on file=LOG00328.TXT elf=23e5d2bb compiled=Dec  6 2026_07:45:37
+07:52:02 MAINT healthy=1 uptime_ms=30000 counter=0
+# baseline-live.log
+07:45:11 I (409) boot: Loaded app from partition at offset 0x10000
+07:45:12 SD mount=ok err=ESP_OK
+07:45:12 SD fs total_mb=60335 free_mb=60248
+07:45:12 SD log=on file=LOG00326.TXT elf=dcf10d87 compiled=Dec  6 2026_07:25:03
+07:45:18 I (7482) mfd: step=4 mode=0 uptime_us=6716047 free=101387 min=41648 largest=31744 design=0 first_dashboard_ms=6538 reset_reason=11
+07:46:01 I (49981) mfd: step=89 mode=0 uptime_us=49214985 free=101383 min=41648 largest=31744 design=0 first_dashboard_ms=6538 reset_reason=11

@@ -34,6 +34,9 @@
 #include "cts_bench.h"
 #ifdef MFD_OBD_PHONE
 #include "boot_switch.h"
+#ifdef MFD_MAINTENANCE
+#include "maint_boot.h"
+#endif
 #endif
 #ifdef MFD_SCANNER
 #include "scanner.h"
@@ -1110,6 +1113,18 @@ static esp_err_t command(char *line) {
     // Switch between the live image and the #130 scanner image (docs/research/did-scanner.md).
     if (!strcmp(line, "live") || !strcmp(line, "scanner"))
         return boot_switch(line);
+#endif
+#ifdef MFD_MAINTENANCE
+    // Wi-Fi maintenance mode (#116): `maint` restarts into it; `maint pass <8-63 characters>` stores the access point
+    // password (`maint pass` alone clears it, and a random one is shown on the screen at each maintenance boot).
+    if (!strcmp(line, "maint")) {
+        if (argument && !strncmp(argument, "pass", 4) && (argument[4] == ' ' || argument[4] == '\0')) {
+            const esp_err_t err = maint_set_password(argument[4] == ' ' ? argument + 5 : "");
+            printf("MAINT pass=%s\n", esp_err_to_name(err));
+            return err;
+        }
+        return maint_request_restart();
+    }
 #endif
 #ifdef MFD_SCANNER
     if (!strcmp(line, "scan"))

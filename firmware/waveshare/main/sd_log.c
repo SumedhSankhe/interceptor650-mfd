@@ -48,6 +48,7 @@ static int console_fd = -1;
 static volatile uint32_t dropped, written_kb;
 static char file_name[32];
 static volatile int64_t last_sync_us;
+static volatile bool flush_req;     // sd_log_flush(): the writer drains the ring and syncs at its next pass
 static volatile bool mute_console;  // while a file is sent over USB, other output stays out of the stream
 static volatile bool sending;
 
@@ -243,7 +244,7 @@ static void writer(void *param) {
         }
         written_kb = (uint32_t)(total / 1024);
         const int64_t now = esp_timer_get_time();
-        if (now - last_sync >= SYNC_MS * 1000) {
+        if (flush_req || now - last_sync >= SYNC_MS * 1000) {
 #ifdef MFD_HEALTH_LOG
             const int64_t s0 = esp_timer_get_time();
             const int flush_rc = fflush(f);
@@ -261,6 +262,7 @@ static void writer(void *param) {
 #endif
             last_sync = now;
             last_sync_us = now;
+            flush_req = false;
         }
     }
 }
@@ -286,6 +288,17 @@ void sd_log_start(void) {
 }
 
 bool sd_log_active(void) { return active; }
+
+// Asks the writer to drain the ring and sync now, and waits (up to timeout_ms) until it has. Used before a deliberate
+// restart so the last console lines (for example the maintenance entry decision) reach the card: the writer otherwise
+// drains every DRAIN_MS and syncs every SYNC_MS, and a restart 100 ms later loses everything in between.
+void sd_log_flush(uint32_t timeout_ms) {
+    if (!active)
+        return;
+    flush_req = true;
+    for (uint32_t waited = 0; flush_req && active && waited < timeout_ms; waited += 20)
+        vTaskDelay(pdMS_TO_TICKS(20));
+}
 
 void sd_log_status(void) {
     if (!active) {

@@ -1,0 +1,72 @@
+cycle delay=1.0s wifi=True running=ota_1 target=ota_2
+reset sent
+after reset boots=[('normal', 'ota_1', '0', '0', '0')] client={'err': 'ConnectionResetError'}
+new upload status=200 body={"ok":true,"slot":"ota_2","bytes":2822528,"sha256":"5679869cddf67f080d572b6040aa9aabbdcbb975ed6dffe74d6104001de48102","d
+after new upload: slot=ota_2 state=valid confirmed=True
+cycle delay=3.0s wifi=True running=ota_2 target=ota_1
+reset sent
+after reset boots=[('normal', 'ota_2', '0', '0', '0')] client={'err': 'ConnectionResetError'}
+new upload status=200 body={"ok":true,"slot":"ota_1","bytes":2822528,"sha256":"5679869cddf67f080d572b6040aa9aabbdcbb975ed6dffe74d6104001de48102","d
+after new upload: slot=ota_1 state=valid confirmed=True
+cycle delay=5.0s wifi=True running=ota_1 target=ota_2
+reset sent
+after reset boots=[('normal', 'ota_1', '0', '0', '0')] client={'err': 'ConnectionResetError'}
+new upload status=200 body={"ok":true,"slot":"ota_2","bytes":2822528,"sha256":"5679869cddf67f080d572b6040aa9aabbdcbb975ed6dffe74d6104001de48102","d
+after new upload: slot=ota_2 state=valid confirmed=True
+cycle delay=7.0s wifi=True running=ota_2 target=ota_1
+reset sent
+after reset boots=[('normal', 'ota_2', '0', '0', '0')] client={'err': 'ConnectionResetError'}
+new upload status=200 body={"ok":true,"slot":"ota_1","bytes":2822528,"sha256":"5679869cddf67f080d572b6040aa9aabbdcbb975ed6dffe74d6104001de48102","d
+after new upload: slot=ota_1 state=valid confirmed=True
+cycle delay=9.5s wifi=True running=ota_1 target=ota_2
+reset sent
+after reset boots=[('normal', 'ota_1', '0', '0', '0')] client={'err': 'ConnectionResetError'}
+new upload status=200 body={"ok":true,"slot":"ota_2","bytes":2822528,"sha256":"5679869cddf67f080d572b6040aa9aabbdcbb975ed6dffe74d6104001de48102","d
+after new upload: slot=ota_2 state=valid confirmed=True
+[
+ {
+  "delay_s": 1.0,
+  "running_before": "ota_1",
+  "booted_after_reset": "ota_1",
+  "previous_image_booted": true,
+  "new_upload_status": 200,
+  "confirmed_after": true,
+  "slot_after": "ota_2"
+ },
+ {
+  "delay_s": 3.0,
+  "running_before": "ota_2",
+  "booted_after_reset": "ota_2",
+  "previous_image_booted": true,
+  "new_upload_status": 200,
+  "confirmed_after": true,
+  "slot_after": "ota_1"
+ },
+ {
+  "delay_s": 5.0,
+  "running_before": "ota_1",
+  "booted_after_reset": "ota_1",
+  "previous_image_booted": true,
+  "new_upload_status": 200,
+  "confirmed_after": true,
+  "slot_after": "ota_2"
+ },
+ {
+  "delay_s": 7.0,
+  "running_before": "ota_2",
+  "booted_after_reset": "ota_2",
+  "previous_image_booted": true,
+  "new_upload_status": 200,
+  "confirmed_after": true,
+  "slot_after": "ota_1"
+ },
+ {
+  "delay_s": 9.5,
+  "running_before": "ota_1",
+  "booted_after_reset": "ota_1",
+  "previous_image_booted": true,
+  "new_upload_status": 200,
+  "confirmed_after": true,
+  "slot_after": "ota_2"
+ }
+]

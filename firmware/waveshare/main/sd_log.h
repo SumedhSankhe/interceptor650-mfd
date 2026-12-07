@@ -9,6 +9,7 @@ extern "C" {
 
 void sd_log_start(void);   // first thing in app_main: tees the console into a PSRAM ring, starts the card writer
 bool sd_log_active(void);  // the card is mounted for logging and a file is open
+void sd_log_flush(uint32_t timeout_ms); // drain the ring to the card and sync, waiting up to timeout_ms (before a restart)
 void sd_log_status(void);  // prints "SD log=..."
 #ifdef MFD_HEALTH_LOG
 // Board health lines (issue #151). Any task; never blocks on the card. Resets the slowest-write figure.

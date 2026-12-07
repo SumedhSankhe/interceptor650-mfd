@@ -1,0 +1,62 @@
+rst:0x1 (POWERON),boot:0x4 (SPI_FLASH_BOOT)
+MAINT boot=normal slot=factory request=0 unhealthy_boots=0 crash=0 power=0 reset_class=power-on pending_verify=0
+STUB normal running=factory boot=factory state=no-ota-state version=1
+STUB slot ota_0 state=no-ota-state
+STUB slot ota_1 state=no-ota-state
+STUB slot ota_2 state=no-ota-state
+STUB install target=ota_1 header=ok
+STUB install end=ESP_OK bytes_written=233472
+STUB install set_boot=ESP_OK
+STUB restarting into the installed image
+rst:0xc (RTC_SW_CPU_RST),boot:0x4 (SPI_FLASH_BOOT)
+MAINT boot=maintenance-update-confirm slot=ota_1 request=0 unhealthy_boots=1 crash=0 power=1 reset_class=other pending_verify=1
+STUB maintenance-update-confirm running=ota_1 boot=ota_1 state=pending-verify version=1
+STUB slot ota_0 state=no-ota-state
+STUB slot ota_1 state=pending-verify
+STUB slot ota_2 state=no-ota-state
+STUB confirmed=ESP_OK
+STUB after-confirm running=ota_1 boot=ota_1 state=valid version=1
+STUB slot ota_0 state=no-ota-state
+STUB slot ota_1 state=valid
+STUB slot ota_2 state=no-ota-state
+STUB maintenance exit restart=1
+rst:0xc (RTC_SW_CPU_RST),boot:0x4 (SPI_FLASH_BOOT)
+MAINT boot=normal slot=ota_1 request=0 unhealthy_boots=0 crash=0 power=0 reset_class=other pending_verify=0
+STUB normal running=ota_1 boot=ota_1 state=valid version=1
+STUB slot ota_0 state=no-ota-state
+STUB slot ota_1 state=valid
+STUB slot ota_2 state=no-ota-state
+BOOT switch=scanner slot=ota_0 version=1 set=ESP_OK restart=1
+rst:0xc (RTC_SW_CPU_RST),boot:0x4 (SPI_FLASH_BOOT)
+SCANNER mode=3 running=ota_0 state=pending-verify
+SCANNER confirm=ESP_OK
+BOOT switch=live remembered=1 return=ota_1
+BOOT switch=live slot=ota_1 version=1 set=ESP_OK restart=1
+rst:0xc (RTC_SW_CPU_RST),boot:0x4 (SPI_FLASH_BOOT)
+MAINT boot=normal slot=ota_1 request=0 unhealthy_boots=1 crash=0 power=0 reset_class=other pending_verify=0
+STUB normal running=ota_1 boot=ota_1 state=undefined version=1
+STUB slot ota_0 state=valid
+STUB slot ota_1 state=undefined
+STUB slot ota_2 state=no-ota-state
+STUB back-from-scanner running=ota_1 boot=ota_1 state=undefined version=1
+STUB slot ota_0 state=valid
+STUB slot ota_1 state=undefined
+STUB slot ota_2 state=no-ota-state
+STUB install target=ota_2 header=ok
+STUB install end=ESP_OK bytes_written=225280
+STUB install set_boot=ESP_OK
+STUB restarting into the crashing update
+rst:0xc (RTC_SW_CPU_RST),boot:0x4 (SPI_FLASH_BOOT)
+MAINT test-fault=crash-before-confirm
+rst:0xc (RTC_SW_CPU_RST),boot:0x4 (SPI_FLASH_BOOT)
+MAINT boot=normal slot=ota_1 request=0 unhealthy_boots=2 crash=0 power=0 reset_class=other pending_verify=0
+STUB normal running=ota_1 boot=ota_1 state=undefined version=1
+STUB slot ota_0 state=no-ota-state
+STUB slot ota_1 state=undefined
+STUB slot ota_2 state=aborted
+STUB after-crashing-update running=ota_1 boot=ota_1 state=undefined version=1
+STUB slot ota_0 state=no-ota-state
+STUB slot ota_1 state=undefined
+STUB slot ota_2 state=aborted
+STUB final running=ota_1
+MAINT healthy=1 uptime_ms=30000 counts=0

@@ -149,6 +149,39 @@ bool sd_mount_for_log(void) {
     return err == ESP_OK;
 }
 
+// ---- Maintenance mode (maint_server.c): mount without formatting, report the card, free space.
+static sdmmc_card_t *maint_card;
+
+esp_err_t sd_maint_mount(void) {
+    if (maint_card)
+        return ESP_OK;
+    sdmmc_card_t *card = NULL;
+    const esp_err_t err = mount(false, &card); // never formats
+    if (err == ESP_OK)
+        maint_card = card;
+    return err;
+}
+
+void sd_maint_unmount(void) {
+    if (maint_card) {
+        esp_vfs_fat_sdcard_unmount(MOUNT_POINT, maint_card);
+        maint_card = NULL;
+    }
+}
+
+bool sd_maint_info(uint64_t *total_bytes, uint64_t *free_bytes, char *name, size_t name_size) {
+    if (!maint_card)
+        return false;
+    if (name && name_size)
+        snprintf(name, name_size, "%.8s", maint_card->cid.name);
+    uint64_t total = 0, free = 0;
+    if (esp_vfs_fat_info(MOUNT_POINT, &total, &free) != ESP_OK)
+        return false;
+    *total_bytes = total;
+    *free_bytes = free;
+    return true;
+}
+
 esp_err_t sd_command(const char *argument) {
 #ifdef MFD_SD_LOG
     if (argument && !strcmp(argument, "status")) {

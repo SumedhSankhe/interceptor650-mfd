@@ -1,0 +1,10 @@
+Note: the image line shows -dirty because the working tree held only the verification record and new untracked evidence files when the maint-bench build started; all firmware and tool sources were at commit e01a1c33c574 (see the record).
+card before => 62 files, 25231959 B: LOG00001.TXT:188936, LOG00002.TXT:17131, LOG90000.TXT:10000000, LOG90001.TXT:74273, LOG90002.TXT:2177, LOG90003.TXT:12974, LOG90004.TXT:12910, LOG90005.TXT:12910
+image => v0.1.0-32-ge01a1c33c574-dirty factory maintenance-requested
+mkbench => ['MAINT mkbench ok=1 files=329 bytes=73337779 ms=81553 kbytes_per_s=878']
+set run 1 => {"what": "set", "files": 329, "bytes": 73337779, "seconds": 69.481, "kib_per_s": 1030.8, "size_or_status_bad": 0, "content_mismatches": 0, "mean_per_file_s": 0.2112}
+set run 2 => {"what": "set", "files": 329, "bytes": 73337779, "seconds": 70.218, "kib_per_s": 1020.0, "size_or_status_bad": 0, "content_mismatches": 0, "mean_per_file_s": 0.2134}
+tar run 1 => {"what": "tar", "announced": 83801600, "bytes": 83801600, "seconds": 73.497, "kib_per_s": 1113.5, "members_checked": 329, "bad_members": 0, "other_members": 3}
+tar run 2 => {"what": "tar", "announced": 83801600, "bytes": 83801600, "seconds": 69.993, "kib_per_s": 1169.2, "members_checked": 329, "bad_members": 0, "other_members": 3}
+file10 not present (only the set) => 
+clear => {"what": "clear", "seconds": 8.389, "ok": true, "deleted": 332, "failed": 0, "deleted_bytes": 83543846, "free_before": 63175000064, "free_after": 63264849920, "total": 63266062336, "ms": 8213}
