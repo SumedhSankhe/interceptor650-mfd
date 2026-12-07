@@ -224,7 +224,7 @@ void maintenance_press_event(lv_event_t *event) {
             in.data_ok_throughout = maint_press.data_ok;
             mfd_maint_entry_result why{};
             if (mfd_maint_release_feedback(&in, maint_press.started_in_centre, &why)) {
-                printf("MAINT entry gate=%s (released) linked=%d held_ms=%u\n", mfd_maint_entry_name(why),
+                printf("MAINT entry gate=%s (released) linked=%d held_ms=%u\n", mfd_maint_entry_name(why),
                        in.adapter_linked_now, unsigned(in.held_ms));
                 maint_hint_show(mfd_maint_entry_text(why), true);
             } else {
