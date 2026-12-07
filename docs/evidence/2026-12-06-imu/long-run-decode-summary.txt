@@ -1,0 +1,15 @@
+format 1  sensor QMI8658  address 0x6b  who_am_i 0x05  revision 0x7c  app v0.1.0-37-g85949ceec031
+range +-8 g (4096 counts/g), +-1024 dps (32 counts/dps), output rate 125 Hz, config_verified=1
+blocks 18365  samples 459125  damaged regions 0 (0 bytes)  block-number gaps 0 (0 blocks missing)  samples dropped by the board 0
+host time span 4143.2 s between the first and last block
+mean rate from host time 110.81 Hz (declared 125 Hz)
+sensor timestamp advances 1.00 counts per sample (unit not stated by the vendor files)
+identical consecutive samples 11 of 459124
+axis      mean        std        min        max   (raw counts converted with the header's scale)
+ax_g       -0.0039     0.0040    -0.4783     0.8411 g
+ay_g       -0.0079     0.0050    -1.5029     1.4966 g
+az_g       -1.0215     0.0009    -1.1277    -0.8840 g
+gx_dps     -0.1557     0.1536   -19.2812    26.5000 dps
+gy_dps      0.7907     0.6769   -77.1875   157.0938 dps
+gz_dps     -0.2522     3.7543  -437.0000   534.3438 dps
+sensor temperature 32.4 to 36.4 degC (per block)

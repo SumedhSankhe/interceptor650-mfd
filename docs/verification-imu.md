@@ -180,7 +180,40 @@ Other stationary stretches of the same poses agree: X− at 107–118 s (−0.99
 - Gyro bias of about 1 dps on y and 0.2 dps on z is the sensor's offset at rest; the −18.7 dps spike on z could be the desk or handling. Unknown without repeats.
 - The 2.2 % excess of the acceleration magnitude over 1 g is scale or offset error or local gravity; not separated here.
 
-**Not done on the bench** (listed in the lists below): the adapter link (no adapter on the desk: `obd=down`, `phone=down`), CPU cost, six orientations.
+**Not done on the bench** (listed in the lists below): the real adapter and phone, frame times, touch latency, vibration.
+
+### Adapter coexistence, CPU, heap and the 67-minute run (2026-12-06/07, owner-authorised bench runs)
+
+Method: each image written to `ota_1` only (temporary `otadata` entry), the board on the desk and still, the OBD adapter simulator `tools/obd/vgate_sim.py` on the PC, console captured without DTR/RTS toggling. `live` and `live-imu-cpu` ran 7 minutes each; `live-imu` ran 4,000 s. Raw console captures and the card files are kept outside the repository (they contain the machine's BLE addresses).
+
+**Adapter link and CPU/heap, short runs (7 min each).**
+
+| | `live` (`c28155c`) | `live-imu-cpu` (`85949ce`) |
+|---|---|---|
+| OBD link | up once, no timeouts, no desyncs, no drops | same |
+| Free internal heap in steady state (mean of `health` lines) | about 81.5 KB (lowest 79.0 KB) | about 49.2 KB |
+| Internal-heap low-water (lifetime) | 40.5 KB | 10.1 KB |
+| `imu` task CPU | – | 30 per mille of one core (3.0 %) |
+| `imu_log` task CPU | – | 4 per mille of one core (0.4 %) |
+| Idle share, core 0 / core 1 | not measurable (see below) | 91.8 % / 97.5 % |
+| Stack bytes left, `imu` / `imu_log` | – | 1,212 of 4,096 / 3,092 of 6,144 |
+| Samples dropped, `imu` errors | – | 0, 0 |
+
+Limits: `MFD_RESOURCE_MONITOR` is refused beside `MFD_OBD_PHONE`, so there is no `live` image with run-time statistics and no idle-share baseline for plain `live`. `live-imu-cpu` also carries the run-time-statistics code, so its heap difference from `live` overstates the cost of the sensor code alone; the comparison without it is the long run below against `live`.
+
+**Long run, `live-imu` with the simulator, 4,000 s of console (`LOG00034.IMU`; decoder summary in `docs/evidence/2026-12-06-imu/long-run-decode-summary.txt`).**
+
+- Log: 18,365 blocks, 459,125 samples, 5,858,850 bytes, host time span 4,143.2 s. Damaged regions 0, block-number gaps 0, samples dropped by the board 0, CRC failures 0. Block interval from the host clock: median 224 ms, maximum 264 ms (25 samples at 110.8 Hz is 225.6 ms), no interval above 500 ms. Mean rate 110.81 Hz, the same as the short runs. Identical consecutive samples 11 of 459,124 (about 2.4 per 100,000).
+- Size: 5,858,850 B over 4,143.2 s is 5.09 MB per hour. The calculation at 125 Hz is 5.74 MB per hour; scaled by the measured 110.8/125 it is 5.09 MB per hour. The size follows the measured sample rate, not the nominal one.
+- Sensor and writer: `imu: state=ok`, `errors=0` in every one of the 66 status lines to 3,961 s; `imu_log: dropped_total=0`; no I²C error, panic or stack-overflow line in 79,039 console lines. `sd_werr=0` in all 399 `health` lines; `sd_wslow_ms` median 8 ms, maximum 69 ms (the slowest write of that 10 s window); no trend over the run.
+- Stack bytes left at the end: `imu` 1,004 (the figure was 1,212 in the 7-minute run, so it is not final after 7 minutes), `imu_log` 2,948 of 6,144, OBD task 3,436. Both IMU tasks have headroom; `imu` has the least, about 1 KB of 4 KB.
+- Heap: free internal heap about 63 KB at 15 s, 60.7 KB at 11 min, then 52.5 to 53 KB from about 22 min to the end (median 57.6 KB over the run, lowest 52.5 KB). The lifetime low-water of 10,352 B was set in the first 4 s, at the BLE link-ready line `VGATE mem phase=ready int_free=28603 int_min=10352`, before the first dashboard; it did not fall afterwards. Against `live` at the same point (low-water 40.5 KB, steady state about 81.5 KB) `live-imu` has about 24 KB less steady free heap and a 30 KB lower boot low-water. The step at about 22 min is not explained. Hypothesis, not tested: the boot low-water is the transient of BLE bring-up while the sampler and writer stacks, buffers and ring already hold their memory.
+- Sensor temperature (per block) 32.4 to 36.4 °C; the `chip_temp_c` of the ESP32 in `health` lines 34.9 to 37.9 °C.
+- Gyro bias against temperature, from the 18,297 blocks whose gyro standard deviation is below 0.5 dps (68 blocks were disturbed, starting at about 920 s into the file, by the board being handled; the owner's actions during the run were not logged): means by 0.5 °C bin run from −0.16 to −0.07 dps (x), 0.74 to 0.81 dps (y) and −0.26 to −0.24 dps (z). Linear slopes against temperature: x +0.016, y −0.005, z +0.001 dps per °C. The first 5 minutes against the last 5 minutes at rest: x −0.169 to −0.132, y 0.737 to 0.811, z −0.235 to −0.253 dps. The range is only 4 °C, almost all of it spent between 32.5 and 33.5 °C, and temperature rises with time, so temperature and elapsed time cannot be separated, and the bin means above 34.5 °C rest on 50 to 180 blocks each. Hypothesis: the bias is stable to within about 0.1 dps over this range; it is not a drift characterisation, which needs a wider temperature sweep.
+
+**Adapter link in the long run.** `obd_disc` reached 9 and stayed there. All nine drops, and all nine `timeouts`/`desyncs`, fall in the first 200 s; the tenth link came up at 231 s and stayed up to the end of the capture (about 3,770 s) with no further timeout, desync, drop or disconnect, OBD readings valid to the last line (`rpm`, `oil`, `intake`, `voltage`). In the simulator's log the first `subscribed` event is at 06:42:05, which is the tenth link; the board's first nine links (4 s each, `write_fail status=270` on the first) were made before the simulator had a subscriber, so they were not to the simulator. Cause not established; hypothesis: the previous run's simulator process had just been killed and Windows still advertised its GATT service for a short time. The two 7-minute runs, which started with the simulator already running, had one link, no drops. #151's 12-minute run is the other reference (0 disconnects, 0 timeouts, median free internal heap 92,135 B with `MFD_HEALTH_LOG`; a different image, so its heap is not comparable to the figures above).
+
+**What this does and does not show.** At rest on the desk with the simulator, the sensor sampler and the 125 Hz log ran for 67 minutes with no dropped sample, no SD write error and no effect on the OBD link after it connected to the simulator, and the log size follows the measured rate. It does not show behaviour under vibration or riding, the real adapter's radio conditions, power cut at ignition-off, frame times or touch latency, or the effect of the roughly 24 KB lower free heap on a long real ride with the phone link.
 
 ## Findings for the owner
 
@@ -200,16 +233,16 @@ Everything below needs the board, which this work did not touch. Owner direction
 - ~~Whether reading clears the ready flag~~ measured: it does (no repeats). Whether the accelerometer and gyroscope ready bits set together is still open.
 - The unit of the sensor timestamp (logged raw).
 - Bus timing with touch active (touch worked and nothing faulted, see above; still open:) touch latency, whether touch ever misses a poll, that the mutex waits stay short, that the 8 % wire occupancy does not disturb the RTC or touch, and the effect on frame times.
-- Bias and scale in six orientations at rest, with the raw readings kept; temperature drift; noise.
-- Writing at 125 Hz to the real card on the bench: dropped-sample counts, SD write stalls, and `sd get` of a multi-megabyte `.IMU` over USB.
+- ~~Bias and scale in six orientations~~ measured (see Six-position static runs); temperature drift over a wider sweep than the 4 °C of the long run; noise.
+- ~~Writing at 125 Hz to the real card~~ measured for 67 minutes (0 dropped, 0 write errors, 5.9 MB `.IMU` fetched over USB with checksum). Still open: the real adapter radio and the phone link together with the log.
 
 ### (b) On-bike tests, once the unit is wired and mounted
 
 - The mounting orientation of the sensor frame against the motorcycle (the log's axes are the sensor's).
 - Vibration level and content, and whether 125 Hz is usable for any of it.
 - A recorded ride: the `.IMU` log of a real ride, its usable signal, and dropped samples over the ride.
-- Log size in real use against the calculated 5.74 MB per hour.
-- The memory floor in real use: internal-heap and stack low-water of `live-imu` against `live` (`resource_monitor`) with the sampler and the writer running; only static additions and the emulator's free heap are recorded here.
+- Log size in a real ride. On the bench it is 5.09 MB per hour, the calculated 5.74 scaled by the measured 110.8 Hz.
+- The memory floor in a real ride with the phone link: the bench run (see above) has `live-imu` about 24 KB below `live` in steady state and a 10 KB boot low-water, with the simulator only.
 - A power cut at ignition-off: how much of the `.IMU` tail is lost (the design flushes every 2 s, as the text log does; see the [power-loss research](research/sd-logger-power-loss.md)).
 
 ## Board steps for the owner, later
@@ -218,5 +251,5 @@ Everything below needs the board, which this work did not touch. Owner direction
 2. Boot with the unit still. The console should print `imu: probe ok address=0x6a …` (or `0x6b`); record the line, including `verified=`. Then `LOGnnnnn.IMU` should appear beside the boot's text log.
 3. Rest the unit in six orientations (each face up) for about a minute each, noting the times; download with `python3 tools/bike/fetch.py` (no `--latest`) and `python3 tools/imu/decode_imu_log.py <file> --csv <out>`. Check the host rate, repeated samples and dropped samples in the summary first.
 4. Handle the touch screen continuously for a few minutes while it logs; compare touch behaviour and the `bench` frame times with `live`.
-5. Capture the heap and stack low-water lines of `live-imu` against `live` over a normal session.
+5. Capture the heap and stack low-water lines of `live-imu` against `live` over a normal session (done on the desk for 67 minutes; a ride is still open).
 6. Only then decide the range and rate for the vibration question and which of the four ideas to build.
