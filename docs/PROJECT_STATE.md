@@ -11,7 +11,7 @@ Last updated: 2026-12-07: IMU capture merged with its start-up memory fix (#153)
 | PR | Change |
 |---|---|
 | #152 | Board health log (#151): reset reason once per boot and a 10 s health line, on in `live`. [Record](verification-health-log.md). |
-| #153 | QMI8658 raw capture (#150) behind `MFD_IMU`/`MFD_IMU_LOG`, off in `live`; `live-imu` carries it. The IMU starts after the startup animation and radios, and its buffers are in PSRAM: boot low-water 39.4 KB against 39.6 KB for `live`. Sensor at `0x6b`, measured 110.80 sets/s. **Owner, 2026-12-07: 110 is fine** (ADR-019). [Record](verification-imu.md). |
+| #153 | QMI8658 raw capture (#150) behind `MFD_IMU`/`MFD_IMU_LOG`; on in `live` from the ride-image PR (owner, 2026-12-07), and `live-imu` stays as the bench variant without the fast profile. The IMU starts after the startup animation and radios, and its buffers are in PSRAM: boot low-water 39.4 KB against 39.6 KB for `live`. Sensor at `0x6b`, measured 110.80 sets/s. **Owner, 2026-12-07: 110 is fine** (ADR-019). [Record](verification-imu.md). |
 | #157 | 6-hour bench soak of `live-imu` with the Vgate simulator. No resets, one OBD link, flat heap (−31 B/h), no SD errors. 2,619,900 IMU samples, with one 0.99 s sensor outage at 2 h 27 min (cause unknown). [Record](verification-soak-2026-12-07.md). |
 | #158 | ADR-019 accepted and implemented: per-boot `boot_id` on the reset line (the only `live` change, +928 B), IMU header `boot_id=`/`text_log=`, 10 s `imu_digest` line in IMU builds, decoder reports in-block jumps, `fetch.py` by stem with collision-safe saving, `summarize.py` IMU section. [Record](verification-adr019-2026-12-07.md). |
 

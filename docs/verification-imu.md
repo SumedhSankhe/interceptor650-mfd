@@ -274,7 +274,7 @@ Notes on the numbers:
 
 - The vendor example uses address 0x6b and the board answers there under project firmware (measured 2026-12-06); the earlier bench note had 0x6a. The firmware tries both.
 - `tools/bike/fetch.py --latest` would fetch only the `.TXT` of a boot, because `.IMU` sorts before `.TXT`; and it labels only the text log as "current". Fetch without `--latest`. Not changed here, since it belongs to the logging path another branch is editing.
-- `live-imu` repeats `live`'s options in the variant table; if `live`'s line changes, `live-imu` needs the same change.
+- `live-imu` repeats `live`'s options (minus `MFD_OBD_FAST_PROFILE`) in the variant table; if `live`'s line changes, `live-imu` needs the same change. Since 2026-12-07 `live` itself carries `MFD_IMU` and `MFD_IMU_LOG`; `live-imu` and `live-imu-cpu` are kept as bench variants (fast profile off; resource monitor).
 
 ## Not verified
 
@@ -302,7 +302,7 @@ Everything below needs the board, which this work did not touch. Owner direction
 
 ## Board steps for the owner, later
 
-1. Build `firmware/build.sh live-imu`; flash the app only (as for `scanner`: bench kind, `live` partition layout), with a card fitted. Keep `live` as the image of record.
+1. Build `firmware/build.sh live-imu`; flash the app only (as for `scanner`: bench kind, `live` partition layout), with a card fitted. (Superseded 2026-12-07: `live` now carries the IMU; flash `live`.)
 2. Boot with the unit still. The console should print `imu: probe ok address=0x6a …` (or `0x6b`); record the line, including `verified=`. Then `LOGnnnnn.IMU` should appear beside the boot's text log.
 3. Rest the unit in six orientations (each face up) for about a minute each, noting the times; download with `python3 tools/bike/fetch.py` (no `--latest`) and `python3 tools/imu/decode_imu_log.py <file> --csv <out>`. Check the host rate, repeated samples and dropped samples in the summary first.
 4. Handle the touch screen continuously for a few minutes while it logs; compare touch behaviour and the `bench` frame times with `live`.
