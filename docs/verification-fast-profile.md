@@ -49,3 +49,37 @@ Before the key-item rule the same 59 to 120 ms case gave every medium PID 0.79 p
 g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/include firmware/test/obd_acquisition_test.cpp -o simulator/build/obd_acquisition_test
 simulator/build/obd_acquisition_test 2>&1 | grep '^fast'
 ```
+
+## Ride image bench check, 2026-12-07 (`live` with the fast profile and the IMU record)
+
+Run 2026-12-07 for the first ride with both. **Bench and simulator only: no motorcycle, and the simulator's reply latency is not the bike's.** Measured = read from the console; computed = derived from measured numbers; hypothesis = marked as such.
+
+**Image.** `firmware/build.sh live` from commit `65e6245` (branch `fast-profile` rebased on main `ace7ade`), `dirty: false`, version `v0.1.0-32-g65e6245addc1`, app 2,864,320 B, SHA-256 `d19571608f4dcc54b16789c368ab73c7e69f5f61848152038830689adff78e30` (computed: +15,776 B over main's `live`, 2,848,544 B; 91 % of the 3 MB partition). The `live` row now carries `MFD_OBD_FAST_PROFILE`, `MFD_IMU` and `MFD_IMU_LOG`. Host tests (every C++ test in `host.yml`, the Python tool tests) passed in the pinned container on this tree.
+
+**Method.** Image written to `ota_1` (0x800000) with a temporary `otadata` selecting it, hash-verified; `ota_1`, `otadata`, `nvs` and the partition table backed up first. Waveshare board on COM3 on the desk, `tools/obd/vgate_sim.py` on the PC, console captured without DTR/RTS toggling for 780 s (17:52:23 to 18:05:23 UTC), one boot, no reset in the run. Afterwards `ota_1` and `otadata` were restored from the backups and read back byte-identical; the factory image booted (`v0.1.0-29-g5eba8c4c38ee`, `slot=factory`). `nvs` was never written by esptool, but it differs from the backup (49 bytes): the application writes it while running (not investigated further).
+
+**Results (measured, 780 s).**
+
+| Item | Result |
+|---|---|
+| Boot internal-heap low-water | 39,828 B (`int_min`, set in the first seconds; soak figure for `live-imu` 41.4 KB, `live` 39.6 KB) |
+| Steady internal free heap | 66.8 to 74.6 KB, median 71.2 KB (soak: about 66 to 72 KB); largest block 31,744 B throughout; PSRAM free 5.44 MB |
+| Panics, resets | none; one boot |
+| OBD status (last line, t_s 775) | `timeouts=0 desyncs=0 drops_req=0 late=0 ble_drops=0 write_fail=0 ev_dropped=0`, one connect |
+| IMU | 77 `imu_digest` lines: `lost=0`, `missed=0`, `repeated=0`, `sets_per_s` 110.76 to 110.83; `imu` task `samples=79768 errors=0`; `imu_log` `blocks=3194 dropped_total=0` |
+| SD | `sd_werr=0` throughout; `sd_wslow_ms` median 8, maximum 40 |
+| Stack high-water (lowest seen) | obd 3,436 B; imu 988 B; imu_log 2,776 B; health 916 B |
+| Chip temperature | 38.9 to 40.9 C |
+
+**Poll rate against the 1 s target (measured from `OBD param` lines; simulator, not the bike).**
+
+| PID | Target | Achieved per second | Median gap |
+|---|---|---|---|
+| RPM `010C`, oil `015C`, intake air `010F` (priority) | 1 s | 1.00 | 1.01 s (max 1.3 s) |
+| MAP `010B`, throttle `0111`, `0103` (key items) | 1 s | 0.52 | 1.9 s (max 5.7 s) |
+| Load `0104`, short-term trims `0106`/`0108`, speed `010D`, timing `010E` | 1 s | 0.31 | 3.1 s (max 5.7 s) |
+| Long-term trims `0107`/`0109` | 10 s | 0.025 | 40 s |
+
+**The medium group did not reach 1 Hz on this simulator.** The priority group held 1 Hz, but the median spacing between requests was 122 ms (mean 162 ms), so the link was saturated, the same regime as the 150 ms rows above (computed from request timestamps). Consequences seen in the run, all on the simulator: the status summary reported `q=stale` for 5 to 11 % of the medium PIDs' summary lines (MAP 5 %, throttle 1 %, `0103` 1 %, load 11 %, trims 6 to 7 %, speed 7 %, timing 6 %), and the slow tier ran at 40 s instead of 10 s (24 % stale). The soak of the 3 s profile on the same simulator (`live-imu`, 4,339 summary lines per PID) had 0 % stale. Hypothesis, not tested: the simulator's path (Windows BLE peripheral) adds to the 40 ms reply delay it is set to; the bike's 2026-12-03 ride had a mean spacing of 83 ms (median 62 ms), where the host model predicts 1 Hz for the key items and 0.6 to 1 Hz for the rest. This bench run therefore does not confirm the fast profile on the bike. If the first log shows `Stale` at speed, switch `MFD_OBD_FAST_PROFILE` off.
+
+Not run: the bike, a real adapter, Wi-Fi maintenance on this image, the phone link (`phone=down` throughout).
