@@ -145,6 +145,8 @@ This work is independent of #149: it does not use its code and `main` has none o
 
 ## Not verified (needs the board)
 
+First real resets recorded 2026-12-08: two `INT_WDT` resets while riding, each on the reset line of the next boot with its own `boot_id`, and health lines every 10 s through the ride ([ride record](verification-ride-2026-12-08.md)). The cause is not known.
+
 - (Superseded by the bench run above: the image boots and runs against the simulator.)
 - That the reset line appears once per boot and is the first board line in the SD file, and the reset names for real resets (power-on, brown-out, watchdog, panic).
 - That `chip_temp_c` reads at all. The sensor is untested in this project; the driver may fail to install, in which case the field is `-`. Its accuracy, and how the value relates to the housing and ambient, are unknown.

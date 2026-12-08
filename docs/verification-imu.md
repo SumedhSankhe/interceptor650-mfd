@@ -293,6 +293,8 @@ Everything below needs the board, which this work did not touch. Owner direction
 
 ### (b) On-bike tests, once the unit is wired and mounted
 
+First ride recorded 2026-12-08, before the enclosure: orientation, vibration, usable signal, dropped samples and log size are measured in the [ride record](verification-ride-2026-12-08.md#imu-on-the-bike-150-measured). The unit rotated about 16° in its mount during that ride. The memory floor with the phone and a power cut tail are still open.
+
 - The mounting orientation of the sensor frame against the motorcycle (the log's axes are the sensor's).
 - Vibration level and content, and whether 125 Hz is usable for any of it.
 - A recorded ride: the `.IMU` log of a real ride, its usable signal, and dropped samples over the ride.

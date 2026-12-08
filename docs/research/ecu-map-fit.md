@@ -307,3 +307,7 @@ First data from the #127 firmware (`live` built from `778d86b`, `elf=4b71002c`),
 ### Still not covered
 
 Only one cold start and 7.8 min of idle with 4 blips. Not covered: sustained warm idle past 77 degC oil, any load or speed, wide-open throttle, intake air above 18 degC. The conclusions in the earlier sections about higher load stand unchanged.
+
+## Addendum 2026-12-08: first ride with the fast profile
+
+A 47-minute ride with the fast profile gave 1,052 s at 4,500 to 6,000 rpm but only 3 s above 5,500 rpm, and 500 `0103 = 4400` reads. They occur on overrun and at 55 % throttle or more. That updates interpretation 5. Tables and caveats: [ride record](../verification-ride-2026-12-08.md#map-fit-coverage-127-measured). `map_fit.py` counts 3 s per MAP sample, which overstates coverage about 3 times with the fast profile.
