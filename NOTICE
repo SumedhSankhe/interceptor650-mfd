@@ -28,6 +28,10 @@ site/assets/fonts/fredoka-latin.woff2, site/assets/fonts/nunito-latin.woff2
   Fredoka and Nunito, SIL Open Font License 1.1; see LICENSE-Fredoka.txt and
   LICENSE-Nunito.txt in the same directory.
 
+site/assets/vendor/uplot/uPlot.iife.min.js, site/assets/vendor/uplot/uPlot.min.css
+  uPlot 1.6.32, Copyright (c) 2022 Leon Sorokin, MIT License; see LICENSE in
+  the same directory.
+
 Firmware images built from this repository also contain third-party software
 that is fetched at build time and not committed here (ESP-IDF and its
 components, NimBLE, LVGL and the Waveshare board components). Their licences
