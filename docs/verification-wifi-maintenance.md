@@ -529,6 +529,10 @@ The board was left by the owner running `ota_1` (valid), with no stored password
 7. **Slot sizes. Decided by the owner, 2026-12-06: `ota_1` and `ota_2` are 4 MiB each** (`ota_1` 0x800000, `ota_2` 0xC00000 to 0x1000000), because the table cannot change once the unit is sealed. `nvs`, `phy_init`, `factory` (3 MiB, USB only), `otadata` and `ota_0` keep their offsets and sizes. The final `live` image is 67.6 % of a 4 MiB slot (2,836,112 B of 4,194,304 B; was 90 % of 3 MiB), leaving about 1.3 MB for later growth. The size limit of an upload is the target partition's size, read at run time (`mfd_upload_check_size(total, target->size)`), so nothing in the code hard-coded 3 MiB; the host test now uses 4 MiB and accepts a 3 MiB + 1 B body. The table change needed one more USB flash of the table.
 6. The boot-time confirmation uses a loopback request, not a client's, so a bad page is not caught by it.
 
+## Closed-throttle readings from the real ECU (2026-12-08)
+
+On the first ride with the final build, a closed throttle read only raw `0x28` or `0x29`. A replay of the entry gate on the logged values admits entry at 6 of 6 stops of 3 s or more with the engine running. No panel press was made on the bike. Details: [ride record](verification-ride-2026-12-08.md#closed-throttle-limit-against-the-real-ecu-116-measured).
+
 ## Reproduce
 
 ```text

@@ -43,6 +43,7 @@ To cut a release of `live`, follow the checklist in [releases](releases.md).
   - fetch only a file that is no longer being written;
   - run exactly one fetch process, and check that nothing else holds the port first;
   - don't reset the board to clear a hang without asking the owner.
+- **USB fetch, 2026-12-08.** A failed transfer had a stray `MAINT healthy=1` line in place of one `SDB` line. A retry of the same file passed the CRC check. See the [ride record](verification-ride-2026-12-08.md#usb-fetch-161-measured).
 - **One boot, one stem (ADR-019).** `LOGnnnnn.TXT` and any `LOGnnnnn.IMU` share the `boot_id` on the reset line. Time IMU samples at the measured rate (about 110.8 sets/s), not the header's `odr_hz=125` (owner, 2026-12-07: 110 is fine).
 
 ## Wi-Fi maintenance handoff (#116)
