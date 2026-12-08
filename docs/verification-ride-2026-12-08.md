@@ -37,7 +37,24 @@ Evidence classes: **measured** (counted or computed from the card files), **hypo
 - No display code reads `0103`; it is only logged.
 - Screen mode in the last `mfd step` line was 1 in `LOG00062` and 0 in `LOG00063`.
 
-**Hypotheses (not established).** Candidates are the phone and navigation path, an electrical or mechanical event on overrun, or chance (n = 2). A backtrace settles it. Three ways to get one, each an owner decision with a firmware or partition change: a core dump to flash (needs a partition table change), a ride with the USB console logged, or a panic handler that writes to the card. Precedent: an `INT_WDT` in ISR context on core 0 occurred with the IMU task stacks in PSRAM ([IMU record](verification-imu.md)); the ride image keeps the stacks internal.
+**What the interrupt watchdog checks.** It watches the FreeRTOS tick interrupt on each core (`CONFIG_ESP_INT_WDT_CHECK_CPU1=y`). It fires when the tick cannot run for the timeout. The timeout is 800 ms, from the built `sdkconfig` as recorded in the [watchdog audit](verification-health-log.md); the ESP-IDF default is 800 ms with PSRAM and 300 ms without. The sdkconfig was not read again for this record. The panic handler prints the backtrace to the console and reboots; the next boot reports `INT_WDT`. Three kinds of event can starve the tick:
+
+1. Interrupts disabled for too long: a long `portENTER_CRITICAL` section or a spinlock held too long.
+2. An interrupt handler that runs for too long.
+3. A core stalled: for example a flash write, during which the other core waits with interrupts disabled.
+
+**Candidate sources in `live` (from the code, not measured).**
+- Critical sections in files built into `live`: `sd_log.c` (log ring), `vgate_bench.c` (OBD link layer), `pod_listen.c` (RE app time), `cts_clock.cpp` (phone time).
+- Flash writes at run time: NVS writes by `maint_boot.c` (the healthy-boot counters, once, 30 s after boot) and by `cts_bench.c` (phone identity and bond). The resets occurred at 842 s and 566 s of uptime, long after the 30 s write. When `cts_bench.c` writes is not established for this ride.
+- The BLE controller and its interrupts: both links were up at each reset.
+- Precedent: an `INT_WDT` "in ISR context" on core 0 occurred with the IMU task stacks in PSRAM ([IMU record](verification-imu.md)). That variant was not adopted; the ride image keeps the stacks internal.
+
+**Hypotheses (not established).** Candidates are the phone and navigation path, an electrical or mechanical event on overrun, or chance (n = 2). Only the backtrace can tell the candidates apart. It names the core and the code that was running.
+
+**Ways to get a backtrace (owner decision; each needs a new image).**
+1. **Core dump to flash (preferred).** The partition table leaves 0x620000 to 0x7FFFFF free (`ota_0` ends at 0x620000, `ota_1` starts at 0x800000). A core-dump partition fits there without moving `nvs`, `factory` or the OTA slots. It still needs a new partition table and image written over USB. The table is meant to be fixed once the unit is sealed, so the time to add it is before sealing. The start-up fault test image reads a raw flash word at 0x700000 (`partitions.csv` comment), so the new partition must avoid that address or that test must change. Reading the dump back needs `esptool` (it resets the board into download mode) or a new console command that sends it over USB.
+2. A ride with a laptop logging the USB console.
+3. A panic handler that writes the backtrace to the card. Writing to the card inside a panic is not safe; not recommended.
 
 ## OBD fast profile on the real ECU (#127, measured)
 

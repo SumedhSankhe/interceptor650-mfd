@@ -8,7 +8,7 @@ The owner rode a morning commute with the unit on the motorcycle, then connected
 
 **Board state (corrects the 2026-12-07 section).** The board runs `live` from `336f5e1` (#133 + ride image: fast profile and IMU record), app `v0.1.0-31-g336f5e176228`, `elf=c60df628`, read from the card logs. The owner flashed it after the 2026-12-07 checkpoint. Flash method and slot are not recorded.
 
-**Resets.** Two `INT_WDT` resets in 47 min of riding, at 76 to 87 km/h. No warning line, no health anomaly and no IMU anomaly before either. The backtrace goes only to the USB console and there is no core-dump partition, so the cause is unknown. The same image ran a 17.8 min ride without navigation and a 2 h run without a reset. Getting a backtrace needs an owner decision (core dump, a ride with the console logged, or a panic write to the card).
+**Resets.** Two `INT_WDT` resets in 47 min of riding, at 76 to 87 km/h. No warning line, no health anomaly and no IMU anomaly before either. The backtrace goes only to the USB console and there is no core-dump partition, so the cause is unknown. The same image ran a 17.8 min ride without navigation and a 2 h run without a reset. Getting a backtrace needs an owner decision. The preferred option is a core-dump partition in the free flash at 0x620000 to 0x7FFFFF, added before the unit is sealed; it needs a new partition table and image ([options](verification-ride-2026-12-08.md#interrupt-watchdog-resets-measured)).
 
 **Measured on the ride.**
 - Fast profile (#127): key items and the priority group at 1.00 Hz, others 0.78 to 1.00 Hz, 0 % stale. The simulator gave 0.31 to 0.52 Hz.
