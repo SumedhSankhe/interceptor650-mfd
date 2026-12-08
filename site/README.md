@@ -11,7 +11,10 @@ A framework-free static site (HTML, CSS and JavaScript) that presents the projec
 | `assets/css/site.css` | Styles. Colour tokens, theme attributes, container and breakpoint follow the [portfolio](https://github.com/SumedhSankhe/sumedhsankhe.github.io) stylesheet |
 | `assets/fonts/` | Self-hosted Fredoka (display) and Nunito (body) latin variable subsets from Fontsource 5.3.0, with their SIL Open Font License 1.1 texts |
 | `assets/js/site.js` | Theme, colourblind mode, mobile menu, section highlighting, fade-in, image lightbox, and the moving pictures on the front page |
+| `viewer.html` | Ride log viewer: reads the board's `LOGnnnnn.TXT` and `.IMU` files in the browser and plots them. Nothing is uploaded |
+| `assets/js/viewer.js` | Parsing, ride grouping, summary table and plots for `viewer.html` |
 | `assets/js/demo.js` | Viewer for `data/demo.json`; it does not compute telemetry |
+| `assets/vendor/uplot/` | uPlot 1.6.32 (MIT) for the viewer's charts; LICENSE in the same directory, entry in `NOTICE` |
 | `data/demo.json` | Generated frames for the interactive demonstration |
 | `tools/export_demo.py` | Generates `data/demo.json` from the existing simulator |
 | `tools/build_site.py` | Assembles the deployable site and checks links and simulated-data labels |

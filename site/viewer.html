@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ride log viewer | Interceptor 650 MFD</title>
+    <meta name="description" content="Open Interceptor 650 MFD ride logs (TXT and IMU) in your browser and plot them. Nothing is uploaded.">
+    <meta name="author" content="Sumedh R. Sankhe">
+    <meta name="robots" content="noindex">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#0a0d11">
+    <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
+    <link rel="preload" href="assets/fonts/fredoka-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="assets/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="assets/css/site.css">
+    <link rel="stylesheet" href="assets/vendor/uplot/uPlot.min.css">
+    <!-- Apply saved preferences before first paint. Same keys and rules as the portfolio's
+         inline script and site.js; keep all three in sync. No analytics or cookies. -->
+    <script>
+        (function () {
+            var html = document.documentElement;
+            html.classList.add('js');
+            var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            try {
+                var saved = localStorage.getItem('theme');
+                html.setAttribute('data-theme', saved === 'light' || saved === 'dark' ? saved : (dark ? 'dark' : 'light'));
+                if (localStorage.getItem('colorblindMode') === 'true') html.setAttribute('data-colorblind', 'true');
+            } catch (e) {
+                html.setAttribute('data-theme', dark ? 'dark' : 'light');
+            }
+        })();
+    </script>
+    <style>
+        .viewer { padding-top: calc(var(--nav-height) + 2rem); }
+        .viewer .section-container { max-width: 1400px; }
+        #dropzone { border: 2px dashed var(--gray-300, #999); border-radius: var(--radius); padding: 2rem; text-align: center; }
+        #dropzone.is-over { border-color: var(--primary); background: var(--gray-50); }
+        #dropzone input[type=file] { margin: 1rem auto 0; }
+        .viewer-privacy { font-size: 0.9rem; opacity: 0.8; margin-top: 0.75rem; }
+        .viewer-controls { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: center; margin: 1.5rem 0; }
+        .viewer-controls fieldset { border: 1px solid var(--gray-300, #999); border-radius: var(--radius); padding: 0.5rem 1rem; }
+        .viewer-controls label { margin-right: 1rem; white-space: nowrap; }
+        #panel-controls label { display: inline-block; }
+        #status { font-weight: 600; }
+        #messages { color: var(--accent); }
+        #summary { overflow-x: auto; margin: 1rem 0; }
+        #summary table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+        #summary th, #summary td { border-bottom: 1px solid var(--gray-300, #999); padding: 0.4rem 0.6rem; text-align: left; }
+        #summary input { width: 100%; min-width: 12rem; font: inherit; }
+        /* Chart tokens. Light steps come from the reference categorical palette; dark steps are the same hues
+           stepped for the dark surface. Every chart colour and text colour reads from these. */
+        :root {
+            --viz-1: #257de0; --viz-2: #f47230; --viz-3: #00b894; --viz-4: #f2a600;
+            --viz-5: #ee7fac; --viz-6: #008a17; --viz-7: #6a4ce2; --viz-8: #ec4647;
+            --viz-ink: #191919; --viz-ink-2: #666666; --viz-grid: #e7e7e7; --viz-axis: #c2c2c2;
+        }
+        [data-theme="dark"] {
+            --viz-1: #338ced; --viz-2: #e76624; --viz-3: #00a888; --viz-4: #d28e05;
+            --viz-5: #e24d8b; --viz-6: #0aac23; --viz-7: #9887ef; --viz-8: #eb6263;
+            --viz-ink: #efefef; --viz-ink-2: #9c9c9c; --viz-grid: #303030; --viz-axis: #474747;
+        }
+        .viewer .section-container { max-width: 1600px; }
+        #panel-controls { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; }
+        .panel-group { display: flex; flex-direction: column; min-width: 12rem; }
+        .panel-group strong { margin-bottom: 0.25rem; }
+        .dash-section { margin-bottom: 2.5rem; }
+        .dash-section h2 { margin: 0 0 0.75rem; font-size: 1.5rem; color: var(--viz-ink); }
+        .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.75rem; margin-bottom: 1rem; }
+        .stat-tile { border: 1px solid var(--gray-200); border-radius: var(--radius); padding: 0.6rem 0.8rem; background: var(--light); }
+        .stat-tile p { margin: 0; }
+        .stat-label { font-size: 0.8rem; color: var(--viz-ink-2); }
+        .stat-value { margin-top: 0.2rem !important; font-size: 1.35rem; font-weight: 600; color: var(--viz-ink); }
+        .stat-unit { margin-left: 0.3rem; font-size: 0.85rem; font-weight: 400; color: var(--viz-ink-2); }
+        .dash-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+        @media (min-width: 1100px) { .dash-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (min-width: 1800px) { .dash-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+        .plot-card { min-width: 0; border: 1px solid var(--gray-200); border-radius: var(--radius); padding: 0.75rem 1rem; background: var(--light); }
+        .plot-card h3 { margin: 0; font-size: 1rem; color: var(--viz-ink); }
+        .plot-sub { margin: 0.15rem 0 0.5rem; font-size: 0.8rem; color: var(--viz-ink-2); }
+        .plot-canvas { min-width: 0; }
+    </style>
+</head>
+<body>
+    <a href="#main-content" class="skip-to-main">Skip to main content</a>
+
+    <nav class="site-nav" aria-label="Primary">
+        <div class="nav-container">
+            <div class="nav-left">
+                <a class="logo" href="https://sumedhsankhe.github.io/">Sumedh R. Sankhe <span class="logo-project">/ Interceptor 650 MFD</span></a>
+                <div class="toggle-buttons">
+                    <button type="button" class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode" title="Toggle dark mode">
+                        <span id="themeIcon" aria-hidden="true">◐</span>
+                    </button>
+                    <button type="button" class="colorblind-toggle" id="colorblindToggle" aria-label="Colorblind-friendly colors" aria-pressed="false" title="Enable colorblind-friendly mode">
+                        <span aria-hidden="true">👁</span>
+                    </button>
+                </div>
+            </div>
+            <button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks">
+                <span id="menuIcon" aria-hidden="true">☰</span>
+            </button>
+            <ul class="nav-links" id="navLinks">
+                <li><a href="index.html">The ride</a></li>
+                <li><a href="how-it-works.html">How it works</a></li>
+                <li><a href="viewer.html">Ride logs</a></li>
+                <li><a href="https://github.com/SumedhSankhe/interceptor650-mfd">GitHub</a></li>
+                <li class="nav-portfolio"><a href="https://sumedhsankhe.github.io/projects.html">← Portfolio</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main id="main-content" class="viewer">
+        <section class="section" aria-labelledby="viewer-title">
+            <div class="section-container">
+                <div class="section-header">
+                    <h1 class="section-title" id="viewer-title">Ride log viewer</h1>
+                    <p class="section-description">Open the board's card logs: <code>LOGnnnnn.TXT</code>, <code>LOGnnnnn.IMU</code>, or both. Files with the same number form one ride. Add several rides to stitch them end to end or overlay them from the start.</p>
+                </div>
+
+                <div id="dropzone">
+                    <p>Drop log files here, or choose them.</p>
+                    <input type="file" id="file-input" multiple accept=".txt,.TXT,.imu,.IMU" aria-label="Choose log files">
+                    <p class="viewer-privacy">Files are read in your browser. Nothing is uploaded.</p>
+                </div>
+
+                <div class="viewer-controls">
+                    <fieldset>
+                        <legend>Join rides</legend>
+                        <label><input type="radio" name="join-mode" value="stitch" checked> Stitch</label>
+                        <label><input type="radio" name="join-mode" value="overlay"> Overlay</label>
+                    </fieldset>
+                    <fieldset>
+                        <legend>Units</legend>
+                        <label><input type="radio" name="units" value="metric"> Metric</label>
+                        <label><input type="radio" name="units" value="imperial" checked> Imperial</label>
+                    </fieldset>
+                    <fieldset>
+                        <legend>Panels</legend>
+                        <div id="panel-controls"></div>
+                    </fieldset>
+                    <button type="button" class="btn btn-ghost" id="clear-files">Clear files</button>
+                </div>
+
+                <p id="status" role="status" aria-live="polite">No files loaded.</p>
+                <ul id="messages"></ul>
+                <div id="summary"></div>
+                <div id="plots"></div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p><a href="https://sumedhsankhe.github.io/projects.html">← Back to the portfolio</a></p>
+        <p><a href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/LICENSE">Apache-2.0</a> · <a href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/NOTICE">Attribution</a> · <a href="https://github.com/SumedhSankhe/interceptor650-mfd/releases">Firmware</a></p>
+        <p>Independent project, not affiliated with Royal Enfield. No analytics or cookies.</p>
+    </footer>
+
+    <script src="assets/js/site.js"></script>
+    <script src="assets/vendor/uplot/uPlot.iife.min.js"></script>
+    <script src="assets/js/viewer.js"></script>
+</body>
+</html>
