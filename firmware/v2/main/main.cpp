@@ -285,14 +285,20 @@ void obd_screen_task(void *) {
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(500));
         const ObdSnapshot s = ble_obd_snapshot();
-        char status[48];
-        std::snprintf(status, sizeof status, "adapter %s", s.linked ? s.state : "not linked");
         ObdView v;
         v.rpm = s.rpm;
         v.speed_kmh = s.speed_kmh;
         v.oil_c = s.oil_c;
+        v.intake_c = s.intake_c;
         v.volts = s.volts;
-        v.status = status;
+        v.load_pct = s.load_pct;
+        v.throttle_pct = s.throttle_pct;
+        v.map_kpa = s.map_kpa;
+        v.advance_deg = s.advance_deg;
+        v.stft1_pct = s.stft1_pct;
+        v.stft2_pct = s.stft2_pct;
+        v.ride_ms = s.ride_ms;
+        v.data_lost = !s.linked || !s.rpm;  // v1: no adapter and a silent ECU are one rider-facing state
         display_show_obd(v);
     }
 }

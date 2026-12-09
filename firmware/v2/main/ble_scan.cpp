@@ -301,6 +301,16 @@ ObdSnapshot ble_obd_snapshot() {
     s.rpm = field_value(0x0C, now);
     s.speed_kmh = field_value(0x0D, now);
     s.oil_c = field_value(0x5C, now);
+    s.intake_c = field_value(0x0F, now);
+    s.load_pct = field_value(0x04, now);
+    s.throttle_pct = field_value(0x11, now);
+    s.map_kpa = field_value(0x0B, now);
+    s.advance_deg = field_value(0x0E, now);
+    s.stft1_pct = field_value(0x06, now);
+    s.stft2_pct = field_value(0x08, now);
+    static std::optional<std::uint64_t> ride_start;
+    if (!ride_start && s.rpm && *s.rpm > 0) ride_start = now;
+    if (ride_start) s.ride_ms = now - *ride_start;
     if (volts && now - volts_ms < 3000) s.volts = static_cast<float>(*volts);
     s.linked = conn != BLE_HS_CONN_HANDLE_NONE && subscribed;
     const auto st = name(A().state());

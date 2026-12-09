@@ -18,10 +18,13 @@ void display_show(const mfd::k1g::ActiveNav &nav, bool link, bool fresh);
 std::uint16_t *display_video_back_buffer(int width, int height);
 void display_video_commit();
 
-// OBD screen (reached by an upward swipe, as in v1). Values are shown only while that screen is up; a value that is not
-// known is shown as "--", never as a number.
+// Telemetry screen (reached by an upward swipe, as in v1): three pages of four tiles, Health, Riding and Tuning, as in
+// v1's gen3 face (docs/research/mfd-hmi-gen3.md). A horizontal swipe pages; the page also rotates every 5 s until a
+// swipe pauses it for 30 s. Drawn only while the screen is up. A value that is not known is shown as a dash, never a number.
 struct ObdView {
-    std::optional<float> rpm, speed_kmh, oil_c, volts;
-    const char *status = nullptr;  // short line at the bottom, for example the adapter link state
+    std::optional<float> rpm, speed_kmh, oil_c, intake_c, volts, load_pct, throttle_pct, map_kpa, advance_deg, stft1_pct,
+        stft2_pct;
+    std::optional<std::uint64_t> ride_ms;  // from the first moment the engine was seen running since boot
+    bool data_lost = true;                 // no adapter or no ECU data: the ECU chip is drawn in the alert colour
 };
 void display_show_obd(const ObdView &view);

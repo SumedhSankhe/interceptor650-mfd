@@ -1,4 +1,4 @@
-idf_component_register(SRCS "main.cpp" "display.cpp" "video.cpp" "ble_scan.cpp" "lvgl_psram.c"
+idf_component_register(SRCS "main.cpp" "display.cpp" "video.cpp" "ble_scan.cpp" "lvgl_psram.c" "../../waveshare/main/gen3_l23.c" "../../waveshare/main/gen3_l56.c" "../../waveshare/main/gen3_icons.c"
                        INCLUDE_DIRS "." "../../include"
                        PRIV_REQUIRES esp_wifi esp_netif esp_event mbedtls lwip esp_timer esp_lcd driver lvgl bt
                                      read_lcd_id_bsp touch_bsp)

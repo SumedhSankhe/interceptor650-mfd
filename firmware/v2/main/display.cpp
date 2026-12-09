@@ -30,6 +30,13 @@ extern "C" {
 
 static const char *TAG = "v2disp";
 
+// v1's gen3 telemetry assets (firmware/waveshare/main): Liberation Sans Bold fonts and the 40 px alpha icons.
+LV_FONT_DECLARE(gen3_l23);
+LV_FONT_DECLARE(gen3_l56);
+extern "C" {
+extern const lv_img_dsc_t gen3_icon_oil, gen3_icon_air, gen3_icon_battery, gen3_icon_clock, gen3_icon_ecu;
+}
+
 namespace {
 constexpr int h_res = 466;
 constexpr int v_res = 466;
@@ -227,8 +234,33 @@ enum class Screen { nav, obd };
 Screen current = Screen::nav;
 std::atomic<bool> nav_visible{true};
 lv_obj_t *nav_scr = nullptr, *obd_scr = nullptr;
-lv_obj_t *obd_title, *obd_rpm, *obd_speed, *obd_oil, *obd_volt, *obd_status;
-char obd_shown[6][40];
+
+// ---- telemetry face (v1 gen3 geometry and night palette; panel pixels, centre 233) ------------------------------------
+constexpr int face_centre = 233;
+constexpr int tile_col[2] = {149, 317}, tile_row[2] = {165, 306};
+constexpr int tile_header_dy = -52, tile_header_h = 40, tile_value_dy = -4, tile_value_lh = 60, tile_gap = 8;
+constexpr int ecu_icon_top = 368;
+constexpr unsigned c_primary = 0xEFD2AA, c_secondary = 0xC09C77, c_in_range = 0x9CCB7A, c_alert = 0xFF7A4D, c_cold = 0x7FB8E6;
+constexpr const char *dash = "\xE2\x80\x94";   // U+2014
+constexpr const char *minus = "\xE2\x88\x92";  // U+2212, as v1's trims use
+
+enum class Page { health, riding, tuning };
+Page page = Page::health;
+lv_obj_t *t_icon[4], *t_hdr[4], *t_val[4], *ecu_icon;
+char shown_hdr[4][24], shown_val[4][24];
+unsigned shown_color[4];
+Page drawn_page = Page::tuning;  // forces the first layout
+ObdView latest;
+int64_t last_rotate_us = 0, last_manual_us = -100000000;
+
+struct Tile {
+    const lv_img_dsc_t *icon;
+    const char *header;
+    char value[24];
+    unsigned color;
+};
+
+inline lv_obj_t *obj_parent() { return build_parent; }
 
 lv_obj_t *new_screen() {
     lv_obj_t *scr = lv_obj_create(nullptr);
@@ -240,11 +272,19 @@ lv_obj_t *new_screen() {
 }
 
 void switch_to(Screen s);
+void refresh_tiles();
+void page_step(int by) { page = static_cast<Page>((static_cast<int>(page) + by) % 3); }
 
 void gesture_cb(lv_event_t *) {
     const lv_dir_t dir = lv_indev_get_gesture_dir(lv_indev_get_act());  // as v1: an upward swipe goes to the next mode
     if (dir == LV_DIR_TOP && current == Screen::nav) switch_to(Screen::obd);
     else if (dir == LV_DIR_BOTTOM && current == Screen::obd) switch_to(Screen::nav);
+    else if (current == Screen::obd && (dir == LV_DIR_LEFT || dir == LV_DIR_RIGHT)) {
+        page_step(dir == LV_DIR_LEFT ? 1 : 2);  // v1: left to the next page, right to the previous, wrapping
+        last_manual_us = esp_timer_get_time();
+        last_rotate_us = last_manual_us;
+        refresh_tiles();
+    }
 }
 
 void build_nav_screen() {
@@ -263,18 +303,167 @@ void build_nav_screen() {
     video_layout = false;
 }
 
+void place_text(lv_obj_t *obj, const lv_font_t *font, int x, int top, int lh) {
+    lv_obj_align(obj, LV_ALIGN_TOP_MID, x - face_centre, top + (lh - font->line_height) / 2);
+}
+
+lv_obj_t *face_label(const lv_font_t *font) {
+    lv_obj_t *l = lv_label_create(obj_parent());
+    lv_obj_add_flag(l, LV_OBJ_FLAG_GESTURE_BUBBLE);
+    lv_obj_set_style_text_font(l, font, 0);
+    lv_label_set_text(l, "");
+    return l;
+}
+
+lv_obj_t *face_icon() {
+    lv_obj_t *img = lv_img_create(obj_parent());
+    lv_obj_add_flag(img, LV_OBJ_FLAG_GESTURE_BUBBLE);
+    lv_obj_set_style_img_recolor_opa(img, LV_OPA_COVER, 0);
+    lv_obj_add_flag(img, LV_OBJ_FLAG_HIDDEN);
+    return img;
+}
+
+void fmt0(char *out, size_t n, std::optional<float> v) {
+    if (v) std::snprintf(out, n, "%.0f", static_cast<double>(*v)); else std::snprintf(out, n, "%s", dash);
+}
+
+// A signed number with one decimal: U+2212 for negative, "+" for positive (the trims), nothing for zero.
+void fmt_signed1(char *out, size_t n, std::optional<float> v, bool plus) {
+    if (!v) {
+        std::snprintf(out, n, "%s", dash);
+        return;
+    }
+    char digits[16];
+    std::snprintf(digits, sizeof digits, "%.1f", static_cast<double>(*v < 0 ? -*v : *v));
+    const bool zero = std::strcmp(digits, "0.0") == 0;
+    std::snprintf(out, n, "%s%s", zero ? "" : (*v < 0 ? minus : (plus ? "+" : "")), digits);
+}
+
+void ride_text(char *out, size_t n, std::optional<std::uint64_t> ms) {
+    if (!ms) {
+        std::snprintf(out, n, "%s", dash);
+        return;
+    }
+    const unsigned long long s = *ms / 1000;
+    if (s < 3600) std::snprintf(out, n, "%u:%02u", static_cast<unsigned>(s / 60), static_cast<unsigned>(s % 60));
+    else std::snprintf(out, n, "%uh%02u", static_cast<unsigned>(s / 3600), static_cast<unsigned>((s / 60) % 60));
+}
+
+void make_tiles(Tile *t) {
+    const ObdView &v = latest;
+    const bool running = v.rpm && *v.rpm > 0;
+    char buf[24];
+    for (int i = 0; i < 4; ++i) t[i] = Tile{nullptr, "", "", c_primary};
+    switch (page) {
+    case Page::health: {
+        unsigned oil_c = c_primary;
+        if (v.oil_c) oil_c = *v.oil_c < 60 ? c_cold : (*v.oil_c > 120 ? c_alert : c_in_range);  // v1's provisional edges
+        t[0] = Tile{&gen3_icon_oil, "\xC2\xB0" "C", "", oil_c};
+        fmt0(t[0].value, sizeof t[0].value, v.oil_c);
+        t[1] = Tile{&gen3_icon_air, "\xC2\xB0" "C", "", c_primary};
+        fmt0(t[1].value, sizeof t[1].value, v.intake_c);
+        unsigned bat = c_primary;
+        if (v.volts && running) bat = (*v.volts >= 12.5f && *v.volts <= 15.0f) ? c_in_range : c_alert;  // v1: judged only with the engine running
+        t[2] = Tile{&gen3_icon_battery, "V", "", bat};
+        if (v.volts) std::snprintf(t[2].value, sizeof t[2].value, "%.1f", static_cast<double>(*v.volts)); else std::snprintf(t[2].value, sizeof t[2].value, "%s", dash);
+        t[3] = Tile{&gen3_icon_clock, "", "", c_primary};
+        ride_text(t[3].value, sizeof t[3].value, v.ride_ms);
+        break;
+    }
+    case Page::riding:
+        t[0] = Tile{nullptr, "rpm", "", c_primary};
+        fmt0(t[0].value, sizeof t[0].value, v.rpm);
+        t[1] = Tile{nullptr, "km/h", "", c_primary};
+        fmt0(t[1].value, sizeof t[1].value, v.speed_kmh);
+        t[2] = Tile{nullptr, "LOAD %", "", c_primary};
+        fmt0(t[2].value, sizeof t[2].value, v.load_pct);
+        t[3] = Tile{nullptr, "TPS %", "", c_primary};
+        fmt0(t[3].value, sizeof t[3].value, v.throttle_pct);
+        break;
+    case Page::tuning:
+        t[0] = Tile{nullptr, "MAP kPa", "", c_primary};
+        fmt0(t[0].value, sizeof t[0].value, v.map_kpa);
+        t[1] = Tile{nullptr, "ADV \xC2\xB0", "", c_primary};
+        fmt_signed1(t[1].value, sizeof t[1].value, v.advance_deg, false);
+        t[2] = Tile{nullptr, "STFT 1 %", "", c_primary};
+        fmt_signed1(t[2].value, sizeof t[2].value, v.stft1_pct, true);
+        t[3] = Tile{nullptr, "STFT 2 %", "", c_primary};
+        fmt_signed1(t[3].value, sizeof t[3].value, v.stft2_pct, true);
+        break;
+    }
+    (void)buf;
+}
+
+int text_width(const char *s, const lv_font_t *font) {
+    lv_point_t size;
+    lv_txt_get_size(&size, s, font, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+    return size.x;
+}
+
+// Draws the current page into the tile objects. The layout is recomputed when the page changes; otherwise only text and
+// colour that changed are touched.
+void refresh_tiles() {
+    Tile t[4];
+    make_tiles(t);
+    const bool relayout = drawn_page != page;
+    drawn_page = page;
+    for (int i = 0; i < 4; ++i) {
+        const int cx = tile_col[i % 2], cy = tile_row[i / 2];
+        const int header_top = cy + tile_header_dy;
+        if (relayout || std::strcmp(shown_hdr[i], t[i].header) != 0) {
+            std::snprintf(shown_hdr[i], sizeof shown_hdr[i], "%s", t[i].header);
+            const int w_text = t[i].header[0] ? text_width(t[i].header, &gen3_l23) : 0;
+            const int w_icon = t[i].icon ? static_cast<int>(t[i].icon->header.w) : 0;
+            const int w = w_icon + (w_icon && w_text ? tile_gap : 0) + w_text;
+            const int left = cx - w / 2;
+            if (t[i].icon) {
+                lv_img_set_src(t_icon[i], t[i].icon);
+                lv_obj_set_style_img_recolor(t_icon[i], lv_color_hex(c_secondary), 0);
+                lv_obj_set_pos(t_icon[i], left, header_top);
+                lv_obj_clear_flag(t_icon[i], LV_OBJ_FLAG_HIDDEN);
+            } else {
+                lv_obj_add_flag(t_icon[i], LV_OBJ_FLAG_HIDDEN);
+            }
+            lv_label_set_text(t_hdr[i], t[i].header);
+            lv_obj_set_style_text_color(t_hdr[i], lv_color_hex(c_secondary), 0);
+            if (w_text) place_text(t_hdr[i], &gen3_l23, left + w - w_text / 2, header_top, tile_header_h);
+            place_text(t_val[i], &gen3_l56, cx, cy + tile_value_dy, tile_value_lh);
+            shown_val[i][0] = 0;
+        }
+        const unsigned colour = std::strcmp(t[i].value, dash) == 0 ? c_secondary : t[i].color;  // v1: a dash is drawn secondary
+        if (std::strcmp(shown_val[i], t[i].value) != 0) {
+            std::snprintf(shown_val[i], sizeof shown_val[i], "%s", t[i].value);
+            lv_label_set_text(t_val[i], t[i].value);
+            place_text(t_val[i], &gen3_l56, cx, cy + tile_value_dy, tile_value_lh);  // the width changed: centre again
+        }
+        if (shown_color[i] != colour || relayout) {
+            shown_color[i] = colour;
+            lv_obj_set_style_text_color(t_val[i], lv_color_hex(colour), 0);
+        }
+    }
+    if (latest.data_lost) lv_obj_clear_flag(ecu_icon, LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(ecu_icon, LV_OBJ_FLAG_HIDDEN);
+}
+
 void build_obd_screen() {
     obd_scr = new_screen();
     lv_obj_add_event_cb(obd_scr, gesture_cb, LV_EVENT_GESTURE, nullptr);
     build_parent = obd_scr;
-    obd_title = make_label(&lv_font_montserrat_16, lv_color_make(0x80, 0x80, 0x80), -185);
-    obd_rpm = make_label(&lv_font_montserrat_48, lv_color_make(0xFF, 0xB0, 0x00), -100);
-    obd_speed = make_label(&lv_font_montserrat_32, lv_color_white(), -20);
-    obd_oil = make_label(&lv_font_montserrat_22, lv_color_white(), 50);
-    obd_volt = make_label(&lv_font_montserrat_22, lv_color_white(), 90);
-    obd_status = make_label(&lv_font_montserrat_16, lv_color_make(0x80, 0x80, 0x80), 165);
-    lv_label_set_text(obd_title, "OBD");
-    std::memset(obd_shown, 0, sizeof obd_shown);
+    for (int i = 0; i < 4; ++i) {
+        t_icon[i] = face_icon();
+        t_hdr[i] = face_label(&gen3_l23);
+        t_val[i] = face_label(&gen3_l56);
+        shown_hdr[i][0] = shown_val[i][0] = 0;
+        shown_color[i] = 0;
+    }
+    ecu_icon = face_icon();
+    lv_img_set_src(ecu_icon, &gen3_icon_ecu);
+    lv_obj_set_style_img_recolor(ecu_icon, lv_color_hex(c_alert), 0);
+    lv_obj_set_pos(ecu_icon, face_centre - static_cast<int>(gen3_icon_ecu.header.w) / 2, ecu_icon_top);
+    page = Page::health;
+    drawn_page = Page::tuning;
+    last_rotate_us = esp_timer_get_time();
+    last_manual_us = -100000000;
+    refresh_tiles();
 }
 
 // Runs in the LVGL task (a gesture event), which holds the LVGL lock. The screen left is deleted after the event returns.
@@ -480,21 +669,15 @@ void display_video_commit() {
 
 void display_show_obd(const ObdView &v) {
     if (!lvgl_mux || nav_visible) return;
-    char rpm[24], speed[24], oil[24], volt[24], status[48];
-    if (v.rpm) std::snprintf(rpm, sizeof rpm, "%.0f rpm", static_cast<double>(*v.rpm)); else std::snprintf(rpm, sizeof rpm, "-- rpm");
-    if (v.speed_kmh) std::snprintf(speed, sizeof speed, "%.0f km/h", static_cast<double>(*v.speed_kmh)); else std::snprintf(speed, sizeof speed, "-- km/h");
-    if (v.oil_c) std::snprintf(oil, sizeof oil, "oil %.0f C", static_cast<double>(*v.oil_c)); else std::snprintf(oil, sizeof oil, "oil -- C");
-    if (v.volts) std::snprintf(volt, sizeof volt, "%.1f V", static_cast<double>(*v.volts)); else std::snprintf(volt, sizeof volt, "-- V");
-    std::snprintf(status, sizeof status, "%s", v.status ? v.status : "");
     if (xSemaphoreTake(lvgl_mux, pdMS_TO_TICKS(200)) != pdTRUE) return;
     if (current == Screen::obd) {
-        lv_obj_t *labels[5] = {obd_rpm, obd_speed, obd_oil, obd_volt, obd_status};
-        const char *texts[5] = {rpm, speed, oil, volt, status};
-        for (int i = 0; i < 5; ++i) {
-            if (std::strncmp(obd_shown[i], texts[i], sizeof obd_shown[i]) == 0) continue;
-            std::snprintf(obd_shown[i], sizeof obd_shown[i], "%s", texts[i]);
-            lv_label_set_text(labels[i], texts[i]);
+        latest = v;
+        const int64_t now = esp_timer_get_time();
+        if (now - last_manual_us > 30000000 && now - last_rotate_us >= 5000000) {  // v1: every 5 s, paused 30 s by a swipe
+            page_step(1);
+            last_rotate_us = now;
         }
+        refresh_tiles();
     }
     xSemaphoreGive(lvgl_mux);
 }

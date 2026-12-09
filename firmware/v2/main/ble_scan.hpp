@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdint>
 #include <optional>
 // v2 coexistence probe: a BLE central that finds the OBD adapter by its service (0x18F0, as v1 does), connects,
 // subscribes to the adapter's notify characteristic (0x2AF0) and writes one request a second to 0x2AF1, while the Wi-Fi
@@ -16,7 +17,8 @@ BleLinkStats ble_scan_stats();
 // Latest OBD values from v1's acquisition state machine, for the OBD screen. A value that is missing, stale or
 // unsupported is empty, never a number.
 struct ObdSnapshot {
-    std::optional<float> rpm, speed_kmh, oil_c, volts;
+    std::optional<float> rpm, speed_kmh, oil_c, intake_c, volts, load_pct, throttle_pct, map_kpa, advance_deg, stft1_pct, stft2_pct;
+    std::optional<std::uint64_t> ride_ms;  // from the first moment the engine was seen running since boot (v1's RideTimer)
     bool linked = false;
     char state[16] = "";  // the state machine's state: idle, waiting, connecting, init, discovery, polling, ...
 };
