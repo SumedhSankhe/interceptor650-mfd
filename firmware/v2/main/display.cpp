@@ -65,7 +65,16 @@ const sh8601_lcd_init_cmd_t co5300_init[] = {
     {0x51, p00, 1, 1},  {0x29, p00, 0, 10}, {0x51, pff, 1, 0},
 };
 
+// While a flush is sent in several pieces (flush_cb below), the completion of every piece but the last only wakes flush_cb.
+volatile bool flush_in_pieces = false;
+SemaphoreHandle_t flush_piece_done = nullptr;
+
 bool flush_ready(esp_lcd_panel_io_handle_t, esp_lcd_panel_io_event_data_t *, void *ctx) {
+    if (flush_in_pieces) {
+        BaseType_t woken = pdFALSE;
+        xSemaphoreGiveFromISR(flush_piece_done, &woken);
+        return woken == pdTRUE;
+    }
     lv_disp_flush_ready(static_cast<lv_disp_drv_t *>(ctx));
     return false;
 }
@@ -85,13 +94,45 @@ void flush_cb(lv_disp_drv_t *drv, const lv_area_t *area, lv_color_t *map) {
     const int dx = lcd_id == sh8601_id ? 0 : 0x06;  // the CO5300 panel has a 6-pixel column offset
     const std::size_t bytes = static_cast<std::size_t>(area->x2 - area->x1 + 1) * (area->y2 - area->y1 + 1) * 2;
     const void *tx = map;
-    if (bounce && bytes <= bounce_bytes && !esp_ptr_dma_capable(map)) {
-        std::memcpy(bounce, map, bytes);
-        tx = bounce;
+    int y_first = area->y1;  // the rows left to send start here; an area larger than the bounce buffer goes in pieces
+    esp_err_t flush_rc = ESP_OK;
+    if (bounce && !esp_ptr_dma_capable(map)) {
+        if (bytes <= bounce_bytes) {
+            std::memcpy(bounce, map, bytes);
+            tx = bounce;
+        } else {
+            // Larger than the bounce buffer: the SPI driver would allocate its own internal DMA buffer of this size and fails with
+            // ESP_ERR_NO_MEM when the radios hold the internal RAM (seen on the map screen). Send it in even-numbered bands instead.
+            const std::size_t row_bytes = static_cast<std::size_t>(area->x2 - area->x1 + 1) * 2;
+            const int band = static_cast<int>(bounce_bytes / row_bytes) & ~1;
+            if (band >= 2) {
+                const auto *src = reinterpret_cast<const std::uint8_t *>(map);
+                while (area->y2 + 1 - y_first > band && flush_rc == ESP_OK) {
+                    std::memcpy(bounce, src + static_cast<std::size_t>(y_first - area->y1) * row_bytes, static_cast<std::size_t>(band) * row_bytes);
+                    flush_in_pieces = true;
+                    flush_rc = esp_lcd_panel_draw_bitmap(panel, area->x1 + dx, y_first, area->x2 + dx + 1, y_first + band, bounce);
+                    if (flush_rc == ESP_OK && xSemaphoreTake(flush_piece_done, pdMS_TO_TICKS(200)) != pdTRUE) flush_rc = ESP_ERR_TIMEOUT;
+                    flush_in_pieces = false;
+                    y_first += band;
+                }
+                if (flush_rc == ESP_OK) {
+                    const std::size_t rest = static_cast<std::size_t>(area->y2 + 1 - y_first) * row_bytes;
+                    std::memcpy(bounce, src + static_cast<std::size_t>(y_first - area->y1) * row_bytes, rest);
+                    tx = bounce;
+                }
+            }
+        }
     }
-    if (esp_lcd_panel_draw_bitmap(panel, area->x1 + dx, area->y1, area->x2 + dx + 1, area->y2 + 1, tx) != ESP_OK) {
+    if (flush_rc == ESP_OK)
+        flush_rc = esp_lcd_panel_draw_bitmap(panel, area->x1 + dx, y_first, area->x2 + dx + 1, area->y2 + 1, tx);
+    if (flush_rc != ESP_OK) {
         // The completion callback will not run; release LVGL ourselves and drop this piece rather than reboot.
-        if (++flush_failures <= 3 || flush_failures % 100 == 0) ESP_LOGW(TAG, "panel flush failed (%u so far)", flush_failures);
+        if (++flush_failures <= 3 || flush_failures % 100 == 0)
+            ESP_LOGW(TAG, "panel flush failed (%u so far): %s area=%d,%d..%d,%d bytes=%u bounced=%d dma_free=%u dma_largest=%u", flush_failures,
+                     esp_err_to_name(flush_rc), static_cast<int>(area->x1), static_cast<int>(area->y1), static_cast<int>(area->x2),
+                     static_cast<int>(area->y2), static_cast<unsigned>(bytes), tx == bounce ? 1 : 0,
+                     static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL)),
+                     static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL)));
         lv_disp_flush_ready(drv);
     }
 }
@@ -813,6 +854,7 @@ void display_init(bool maintenance) {
     ESP_ERROR_CHECK(esp_lcd_panel_init(panel));
     ESP_ERROR_CHECK(esp_lcd_panel_disp_on_off(panel, false));
 
+    flush_piece_done = xSemaphoreCreateBinary();
     bounce = static_cast<std::uint8_t *>(heap_caps_malloc(bounce_bytes, MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL));
     ESP_LOGI(TAG, "flush bounce buffer %u bytes %s", static_cast<unsigned>(bounce_bytes), bounce ? "reserved" : "NOT allocated");
     lv_init();
