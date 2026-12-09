@@ -21,7 +21,7 @@ A framework-free static site (HTML, CSS and JavaScript) that presents the projec
 | `tools/check_browser.js` | Browser checks across themes and viewports; optional review screenshots |
 | `screenshots/` | Review captures from `check_browser.js`; not deployed |
 
-Repository media (evidence photographs, renderer screenshots, selected Gen 3 ride replays and the startup animation preview) is copied into the site at build time by `build_site.py` (`ASSETS`), so they exist once in the repository.
+Repository media (evidence photographs, selected Gen 3 ride replays and the startup animation preview) is copied into the site at build time by `build_site.py` (`ASSETS`), so they exist once in the repository.
 
 The Gen 3 ride replays use recorded data and the browser renderer. The December 3 ride used Gen 2 firmware. Clip posters are still frames from the videos. `assets/img/startup-still.jpg` is the last frame of the startup animation, shown in its place when the viewer asks for reduced motion.
 

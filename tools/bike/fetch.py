@@ -5,7 +5,9 @@
     python3 tools/bike/fetch.py --all      # every log again, overwriting local copies of the same boot
 
 The board is found by its USB vendor ID (Espressif 0x303A), so no port name is needed; the port is opened without
-resetting the board. Each file is checked against the size and CRC-32 the board reports. Then summarize it:
+resetting the board. Files are saved as received: there is no size or CRC check and no retry (owner, 2026-12-08). A
+transfer can come down short by a whole 1,536-byte line (#161); the analysis tools read what is there. The whole
+procedure is in docs/log-download.md. Then summarize it:
 
     python3 tools/bike/summarize.py ~/mfd-private/card/LOG00012.TXT      (also reads LOG00012.IMU beside it)
 
@@ -92,20 +94,14 @@ class Board:
 
     def get(self, name):
         self.send(f"sd get {name}")
-        data, started, crc = bytearray(), False, 0
+        data, started = bytearray(), False
         for line in self.lines(10):
             if line.startswith("SD get begin"):
                 started = True
             elif line.startswith("SDB ") and started:
-                chunk = base64.b64decode(line[4:])
-                data += chunk
-                crc = binascii.crc32(chunk, crc)
+                data += base64.b64decode(line[4:])
             elif line.startswith("SD get end"):
-                f = parse_fields(line)
-                if int(f["bytes"]) != len(data) or int(f["crc32"], 16) != crc:
-                    raise RuntimeError(f"{name}: transfer check failed (bytes {len(data)}/{f['bytes']}, "
-                                       f"crc {crc:08x}/{f['crc32']})")
-                return bytes(data)
+                return bytes(data)  # as received: no size or CRC check (#161 can drop one 1,536-byte line)
             elif line.startswith("SD get error"):
                 raise RuntimeError(line)
         raise RuntimeError(f"{name}: transfer did not finish")
@@ -207,7 +203,7 @@ def fetch_stem(board, dest, stem, entries, force, say=print):
         else:
             started = time.time()
             fresh[name] = board.get(name)
-            say(f"  {name}: {len(fresh[name]) / 1024:.0f} KB in {time.time() - started:.1f} s, checked"
+            say(f"  {name}: {len(fresh[name]) / 1024:.0f} KB in {time.time() - started:.1f} s"
                 + (" (still being written: a snapshot)" if current else ""))
     if not fresh:
         say(f"  {stem}: already downloaded ({', '.join(p.name for p in skipped.values())})")
