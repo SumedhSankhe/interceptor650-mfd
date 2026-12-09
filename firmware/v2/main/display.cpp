@@ -1,4 +1,5 @@
 #include "display.hpp"
+#include "../../waveshare/main/startup_animation.h"
 #include "sdkconfig.h"
 #include "video.hpp"
 
@@ -44,7 +45,8 @@ extern const lv_img_dsc_t gen3_icon_oil, gen3_icon_air, gen3_icon_battery, gen3_
 namespace {
 constexpr int h_res = 466;
 constexpr int v_res = 466;
-constexpr int draw_rows = 16;  // as the v1 maintenance screen: a small status screen needs no large draw buffer
+constexpr int draw_rows = 58;  // v1's live image uses 466/8 rows too (about 54 KB per buffer): fewer, larger draw passes for the animation
+constexpr int maint_draw_rows = 16;  // the maintenance screen needs no large draw buffer
 constexpr uint8_t sh8601_id = 0x86;
 constexpr int tick_ms = 2;
 
@@ -757,6 +759,12 @@ void touch_read_cb(lv_indev_drv_t *, lv_indev_data_t *data) {
 }
 }  // namespace
 
+void display_play_startup() {
+    xSemaphoreTake(lvgl_mux, portMAX_DELAY);
+    startup_animation_play();
+    xSemaphoreGive(lvgl_mux);
+}
+
 void display_init(bool maintenance) {
     lcd_id = read_lcd_id();
     ESP_LOGI(TAG, "panel selector=0x%02x", lcd_id);
@@ -804,9 +812,13 @@ void display_init(bool maintenance) {
     bounce = static_cast<std::uint8_t *>(heap_caps_malloc(bounce_bytes, MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL));
     ESP_LOGI(TAG, "flush bounce buffer %u bytes %s", static_cast<unsigned>(bounce_bytes), bounce ? "reserved" : "NOT allocated");
     lv_init();
-    const size_t pixels = static_cast<size_t>(h_res) * draw_rows;
-    auto *b1 = static_cast<lv_color_t *>(heap_caps_malloc(pixels * sizeof(lv_color_t), MALLOC_CAP_DMA));
-    auto *b2 = static_cast<lv_color_t *>(heap_caps_malloc(pixels * sizeof(lv_color_t), MALLOC_CAP_DMA));
+    // The draw buffers are in PSRAM (aligned to the 64-byte cache line, whole lines): internal RAM cannot spare 2 x 54 KB. Every flush goes
+    // through the internal bounce buffer already, because LVGL's software rotation hands over its own (non-DMA) buffer.
+    const size_t rows = maintenance ? maint_draw_rows : draw_rows;
+    const size_t pixels = static_cast<size_t>(h_res) * rows;
+    const size_t draw_bytes = (pixels * sizeof(lv_color_t) + 63) & ~static_cast<size_t>(63);
+    auto *b1 = static_cast<lv_color_t *>(heap_caps_aligned_alloc(64, draw_bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+    auto *b2 = static_cast<lv_color_t *>(heap_caps_aligned_alloc(64, draw_bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
     assert(b1 && b2);
     lv_disp_draw_buf_init(&draw_buf, b1, b2, pixels);
     lv_disp_drv_init(&drv);

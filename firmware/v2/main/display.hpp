@@ -10,6 +10,10 @@
 // maintenance = true builds the amber maintenance screen instead of the navigation screen (a maintenance boot).
 void display_init(bool maintenance = false);
 
+// Plays v1's startup animation over the screen (takes the LVGL lock for its whole run, about 3 s) and reveals the screen below it
+// with the ribbon hand-off. Call once, after display_init(), from a task that is not the LVGL task.
+void display_play_startup();
+
 // Shows the navigation state. link = the phone is talking to the board; fresh = a navigation record arrived in the
 // last few seconds. Safe to call from any task; the text is only redrawn when it changes.
 void display_show(const mfd::k1g::ActiveNav &nav, bool link, bool fresh);

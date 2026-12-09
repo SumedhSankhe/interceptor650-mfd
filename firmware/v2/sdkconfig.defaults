@@ -59,3 +59,12 @@ CONFIG_ESP_WIFI_ENABLE_SAE_H2E=n
 CONFIG_ESP_WIFI_SOFTAP_SAE_SUPPORT=n
 CONFIG_LWIP_TCP_SND_BUF_DEFAULT=11680
 CONFIG_LWIP_TCP_WND_DEFAULT=11680
+
+# Per-task CPU time, read by the health task every 10 s (cpu_stats in main.cpp): evidence for which core a task belongs on.
+CONFIG_FREERTOS_USE_TRACE_FACILITY=y
+CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS=y
+CONFIG_FREERTOS_RUN_TIME_COUNTER_TYPE_U64=y
+CONFIG_FREERTOS_VTASKLIST_INCLUDE_COREID=y
+
+# Start-up time: the boot-time PSRAM memory test takes about 285 ms of every boot. Off in v2 (the test is a factory check of the chip, not of a ride).
+CONFIG_SPIRAM_MEMTEST=n

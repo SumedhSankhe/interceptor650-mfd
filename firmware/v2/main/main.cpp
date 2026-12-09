@@ -342,6 +342,47 @@ void obd_screen_task(void *) {
 
 // Soak-test aid: one line every 10 s with the memory figures and the least stack ever left in each task, so a leak or a
 // stack that is too small shows up over time. Nothing private is in it.
+// Per-core load and the busiest tasks over the last interval, from FreeRTOS run-time counters (microseconds). One line:
+//   cpu core0=23% core1=9% | lvgl:c0:11 h264:c1:6 ...   (task:core:percent of one core, only tasks at 1% or more)
+// The two idle tasks give each core's idle share. Called by the health task only (the arrays are static to keep its stack small).
+void cpu_stats() {
+    constexpr UBaseType_t max_tasks = 40;
+    static TaskStatus_t now_[max_tasks], before[max_tasks];
+    static UBaseType_t before_n = 0;
+    static std::uint64_t before_total = 0;
+    configRUN_TIME_COUNTER_TYPE total_counter = 0;
+    UBaseType_t n = uxTaskGetSystemState(now_, max_tasks, &total_counter);
+    const std::uint64_t total = static_cast<std::uint64_t>(esp_timer_get_time());  // the counters are microseconds, as is this
+    const std::uint64_t window = total - before_total;
+    if (before_n && window > 0) {
+        char line[200];
+        int len = 0;
+        double idle[2] = {0, 0};
+        struct Row { const char *name; int core; double pct; } rows[max_tasks];
+        int rn = 0;
+        for (UBaseType_t i = 0; i < n; ++i) {
+            for (UBaseType_t j = 0; j < before_n; ++j) {
+                if (before[j].xHandle != now_[i].xHandle) continue;
+                const double pct = 100.0 * static_cast<double>(now_[i].ulRunTimeCounter - before[j].ulRunTimeCounter) / static_cast<double>(window);
+                const int core = now_[i].xCoreID == tskNO_AFFINITY ? -1 : static_cast<int>(now_[i].xCoreID);
+                if (std::strncmp(now_[i].pcTaskName, "IDLE", 4) == 0) {
+                    if (core == 0 || core == 1) idle[core] = pct;
+                } else if (pct >= 1.0 && rn < static_cast<int>(max_tasks)) {
+                    rows[rn++] = {now_[i].pcTaskName, core, pct};
+                }
+                break;
+            }
+        }
+        len = std::snprintf(line, sizeof line, "cpu core0=%.0f%% core1=%.0f%% |", 100.0 - idle[0], 100.0 - idle[1]);
+        for (int i = 0; i < rn && len < static_cast<int>(sizeof line) - 24; ++i)
+            len += std::snprintf(line + len, sizeof line - len, " %s:c%c:%.0f", rows[i].name, rows[i].core < 0 ? '*' : '0' + rows[i].core, rows[i].pct);
+        ESP_LOGI(TAG, "%s", line);
+    }
+    std::memcpy(before, now_, sizeof(TaskStatus_t) * n);
+    before_n = n;
+    before_total = total;
+}
+
 void health_task(void *) {
     static const char *names[] = {"k1g", "rtp", "lvgl", "obd", "h264", "obdscr", "nimble_host", "main"};
     for (;;) {
@@ -360,9 +401,29 @@ void health_task(void *) {
                  static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_SPIRAM)),
                  static_cast<unsigned>(heap_caps_get_minimum_free_size(MALLOC_CAP_SPIRAM)), stacks);
         v2_board_health_sample();
+        cpu_stats();
     }
 }
 }  // namespace
+
+void start_links() {
+    // Bluetooth first: its controller needs one 30 KB block of internal RAM (BLE_INIT "Malloc failed" otherwise), and the animation and the
+    // other starts below use and fragment that RAM within milliseconds.
+    ble_scan_start();
+    start_wifi();
+    video_start();
+    have_key = make_key();
+    if (MFD_TASK_CREATE(k1g_task, "k1g", 8192, nullptr, 5, nullptr) != pdPASS) ESP_LOGE(TAG, "task k1g not created: internal RAM low (free %u, largest %u)", static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)), static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)));
+    if (MFD_TASK_CREATE(rtp_task, "rtp", 6144, nullptr, 7, nullptr) != pdPASS) ESP_LOGE(TAG, "task rtp not created: internal RAM low (free %u, largest %u)", static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)), static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)));
+    ESP_LOGI(TAG, "internal RAM before the last tasks: free %u, largest block %u", static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)), static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)));
+    if (MFD_TASK_CREATE(health_task, "health", 6144, nullptr, 1, nullptr) != pdPASS) ESP_LOGE(TAG, "task health not created");
+    if (MFD_TASK_CREATE(obd_screen_task, "obdscr", 6144, nullptr, 3, nullptr) != pdPASS) ESP_LOGE(TAG, "task obdscr not created: internal RAM low (free %u, largest %u)", static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)), static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)));
+}
+
+void links_task(void *) {
+    start_links();
+    vTaskDelete(nullptr);
+}
 
 extern "C" void app_main(void) {
     // The ride log is first, as in v1: every console line from here on is also written to the card. Maintenance boots skip it (the
@@ -386,13 +447,11 @@ extern "C" void app_main(void) {
     // every boot (CONFIG_ESP_PHY_CALIBRATION_AND_DATA_STORAGE=n), as it always did.
     v2_console_start();
     display_init();
-    video_start();
-    have_key = make_key();
-    start_wifi();
-    ble_scan_start();
-    if (MFD_TASK_CREATE(k1g_task, "k1g", 8192, nullptr, 5, nullptr) != pdPASS) ESP_LOGE(TAG, "task k1g not created: internal RAM low (free %u, largest %u)", static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)), static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)));
-    if (MFD_TASK_CREATE(rtp_task, "rtp", 6144, nullptr, 7, nullptr) != pdPASS) ESP_LOGE(TAG, "task rtp not created: internal RAM low (free %u, largest %u)", static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)), static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)));
-    ESP_LOGI(TAG, "internal RAM before the last tasks: free %u, largest block %u", static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)), static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)));
-    if (MFD_TASK_CREATE(health_task, "health", 6144, nullptr, 1, nullptr) != pdPASS) ESP_LOGE(TAG, "task health not created");
-    if (MFD_TASK_CREATE(obd_screen_task, "obdscr", 6144, nullptr, 3, nullptr) != pdPASS) ESP_LOGE(TAG, "task obdscr not created: internal RAM low (free %u, largest %u)", static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)), static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)));
+    // The radios, the decoder and the tasks start on core 1 while the animation plays on this core (v1's parallel start, #75). The
+    // links task has a stack in internal RAM, not PSRAM: the radio and PHY start read flash, which a PSRAM stack must never be on.
+    if (xTaskCreatePinnedToCore(links_task, "links", 6144, nullptr, 1, nullptr, 1) != pdPASS) {
+        ESP_LOGE(TAG, "links task not created; starting after the animation");
+        start_links();
+    }
+    display_play_startup();
 }
