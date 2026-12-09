@@ -104,6 +104,24 @@ Raw `0x28` = 15.7 %, `0x29` = 16.1 %, `0x2A` = 16.5 % (the limit).
 - Hypothesis: `0x44` is open loop (bit `0x04`) on overrun and on high load, with enrichment from about 45 to 55 % throttle. This updates interpretation 5 of [ecu-map-fit](research/ecu-map-fit.md), which had 4 samples.
 - `tools/obd/map_fit.py` counts 3 s per MAP sample. With the fast profile its coverage seconds are about 3 times too high. The table above is time-weighted from RPM reads instead.
 
+## Map-fit coverage, evening ride LOG00076 (#127, measured)
+
+`tools/obd/map_fit.py` on `LOG00076` (59.0 min, 3,405 s running), with seconds time-weighted from RPM reads (median interval 996 ms) instead of the tool's 3 s per MAP sample. The coverage table in the tool's own output is about 3 times too high.
+
+| RPM band | s | Share of running time |
+|---|---|---|
+| 4,000 to 4,500 | 948 | 27.8 % |
+| 4,500 to 5,000 | 567 | 16.6 % |
+| 5,000 to 5,500 | 54 | 1.6 % |
+| 5,500 to 6,000 | 9 | 0.3 % |
+
+- 4,500 to 6,000 rpm: 630 s. Maximum 5,735 rpm, maximum throttle 82.7 % (6 throttle reads at 70 % or more, 54 at 55 % or more).
+- `0103` (3,451 reads): `0200` 77.8 %, `4400` 21.0 %, `2100` 1.1 % (key-on and cold start), `0400` 3 reads, `2000` 1 read.
+- `0103` by aligned throttle: closed (below 17 %) 50 % `4400`, 46 % `0200`; 17 to 55 % 7 % `4400`; 55 % or more 100 % `4400` (54 of 54). Same pattern as the morning ride.
+- Short-term trim, bank 1, at 80 kPa or more: +3.3 % at 3,500 to 4,000 rpm (291 reads), +1.4 % at 4,000 to 4,500 (515), −1.0 % at 4,500 to 5,000 (377), −1.0 % at 5,000 to 5,500 (42). The sign change near 4,500 rpm matches the morning ride; the magnitude is smaller.
+- Long-term trims: +0.8 % (bank 1) and −2.3 % (bank 2) in every read (309 and 308 reads).
+- Not run on this ride: the 16.5 % closed-throttle gate check. Raw tables are in the private analysis folder, not the repository.
+
 ## IMU on the bike (#150, measured)
 
 | Stem | Samples | Rate | Lost, damaged, block gaps, timestamp jumps |
@@ -148,7 +166,7 @@ Raw `0x28` = 15.7 %, `0x29` = 16.1 %, `0x2A` = 16.5 % (the limit).
 - The cruise hand-over and its thresholds (#136): the display state is not logged.
 - The mounting location and whether the unit was in its enclosure.
 - The battery check against a meter (ADR-016): no `note battery` line.
-- Coverage above 5,500 rpm and above 70 % throttle.
+- Coverage above 5,500 rpm (9 s on the evening ride, 3 s on the morning ride) and above 70 % throttle (6 reads on the evening ride).
 
 ## Reproduce
 
