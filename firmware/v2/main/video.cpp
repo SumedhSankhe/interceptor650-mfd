@@ -1,0 +1,240 @@
+#include "video.hpp"
+
+#include <cstdio>
+#include <cstring>
+
+#include "display.hpp"
+#include "esp_h264_dec_sw.h"
+#include "esp_heap_caps.h"
+#include "esp_log.h"
+#include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/queue.h"
+#include "freertos/task.h"
+
+static const char *TAG = "v2video";
+
+namespace {
+constexpr std::size_t au_cap = 160 * 1024;  // one picture's NAL units with start codes
+struct Unit {
+    std::uint8_t *data;
+    std::size_t size;
+};
+QueueHandle_t queue = nullptr;
+std::uint8_t *au = nullptr;  // assembly buffer in PSRAM
+std::size_t au_len = 0;
+bool au_open = false, au_damaged = false, need_idr = true;
+std::uint32_t au_ts = 0;
+int last_seq = -1;
+unsigned dropped = 0;
+volatile unsigned queued = 0, au_bytes_max = 0;
+unsigned calls = 0, rc_fail = 0, out_pic = 0, res_fail = 0, size_fail = 0;
+int last_rc = 0;
+unsigned last_out = 0, last_consume = 0, last_w = 0, last_h = 0;
+
+bool append(const std::uint8_t *p, std::size_t n) {
+    if (au_len + n > au_cap) {
+        au_damaged = true;
+        return false;
+    }
+    std::memcpy(au + au_len, p, n);
+    au_len += n;
+    return true;
+}
+
+void add_nal(const std::uint8_t *nal, std::size_t n) {
+    static const std::uint8_t sc[4] = {0, 0, 0, 1};
+    if (append(sc, 4)) append(nal, n);
+}
+
+void drop_au() {
+    au_len = 0;
+    au_open = false;
+    au_damaged = false;
+    need_idr = true;
+    ++dropped;
+}
+
+void finish_au() {
+    if (!au_open) return;
+    if (au_damaged || au_len == 0) {
+        drop_au();
+        return;
+    }
+    auto *copy = static_cast<std::uint8_t *>(heap_caps_malloc(au_len, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+    if (copy) std::memcpy(copy, au, au_len);
+    if (au_len > au_bytes_max) au_bytes_max = static_cast<unsigned>(au_len);
+    Unit u{copy, au_len};
+    if (!copy || xQueueSend(queue, &u, 0) != pdTRUE) {  // the decoder is behind: drop, and wait for a keyframe
+        if (copy) heap_caps_free(copy);
+        drop_au();
+        return;
+    }
+    au_len = 0;
+    au_open = false;
+    ++queued;
+}
+
+bool has_idr(const std::uint8_t *d, std::size_t n) {
+    for (std::size_t i = 0; i + 4 < n; ++i)
+        if (d[i] == 0 && d[i + 1] == 0 && d[i + 2] == 0 && d[i + 3] == 1 && (d[i + 4] & 0x1F) == 5) return true;
+    return false;
+}
+
+inline std::uint8_t clamp8(int v) { return static_cast<std::uint8_t>(v < 0 ? 0 : (v > 255 ? 255 : v)); }
+
+// I420 to RGB565 with the bytes swapped (LV_COLOR_16_SWAP), BT.601 limited range.
+void convert(const std::uint8_t *yuv, int w, int h, std::uint16_t *out) {
+    const std::uint8_t *Y = yuv, *U = yuv + w * h, *V = U + (w / 2) * (h / 2);
+    for (int y = 0; y < h; ++y) {
+        const std::uint8_t *yr = Y + y * w, *ur = U + (y / 2) * (w / 2), *vr = V + (y / 2) * (w / 2);
+        std::uint16_t *o = out + y * w;
+        for (int x = 0; x < w; ++x) {
+            const int c = yr[x] - 16, d = ur[x / 2] - 128, e = vr[x / 2] - 128;
+            const int r = clamp8((298 * c + 409 * e + 128) >> 8);
+            const int g = clamp8((298 * c - 100 * d - 208 * e + 128) >> 8);
+            const int b = clamp8((298 * c + 516 * d + 128) >> 8);
+            const std::uint16_t px = static_cast<std::uint16_t>(((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3));
+            o[x] = static_cast<std::uint16_t>((px << 8) | (px >> 8));
+        }
+    }
+}
+
+void decoder_task(void *) {
+    esp_h264_dec_cfg_sw_t cfg{};
+    cfg.pic_type = ESP_H264_RAW_FMT_I420;
+    esp_h264_dec_handle_t dec = nullptr;
+    if (esp_h264_dec_sw_new(&cfg, &dec) != ESP_H264_ERR_OK || esp_h264_dec_open(dec) != ESP_H264_ERR_OK) {
+        ESP_LOGE(TAG, "decoder open failed");
+        vTaskDelete(nullptr);
+        return;
+    }
+    ESP_LOGI(TAG, "h264 software decoder open");
+    bool wait_idr = true;
+    unsigned decoded = 0, failed = 0;
+    int64_t window = esp_timer_get_time(), busy_us = 0;
+    for (;;) {
+        {
+            const int64_t tnow = esp_timer_get_time();
+            if (tnow - window >= 3000000) {
+                ESP_LOGI(TAG, "queued=%u dropped=%u au_max=%u | calls=%u rc_fail=%u pictures=%u res_fail=%u size_fail=%u | last rc=%d consume=%u out=%u res=%ux%u | busy=%lld%% free_psram=%u",
+                         queued, dropped, au_bytes_max, calls, rc_fail, out_pic, res_fail, size_fail, last_rc, last_consume,
+                         last_out, last_w, last_h, static_cast<long long>(busy_us * 100 / (tnow - window)),
+                         static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_SPIRAM)));
+                busy_us = 0;
+                window = tnow;
+            }
+        }
+        Unit u{};
+        if (xQueueReceive(queue, &u, pdMS_TO_TICKS(500)) != pdTRUE) continue;
+        if (wait_idr && !has_idr(u.data, u.size)) {
+            heap_caps_free(u.data);
+            continue;
+        }
+        wait_idr = false;
+        const int64_t t0 = esp_timer_get_time();
+        std::size_t off = 0;
+        int guard = 0;
+        while (off < u.size && guard++ < 8) {
+            esp_h264_dec_in_frame_t in{};
+            esp_h264_dec_out_frame_t out{};
+            in.raw_data.buffer = u.data + off;
+            in.raw_data.len = static_cast<std::uint32_t>(u.size - off);
+            const esp_h264_err_t rc = esp_h264_dec_process(dec, &in, &out);
+            ++calls;
+            last_rc = rc;
+            last_consume = in.consume;
+            last_out = out.out_size;
+            if (rc != ESP_H264_ERR_OK) {
+                ++failed;
+                ++rc_fail;
+                wait_idr = true;  // a decode error: resync on the next keyframe
+                break;
+            }
+            if (out.out_size > 0 && out.outbuf) {
+                ++out_pic;
+                esp_h264_resolution_t res{};
+                esp_h264_dec_param_sw_handle_t ph = nullptr;
+                if (esp_h264_dec_sw_get_param_hd(dec, &ph) == ESP_H264_ERR_OK &&
+                    esp_h264_dec_get_resolution(ph, &res) == ESP_H264_ERR_OK && res.width > 0 && res.height > 0 &&
+                    out.out_size >= static_cast<std::uint32_t>(res.width) * res.height * 3 / 2) {
+                    last_w = res.width;
+                    last_h = res.height;
+                    if (std::uint16_t *dst = display_video_back_buffer(res.width, res.height)) {
+                        convert(out.outbuf, res.width, res.height, dst);
+                        display_video_commit();
+                        ++decoded;
+                    }
+                } else {
+                    ++res_fail;
+                }
+            }
+            if (in.consume == 0) break;
+            off += in.consume;
+        }
+        busy_us += esp_timer_get_time() - t0;
+        heap_caps_free(u.data);
+    }
+}
+}  // namespace
+
+void video_start() {
+    au = static_cast<std::uint8_t *>(heap_caps_malloc(au_cap, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+    queue = xQueueCreate(3, sizeof(Unit));
+    if (!au || !queue) {
+        ESP_LOGE(TAG, "video buffers not allocated");
+        return;
+    }
+    xTaskCreatePinnedToCore(decoder_task, "h264", 12 * 1024, nullptr, 5, nullptr, 1);
+}
+
+void video_push_rtp(const std::uint8_t *p, std::size_t size) {
+    if (!au || size < 13 || (p[0] >> 6) != 2) return;
+    const bool marker = p[1] & 0x80;
+    const int seq = (p[2] << 8) | p[3];
+    const std::uint32_t ts = (std::uint32_t{p[4]} << 24) | (std::uint32_t{p[5]} << 16) | (std::uint32_t{p[6]} << 8) | p[7];
+    if (last_seq >= 0 && seq != ((last_seq + 1) & 0xFFFF)) {
+        if (au_open) au_damaged = true;
+        need_idr = true;
+    }
+    last_seq = seq;
+    if (au_open && ts != au_ts) drop_au();  // the next picture started before this one's last packet arrived
+    if (!au_open) {
+        au_open = true;
+        au_damaged = false;
+        au_len = 0;
+        au_ts = ts;
+    }
+    std::size_t off = 12 + 4 * static_cast<std::size_t>(p[0] & 0x0F);  // fixed header, then the CSRC list
+    if (p[0] & 0x10) {                                                   // header extension
+        if (size < off + 4) return;
+        off += 4 + 4 * static_cast<std::size_t>((p[off + 2] << 8) | p[off + 3]);
+    }
+    std::size_t end = size;
+    if (p[0] & 0x20) end -= p[size - 1];  // padding
+    if (off >= end) return;
+    const std::uint8_t *pl = p + off;
+    const std::size_t n = end - off;
+    const std::uint8_t type = pl[0] & 0x1F;
+    if (type >= 1 && type <= 23) {
+        add_nal(pl, n);
+    } else if (type == 24) {  // STAP-A: several NAL units, each with a 2-byte length
+        std::size_t i = 1;
+        while (i + 2 <= n) {
+            const std::size_t len = (std::size_t{pl[i]} << 8) | pl[i + 1];
+            i += 2;
+            if (i + len > n) break;
+            add_nal(pl + i, len);
+            i += len;
+        }
+    } else if (type == 28 && n >= 2) {  // FU-A: one NAL unit split over packets
+        if (pl[1] & 0x80) {
+            static const std::uint8_t sc[4] = {0, 0, 0, 1};
+            const std::uint8_t nal_header = static_cast<std::uint8_t>((pl[0] & 0xE0) | (pl[1] & 0x1F));
+            append(sc, 4);
+            append(&nal_header, 1);
+        }
+        append(pl + 2, n - 2);
+    }
+    if (marker) finish_au();
+}

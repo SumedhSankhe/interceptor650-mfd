@@ -1,0 +1,349 @@
+#include "display.hpp"
+
+#include <cassert>
+#include <cstdio>
+#include <cstring>
+
+#include "driver/gpio.h"
+#include "driver/spi_master.h"
+#include "esp_err.h"
+#include "esp_heap_caps.h"
+#include "esp_lcd_panel_io.h"
+#include "esp_lcd_panel_ops.h"
+#include "esp_lcd_panel_vendor.h"
+#include "esp_lcd_sh8601.h"
+#include "esp_log.h"
+#include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
+#include "freertos/task.h"
+#include "lvgl.h"
+
+extern "C" {
+#include "read_lcd_id_bsp.h"
+}
+
+static const char *TAG = "v2disp";
+
+namespace {
+constexpr int h_res = 466;
+constexpr int v_res = 466;
+constexpr int draw_rows = 16;  // as the v1 maintenance screen: a small status screen needs no large draw buffer
+constexpr uint8_t sh8601_id = 0x86;
+constexpr int tick_ms = 2;
+
+uint8_t lcd_id = 0;
+SemaphoreHandle_t lvgl_mux = nullptr;
+
+// Initialisation sequences as v1 sends them (firmware/waveshare/main/panel.c). C++ has no compound literals, so the
+// parameter bytes are named arrays.
+uint8_t p00[] = {0x00}, p01d1[] = {0x01, 0xD1}, p20[] = {0x20}, pff[] = {0xFF}, p80[] = {0x80};
+const sh8601_lcd_init_cmd_t sh8601_init[] = {
+    {0x11, p00, 0, 120}, {0x44, p01d1, 2, 0}, {0x35, p00, 1, 0}, {0x53, p20, 1, 10},
+    {0x51, p00, 1, 10},  {0x29, p00, 0, 10},  {0x51, pff, 1, 0},
+};
+const sh8601_lcd_init_cmd_t co5300_init[] = {
+    {0x11, p00, 0, 80}, {0xC4, p80, 1, 0}, {0x53, p20, 1, 1}, {0x63, pff, 1, 1},
+    {0x51, p00, 1, 1},  {0x29, p00, 0, 10}, {0x51, pff, 1, 0},
+};
+
+bool flush_ready(esp_lcd_panel_io_handle_t, esp_lcd_panel_io_event_data_t *, void *ctx) {
+    lv_disp_flush_ready(static_cast<lv_disp_drv_t *>(ctx));
+    return false;
+}
+
+void flush_cb(lv_disp_drv_t *drv, const lv_area_t *area, lv_color_t *map) {
+    auto panel = static_cast<esp_lcd_panel_handle_t>(drv->user_data);
+    const int dx = lcd_id == sh8601_id ? 0 : 0x06;  // the CO5300 panel has a 6-pixel column offset
+    ESP_ERROR_CHECK(esp_lcd_panel_draw_bitmap(panel, area->x1 + dx, area->y1, area->x2 + dx + 1, area->y2 + 1, map));
+}
+
+void rounder_cb(lv_disp_drv_t *, lv_area_t *area) {
+    area->x1 = (area->x1 >> 1) << 1;
+    area->y1 = (area->y1 >> 1) << 1;
+    area->x2 = ((area->x2 >> 1) << 1) + 1;
+    area->y2 = ((area->y2 >> 1) << 1) + 1;
+}
+
+void tick_cb(void *) { lv_tick_inc(tick_ms); }
+
+void lvgl_task(void *) {
+    uint32_t delay = 500;
+    for (;;) {
+        if (xSemaphoreTake(lvgl_mux, portMAX_DELAY) == pdTRUE) {
+            delay = lv_timer_handler();
+            xSemaphoreGive(lvgl_mux);
+        }
+        if (delay > 500) delay = 500;
+        if (delay < 1) delay = 1;
+        vTaskDelay(pdMS_TO_TICKS(delay));
+    }
+}
+
+lv_obj_t *status_label, *turn_label, *dist_label, *eta_label, *left_label, *total_label;
+char shown[6][40];
+
+lv_obj_t *make_label(const lv_font_t *font, lv_color_t color, int y) {
+    lv_obj_t *l = lv_label_create(lv_scr_act());
+    lv_obj_set_style_text_font(l, font, 0);
+    lv_obj_set_style_text_color(l, color, 0);
+    lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_set_width(l, 330);  // the round screen: keep text inside the circle
+    lv_label_set_long_mode(l, LV_LABEL_LONG_CLIP);
+    lv_obj_align(l, LV_ALIGN_CENTER, 0, y);
+    lv_label_set_text(l, "");
+    return l;
+}
+
+void set_text(int slot, lv_obj_t *label, const char *text) {
+    if (std::strncmp(shown[slot], text, sizeof shown[slot]) == 0) return;  // redraw only on a change
+    std::snprintf(shown[slot], sizeof shown[slot], "%s", text);
+    lv_label_set_text(label, text);
+}
+
+// Short names for the dash glyph codes, from the Tripper Dash glyph catalog (0x00..0x59 render; 0x5A.. hide).
+void maneuver_name(uint8_t c, char *out, size_t n) {
+    const char *s = nullptr;
+    int exit_no = -1;
+    if (c >= 0x5A) s = "";
+    else if (c == 0x00) s = "ARRIVE";
+    else if (c == 0x01) s = "ARRIVE LEFT";
+    else if (c == 0x02) s = "ARRIVE RIGHT";
+    else if (c == 0x03 || c == 0x21) s = "MERGE LEFT";
+    else if (c == 0x04 || c == 0x22) s = "MERGE RIGHT";
+    else if (c == 0x05) s = "FORK RIGHT";
+    else if (c == 0x06) s = "FORK LEFT";
+    else if (c == 0x07) s = "BRANCH RIGHT";
+    else if (c == 0x08) s = "BRANCH LEFT";
+    else if (c == 0x09 || c == 0x3B) s = "STRAIGHT";
+    else if (c >= 0x0A && c <= 0x13) exit_no = c - 0x0A;
+    else if (c == 0x14) s = "LEFT";
+    else if (c == 0x15) s = "RIGHT";
+    else if (c == 0x16) s = "SHARP LEFT";
+    else if (c == 0x17) s = "SHARP RIGHT";
+    else if (c == 0x18) s = "SLIGHT LEFT";
+    else if (c == 0x19) s = "SLIGHT RIGHT";
+    else if (c == 0x1A) s = "U-TURN RIGHT";
+    else if (c == 0x3D) s = "U-TURN LEFT";
+    else if (c == 0x1B || (c >= 0x1D && c <= 0x20)) s = "KEEP STRAIGHT";
+    else if (c == 0x1C) s = "RECALCULATING";
+    else if (c == 0x23 || c == 0x25) s = "JOIN LEFT";
+    else if (c == 0x24 || c == 0x26) s = "JOIN RIGHT";
+    else if (c == 0x27 || c == 0x2D || c == 0x2F) s = "EXIT RIGHT";
+    else if (c == 0x28 || c == 0x2E || c == 0x30) s = "EXIT LEFT";
+    else if (c == 0x29) s = "TURN OFF RIGHT";
+    else if (c == 0x2A) s = "TURN OFF LEFT";
+    else if (c >= 0x31 && c <= 0x3A) exit_no = c - 0x31;
+    else if (c == 0x3C) s = "ARRIVED";
+    else if (c == 0x3E) s = "FERRY";
+    else if (c == 0x3F) s = "RAIL CROSSING";
+    else if (c == 0x40) s = "NEAR ARRIVAL";
+    else if (c == 0x42) s = "NO SIGNAL";
+    else if (c >= 0x46 && c <= 0x4F) exit_no = c - 0x46 + 10;
+    else if (c >= 0x50 && c <= 0x59) exit_no = c - 0x50 + 10;
+    else s = "?";
+    if (exit_no >= 0) std::snprintf(out, n, "ROUNDABOUT EXIT %d", exit_no);
+    else std::snprintf(out, n, "%s", s);
+}
+
+void format_distance(std::optional<std::uint16_t> value, std::optional<std::uint8_t> unit, char *out, size_t n) {
+    if (!value || !unit) {
+        std::snprintf(out, n, "--");
+        return;
+    }
+    const unsigned v = *value;
+    switch (*unit) {
+    case mfd::k1g::unit_metres: std::snprintf(out, n, "%u m", v); break;
+    case mfd::k1g::unit_feet: std::snprintf(out, n, "%u ft", v); break;
+    case mfd::k1g::unit_km_tenths: std::snprintf(out, n, "%u.%u km", v / 10, v % 10); break;
+    case mfd::k1g::unit_mi_tenths: std::snprintf(out, n, "%u.%u mi", v / 10, v % 10); break;
+    default: std::snprintf(out, n, "%u ?", v); break;  // an unit byte not in the table is never guessed
+    }
+}
+
+// ---- video layer -------------------------------------------------------------------------------------------------
+lv_obj_t *canvas = nullptr;
+std::uint16_t *vbuf[2] = {nullptr, nullptr};
+int vw = 0, vh = 0, vfront = -1;
+int64_t last_video_us = 0;
+bool video_layout = false;
+
+void place(lv_obj_t *l, const lv_font_t *font, int y) {
+    lv_obj_set_style_text_font(l, font, 0);
+    lv_obj_align(l, LV_ALIGN_CENTER, 0, y);
+}
+
+// With a picture the map fills the middle band of the round screen and the text moves to the bands above and below.
+void set_video_layout(bool on) {
+    if (on == video_layout) return;
+    video_layout = on;
+    if (on) {
+        lv_obj_add_flag(status_label, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_add_flag(total_label, LV_OBJ_FLAG_HIDDEN);
+        place(turn_label, &lv_font_montserrat_22, -208);
+        place(dist_label, &lv_font_montserrat_32, -172);
+        place(eta_label, &lv_font_montserrat_22, 172);
+        place(left_label, &lv_font_montserrat_16, 202);
+    } else {
+        if (canvas) lv_obj_add_flag(canvas, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_clear_flag(status_label, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_clear_flag(total_label, LV_OBJ_FLAG_HIDDEN);
+        place(turn_label, &lv_font_montserrat_32, -100);
+        place(dist_label, &lv_font_montserrat_48, -25);
+        place(eta_label, &lv_font_montserrat_32, 60);
+        place(left_label, &lv_font_montserrat_22, 110);
+    }
+}
+}  // namespace
+
+void display_init() {
+    lcd_id = read_lcd_id();
+    ESP_LOGI(TAG, "panel selector=0x%02x", lcd_id);
+
+    static lv_disp_draw_buf_t draw_buf;
+    static lv_disp_drv_t drv;
+    // The vendor macros use designated initializers in an order C++ rejects; these are the same values.
+    spi_bus_config_t bus{};
+    bus.sclk_io_num = GPIO_NUM_10;
+    bus.data0_io_num = GPIO_NUM_11;
+    bus.data1_io_num = GPIO_NUM_12;
+    bus.data2_io_num = GPIO_NUM_13;
+    bus.data3_io_num = GPIO_NUM_14;
+    bus.max_transfer_sz = h_res * v_res * 16 / 8;
+    ESP_ERROR_CHECK(spi_bus_initialize(SPI2_HOST, &bus, SPI_DMA_CH_AUTO));
+    esp_lcd_panel_io_handle_t io = nullptr;
+    esp_lcd_panel_io_spi_config_t io_cfg{};
+    io_cfg.cs_gpio_num = GPIO_NUM_9;
+    io_cfg.dc_gpio_num = -1;
+    io_cfg.spi_mode = 0;
+    io_cfg.pclk_hz = 40 * 1000 * 1000;
+    io_cfg.trans_queue_depth = 10;
+    io_cfg.on_color_trans_done = flush_ready;
+    io_cfg.user_ctx = &drv;
+    io_cfg.lcd_cmd_bits = 32;
+    io_cfg.lcd_param_bits = 8;
+    io_cfg.flags.quad_mode = true;
+    ESP_ERROR_CHECK(esp_lcd_new_panel_io_spi(static_cast<esp_lcd_spi_bus_handle_t>(SPI2_HOST), &io_cfg, &io));
+    sh8601_vendor_config_t vendor{};
+    vendor.flags.use_qspi_interface = 1;
+    vendor.init_cmds = lcd_id == sh8601_id ? sh8601_init : co5300_init;
+    vendor.init_cmds_size = lcd_id == sh8601_id ? sizeof sh8601_init / sizeof sh8601_init[0]
+                                                : sizeof co5300_init / sizeof co5300_init[0];
+    esp_lcd_panel_dev_config_t panel_cfg{};
+    panel_cfg.reset_gpio_num = GPIO_NUM_21;
+    panel_cfg.rgb_ele_order = LCD_RGB_ELEMENT_ORDER_RGB;
+    panel_cfg.bits_per_pixel = 16;
+    panel_cfg.vendor_config = &vendor;
+    esp_lcd_panel_handle_t panel = nullptr;
+    ESP_ERROR_CHECK(esp_lcd_new_panel_sh8601(io, &panel_cfg, &panel));
+    ESP_ERROR_CHECK(esp_lcd_panel_reset(panel));
+    ESP_ERROR_CHECK(esp_lcd_panel_init(panel));
+    ESP_ERROR_CHECK(esp_lcd_panel_disp_on_off(panel, false));
+
+    lv_init();
+    const size_t pixels = static_cast<size_t>(h_res) * draw_rows;
+    auto *b1 = static_cast<lv_color_t *>(heap_caps_malloc(pixels * sizeof(lv_color_t), MALLOC_CAP_DMA));
+    auto *b2 = static_cast<lv_color_t *>(heap_caps_malloc(pixels * sizeof(lv_color_t), MALLOC_CAP_DMA));
+    assert(b1 && b2);
+    lv_disp_draw_buf_init(&draw_buf, b1, b2, pixels);
+    lv_disp_drv_init(&drv);
+    drv.hor_res = h_res;
+    drv.ver_res = v_res;
+    drv.flush_cb = flush_cb;
+    drv.rounder_cb = rounder_cb;
+    drv.draw_buf = &draw_buf;
+    drv.user_data = panel;
+    drv.sw_rotate = 1;  // as v1: the panel is mounted rotated
+    drv.rotated = LV_DISP_ROT_270;
+    lv_disp_drv_register(&drv);
+
+    const esp_timer_create_args_t tick_args = {.callback = tick_cb, .name = "lvgl_tick"};
+    esp_timer_handle_t tick = nullptr;
+    ESP_ERROR_CHECK(esp_timer_create(&tick_args, &tick));
+    ESP_ERROR_CHECK(esp_timer_start_periodic(tick, tick_ms * 1000));
+
+    lvgl_mux = xSemaphoreCreateMutex();
+    assert(lvgl_mux);
+    lv_obj_set_style_bg_color(lv_scr_act(), lv_color_black(), 0);
+    status_label = make_label(&lv_font_montserrat_16, lv_color_make(0x80, 0x80, 0x80), -175);
+    turn_label = make_label(&lv_font_montserrat_32, lv_color_white(), -100);
+    dist_label = make_label(&lv_font_montserrat_48, lv_color_make(0xFF, 0xB0, 0x00), -25);
+    eta_label = make_label(&lv_font_montserrat_32, lv_color_white(), 60);
+    left_label = make_label(&lv_font_montserrat_22, lv_color_white(), 110);
+    total_label = make_label(&lv_font_montserrat_22, lv_color_make(0x80, 0x80, 0x80), 145);
+    lv_label_set_text(status_label, "v2 nav: waiting for phone");
+    xTaskCreate(lvgl_task, "lvgl", 16 * 1024, nullptr, 2, nullptr);
+
+    xSemaphoreTake(lvgl_mux, portMAX_DELAY);
+    lv_obj_invalidate(lv_scr_act());
+    lv_refr_now(nullptr);
+    xSemaphoreGive(lvgl_mux);
+    vTaskDelay(pdMS_TO_TICKS(100));  // let the first frame reach the panel before it lights
+    ESP_ERROR_CHECK(esp_lcd_panel_disp_on_off(panel, true));
+    ESP_LOGI(TAG, "display up");
+}
+
+void display_show(const mfd::k1g::ActiveNav &nav, bool link, bool fresh) {
+    if (!lvgl_mux) return;
+    char turn[32] = "", dist[24] = "", eta[16] = "", left[24] = "", total[40] = "";
+    const char *status = !link ? "v2 nav: waiting for phone" : (fresh ? "navigating" : "phone linked, no route");
+    if (fresh) {
+        if (nav.primary_maneuver) maneuver_name(*nav.primary_maneuver, turn, sizeof turn);
+        format_distance(nav.primary_distance, nav.primary_unit, dist, sizeof dist);
+        if (nav.eta) std::snprintf(eta, sizeof eta, "ETA %c%c:%c%c", (*nav.eta)[0], (*nav.eta)[1], (*nav.eta)[2], (*nav.eta)[3]);
+        if (nav.remaining) {
+            const auto &r = *nav.remaining;  // DDHHMM digits
+            const int days = (r[0] - '0') * 10 + (r[1] - '0'), hours = (r[2] - '0') * 10 + (r[3] - '0'),
+                      mins = (r[4] - '0') * 10 + (r[5] - '0');
+            if (days > 0) std::snprintf(left, sizeof left, "%dd %dh left", days, hours);
+            else if (hours > 0) std::snprintf(left, sizeof left, "%dh %02dm left", hours, mins);
+            else std::snprintf(left, sizeof left, "%d min left", mins);
+        }
+        char t[24];
+        format_distance(nav.total_distance, nav.total_unit, t, sizeof t);
+        if (nav.total_distance) std::snprintf(total, sizeof total, "%s to go", t);
+    }
+    if (xSemaphoreTake(lvgl_mux, pdMS_TO_TICKS(200)) != pdTRUE) return;
+    if (video_layout && esp_timer_get_time() - last_video_us > 3000000) set_video_layout(false);
+    set_text(0, status_label, status);
+    set_text(1, turn_label, turn);
+    set_text(2, dist_label, dist);
+    set_text(3, eta_label, eta);
+    set_text(4, left_label, left);
+    set_text(5, total_label, total);
+    xSemaphoreGive(lvgl_mux);
+}
+
+std::uint16_t *display_video_back_buffer(int width, int height) {
+    if (!lvgl_mux) return nullptr;
+    if (!vbuf[0]) {  // sized once, for the first picture; a different size later is ignored
+        vw = width;
+        vh = height;
+        for (auto &b : vbuf) b = static_cast<std::uint16_t *>(heap_caps_malloc(static_cast<size_t>(vw) * vh * 2, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+        if (!vbuf[0] || !vbuf[1]) {
+            ESP_LOGE(TAG, "video buffers not allocated (%dx%d)", width, height);
+            return nullptr;
+        }
+        ESP_LOGI(TAG, "video picture %dx%d", width, height);
+    }
+    if (width != vw || height != vh) return nullptr;
+    return vbuf[vfront == 0 ? 1 : 0];
+}
+
+void display_video_commit() {
+    if (!lvgl_mux || !vbuf[0]) return;
+    const int back = vfront == 0 ? 1 : 0;
+    if (xSemaphoreTake(lvgl_mux, pdMS_TO_TICKS(200)) != pdTRUE) return;
+    if (!canvas) {
+        canvas = lv_canvas_create(lv_scr_act());
+        lv_obj_move_background(canvas);  // the text stays in front of the map
+    }
+    lv_canvas_set_buffer(canvas, vbuf[back], vw, vh, LV_IMG_CF_TRUE_COLOR);
+    lv_obj_align(canvas, LV_ALIGN_CENTER, 0, 0);
+    lv_obj_clear_flag(canvas, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_invalidate(canvas);
+    vfront = back;
+    last_video_us = esp_timer_get_time();
+    set_video_layout(true);
+    xSemaphoreGive(lvgl_mux);
+}

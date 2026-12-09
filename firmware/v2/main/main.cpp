@@ -1,0 +1,291 @@
+// v2 bench image (local branch v2/wifi-nav): the board as a Tripper Dash for the TripperDash++ iOS app.
+// Wi-Fi access point at 192.168.1.1 (WPA2), UDP 2000: RSA-1024 handshake, heartbeat acks, navigation records
+// logged to the console. No display, no BLE, no video yet. Protocol facts are hypotheses until the app confirms
+// them on this board (see include/mfd/k1g.hpp).
+//
+// Not logged, by owner rule: anything from call, message, music or joystick records (their payloads are never
+// read; only the segment type, sub-type and length are counted). The AES session key is never logged.
+#include <array>
+#include <cstdio>
+#include <cstring>
+
+#include "esp_event.h"
+#include "esp_log.h"
+#include "esp_netif.h"
+#include "esp_random.h"
+#include "esp_timer.h"
+#include "esp_wifi.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "lwip/sockets.h"
+#include "mbedtls/bignum.h"
+#include "mbedtls/rsa.h"
+
+#include "display.hpp"
+#include "video.hpp"
+#include "mfd/k1g.hpp"
+
+static const char *TAG = "v2nav";
+
+namespace {
+constexpr char ap_ssid[] = "RE_V2NV_000001";  // the app asks for the network name; shaped like the dash's RE_XXXX_XXXXXX
+constexpr char ap_pass[] = "12345678";        // the one passphrase the app uses for every Tripper network
+constexpr std::size_t aes_key_size = 32;
+
+mbedtls_rsa_context rsa;
+std::array<std::uint8_t, 128> modulus{};
+bool have_key = false;
+std::uint8_t heartbeat_counter = 0;
+
+int rng(void *, unsigned char *out, size_t len) {
+    esp_fill_random(out, len);
+    return 0;
+}
+
+bool make_key() {
+    mbedtls_rsa_init(&rsa);
+    mbedtls_rsa_set_padding(&rsa, MBEDTLS_RSA_PKCS_V15, MBEDTLS_MD_NONE);
+    const int64_t t0 = esp_timer_get_time();
+    int rc = mbedtls_rsa_gen_key(&rsa, rng, nullptr, 1024, 65537);
+    if (rc != 0) {
+        ESP_LOGE(TAG, "rsa key generation failed rc=-0x%04x", static_cast<unsigned>(-rc));
+        return false;
+    }
+    mbedtls_mpi n;
+    mbedtls_mpi_init(&n);
+    rc = mbedtls_rsa_export(&rsa, &n, nullptr, nullptr, nullptr, nullptr);
+    if (rc == 0) rc = mbedtls_mpi_write_binary(&n, modulus.data(), modulus.size());
+    mbedtls_mpi_free(&n);
+    if (rc != 0) {
+        ESP_LOGE(TAG, "rsa export failed rc=-0x%04x", static_cast<unsigned>(-rc));
+        return false;
+    }
+    ESP_LOGI(TAG, "rsa-1024 key ready in %lld ms", static_cast<long long>((esp_timer_get_time() - t0) / 1000));
+    return true;
+}
+
+void start_wifi() {
+    ESP_ERROR_CHECK(esp_netif_init());
+    ESP_ERROR_CHECK(esp_event_loop_create_default());
+    esp_netif_t *ap = esp_netif_create_default_wifi_ap();
+    esp_netif_dhcps_stop(ap);
+    esp_netif_ip_info_t ip{};
+    ip.ip.addr = esp_ip4addr_aton("192.168.1.1");
+    ip.gw.addr = esp_ip4addr_aton("192.168.1.1");
+    ip.netmask.addr = esp_ip4addr_aton("255.255.255.0");
+    ESP_ERROR_CHECK(esp_netif_set_ip_info(ap, &ip));
+    // Do not offer a default gateway: this network leads nowhere, and the phone must keep its cellular route for
+    // map tiles, place search and routing (same rule as the v1 maintenance access point).
+    uint8_t offer_router = 0;
+    esp_netif_dhcps_option(ap, ESP_NETIF_OP_SET, ESP_NETIF_ROUTER_SOLICITATION_ADDRESS, &offer_router,
+                           sizeof offer_router);
+    esp_netif_dhcps_start(ap);
+    wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
+    ESP_ERROR_CHECK(esp_wifi_init(&cfg));
+    ESP_ERROR_CHECK(esp_wifi_set_storage(WIFI_STORAGE_RAM));
+    ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_AP));
+    wifi_config_t wc{};
+    std::memcpy(wc.ap.ssid, ap_ssid, sizeof ap_ssid - 1);
+    wc.ap.ssid_len = sizeof ap_ssid - 1;
+    std::memcpy(wc.ap.password, ap_pass, sizeof ap_pass - 1);
+    wc.ap.channel = 6;
+    wc.ap.max_connection = 2;
+    wc.ap.authmode = WIFI_AUTH_WPA2_PSK;
+    ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_AP, &wc));
+    ESP_ERROR_CHECK(esp_wifi_start());
+    ESP_LOGI(TAG, "access point %s up at 192.168.1.1", ap_ssid);
+}
+
+void send_to(int sock, const sockaddr_in &peer, const mfd::k1g::Segment *segs, std::size_t n, std::uint8_t seq) {
+    std::array<std::uint8_t, 320> out{};
+    const auto size = mfd::k1g::build_envelope(segs, n, seq, out.data(), out.size());
+    if (size == 0) return;
+    sendto(sock, out.data(), size, 0, reinterpret_cast<const sockaddr *>(&peer), sizeof peer);
+}
+
+void log_nav(const mfd::k1g::ActiveNav &nav) {
+    auto u = [](std::optional<std::uint8_t> v) { return v ? static_cast<int>(*v) : -1; };
+    auto d = [](std::optional<std::uint16_t> v) { return v ? static_cast<int>(*v) : -1; };
+    ESP_LOGI(TAG, "nav maneuver=%d then=%d dist=%d unit=0x%02x total=%d unit=0x%02x eta=%.4s left=%.6s road=%s",
+             u(nav.primary_maneuver), u(nav.secondary_maneuver), d(nav.primary_distance), u(nav.primary_unit),
+             d(nav.total_distance), u(nav.total_unit), nav.eta ? nav.eta->data() : "----",
+             nav.remaining ? nav.remaining->data() : "------", nav.road_set ? nav.road.data() : "-");
+}
+
+void k1g_task(void *) {
+    const int sock = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+    sockaddr_in local{};
+    local.sin_family = AF_INET;
+    local.sin_port = htons(mfd::k1g::control_port);
+    local.sin_addr.s_addr = htonl(INADDR_ANY);
+    if (sock < 0 || bind(sock, reinterpret_cast<sockaddr *>(&local), sizeof local) != 0) {
+        ESP_LOGE(TAG, "udp %u bind failed", mfd::k1g::control_port);
+        vTaskDelete(nullptr);
+        return;
+    }
+    timeval rcv_timeout{1, 0};  // wake every second to age the screen
+    setsockopt(sock, SOL_SOCKET, SO_RCVTIMEO, &rcv_timeout, sizeof rcv_timeout);
+    ESP_LOGI(TAG, "listening on udp %u", mfd::k1g::control_port);
+    mfd::k1g::ActiveNav nav;
+    std::array<std::uint8_t, 1500> buf{};
+    std::array<mfd::k1g::Segment, mfd::k1g::max_segments> segs{};
+    std::uint8_t reply_seq = 0;
+    int64_t last_nav_log = 0, last_unk_log = 0, last_rx = 0, last_nav_rx = 0;
+    unsigned unk_count = 0, hb_count = 0;
+    std::array<std::array<std::uint16_t, 3>, 48> seen_types{};  // type, sub-type, length of every ignored kind
+    std::size_t seen_count = 0;
+    for (;;) {
+        sockaddr_in peer{};
+        socklen_t plen = sizeof peer;
+        const int got = recvfrom(sock, buf.data(), buf.size(), 0, reinterpret_cast<sockaddr *>(&peer), &plen);
+        const int64_t now = esp_timer_get_time();
+        if (got <= 0) {
+            display_show(nav, now - last_rx < 5000000, now - last_nav_rx < 3000000);
+            continue;
+        }
+        last_rx = now;
+        const auto n = mfd::k1g::decode(buf.data(), static_cast<std::size_t>(got), segs.data(), segs.size());
+        bool nav_changed = false;
+        for (std::size_t i = 0; i < n; ++i) {
+            const auto &s = segs[i];
+            switch (mfd::k1g::classify(s)) {
+            case mfd::k1g::Kind::request_pubkey: {
+                if (!have_key) break;
+                static const std::uint8_t exponent[3] = {0x01, 0x00, 0x01};
+                const mfd::k1g::Segment reply[2] = {mfd::k1g::modulus_segment(modulus.data(), modulus.size()),
+                                                    mfd::k1g::exponent_segment(exponent, sizeof exponent)};
+                send_to(sock, peer, reply, 2, reply_seq++);
+                ESP_LOGI(TAG, "handshake: public key sent");
+                break;
+            }
+            case mfd::k1g::Kind::session_key: {
+                std::array<std::uint8_t, 160> plain{};
+                std::size_t olen = 0;
+                const int rc = have_key ? mbedtls_rsa_pkcs1_decrypt(&rsa, rng, nullptr, &olen, s.payload,
+                                                                    plain.data(), plain.size())
+                                        : -1;
+                bool ok = rc == 0 && olen > aes_key_size;
+                bool name_ok = false;
+                if (ok) {
+                    const std::size_t name_len = olen - aes_key_size;  // the Wi-Fi name, then the 32-byte AES key
+                    name_ok = name_len == sizeof ap_ssid - 1 && std::memcmp(plain.data(), ap_ssid, name_len) == 0;
+                }
+                ESP_LOGI(TAG, "handshake: session key rc=%d bytes=%u ssid_match=%d -> auth %s", rc,
+                         static_cast<unsigned>(olen), name_ok ? 1 : 0, ok ? "ok" : "fail");
+                const mfd::k1g::Segment reply = mfd::k1g::auth_result_segment(ok);
+                send_to(sock, peer, &reply, 1, reply_seq++);
+                break;
+            }
+            case mfd::k1g::Kind::heartbeat: {
+                std::array<std::uint8_t, 17> ack{};
+                const auto size = mfd::k1g::build_heartbeat_ack(heartbeat_counter++, ack.data(), ack.size());
+                sendto(sock, ack.data(), size, 0, reinterpret_cast<sockaddr *>(&peer), sizeof peer);
+                ++hb_count;
+                break;
+            }
+            case mfd::k1g::Kind::nav_info:
+            case mfd::k1g::Kind::projection:
+            case mfd::k1g::Kind::decimal_flag:
+                if (mfd::k1g::apply(nav, s)) nav_changed = true;
+                break;
+            case mfd::k1g::Kind::other:
+                // Type, sub-type and length only: no payload bytes are read or printed.
+                ++unk_count;
+                {
+                    bool seen = false;
+                    for (std::size_t k = 0; k < seen_count; ++k)
+                        if (seen_types[k][0] == s.type && seen_types[k][1] == s.sub && seen_types[k][2] == s.size) seen = true;
+                    if (!seen && seen_count < seen_types.size()) {
+                        seen_types[seen_count++] = {s.type, s.sub, static_cast<std::uint16_t>(s.size)};
+                        ESP_LOGI(TAG, "new segment kind t=%02x s=%02x len=%u", s.type, s.sub,
+                                 static_cast<unsigned>(s.size));
+                    }
+                }
+                if (esp_timer_get_time() - last_unk_log > 5000000) {
+                    last_unk_log = esp_timer_get_time();
+                    ESP_LOGI(TAG, "ignored segments so far %u (last t=%02x s=%02x len=%u), heartbeats %u", unk_count,
+                             s.type, s.sub, static_cast<unsigned>(s.size), hb_count);
+                }
+                break;
+            }
+        }
+        if (nav_changed) last_nav_rx = esp_timer_get_time();
+        display_show(nav, true, esp_timer_get_time() - last_nav_rx < 3000000);
+        if (nav_changed && esp_timer_get_time() - last_nav_log > 1000000) {
+            last_nav_log = esp_timer_get_time();
+            log_nav(nav);
+        }
+    }
+}
+
+// RTP H.264 sink on udp 5000 (the phone's video stream). First step only: count and describe packets, never log or
+// keep picture content (the map shows the rider's route). Reassembly and decoding come next.
+void rtp_task(void *) {
+    const int sock = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+    sockaddr_in local{};
+    local.sin_family = AF_INET;
+    local.sin_port = htons(mfd::k1g::video_port);
+    local.sin_addr.s_addr = htonl(INADDR_ANY);
+    if (sock < 0 || bind(sock, reinterpret_cast<sockaddr *>(&local), sizeof local) != 0) {
+        ESP_LOGE(TAG, "udp %u bind failed", mfd::k1g::video_port);
+        vTaskDelete(nullptr);
+        return;
+    }
+    timeval tmo{1, 0};
+    setsockopt(sock, SOL_SOCKET, SO_RCVTIMEO, &tmo, sizeof tmo);
+    int rcvbuf = 48 * 1024;  // a keyframe arrives as a burst of about 30 packets; the default buffer holds a few
+    setsockopt(sock, SOL_SOCKET, SO_RCVBUF, &rcvbuf, sizeof rcvbuf);
+    ESP_LOGI(TAG, "listening on udp %u (rtp)", mfd::k1g::video_port);
+    static std::uint8_t buf[1600];
+    int64_t window = esp_timer_get_time();
+    unsigned packets = 0, bytes = 0, frames = 0, lost = 0, idr = 0, nal_slice = 0, nal_other = 0;
+    int last_seq = -1;
+    std::uint8_t pt = 0;
+    unsigned nal_seen_mask = 0;
+    for (;;) {
+        const int got = recv(sock, buf, sizeof buf, 0);
+        const int64_t now = esp_timer_get_time();
+        if (got >= 12 && (buf[0] >> 6) == 2) {
+            video_push_rtp(buf, static_cast<std::size_t>(got));
+            ++packets;
+            bytes += static_cast<unsigned>(got);
+            pt = buf[1] & 0x7F;
+            if (buf[1] & 0x80) ++frames;  // marker bit: the last packet of a picture
+            const int seq = (buf[2] << 8) | buf[3];
+            if (last_seq >= 0 && seq != ((last_seq + 1) & 0xFFFF)) lost += static_cast<unsigned>((seq - last_seq - 1) & 0xFFFF);
+            last_seq = seq;
+            const std::size_t hdr = 12 + 4 * (buf[0] & 0x0F);  // CSRC list; no extension handled
+            if (static_cast<std::size_t>(got) > hdr) {
+                std::uint8_t nal = buf[hdr] & 0x1F;
+                if (nal == 28 && static_cast<std::size_t>(got) > hdr + 1) {  // FU-A: the real type is in the FU header
+                    if (buf[hdr + 1] & 0x80) nal = buf[hdr + 1] & 0x1F; else nal = 0;
+                }
+                if (nal == 5) ++idr;
+                else if (nal == 1) ++nal_slice;
+                else if (nal != 0) ++nal_other;
+                if (nal < 32) nal_seen_mask |= 1u << nal;
+            }
+        }
+        if (now - window >= 1000000) {
+            if (packets) {
+                ESP_LOGI(TAG, "rtp pt=%u packets=%u bytes=%u pictures=%u lost=%u idr=%u slice=%u other=%u nal_types=0x%08x",
+                         pt, packets, bytes, frames, lost, idr, nal_slice, nal_other, nal_seen_mask);
+            }
+            packets = bytes = frames = lost = idr = nal_slice = nal_other = 0;
+            window = now;
+        }
+    }
+}
+}  // namespace
+
+extern "C" void app_main(void) {
+    ESP_LOGI(TAG, "v2 nav bench image");
+    // NVS is left alone on purpose: this image shares the v1 partition table, and the nvs partition holds v1's
+    // phone bond. Wi-Fi runs with its storage in RAM (CONFIG_ESP_WIFI_NVS_ENABLED=n).
+    display_init();
+    video_start();
+    have_key = make_key();
+    start_wifi();
+    xTaskCreate(k1g_task, "k1g", 8192, nullptr, 5, nullptr);
+    xTaskCreate(rtp_task, "rtp", 6144, nullptr, 7, nullptr);
+}
