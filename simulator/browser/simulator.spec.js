@@ -239,6 +239,8 @@ test('renders every maneuver with a distinct glyph and fits its labels inside th
     await saveEvidence(page, 'maneuver-' + maneuver);
     await checkGeometry(page, display);
   }
+  // The loop now ends on exit-right, so pick the maneuver this check expects.
+  await select(page, 'maneuver', 'keep-right');
   let display = await input(page, 'distance', 4294967295);
   checkText(display.svg, ['4294967 km', 'KEEP RIGHT']);
   await checkGeometry(page, display);
