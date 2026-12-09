@@ -3,10 +3,10 @@
 // in the smallest form v2 can afford.
 //
 // What differs from v1, and why:
-//  - No NVS. Opening it costs about 24 KB of internal RAM, which v2's normal mode cannot spare, and v2 keeps no boot counters. The
+//  - No NVS in normal running. Opening it costs about 24 KB of internal RAM, which v2 cannot spare, and v2 keeps no boot counters. The
 //    only way into maintenance is therefore (a) the deliberate long press on the telemetry screen, which sets a flag in
 //    RTC memory and restarts, and (b) a freshly installed or rolled-back image (state pending verify), as in v1.
-//  - No stored access point password: the server then makes a random one at every maintenance boot and the screen shows it.
+//  - The access point password is v1's stored one when there is one (read in the maintenance boot only), else a random one.
 //  - No SD card: v2 does not log yet, so the card calls report "no card". When v2 starts logging, the log list, download and
 //    clear handlers already in the server will work once these stubs are replaced.
 #include <stdbool.h>
@@ -17,6 +17,9 @@
 #include "esp_ota_ops.h"
 #include "esp_system.h"
 #include "esp_timer.h"
+#include "nvs.h"
+#include "../../waveshare/main/sd_log.h"
+#include "nvs_flash.h"
 #include "../../waveshare/main/maint_boot.h"
 
 #define REQUEST_MAGIC 0x4D4E5432u  // "MNT2"
@@ -38,7 +41,9 @@ maint_boot_info v2_maint_boot_early(void) {
     request_magic = 0;  // one shot
     const esp_partition_t *running = esp_ota_get_running_partition();
     esp_ota_img_states_t state;
-    info.pending_verify = running && esp_ota_get_state_partition(running, &state) == ESP_OK && state == ESP_OTA_IMG_PENDING_VERIFY;
+    // As v1 does: PENDING_VERIFY is set by a rollback bootloader; NEW is the same fresh image under one without it.
+    info.pending_verify = running && esp_ota_get_state_partition(running, &state) == ESP_OK &&
+                          (state == ESP_OTA_IMG_PENDING_VERIFY || state == ESP_OTA_IMG_NEW);
     info.mode = info.pending_verify ? MFD_BOOT_MAINT_UPDATED : (requested ? MFD_BOOT_MAINT_REQUESTED : MFD_BOOT_NORMAL);
     if (info.pending_verify) {  // a hang cannot be caught by a reset-triggered rollback, so a timer ends it
         const esp_timer_create_args_t args = {.callback = deadline_fired, .name = "confirm_deadline"};
@@ -50,6 +55,7 @@ maint_boot_info v2_maint_boot_early(void) {
 
 // The deliberate way in: store the one-shot flag and restart into maintenance. Does not return.
 void v2_maint_request_restart(void) {
+    sd_log_flush(1500);  // the lines before the restart reach the card, as in v1's maint_boot.c
     request_magic = REQUEST_MAGIC;
     printf("MAINT restart requested\n");
     fflush(stdout);
@@ -64,29 +70,48 @@ void maint_boot_cancel_deadline(void) {
     deadline = NULL;
 }
 
-bool maint_get_password(char *out, size_t size) {  // none stored: the server makes a random one each time
-    (void)out;
-    (void)size;
-    return false;
+// The access point password v1 stores (NVS namespace "mfd_maint", key "pass"), so both images share it. NVS is opened here, in a
+// maintenance boot only, where no radio links or decoder run and internal RAM is plentiful; normal v2 never opens it. It is
+// never erased: if it cannot be opened as it is, the server makes a random password and the screen shows it.
+#define NS "mfd_maint"
+static bool nvs_ready, nvs_tried;
+
+static bool open_nvs(void) {
+    if (!nvs_tried) {
+        nvs_tried = true;
+        nvs_ready = nvs_flash_init() == ESP_OK;
+    }
+    return nvs_ready;
+}
+
+bool maint_get_password(char *out, size_t size) {
+    if (!open_nvs()) return false;
+    nvs_handle_t h;
+    if (nvs_open(NS, NVS_READONLY, &h) != ESP_OK) return false;
+    size_t n = size;
+    const bool ok = nvs_get_str(h, "pass", out, &n) == ESP_OK && mfd_ap_password_valid(out);
+    nvs_close(h);
+    return ok;
 }
 
 esp_err_t maint_set_password(const char *password) {
-    (void)password;
-    return ESP_ERR_NOT_SUPPORTED;
+    if (!open_nvs()) return ESP_FAIL;
+    nvs_handle_t h;
+    esp_err_t err = nvs_open(NS, NVS_READWRITE, &h);
+    if (err != ESP_OK) return err;
+    if (!password || !password[0]) {
+        err = nvs_erase_key(h, "pass");
+    } else if (!mfd_ap_password_valid(password)) {
+        err = ESP_ERR_INVALID_ARG;
+    } else {
+        err = nvs_set_str(h, "pass", password);
+    }
+    if (err == ESP_OK || err == ESP_ERR_NVS_NOT_FOUND) err = nvs_commit(h);
+    nvs_close(h);
+    return err;
 }
 
 esp_err_t maint_request_restart(void) {
     v2_maint_request_restart();
     return ESP_FAIL;
-}
-
-// sd_card.h: no card in v2 yet.
-esp_err_t sd_maint_mount(void) { return ESP_ERR_NOT_FOUND; }
-void sd_maint_unmount(void) {}
-bool sd_maint_info(uint64_t *total_bytes, uint64_t *free_bytes, char *name, size_t name_size) {
-    (void)total_bytes;
-    (void)free_bytes;
-    (void)name;
-    (void)name_size;
-    return false;
 }

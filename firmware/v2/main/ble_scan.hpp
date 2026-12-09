@@ -13,6 +13,8 @@ struct BleLinkStats {
     unsigned notifications = 0;
 };
 BleLinkStats ble_scan_stats();
+// For the ride log's board line: the adapter link as v1's board_health reports it (up, disconnects since boot, RSSI while up).
+bool ble_obd_health(unsigned *disconnect_count, bool *up, bool *rssi_valid, int *rssi_dbm);
 
 // Latest OBD values from v1's acquisition state machine, for the OBD screen. A value that is missing, stale or
 // unsupported is empty, never a number.

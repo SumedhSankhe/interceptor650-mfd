@@ -7,6 +7,7 @@
 // Not logged, by owner rule: anything from call, message, music or joystick records (their payloads are never
 // read; only the segment type, sub-type and length are counted). The AES session key is never logged.
 #include <array>
+#include <cerrno>
 #include <cstdio>
 #include <cstring>
 
@@ -28,8 +29,13 @@
 #include "video.hpp"
 #include "mfd/k1g.hpp"
 #include "../../waveshare/main/maint_boot.h"
+#include "../../waveshare/main/sd_log.h"
+#include "../../waveshare/main/task_psram.h"
 
 extern "C" maint_boot_info v2_maint_boot_early(void);  // maint_v2.c
+extern "C" void v2_console_start(void);                // console_v2.c
+extern "C" void v2_board_health_boot(void);            // board_log_v2.cpp
+extern "C" void v2_board_health_sample(void);
 
 static const char *TAG = "v2nav";
 
@@ -147,6 +153,11 @@ void k1g_task(void *) {
         const int64_t now = esp_timer_get_time();
         if (got <= 0) {
             display_show(nav, now - last_rx < 5000000, now - last_nav_rx < 3000000);
+            if (got < 0 && errno != EAGAIN && errno != EWOULDBLOCK) {
+                static unsigned errors = 0;
+                if (errors++ < 5) ESP_LOGE(TAG, "k1g recv failed errno=%d sock=%d count=%u", errno, sock, errors);
+                vTaskDelay(pdMS_TO_TICKS(100));
+            }
             continue;
         }
         last_rx = now;
@@ -226,21 +237,35 @@ void k1g_task(void *) {
 
 // RTP H.264 sink on udp 5000 (the phone's video stream). First step only: count and describe packets, never log or
 // keep picture content (the map shows the rider's route). Reassembly and decoding come next.
-void rtp_task(void *) {
-    const int sock = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+// A UDP socket bound to `port` with a one-second receive timeout (and optionally a larger receive buffer), or -1. Used again when a
+// socket has failed: the ride log of 2026-12-09 shows the video socket's recv() failing for good (ENOMEM, then ENOTCONN) some seconds
+// after boot, and a loop that retried it at once starved the idle task until the watchdog fired. A new socket works again.
+int open_udp(std::uint16_t port, int rcvbuf_bytes) {
+    const int s = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
     sockaddr_in local{};
     local.sin_family = AF_INET;
-    local.sin_port = htons(mfd::k1g::video_port);
+    local.sin_port = htons(port);
     local.sin_addr.s_addr = htonl(INADDR_ANY);
-    if (sock < 0 || bind(sock, reinterpret_cast<sockaddr *>(&local), sizeof local) != 0) {
+    if (s < 0) return -1;
+    if (bind(s, reinterpret_cast<sockaddr *>(&local), sizeof local) != 0) {
+        close(s);
+        return -1;
+    }
+    timeval tmo{1, 0};
+    setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, &tmo, sizeof tmo);
+    if (rcvbuf_bytes > 0) setsockopt(s, SOL_SOCKET, SO_RCVBUF, &rcvbuf_bytes, sizeof rcvbuf_bytes);
+    return s;
+}
+
+void rtp_task(void *) {
+    // a keyframe arrives as a burst of about 30 packets; the default buffer holds a few
+    constexpr int rtp_rcvbuf = 48 * 1024;
+    int sock = open_udp(mfd::k1g::video_port, rtp_rcvbuf);
+    if (sock < 0) {
         ESP_LOGE(TAG, "udp %u bind failed", mfd::k1g::video_port);
         vTaskDelete(nullptr);
         return;
     }
-    timeval tmo{1, 0};
-    setsockopt(sock, SOL_SOCKET, SO_RCVTIMEO, &tmo, sizeof tmo);
-    int rcvbuf = 48 * 1024;  // a keyframe arrives as a burst of about 30 packets; the default buffer holds a few
-    setsockopt(sock, SOL_SOCKET, SO_RCVBUF, &rcvbuf, sizeof rcvbuf);
     ESP_LOGI(TAG, "listening on udp %u (rtp)", mfd::k1g::video_port);
     static std::uint8_t buf[1600];
     int64_t window = esp_timer_get_time();
@@ -251,6 +276,15 @@ void rtp_task(void *) {
     for (;;) {
         const int got = recv(sock, buf, sizeof buf, 0);
         const int64_t now = esp_timer_get_time();
+        if (got < 0 && errno != EAGAIN && errno != EWOULDBLOCK) {
+            // A real socket error (not the one-second receive timeout): say so, then wait, so this never spins and starves the idle task.
+            static unsigned errors = 0;
+            if (errors++ < 20) ESP_LOGE(TAG, "rtp recv failed errno=%d sock=%d count=%u; reopening", errno, sock, errors);
+            close(sock);
+            vTaskDelay(pdMS_TO_TICKS(100));
+            sock = open_udp(mfd::k1g::video_port, rtp_rcvbuf);
+            continue;
+        }
         if (got >= 12 && (buf[0] >> 6) == 2) {
             video_push_rtp(buf, static_cast<std::size_t>(got));
             ++packets;
@@ -325,15 +359,22 @@ void health_task(void *) {
                  static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)),
                  static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_SPIRAM)),
                  static_cast<unsigned>(heap_caps_get_minimum_free_size(MALLOC_CAP_SPIRAM)), stacks);
+        v2_board_health_sample();
     }
 }
 }  // namespace
 
 extern "C" void app_main(void) {
+    // The ride log is first, as in v1: every console line from here on is also written to the card. Maintenance boots skip it (the
+    // card is the maintenance page's then).
+    const maint_boot_info maint = v2_maint_boot_early();
+    if (maint.mode == MFD_BOOT_NORMAL) {
+        sd_log_start();
+        v2_board_health_boot();  // the reset reason and this boot's id, the first board line of the log
+    }
     ESP_LOGI(TAG, "v2 nav image");
     // Maintenance first, as v1 does: a requested or freshly installed image boots into v1's maintenance server (its access point,
     // page, upload and rollback) and starts nothing else: no K1G, no video, no Bluetooth.
-    const maint_boot_info maint = v2_maint_boot_early();
     if (maint.mode != MFD_BOOT_NORMAL) {
         ESP_LOGI(TAG, "maintenance boot (mode %d)", static_cast<int>(maint.mode));
         display_init(true);
@@ -343,14 +384,15 @@ extern "C" void app_main(void) {
     // NVS is not opened on purpose: this image shares the v1 partition table (the nvs partition holds v1's phone bond), and
     // opening it costs about 24 KB of internal RAM, which this image cannot spare. The radio therefore calibrates in full at
     // every boot (CONFIG_ESP_PHY_CALIBRATION_AND_DATA_STORAGE=n), as it always did.
+    v2_console_start();
     display_init();
     video_start();
     have_key = make_key();
     start_wifi();
     ble_scan_start();
-    if (xTaskCreate(k1g_task, "k1g", 6144, nullptr, 5, nullptr) != pdPASS) ESP_LOGE(TAG, "task k1g not created: internal RAM low (free %u, largest %u)", static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)), static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)));
-    if (xTaskCreate(rtp_task, "rtp", 4096, nullptr, 7, nullptr) != pdPASS) ESP_LOGE(TAG, "task rtp not created: internal RAM low (free %u, largest %u)", static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)), static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)));
+    if (MFD_TASK_CREATE(k1g_task, "k1g", 8192, nullptr, 5, nullptr) != pdPASS) ESP_LOGE(TAG, "task k1g not created: internal RAM low (free %u, largest %u)", static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)), static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)));
+    if (MFD_TASK_CREATE(rtp_task, "rtp", 6144, nullptr, 7, nullptr) != pdPASS) ESP_LOGE(TAG, "task rtp not created: internal RAM low (free %u, largest %u)", static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)), static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)));
     ESP_LOGI(TAG, "internal RAM before the last tasks: free %u, largest block %u", static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)), static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)));
-    if (xTaskCreate(health_task, "health", 3072, nullptr, 1, nullptr) != pdPASS) ESP_LOGE(TAG, "task health not created");
-    if (xTaskCreate(obd_screen_task, "obdscr", 4608, nullptr, 3, nullptr) != pdPASS) ESP_LOGE(TAG, "task obdscr not created: internal RAM low (free %u, largest %u)", static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)), static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)));
+    if (MFD_TASK_CREATE(health_task, "health", 6144, nullptr, 1, nullptr) != pdPASS) ESP_LOGE(TAG, "task health not created");
+    if (MFD_TASK_CREATE(obd_screen_task, "obdscr", 6144, nullptr, 3, nullptr) != pdPASS) ESP_LOGE(TAG, "task obdscr not created: internal RAM low (free %u, largest %u)", static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)), static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)));
 }

@@ -471,6 +471,39 @@ static inline char mfd_ap_password_char(uint8_t random_byte) {
     return alphabet[random_byte & 31u];
 }
 
+// ---- Wi-Fi join QR code ---------------------------------------------------------------------------------------------------
+// The text a phone camera reads as "join this network": "WIFI:T:WPA;S:<ssid>;P:<password>;;" (the format Android and iOS both
+// read). The characters the format reserves (backslash, semicolon, comma, colon, double quote) are escaped with a backslash. The
+// generated password alphabet never contains one; a password set over USB (maint pass) may. Returns the length written, or 0
+// (with an empty buffer) when an argument is missing or the text does not fit in `size` bytes including the terminator.
+static inline size_t mfd_qr_put(char *out, size_t size, size_t n, const char *s, bool escape) {
+    for (; *s; ++s) {
+        const bool special = escape && (*s == '\\' || *s == ';' || *s == ',' || *s == ':' || *s == '"');
+        if (n + (special ? 2u : 1u) + 1u > size) return (size_t)-1;
+        if (special) out[n++] = '\\';
+        out[n++] = *s;
+    }
+    return n;
+}
+
+static inline size_t mfd_wifi_qr_payload(const char *ssid, const char *password, char *out, size_t size) {
+    if (!out || size == 0) return 0;
+    out[0] = '\0';
+    if (!ssid || !password) return 0;
+    size_t n = 0;
+    n = mfd_qr_put(out, size, n, "WIFI:T:WPA;S:", false);
+    if (n != (size_t)-1) n = mfd_qr_put(out, size, n, ssid, true);
+    if (n != (size_t)-1) n = mfd_qr_put(out, size, n, ";P:", false);
+    if (n != (size_t)-1) n = mfd_qr_put(out, size, n, password, true);
+    if (n != (size_t)-1) n = mfd_qr_put(out, size, n, ";;", false);
+    if (n == (size_t)-1) {
+        out[0] = '\0';
+        return 0;
+    }
+    out[n] = '\0';
+    return n;
+}
+
 #ifdef __cplusplus
 }
 #endif

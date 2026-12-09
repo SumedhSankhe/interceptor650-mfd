@@ -1,10 +1,12 @@
 #include "ble_scan.hpp"
 
+#include "../../waveshare/main/task_psram.h"
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
 
 #include <new>
+#include "esp_app_desc.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_timer.h"
@@ -205,13 +207,73 @@ void host_task(void *) {
     nimble_port_freertos_deinit();
 }
 
+// The ride log's OBD lines, in the form v1's obd_bench.cpp writes them ("OBD ev", "OBD param", "OBD mode09", "OBD dtc", "OBD sum",
+// "OBD status", "OBD link up/down"), so tools/bike/summarize.py reads a v2 log as it reads a v1 one. Every line is formatted from the
+// stores under the lock and printed after it is released, into buffers in PSRAM (a formatted line is up to 400 bytes).
+constexpr std::size_t kLine = 400;
+char *log_lines = nullptr;  // [6][kLine]: up to 4 parameters, one Mode 09 read, one trouble-code read
+const char *metric_name(mfd::Metric m) {
+    constexpr const char *names[] = {"oil", "intake", "voltage", "rpm"};
+    return names[static_cast<unsigned>(m)];
+}
+
+void status_lines() {
+    static char elf[65];
+    if (!elf[0]) esp_app_get_elf_sha256(elf, sizeof elf);
+    AcquisitionStats st;
+    unsigned failed, c_connects, c_drops;
+    std::uint64_t link;
+    char state[24];
+    bool ecu;
+    {
+        Lock l;
+        st = A().stats();
+        failed = A().failed_links();
+        link = A().link();
+        ecu = A().ecu_discovered();
+        const auto n = name(A().state());
+        std::snprintf(state, sizeof state, "%.*s", static_cast<int>(n.size()), n.data());
+        c_connects = connects;
+        c_drops = disconnects;
+    }
+    ESP_LOGI(TAG,
+             "OBD status t_s=%llu acq=%s link=%llu ecu=%d timeouts=%llu desyncs=%llu drops_req=%llu late=%llu old_link=%llu "
+             "unsolicited=%llu write_fail=%llu ev_dropped=%llu internal=%llu failed_links=%u connects=%u ble_drops=%u "
+             "stack_hwm=%u elf=%s",
+             static_cast<unsigned long long>(now_ms() / 1000), state, static_cast<unsigned long long>(link), ecu ? 1 : 0,
+             static_cast<unsigned long long>(st.timeouts), static_cast<unsigned long long>(st.desyncs),
+             static_cast<unsigned long long>(st.drops_requested), static_cast<unsigned long long>(st.late_replies),
+             static_cast<unsigned long long>(st.old_link_input), static_cast<unsigned long long>(st.unsolicited_bytes),
+             static_cast<unsigned long long>(st.write_failures), static_cast<unsigned long long>(st.events_dropped),
+             static_cast<unsigned long long>(st.internal_errors), failed, c_connects, c_drops,
+             static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)), elf);
+    char *line = log_lines;  // the OBD task is the only user of these buffers, and it is here, not filling them
+    for (std::size_t i = 0; i < param_count; ++i) {
+        line[0] = '\0';
+        {
+            Lock l;
+            format_parameter(P(), P().at(i), now_ms(), line, kLine);
+        }
+        if (line[0]) ESP_LOGI(TAG, "OBD sum %s", line);
+    }
+}
+
 // Drives the state machine: tick, then carry out what it asks. BLE calls are made with the lock released.
 void obd_task(void *) {
     unsigned last_adv = 0, last_notified = 0, last_writes = 0, tick = 0;
+    std::uint64_t seen_link = 0;
+    using Ev = std::decay_t<decltype(*A().take_event())>;
+    static Ev events[8];
+    const AcquisitionConfig cfg = fast_profile();
+    ESP_LOGI(TAG, "OBD config poll_ms=%u/%u/%u/%u medium_ms=%u slow_ms=%u info_ms=%u dtc_ms=%u", unsigned(cfg.poll_rpm_ms),
+             unsigned(cfg.poll_oil_ms), unsigned(cfg.poll_intake_ms), unsigned(cfg.poll_voltage_ms), unsigned(cfg.poll_medium_ms),
+             unsigned(cfg.poll_slow_ms), unsigned(cfg.poll_info_ms), unsigned(cfg.dtc_ms));
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(50));
         Action todo[4];
-        int n = 0;
+        int n = 0, n_ev = 0, n_par = 0;
+        bool has_m9 = false, has_dtc = false;
+        std::uint64_t link_now = 0;
         {
             Lock l;
             const std::uint64_t now = now_ms();
@@ -221,13 +283,48 @@ void obd_task(void *) {
                 if (a.kind == ActionKind::None) break;
                 todo[n++] = a;
             }
-            while (const auto e = A().take_parameter()) P().apply(*e, now);
-            while (const auto t = A().take_event())
+            for (; n_par < 4; ++n_par) {
+                const auto e = A().take_parameter();
+                if (!e) break;
+                P().apply(*e, now);
+                char *line = log_lines + n_par * kLine;
+                line[0] = '\0';
+                if (const ParameterEntry *entry = P().find(e->pid)) format_parameter(P(), *entry, now, line, kLine);
+            }
+            while (n_ev < 8) {
+                const auto t = A().take_event();
+                if (!t) break;
+                events[n_ev++] = *t;
                 if (t->metric == mfd::Metric::Voltage && t->reading.value && t->reading.quality == mfd::Quality::Valid) {
                     volts = *t->reading.value;
                     volts_ms = now;
                 }
+            }
+            if (const auto m9 = A().take_mode09()) {
+                format_mode09(*m9, log_lines + 4 * kLine, kLine);
+                has_m9 = true;
+            }
+            if (const DtcRead *read = A().peek_dtc()) {
+                format_dtc(*read, log_lines + 5 * kLine, kLine);
+                A().pop_dtc();
+                has_dtc = true;
+            }
+            link_now = current_link;
         }
+        if (link_now != seen_link) {
+            if (seen_link) ESP_LOGI(TAG, "OBD link down gen=%llu", static_cast<unsigned long long>(seen_link));
+            if (link_now) ESP_LOGI(TAG, "OBD link up gen=%llu", static_cast<unsigned long long>(link_now));
+            seen_link = link_now;
+        }
+        for (int i = 0; i < n_ev; ++i) {
+            const auto &r = events[i].reading;
+            ESP_LOGI(TAG, "OBD ev m=%s q=%s src=%s v=%.3f at=%llu ok=1", metric_name(events[i].metric), mfd::name(r.quality).data(),
+                     mfd::name(r.source).data(), r.value ? *r.value : -1.0, static_cast<unsigned long long>(r.acquired_ms));
+        }
+        for (int i = 0; i < n_par; ++i)
+            if (log_lines[i * kLine]) ESP_LOGI(TAG, "OBD param %s ok=1", log_lines + i * kLine);
+        if (has_m9) ESP_LOGI(TAG, "OBD mode09 %s", log_lines + 4 * kLine);
+        if (has_dtc) ESP_LOGI(TAG, "OBD dtc %s ok=1", log_lines + 5 * kLine);
         for (int i = 0; i < n; ++i) {
             const Action &a = todo[i];
             if (a.kind == ActionKind::Connect) {
@@ -246,6 +343,7 @@ void obd_task(void *) {
                 }
             }
         }
+        if (tick % 100 == 99) status_lines();  // every 5 s, before the counters line below
         if (++tick % 100 == 0) {  // every 5 s
             Lock l;
             ESP_LOGI(TAG, "state=%.*s link=%d connects=%u drops=%u writes/5s=%u notifies/5s=%u adverts/5s=%u timeouts=%u",
@@ -274,6 +372,11 @@ void ble_scan_start() {
         ESP_LOGE(TAG, "OBD state memory not allocated");
         return;
     }
+    log_lines = static_cast<char *>(heap_caps_malloc(6 * kLine, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+    if (!log_lines) {
+        ESP_LOGE(TAG, "OBD log buffers not allocated");
+        return;
+    }
     acq_ptr = new (ma) Acquisition(fast_profile());
     params_ptr = new (mp) ParameterStore();
     ESP_LOGI(TAG, "OBD state %u + %u bytes in PSRAM", static_cast<unsigned>(sizeof(Acquisition)), static_cast<unsigned>(sizeof(ParameterStore)));
@@ -288,7 +391,16 @@ void ble_scan_start() {
         Lock l;
         A().start(now_ms());
     }
-    xTaskCreate(obd_task, "obd", 4096, nullptr, 3, nullptr);
+    MFD_TASK_CREATE(obd_task, "obd", 6144, nullptr, 3, nullptr);
+}
+
+bool ble_obd_health(unsigned *disconnect_count, bool *up, bool *rssi_valid, int *rssi_dbm) {
+    *disconnect_count = disconnects;
+    *up = conn != BLE_HS_CONN_HANDLE_NONE && subscribed;
+    int8_t rssi = 0;
+    *rssi_valid = *up && ble_gap_conn_rssi(conn, &rssi) == 0;
+    *rssi_dbm = rssi;
+    return true;
 }
 
 BleLinkStats ble_scan_stats() { return BleLinkStats{conn != BLE_HS_CONN_HANDLE_NONE && subscribed, notified}; }

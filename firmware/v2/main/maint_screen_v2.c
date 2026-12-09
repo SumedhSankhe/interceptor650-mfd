@@ -5,6 +5,7 @@
 #include <string.h>
 #include "lvgl.h"
 #include "../../waveshare/main/maint_boot.h"
+#include "mfd/maintenance.h"
 
 static lv_obj_t *title, *info, *qr_box, *qr;
 static char shown_pass[64];
@@ -34,10 +35,12 @@ static void refresh(lv_timer_t *timer) {
     field(text, "slot ", slot, sizeof slot);
     if (have_ssid && have_pass && strcmp(pass, shown_pass) != 0) {
         char payload[160];
-        snprintf(payload, sizeof payload, "WIFI:T:WPA;S:%s;P:%s;;", ssid, pass);
-        lv_qrcode_update(qr, payload, (uint32_t)strlen(payload));
-        lv_obj_clear_flag(qr_box, LV_OBJ_FLAG_HIDDEN);
-        snprintf(shown_pass, sizeof shown_pass, "%s", pass);
+        const size_t n = mfd_wifi_qr_payload(ssid, pass, payload, sizeof payload);  // v1's tested builder (maintenance.h)
+        if (n) {
+            lv_qrcode_update(qr, payload, (uint32_t)n);
+            lv_obj_clear_flag(qr_box, LV_OBJ_FLAG_HIDDEN);
+            snprintf(shown_pass, sizeof shown_pass, "%s", pass);
+        }
     }
     char out[200];
     snprintf(out, sizeof out, "%s  %s\nhttp://%s\nrestarts in %s\nslot %s", have_ssid ? ssid : "...", have_pass ? pass : "",
