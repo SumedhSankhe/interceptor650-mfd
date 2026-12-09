@@ -10,20 +10,33 @@ MODES = ("telemetry", "navigation", "hybrid")
 SCENARIOS = ("normal", "stale", "unsupported", "disconnected")
 NAV_STATES = ("idle", "active", "rerouting", "arrived", "unavailable", "disconnected", "stale")
 MANEUVERS = ("unknown", "straight", "left", "right", "uturn", "roundabout",
-             "slight-left", "slight-right", "keep-left", "keep-right")
+             "slight-left", "slight-right", "keep-left", "keep-right",
+             "sharp-left", "sharp-right", "uturn-cw", "uturn-ccw", "roundabout-cw", "roundabout-ccw",
+             "merge-left", "merge-right", "exit-left", "exit-right")
 CONNECTIONS = ("current", "waiting", "reconnected")
 CLOCK_QUALITIES = ("unknown", "unverified", "trusted")
 HOUR_FORMATS = ("24", "12")
 CLOCK_ZONES = ("none", "utc", "us-pacific", "central-europe", "australia-east", "india")
 MANEUVER_LABELS = ("UNKNOWN", "STRAIGHT AHEAD", "TURN LEFT", "TURN RIGHT", "U-TURN",
-                   "ROUNDABOUT", "SLIGHT LEFT", "SLIGHT RIGHT", "KEEP LEFT", "KEEP RIGHT")
+                   "ROUNDABOUT", "SLIGHT LEFT", "SLIGHT RIGHT", "KEEP LEFT", "KEEP RIGHT",
+                   "SHARP LEFT", "SHARP RIGHT", "U-TURN", "U-TURN", "ROUNDABOUT", "ROUNDABOUT",
+                   "MERGE LEFT", "MERGE RIGHT", "EXIT LEFT", "EXIT RIGHT")
 STRAIGHT = "M233 195 V110 M211 132 L233 110 L255 132"
 TURN = "M197 195 V145 Q197 133 209 133 H280 M258 111 L280 133 L258 155"
 UTURN = "M194 195 V143 A39 39 0 0 1 272 143 V185 M252 165 L272 185 L292 165"
 ROUNDABOUT = "M233 199 V186 A32 32 0 1 0 210 132 L174 103 M199 105 L174 103 L178 128"
 SLIGHT = "M200 195 V171 Q200 156 211 145 L256 100 M230 100 H256 V126"
 KEEP = "M215 195 V176 Q215 165 224 155 L252 127 Q258 121 258 111 V101 M238 121 L258 101 L278 121 M215 176 V111"
-GLYPHS = ("", STRAIGHT, TURN, TURN, UTURN, ROUNDABOUT, SLIGHT, SLIGHT, KEEP, KEEP)
+SHARP = "M200 195 V120 L255 175 M255 149 V175 H229"
+MERGE = "M245 195 V101 M223 123 L245 101 L267 123 M195 195 V175 Q195 160 210 150 L245 130"
+EXIT = "M205 195 V110 M205 170 Q205 150 225 135 L262 105 M236 105 H262 V131"
+# Indexed by Maneuver value (navigation.hpp). The right-hand or clockwise shape is drawn; the values in MIRRORED are
+# drawn mirrored around the centre line, so each left or counter-clockwise value is the mirror of its right partner.
+# UTURN is clockwise (up the left, over, down the right) and ROUNDABOUT is counter-clockwise, so 12 and 15 are
+# drawn unmirrored and 13 and 14 mirrored.
+GLYPHS = ("", STRAIGHT, TURN, TURN, UTURN, ROUNDABOUT, SLIGHT, SLIGHT, KEEP, KEEP,
+          SHARP, SHARP, UTURN, UTURN, ROUNDABOUT, ROUNDABOUT, MERGE, MERGE, EXIT, EXIT)
+MIRRORED = (2, 6, 8, 10, 13, 14, 16, 18)
 
 
 def unsigned(value, maximum):
@@ -102,7 +115,7 @@ def render_snapshot(data):
     else:
         if state == "active":
             kind = navigation["maneuver"]
-            transform = ' transform="translate(466 0) scale(-1 1)"' if kind in (2, 6, 8) else ""
+            transform = ' transform="translate(466 0) scale(-1 1)"' if kind in MIRRORED else ""
             parts.append(f'<path d="{GLYPHS[kind]}"{transform} fill="none" stroke="#edf2f7" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>')
             exit_value = navigation["exit_number"]
             if exit_value is not None:

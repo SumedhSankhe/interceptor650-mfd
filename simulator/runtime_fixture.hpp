@@ -38,7 +38,7 @@ inline NavigationEvent packet(std::uint64_t link, unsigned session, unsigned seq
         frame[2] = static_cast<std::uint8_t>(maneuver);
         frame[3] = 1;
         put(12, distance);
-        if (maneuver == static_cast<unsigned>(Maneuver::Roundabout) && exit_number) {
+        if (is_roundabout(static_cast<Maneuver>(frame[2])) && exit_number) {
             frame[3] |= 2;
             frame[16] = static_cast<std::uint8_t>(exit_number);
         }
@@ -114,7 +114,7 @@ public:
         if (telemetry != "normal" && telemetry != "stale" && telemetry != "unsupported" &&
             telemetry != "disconnected") return false;
         if (nav.state > static_cast<unsigned>(NavState::Stale) || nav.maneuver < 1 ||
-            nav.maneuver > 9 || nav.exit_number > 255 || nav.connection > 2) return false;
+            nav.maneuver > static_cast<unsigned>(last_maneuver) || nav.exit_number > 255 || nav.connection > 2) return false;
 
         const auto before = snapshot();
         const auto state = static_cast<NavState>(nav.state);

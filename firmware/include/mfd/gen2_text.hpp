@@ -70,7 +70,17 @@ namespace mfd::gen2 {
     X(cap_slight_left, "Slight left") \
     X(cap_slight_right, "Slight right") \
     X(cap_keep_left, "Keep left") \
-    X(cap_keep_right, "Keep right")
+    X(cap_keep_right, "Keep right") \
+    X(cap_sharp_left, "Sharp left") \
+    X(cap_sharp_right, "Sharp right") \
+    X(cap_uturn_cw, "U-turn") \
+    X(cap_uturn_ccw, "U-turn") \
+    X(cap_roundabout_cw, "Roundabout") \
+    X(cap_roundabout_ccw, "Roundabout") \
+    X(cap_merge_left, "Merge left") \
+    X(cap_merge_right, "Merge right") \
+    X(cap_exit_left, "Exit left") \
+    X(cap_exit_right, "Exit right")
 #define MFD_GEN2_EXIT_WORD "exit"
 
 // When there is no active guidance: headline and reason, one pair per navigation.hpp NavState in enum order

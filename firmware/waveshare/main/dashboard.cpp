@@ -16,6 +16,8 @@ LV_FONT_DECLARE(dial_40);
 namespace {
 using namespace mfd;
 #include "maneuvers.inc"
+static_assert(sizeof(glyphs) / sizeof(glyphs[0]) == unsigned(last_maneuver) + 1,
+              "maneuvers.inc needs one glyph per Maneuver value (navigation.hpp)");
 struct Palette { unsigned bg, fg, secondary, accent, line; };
 constexpr Palette cool{0x080c0d,0xf2faf8,0xbecbcc,0xa9f5da,0x080c0d};
 constexpr Palette warm{0x10100e,0xfff6df,0xd9caa9,0xffc080,0x71604c};
@@ -159,7 +161,7 @@ void render_dashboard(const mfd::ApplicationSnapshot &s, unsigned design, const 
                 label(233,hybrid?(dial?231:235):(dial?294:299),distance.c_str(),
                       hybrid?(dial?&dial_59:&mfd_67):(dial?&dial_66:&mfd_76),p.fg);
             }
-            constexpr const char *turns[]{"Unknown","Straight ahead","Turn left","Turn right","U-turn","Roundabout","Slight left","Slight right","Keep left","Keep right"};
+            constexpr const char *turns[]{"Unknown","Straight ahead","Turn left","Turn right","U-turn","Roundabout","Slight left","Slight right","Keep left","Keep right","Sharp left","Sharp right","U-turn","U-turn","Roundabout","Roundabout","Merge left","Merge right","Exit left","Exit right"};
             std::string caption=turns[unsigned(nav.maneuver)];
             if (nav.exit_number) caption+=" / Exit "+std::to_string(*nav.exit_number);
             label(233,hybrid?(dial?262:266):(dial?335:343),caption.c_str(),&lv_font_montserrat_22,p.secondary);

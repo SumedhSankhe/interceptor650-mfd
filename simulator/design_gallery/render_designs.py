@@ -3,7 +3,7 @@
 from html import escape
 from math import cos, radians, sin
 
-from render import GLYPHS, MANEUVER_LABELS, MODES, NAV_STATES
+from render import GLYPHS, MANEUVER_LABELS, MIRRORED, MODES, NAV_STATES
 
 
 # background, panel, primary, secondary, accent, decorative line
@@ -101,7 +101,7 @@ class Face:
     def turn(self, navigation, x, y, scale):
         kind = navigation["maneuver"]
         transform = f"translate({x} {y}) scale({scale}) translate(-233 -150)"
-        if kind in (2, 6, 8):
+        if kind in MIRRORED:
             transform += " translate(466 0) scale(-1 1)"
         self.path(GLYPHS[kind], self.accent, 12,
                   attrs=f' transform="{transform}" data-role="maneuver"')

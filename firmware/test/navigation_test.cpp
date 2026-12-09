@@ -45,12 +45,12 @@ void check_states_and_maneuvers() {
         assert(!snapshot.distance_m && !snapshot.exit_number);
     }
 
-    for (unsigned kind = 1; kind <= 9; ++kind) {
+    for (unsigned kind = 1; kind <= static_cast<unsigned>(last_maneuver); ++kind) {
         auto frame = right;
         frame[2] = static_cast<std::uint8_t>(kind);
         put(frame, 8, ++sequence);
         put(frame, 12, 0);
-        if (kind == static_cast<unsigned>(Maneuver::Roundabout)) {
+        if (is_roundabout(static_cast<Maneuver>(kind))) {
             frame[3] = 3;
             frame[16] = 255;
         }
@@ -58,9 +58,16 @@ void check_states_and_maneuvers() {
         const auto snapshot = nav.get(sequence);
         assert(snapshot.state == NavState::Active && snapshot.maneuver == static_cast<Maneuver>(kind));
         assert(snapshot.distance_m == 0u);
-        assert(snapshot.exit_number.has_value() == (kind == static_cast<unsigned>(Maneuver::Roundabout)));
+        assert(snapshot.exit_number.has_value() == is_roundabout(static_cast<Maneuver>(kind)));
         if (snapshot.exit_number) assert(*snapshot.exit_number == std::uint8_t{255});
     }
+    // The extended values are the ones ADR-020 adds: 10 to 19. Values above the last are refused by decode.
+    assert(static_cast<unsigned>(last_maneuver) == 19);
+    assert(is_roundabout(Maneuver::Roundabout) && is_roundabout(Maneuver::RoundaboutClockwise) &&
+           is_roundabout(Maneuver::RoundaboutCounterClockwise));
+    assert(!is_roundabout(Maneuver::UTurn) && !is_roundabout(Maneuver::SharpLeft) && !is_roundabout(Maneuver::ExitRight));
+    assert(is_uturn(Maneuver::UTurn) && is_uturn(Maneuver::UTurnClockwise) && is_uturn(Maneuver::UTurnCounterClockwise));
+    assert(!is_uturn(Maneuver::Roundabout) && !is_uturn(Maneuver::Straight));
 
     auto frame = right;
     frame[2] = static_cast<std::uint8_t>(Maneuver::Roundabout);
@@ -95,7 +102,8 @@ void check_invalid_packets() {
     invalid(1, 6);
     invalid(1, 255);
     invalid(2, 0);
-    invalid(2, 10);
+    invalid(2, 20); // last_maneuver + 1
+    invalid(2, 0xff);
     invalid(3, 0);
     invalid(3, 3); // Exit valid for an ordinary turn.
     invalid(3, 5);
@@ -107,6 +115,17 @@ void check_invalid_packets() {
     roundabout[2] = static_cast<std::uint8_t>(Maneuver::Roundabout);
     roundabout[3] = 3;
     assert(!ingest(nav, roundabout, 2999)); // Flag set with a zero exit.
+
+    // The exit flag and number are valid only on the roundabout values (5, 14, 15), whatever the other values are.
+    for (unsigned kind = 1; kind <= static_cast<unsigned>(last_maneuver); ++kind) {
+        auto frame = candidate;
+        frame[2] = static_cast<std::uint8_t>(kind);
+        frame[3] = 3;
+        frame[16] = 2;
+        const auto decoded = decode_navigation(frame.data(), frame.size());
+        assert(decoded.has_value() == is_roundabout(static_cast<Maneuver>(kind)));
+        if (decoded) assert(decoded->exit_number == std::uint8_t{2});
+    }
 
     candidate = rerouting;
     invalid(2, 3);

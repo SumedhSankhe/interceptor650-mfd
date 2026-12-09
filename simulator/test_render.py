@@ -8,7 +8,7 @@ from urllib.error import HTTPError
 from urllib.request import urlopen
 
 from server import Handler
-from render import HERE, MODES, SCENARIOS, NAV_STATES, render, runtime_snapshot
+from render import GLYPHS, HERE, MANEUVERS, MANEUVER_LABELS, MIRRORED, MODES, SCENARIOS, NAV_STATES, render, runtime_snapshot
 
 
 class RenderTests(unittest.TestCase):
@@ -57,6 +57,15 @@ class RenderTests(unittest.TestCase):
                            ("hybrid", ("hybrid", "normal", "active")),
                            ("degraded", ("hybrid", "stale", "disconnected"))]:
             self.assertEqual(render(*args), (HERE / "screenshots" / (name + ".svg")).read_text(encoding="utf-8"))
+
+
+class ManeuverTableTests(unittest.TestCase):
+    def test_tables_match_the_maneuver_enum(self):
+        # One name, one label and one glyph per Maneuver value 0-19 (navigation.hpp).
+        self.assertEqual(len(GLYPHS), 20)
+        self.assertEqual(len(MANEUVERS), len(GLYPHS))
+        self.assertEqual(len(MANEUVER_LABELS), len(GLYPHS))
+        self.assertTrue(set(MIRRORED) <= set(range(len(GLYPHS))))
 
 
 class RideDiagnosticsTests(unittest.TestCase):

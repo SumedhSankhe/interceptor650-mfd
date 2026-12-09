@@ -100,7 +100,7 @@ void check_then() {
         f.next = 0x15;
         CHECK(*extras(f).then == Maneuver::Right);
         f.next = 0x1A;
-        CHECK(*extras(f).then == Maneuver::UTurn);
+        CHECK(*extras(f).then == Maneuver::UTurnClockwise);
         f.next = 0x3C;
         CHECK(*extras(f).then == Maneuver::Straight);
     }
@@ -116,21 +116,25 @@ void check_then() {
         }
         CHECK(e.then_exit == 0);
     }
-    // Roundabout exits: left-hand 0x0B..0x13, right-hand 0x32..0x3A; bases 0x0A and 0x31 have exit 0.
+    // Roundabout exits: left-hand (clockwise) 0x0B..0x13, right-hand (counter-clockwise) 0x32..0x3A; bases 0x0A
+    // (clockwise) and 0x31 (counter-clockwise) have exit 0.
     for (unsigned i = 0; i < 9; ++i) {
         F f;
         f.next = std::uint8_t(0x0B + i);
         auto e = extras(f);
-        CHECK(e.then && *e.then == Maneuver::Roundabout && e.then_exit == i + 1);
+        CHECK(e.then && *e.then == Maneuver::RoundaboutClockwise && e.then_exit == i + 1);
         f.next = std::uint8_t(0x32 + i);
         e = extras(f);
-        CHECK(e.then && *e.then == Maneuver::Roundabout && e.then_exit == i + 1);
+        CHECK(e.then && *e.then == Maneuver::RoundaboutCounterClockwise && e.then_exit == i + 1);
     }
-    for (std::uint8_t base : {0x0A, 0x31}) {
+    {
         F f;
-        f.next = base;
+        f.next = 0x0A;
         const auto e = extras(f);
-        CHECK(e.then && *e.then == Maneuver::Roundabout && e.then_exit == 0);
+        CHECK(e.then && *e.then == Maneuver::RoundaboutClockwise && e.then_exit == 0);
+        f.next = 0x31;
+        const auto e2 = extras(f);
+        CHECK(e2.then && *e2.then == Maneuver::RoundaboutCounterClockwise && e2.then_exit == 0);
     }
 }
 
@@ -274,13 +278,14 @@ void check_translator() {
         v = t.translate(b.data(), b.size());
         CHECK(v && (*v)[1] == std::uint8_t(NavState::Arrived));
     }
-    {  // Roundabout exit 2 (right-hand, 0x33) at 150 m.
+    {  // Roundabout exit 2 (right-hand, counter-clockwise, 0x33) at 150 m.
         F f;
         f.icon = 0x33;
         f.distance = 150;
         const auto b = frame(f);
         const auto v = t.translate(b.data(), b.size());
-        CHECK(v && (*v)[1] == std::uint8_t(NavState::Active) && (*v)[2] == std::uint8_t(Maneuver::Roundabout));
+        CHECK(v && (*v)[1] == std::uint8_t(NavState::Active) &&
+              (*v)[2] == std::uint8_t(Maneuver::RoundaboutCounterClockwise));
         CHECK((*v)[16] == 2);
         CHECK(((*v)[3] & 2) != 0);
     }

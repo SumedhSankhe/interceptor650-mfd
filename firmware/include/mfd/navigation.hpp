@@ -5,7 +5,20 @@
 
 namespace mfd {
 enum class NavState : std::uint8_t { Idle, Active, Rerouting, Arrived, Unavailable, Disconnected, Stale };
-enum class Maneuver : std::uint8_t { Unknown, Straight, Left, Right, UTurn, Roundabout, SlightLeft, SlightRight, KeepLeft, KeepRight };
+// Values 0-9 are the v1 frame values. 10-19 are the extended values (ADR-020, proposed): the direction-specific
+// turns. UTurn (4) and Roundabout (5) remain valid and mean "direction not given".
+enum class Maneuver : std::uint8_t {
+    Unknown, Straight, Left, Right, UTurn, Roundabout, SlightLeft, SlightRight, KeepLeft, KeepRight,
+    SharpLeft, SharpRight, UTurnClockwise, UTurnCounterClockwise, RoundaboutClockwise,
+    RoundaboutCounterClockwise, MergeLeft, MergeRight, ExitLeft, ExitRight
+};
+inline constexpr Maneuver last_maneuver = Maneuver::ExitRight;
+inline constexpr bool is_roundabout(Maneuver m) {
+    return m == Maneuver::Roundabout || m == Maneuver::RoundaboutClockwise || m == Maneuver::RoundaboutCounterClockwise;
+}
+inline constexpr bool is_uturn(Maneuver m) {
+    return m == Maneuver::UTurn || m == Maneuver::UTurnClockwise || m == Maneuver::UTurnCounterClockwise;
+}
 
 struct NavigationSnapshot {
     NavState state = NavState::Unavailable;
@@ -28,7 +41,7 @@ enum class NavFreshness : std::uint8_t { ActiveOnly, EveryState };
 inline std::optional<NavigationSnapshot> decode_navigation(const std::uint8_t *bytes, std::size_t size) {
     if (!bytes || size != navigation_frame_size || bytes[0] != 1 ||
         bytes[1] > static_cast<unsigned>(NavState::Unavailable) ||
-        bytes[2] > static_cast<unsigned>(Maneuver::KeepRight) ||
+        bytes[2] > static_cast<unsigned>(last_maneuver) ||
         (bytes[3] & 0xfc) || bytes[17] || bytes[18] || bytes[19]) return std::nullopt;
 
     auto le32 = [bytes](std::size_t offset) {
@@ -52,7 +65,7 @@ inline std::optional<NavigationSnapshot> decode_navigation(const std::uint8_t *b
     if (snapshot.maneuver == Maneuver::Unknown || !(bytes[3] & 1)) return std::nullopt;
     snapshot.distance_m = distance;
     if (bytes[3] & 2) {
-        if (snapshot.maneuver != Maneuver::Roundabout || !exit_number) return std::nullopt;
+        if (!is_roundabout(snapshot.maneuver) || !exit_number) return std::nullopt;
         snapshot.exit_number = exit_number;
     } else if (exit_number) {
         return std::nullopt;
