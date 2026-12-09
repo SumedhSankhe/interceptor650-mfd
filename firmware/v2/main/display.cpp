@@ -1,4 +1,5 @@
 #include "display.hpp"
+#include "sdkconfig.h"
 
 #include <cassert>
 #include <cstdio>
@@ -13,6 +14,7 @@
 #include "esp_lcd_panel_vendor.h"
 #include "esp_lcd_sh8601.h"
 #include "esp_log.h"
+#include "esp_memory_utils.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
@@ -52,10 +54,30 @@ bool flush_ready(esp_lcd_panel_io_handle_t, esp_lcd_panel_io_event_data_t *, voi
     return false;
 }
 
+// With 90/270-degree software rotation LVGL flushes chunks of its rotation buffer (CONFIG_LV_DISP_ROT_MAX_BUF bytes) or a
+// square of draw_rows x draw_rows pixels, which need not be DMA-capable. The SPI driver would then allocate a private
+// internal DMA buffer on every flush, and that allocation fails once the radios have taken the internal RAM (seen
+// with Bluetooth and Wi-Fi together). One internal DMA buffer is reserved at start-up instead, as v1 does.
+constexpr std::size_t bounce_bytes = CONFIG_LV_DISP_ROT_MAX_BUF > static_cast<std::size_t>(draw_rows) * draw_rows * 2
+                                         ? CONFIG_LV_DISP_ROT_MAX_BUF
+                                         : static_cast<std::size_t>(draw_rows) * draw_rows * 2;
+std::uint8_t *bounce = nullptr;
+unsigned flush_failures = 0;
+
 void flush_cb(lv_disp_drv_t *drv, const lv_area_t *area, lv_color_t *map) {
     auto panel = static_cast<esp_lcd_panel_handle_t>(drv->user_data);
     const int dx = lcd_id == sh8601_id ? 0 : 0x06;  // the CO5300 panel has a 6-pixel column offset
-    ESP_ERROR_CHECK(esp_lcd_panel_draw_bitmap(panel, area->x1 + dx, area->y1, area->x2 + dx + 1, area->y2 + 1, map));
+    const std::size_t bytes = static_cast<std::size_t>(area->x2 - area->x1 + 1) * (area->y2 - area->y1 + 1) * 2;
+    const void *tx = map;
+    if (bounce && bytes <= bounce_bytes && !esp_ptr_dma_capable(map)) {
+        std::memcpy(bounce, map, bytes);
+        tx = bounce;
+    }
+    if (esp_lcd_panel_draw_bitmap(panel, area->x1 + dx, area->y1, area->x2 + dx + 1, area->y2 + 1, tx) != ESP_OK) {
+        // The completion callback will not run; release LVGL ourselves and drop this piece rather than reboot.
+        if (++flush_failures <= 3 || flush_failures % 100 == 0) ESP_LOGW(TAG, "panel flush failed (%u so far)", flush_failures);
+        lv_disp_flush_ready(drv);
+    }
 }
 
 void rounder_cb(lv_disp_drv_t *, lv_area_t *area) {
@@ -240,6 +262,8 @@ void display_init() {
     ESP_ERROR_CHECK(esp_lcd_panel_init(panel));
     ESP_ERROR_CHECK(esp_lcd_panel_disp_on_off(panel, false));
 
+    bounce = static_cast<std::uint8_t *>(heap_caps_malloc(bounce_bytes, MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL));
+    ESP_LOGI(TAG, "flush bounce buffer %u bytes %s", static_cast<unsigned>(bounce_bytes), bounce ? "reserved" : "NOT allocated");
     lv_init();
     const size_t pixels = static_cast<size_t>(h_res) * draw_rows;
     auto *b1 = static_cast<lv_color_t *>(heap_caps_malloc(pixels * sizeof(lv_color_t), MALLOC_CAP_DMA));

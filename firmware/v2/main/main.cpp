@@ -22,6 +22,7 @@
 #include "mbedtls/bignum.h"
 #include "mbedtls/rsa.h"
 
+#include "ble_scan.hpp"
 #include "display.hpp"
 #include "video.hpp"
 #include "mfd/k1g.hpp"
@@ -287,6 +288,7 @@ extern "C" void app_main(void) {
     video_start();
     have_key = make_key();
     start_wifi();
+    ble_scan_start();
     xTaskCreate(k1g_task, "k1g", 8192, nullptr, 5, nullptr);
     xTaskCreate(rtp_task, "rtp", 6144, nullptr, 7, nullptr);
 }
