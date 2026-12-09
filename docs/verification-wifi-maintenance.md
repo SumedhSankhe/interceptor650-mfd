@@ -547,3 +547,13 @@ firmware/virtual/qemu_maint_run.sh firmware/virtual/qemu_maint/build-factory fir
 ```
 
 Board state at the end (2026-12-06, after the 4 MiB table, its tests and the limit tests): the final clean `live` of commit `b15448a7c3fa` (app SHA-256 `1d8ca97e878f1724d82857b7c13abdab595c3f59b0d4ce4430db03a79dc920be`, read back from flash and matching) in the `factory` slot (`0x10000`), blank `otadata`, `ota_0` (scanner) and the first sectors of `ota_1` and `ota_2` erased, the new 4 MiB table, `nvs` untouched, the stored access point password cleared, the Wi-Fi profile removed. To go back to the baseline, build main `043699f` and flash its app at `0x10000`; the new bootloader and table are compatible with it, but its `live` has no maintenance mode.
+
+## Wi-Fi join QR code (2026-12-09)
+
+The maintenance screen shows a QR code beside the text, so the random access point password does not have to be typed off the screen.
+
+- **What it encodes.** `WIFI:T:WPA;S:<ssid>;P:<password>;;`, the form Android and iOS cameras read. `mfd_wifi_qr_payload()` in `maintenance.h` builds it and escapes the characters the form reserves (`\ ; , : "`); the generated password alphabet has none, a password set with `maint pass` may. It returns 0 and an empty buffer when an argument is missing or the text does not fit.
+- **Screen.** `maint_screen.c` reads the server's status text once a second (as before), draws the code in a white 200 px square on the amber ground, and rebuilds it only when the password changes. The code is hidden until the server has made its password. LVGL's QR widget is enabled in `sdkconfig.maintenance.defaults` (`CONFIG_LV_USE_QRCODE=y`) and is created in a maintenance boot only.
+- **Host tests** (`firmware/test/maintenance_test.cpp`, new `wifi_qr_payload`): the plain form, escaping of all five reserved characters, a 63-character password in the 160-byte buffer the screen uses, every buffer size shorter than the text, and missing arguments. `maintenance tests passed` (MSVC, `/W4 /WX`, 2026-12-09).
+- **Build.** `firmware/build.sh live` links; the image is 2,889,360 B, 0x3e970 B (8 %) below the 3 MiB factory slot.
+- **Board (2026-12-09).** The image was flashed to the factory and first update slots; `maint` entered maintenance, the page answered at 192.168.4.1 and the status reported the stored password in use. Not yet checked: that the code scans and joins from a phone, and how the code looks on the panel. Those need the owner's eyes and phone.

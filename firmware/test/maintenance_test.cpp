@@ -550,6 +550,35 @@ void passwords() {
     gen[10] = 0;
     assert(mfd_ap_password_valid(gen));
 }
+void wifi_qr_payload() {
+    char out[96];
+    // The plain form: a generated password and the access point name.
+    assert(mfd_wifi_qr_payload("MFD-MAINT", "ABCD2345EFGH", out, sizeof out) == 39);
+    assert(std::string(out) == "WIFI:T:WPA;S:MFD-MAINT;P:ABCD2345EFGH;;");
+    // Reserved characters are escaped; nothing else is changed.
+    assert(mfd_wifi_qr_payload("a;b", "p:w,d\\\"x", out, sizeof out) > 0);
+    assert(std::string(out) == "WIFI:T:WPA;S:a\\;b;P:p\\:w\\,d\\\\\\\"x;;");
+    // The longest legal password (63 characters) fits a 160-byte buffer, the size the screen uses.
+    char big[64], wide[160];
+    for (int i = 0; i < 63; ++i) big[i] = 'x';
+    big[63] = 0;
+    assert(mfd_wifi_qr_payload("MFD-MAINT", big, wide, sizeof wide) == 13 + 9 + 3 + 63 + 2);
+    // Too small: empty output, length 0, at every size short of the text.
+    const std::size_t need = std::string("WIFI:T:WPA;S:MFD-MAINT;P:ABCD2345EFGH;;").size() + 1;
+    for (std::size_t size = 1; size < need; ++size) {
+        char small[64];
+        std::memset(small, 'z', sizeof small);
+        assert(mfd_wifi_qr_payload("MFD-MAINT", "ABCD2345EFGH", small, size) == 0);
+        assert(small[0] == '\0');
+    }
+    assert(mfd_wifi_qr_payload("MFD-MAINT", "ABCD2345EFGH", out, need) == need - 1);
+    // Missing arguments.
+    assert(mfd_wifi_qr_payload(nullptr, "pw", out, sizeof out) == 0 && out[0] == '\0');
+    assert(mfd_wifi_qr_payload("s", nullptr, out, sizeof out) == 0 && out[0] == '\0');
+    assert(mfd_wifi_qr_payload("s", "pw", nullptr, 10) == 0);
+    assert(mfd_wifi_qr_payload("s", "pw", out, 0) == 0);
+}
+
 } // namespace
 
 int main() {
@@ -576,5 +605,6 @@ int main() {
     log_names_strict();
     ranges();
     passwords();
+    wifi_qr_payload();
     std::cout << "maintenance tests passed\n";
 }
