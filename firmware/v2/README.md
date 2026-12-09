@@ -43,25 +43,73 @@ voltage from its telemetry events.
 
 ## Files
 
-- `main/main.cpp`: access point, K1G handshake (RSA-1024), heartbeat replies, navigation records, RTP receiver, health log.
+- `main/main.cpp`: start order, access point, K1G handshake (RSA-1024), heartbeat replies, navigation records, RTP receiver (reopens its
+  socket after an error), health and per-core CPU lines.
 - `main/video.cpp`: RTP depacketising (single NAL, STAP-A, FU-A), Espressif software H.264 decoder, I420 to RGB565 and the filter.
-- `main/display.cpp`: 466x466 round AMOLED, LVGL 8, touch swipe, the two screens, the arrows.
-- `main/ble_scan.cpp`: the OBD transport described above. `main/lvgl_psram.c`: LVGL's memory in PSRAM, as v1.
+- `main/display.cpp`: 466x466 round AMOLED, LVGL 8, touch swipe, the two screens, the arrows, the startup animation call.
+- `main/ble_scan.cpp`: the OBD transport described above, and the OBD lines of the ride log. `main/lvgl_psram.c`: LVGL's memory in PSRAM, as v1.
+- `main/maint_v2.c`, `main/maint_screen_v2.c`: maintenance mode (below). `main/console_v2.c`: USB console. `main/board_log_v2.cpp`: board lines.
+- Shared with v1 and compiled unchanged: `../waveshare/main/maint_server.c` and `maint_page.html` (the maintenance server and page),
+  `sd_card.c` and `sd_log.c` (the card and the ride logger), `startup_animation.c` (with `../virtual/startup75/approved.bin`),
+  `task_psram.h` (tasks with stacks in PSRAM; plain `xTaskCreate` in v1).
 - `../include/mfd/k1g.hpp` and `../test/k1g_test.cpp`: portable packet framing and navigation-record decoding, with a host test.
 
-## Build and flash
+## Maintenance mode and switching between v1 and v2
 
-`bash firmware/v2/build.sh` (needs Docker). Flash the app only, at 0x10000, which leaves the bootloader, the partition table and
-v1's NVS alone: `python -m esptool --chip esp32s3 -p COM3 -b 460800 write-flash --flash-mode keep --flash-freq keep
---flash-size keep 0x10000 firmware/v2/build/mfd_v2_nav.bin`. Restore v1 by building and flashing `live` from `main`.
+v2 has v1's maintenance mode: the access point `MFD-MAINT`, the page at `http://192.168.4.1`, upload of an update into the slot that is
+not running, rollback to the other slot, exit, a 180 s idle exit and a 90 s deadline to confirm a freshly installed image. The
+project name is `interceptor650_mfd` in both images, so each accepts the other's upload. The slots: `factory` and `ota_1` hold v1, `ota_2`
+holds v2 (or any mix: whatever was uploaded last is in the slot the page chose). **Rollback on the page is the switch**: it boots the other
+update slot. Ways in: a 4 s press on the telemetry screen with the engine not running (as v1's hold, without v1's throttle gate), or `maint`
+on the USB console. The screen is v1's amber one with a QR code that joins the access point; the password is v1's stored one (`maint pass`
+on the console) or a random one shown on the screen. In maintenance nothing else runs: no Wi-Fi navigation, no Bluetooth, no ride log.
 
-## Memory
+Tested on the board, 2026-12-09: upload of v1 and v2 through the page, both confirming themselves, rollback v2 to v1 and back, exit, and
+entry from the console. Not tested: the long press on the bike, a phone scanning the QR code, an update that crashes before confirming.
+The board's bootloader leaves a new image in the NEW state rather than pending-verify, so only the 90 s timer protects against an image that hangs.
 
-Internal RAM is the tight resource: about 14 KB free (largest block 7.7 KB, lowest seen 10.6 KB) with Wi-Fi, Bluetooth, the decoder
-and the display all running. Large objects are in PSRAM, a DMA bounce buffer is reserved at start-up for display flushes, and
-NVS is deliberately not opened (it cost about 24 KB; Wi-Fi calibration storage is turned off instead, so the radio calibrates in
-full each boot). A `health` log line every 10 s gives free and minimum internal and PSRAM memory and the least stack left per
-task (the network task had about 1 KB left of 6 KB in the soak run). Any feature added here has to account for this budget.
+## Ride log
+
+v1's logger runs unchanged: the console is also written to `/sdcard/LOGS/LOGnnnnn.TXT` (one file per boot, each line stamped with the
+uptime), synced every 2 s. v2 writes the lines v1's tools read: the reset reason with a boot id, a board line every 10 s (memory, chip
+temperature, card state, adapter link and RSSI), and `OBD ev`, `OBD param`, `OBD mode09`, `OBD dtc`, `OBD sum` and `OBD status` lines in v1's
+format. `python tools/bike/fetch.py --latest` downloads over USB and `tools/bike/summarize.py` reads the result as it reads a v1 log;
+the maintenance page lists and downloads the same files over Wi-Fi. Stop the Vgate simulator before downloading.
+
+Checked against the simulator on the board (a 7-minute run, `LOG00107`): the log held exactly the replies the simulator served (424 rpm,
+423 oil, 423 intake, 423 voltage; the same minimum, maximum and last values), `summarize.py` read 83 status and 42 board lines and the
+three trouble-code reads, 0 card write errors, the slowest card write 18 ms. Not logged: the IMU (v1's sidecar file; v2 does not read it)
+and any phone-link lines of v1's Bluetooth pod path (v2 has none).
+
+## Startup
+
+v1's startup animation and ribbon hand-off play at power-on. The panel lights at about 1.35 s, the access point is up at 1.5 s, the radios and
+tasks finish starting at about 4.3 s while the animation runs on core 0, and the hand-off ends at about 7 s. The animation slips more than in v1
+(about 1.4 s against 0.5 to 0.6 s over 150 frames, 106 frames late): the radios share the cores with it, and it flushes through the bounce buffer.
+Bluetooth is started first on purpose: its controller needs one 30 KB block of internal RAM, which the animation fragments within milliseconds.
+
+## Build and install
+
+`bash firmware/v2/build.sh` (needs Docker) writes `firmware/v2/build/interceptor650_mfd.bin` (about 2.8 MB, with the animation). Install it
+through v1's maintenance page (`python tools/maint/maint_client.py update <bin> --sha256 <hex>`), or write it over USB into a slot with
+esptool (offsets: factory 0x10000, ota_1 0x800000, ota_2 0xC00000; never erase the nvs partition, it holds v1's phone bond).
+
+## Memory, CPU and cores
+
+Internal RAM was the tight resource: about 14 KB free with 10 to 13 KB the lowest seen before this round. Now, in normal running, about 62 KB
+are free and the lowest seen is 26 KB, with Wi-Fi, Bluetooth, the decoder, the display, the card and the logger all running. What changed:
+
+- The display's draw buffers (two of 58 rows, as v1's live image) are in PSRAM, not internal RAM: about 31 KB.
+- Tasks without real-time needs have their stacks in PSRAM (`MFD_TASK_CREATE`): k1g, rtp, obd, obdscr, health, console, the card writer.
+  **A stack overflow of such a task damages the neighbouring PSRAM block.** A 3 KB stack for the health task did that: it destroyed the
+  video task's thread-local data, whose socket then failed with ENOMEM and ENOTCONN a few seconds after every boot, and the retry loop
+  starved the idle task (watchdog) and, after a close, asserted in lwip. Stacks are now generous (6 to 8 KB; the least left in any task
+  is 2.5 KB over a 7-minute run). A task with a PSRAM stack must never run during a flash write; v2 does none in normal running.
+- The boot-time PSRAM memory test (285 ms) is off.
+- NVS is still not opened (about 24 KB).
+- The health task also prints per-core load: with the simulator on Bluetooth, the card logging and no phone, core 0 is at 5% and core 1 at 1%.
+  Not measured: the load with the phone streaming video (earlier runs put the decoder at 30% of a core), so the core assignment is unchanged:
+  Wi-Fi and Bluetooth on core 0 (the defaults), the decoder pinned to core 1, the other tasks free.
 
 ## Status (2026-12-08 to 12-09, bench, one iPhone and the TripperDash++ App Store build)
 
