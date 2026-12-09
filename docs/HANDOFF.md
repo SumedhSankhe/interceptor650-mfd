@@ -38,12 +38,12 @@ To cut a release of `live`, follow the checklist in [releases](releases.md).
 ## Bench pause and log handling (owner, 2026-12-07)
 
 - **No more testing** until the unit is ready to be mounted on the bike in its enclosure. Don't start bench sessions, soaks or new board images until then. State: [PROJECT_STATE](PROJECT_STATE.md#bench-pause-and-2026-12-07-merges).
-- **Getting logs off the card.** Use Wi-Fi maintenance for logs. The USB fetch is not reliable while the board is logging.
+- **Getting logs off the card.** Procedure: [log-download.md](log-download.md). Downloads are not checked (no size or CRC check, no retry; owner, 2026-12-08). Use Wi-Fi maintenance for large files; the USB fetch can come down short by a 1,536-byte line while the board is logging (#161).
 - **If you fetch over USB anyway:**
   - fetch only a file that is no longer being written;
   - run exactly one fetch process, and check that nothing else holds the port first;
   - don't reset the board to clear a hang without asking the owner.
-- **USB fetch, 2026-12-08.** A failed transfer had a stray `MAINT healthy=1` line in place of one `SDB` line. A retry of the same file passed the CRC check. See the [ride record](verification-ride-2026-12-08.md#usb-fetch-161-measured).
+- **USB fetch, 2026-12-08.** A failed transfer had a stray `MAINT healthy=1` line in place of one `SDB` line. A retry of the same file passed the CRC check; the check has since been dropped from `fetch.py`. See the [ride record](verification-ride-2026-12-08.md#usb-fetch-161-measured).
 - **One boot, one stem (ADR-019).** `LOGnnnnn.TXT` and any `LOGnnnnn.IMU` share the `boot_id` on the reset line. Time IMU samples at the measured rate (about 110.8 sets/s), not the header's `odr_hz=125` (owner, 2026-12-07: 110 is fine).
 
 ## Wi-Fi maintenance handoff (#116)
@@ -112,7 +112,7 @@ See the [pod record](verification-tripper-pod.md) and ADR-018. Since 2026-12-03 
 - **Face (2026-12-03).** The app's navigation frames feed the gen2 Navigation and Hybrid modes through `firmware/include/mfd/pod_navigation.hpp`; staleness (3 s after the last frame) and disconnect were verified on the board, stationary.
 - **Icons (owner, 2026-12-03).** The decoder uses the community-documented icon and unit table (`community_interpretation`: wazetripper's icon codes, OpenTripper's left-hand roundabout exits, Cruizer's mile and foot units) as the working default. This supersedes the 2026-12-02 rule of no hypothesis meanings in code. Icons the v1 frame cannot express map to the nearest arrow (sharp → left/right, ramps and forks → slight or keep, depart and merge → straight); `1C` gives "Rerouting", a destination icon at 0 m gives "Arrived"; an icon or unit not in the table gives "unavailable", never a guessed arrow.
 - **Stationary check (2026-12-03).** The depart step showed a straight arrow, `0 m` and "Straight ahead" on the board, matching the app; the app's "then" next maneuver is not shown, because v1 has no field for it.
-- **Ride logging without a laptop (2026-12-03).** `live` also writes its console to the microSD card (development only; see "SD card ride log" in the firmware README). After a ride: plug the board into the Mac or PC, run `python3 tools/bike/fetch.py`, then `summarize.py` on the downloaded file.
+- **Ride logging without a laptop (2026-12-03).** `live` also writes its console to the microSD card (development only; see "SD card ride log" in the firmware README). After a ride: plug the board into the Mac or PC, run `python3 tools/bike/fetch.py`, then `summarize.py` on the downloaded file ([procedure](log-download.md)).
 - **First ride (2026-12-03):** logged; see the [ride record](verification-tripper-pod.md#first-ride-with-the-unified-image-2026-12-03). Reconnect race fixed (PR #93). The navigation fields are decoded from real turns.
 - **Next, in priority order (owner, 2026-12-03):**
   1. A second ride with the board mounted where the Tripper sits (not in a bag), logging to the SD card. A fitted card does not fit the closed Tripper housing (2026-12-03), so this ride needs the housing open or the board mounted outside it, unless #56 settles another storage route first. Check the per-connection report: every connection should have an ID reply; note any `stale-callback` lines.
