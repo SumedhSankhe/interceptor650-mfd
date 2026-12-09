@@ -328,8 +328,9 @@ void health_task(void *) {
 
 extern "C" void app_main(void) {
     ESP_LOGI(TAG, "v2 nav bench image");
-    // NVS is left alone on purpose: this image shares the v1 partition table, and the nvs partition holds v1's
-    // phone bond. Wi-Fi runs with its storage in RAM (CONFIG_ESP_WIFI_NVS_ENABLED=n).
+    // NVS is not opened on purpose: this image shares the v1 partition table (the nvs partition holds v1's phone bond), and
+    // opening it costs about 24 KB of internal RAM, which this image cannot spare. The radio therefore calibrates in full at
+    // every boot (CONFIG_ESP_PHY_CALIBRATION_AND_DATA_STORAGE=n), as it always did.
     display_init();
     video_start();
     have_key = make_key();

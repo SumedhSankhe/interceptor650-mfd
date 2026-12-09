@@ -3,6 +3,8 @@
 #include "video.hpp"
 
 #include <atomic>
+#include <cmath>
+#include <initializer_list>
 #include <cassert>
 #include <cstdio>
 #include <cstring>
@@ -202,6 +204,8 @@ int vw = 0, vh = 0, vfront = -1;
 int64_t last_video_us = 0;
 bool video_layout = false;
 
+void apply_arrow();
+
 void place(lv_obj_t *l, const lv_font_t *font, int y) {
     lv_obj_set_style_text_font(l, font, 0);
     lv_obj_align(l, LV_ALIGN_CENTER, 0, y);
@@ -227,6 +231,211 @@ void set_video_layout(bool on) {
         place(eta_label, &lv_font_montserrat_32, 60);
         place(left_label, &lv_font_montserrat_22, 110);
     }
+    apply_arrow();
+}
+
+// v1's gen3 night palette
+constexpr unsigned c_primary = 0xEFD2AA, c_secondary = 0xC09C77, c_in_range = 0x9CCB7A, c_alert = 0xFF7A4D, c_cold = 0x7FB8E6;
+
+// ---- turn arrows ---------------------------------------------------------------------------------------------------
+// The dash glyph codes (catalog in the TripperDash++ docs, field-verified on a Guerrilla 450) drawn as line art in a 100 x
+// 100 box. These are our own simplified shapes, not the dash's bitmaps. A code with no drawable shape (ferry, rail crossing,
+// no signal, recalculating, hidden) has none, and the turn name is shown as text instead.
+struct ArrowLine {
+    int n = 0;
+    lv_point_t pt[14];
+    bool dim = false;
+};
+struct Arrow {
+    ArrowLine line[8];
+    int count = 0;
+    int exit_no = -1;  // a roundabout: the exit number to print inside the ring
+    bool drawable = false;
+};
+
+struct Pt {
+    int x, y;
+};
+
+Arrow *build_target = nullptr;
+
+ArrowLine &add_line(bool dim) {
+    ArrowLine &l = build_target->line[build_target->count++];
+    l.n = 0;
+    l.dim = dim;
+    return l;
+}
+void add_point(ArrowLine &l, int x, int y) {
+    if (l.n < 14) l.pt[l.n++] = lv_point_t{static_cast<lv_coord_t>(x), static_cast<lv_coord_t>(y)};
+}
+
+// A polyline, optionally with an arrowhead at its last point (two short strokes laid back along the last segment).
+void poly(std::initializer_list<Pt> pts, bool head, bool dim = false, bool mirror = false) {
+    if (build_target->count >= 6) return;
+    ArrowLine &l = add_line(dim);
+    Pt last{0, 0}, prev{0, 0};
+    for (const Pt &p : pts) {
+        prev = last;
+        last = Pt{mirror ? 100 - p.x : p.x, p.y};
+        add_point(l, last.x, last.y);
+    }
+    if (!head || l.n < 2) return;
+    prev = Pt{l.pt[l.n - 2].x, l.pt[l.n - 2].y};
+    const float dx = static_cast<float>(last.x - prev.x), dy = static_cast<float>(last.y - prev.y);
+    const float len = std::sqrt(dx * dx + dy * dy);
+    if (len < 1) return;
+    const float ux = dx / len, uy = dy / len, c = 0.8660254f, s = 0.5f, size = 24;  // two strokes at +-30 degrees
+    for (int side = -1; side <= 1; side += 2) {
+        ArrowLine &h = add_line(dim);
+        const float rx = -(ux * c - side * uy * s), ry = -(uy * c + side * ux * s);
+        add_point(h, last.x, last.y);
+        add_point(h, static_cast<int>(last.x + rx * size), static_cast<int>(last.y + ry * size));
+    }
+}
+
+void ring(int cx, int cy, int r, bool dim) {
+    ArrowLine &l = add_line(dim);
+    for (int i = 0; i <= 12; ++i) {
+        const float a = static_cast<float>(i) * 6.2831853f / 12.0f;
+        add_point(l, cx + static_cast<int>(std::lround(r * std::cos(a))), cy + static_cast<int>(std::lround(r * std::sin(a))));
+    }
+}
+
+void diamond(int cx, int cy, int w, int h) {  // an arrival pin
+    ArrowLine &l = add_line(false);
+    add_point(l, cx, cy - h);
+    add_point(l, cx + w, cy - h / 3);
+    add_point(l, cx, cy + h);
+    add_point(l, cx - w, cy - h / 3);
+    add_point(l, cx, cy - h);
+}
+
+// Fills `a` for a dash glyph code; a.drawable is false when there is no shape.
+void make_arrow(std::uint8_t c, Arrow &a) {
+    a = Arrow{};
+    build_target = &a;
+    const bool right = (c == 0x15 || c == 0x17 || c == 0x19 || c == 0x1A || c == 0x02 || c == 0x04 || c == 0x22 || c == 0x24 || c == 0x26 ||
+                        c == 0x05 || c == 0x07 || c == 0x27 || c == 0x29 || c == 0x2D || c == 0x2F);
+    const bool m = !right;  // mirror the right-hand drawing for the left-hand codes
+    a.drawable = true;
+    auto straight = [&](bool dim) { poly({{50, 96}, {50, 14}}, true, dim); };
+    if (c == 0x09 || c == 0x3B) {
+        straight(false);
+    } else if (c == 0x14 || c == 0x15) {  // turn 90 degrees
+        poly({{30, 96}, {30, 52}, {80, 52}}, true, false, m);
+    } else if (c == 0x16 || c == 0x17) {  // sharp: more than 90 degrees
+        poly({{32, 96}, {32, 36}, {72, 76}}, true, false, m);
+    } else if (c == 0x18 || c == 0x19) {  // slight
+        poly({{38, 96}, {38, 66}, {66, 24}}, true, false, m);
+    } else if (c == 0x1A || c == 0x3D) {  // U-turn
+        poly({{30, 96}, {30, 40}, {40, 22}, {60, 22}, {70, 40}, {70, 80}}, true, false, m);
+    } else if (c == 0x05 || c == 0x06) {  // fork: stay on one leg
+        poly({{50, 96}, {50, 62}, {26, 20}}, false, true, !m);
+        poly({{50, 96}, {50, 62}, {76, 20}}, true, false, m);
+    } else if (c == 0x1B || (c >= 0x1D && c <= 0x20)) {  // fork: continue straight
+        poly({{50, 62}, {26, 24}}, false, true);
+        poly({{50, 62}, {76, 24}}, false, true);
+        poly({{50, 96}, {50, 14}}, true, false);
+    } else if (c == 0x03 || c == 0x04 || c == 0x21 || c == 0x22 || (c >= 0x23 && c <= 0x26)) {  // merge or side road joining
+        poly({{50, 96}, {50, 14}}, true, false);
+        poly({{16, 96}, {50, 56}}, false, true, !m);
+    } else if (c == 0x07 || c == 0x08) {  // a parallel road branches off
+        straight(false);
+        poly({{50, 62}, {84, 34}}, false, true, m);
+    } else if (c == 0x27 || c == 0x28 || c == 0x2D || c == 0x2E || c == 0x2F || c == 0x30) {  // exit off the main road
+        poly({{40, 96}, {40, 14}}, false, true);
+        poly({{40, 96}, {40, 68}, {74, 26}}, true, false, m);
+    } else if (c == 0x29 || c == 0x2A) {  // a sharper turn-off
+        poly({{40, 96}, {40, 14}}, false, true);
+        poly({{40, 96}, {40, 62}, {82, 50}}, true, false, m);
+    } else if ((c >= 0x0A && c <= 0x13) || (c >= 0x31 && c <= 0x3A) || (c >= 0x46 && c <= 0x59)) {  // roundabout
+        ring(50, 46, 26, false);
+        poly({{50, 100}, {50, 74}}, false, false);
+        a.exit_no = (c >= 0x0A && c <= 0x13) ? c - 0x0A : (c >= 0x31 && c <= 0x3A) ? c - 0x31 : (c >= 0x46 && c <= 0x4F) ? c - 0x46 + 10 : c - 0x50 + 10;
+    } else if (c == 0x00 || c == 0x01 || c == 0x02) {  // arrival
+        diamond(c == 0x01 ? 38 : (c == 0x02 ? 62 : 50), 26, 14, 20);
+        poly({{50, 96}, {50, 62}}, false, true);
+    } else if (c == 0x3C || c == 0x40) {
+        diamond(50, 44, 22, 32);
+    } else {
+        a.drawable = false;
+    }
+    build_target = nullptr;
+}
+
+lv_obj_t *arrow_obj[8];
+lv_obj_t *arrow_num = nullptr;
+lv_point_t arrow_pts[8][14];  // lv_line keeps a pointer to its points
+Arrow arrow;
+int arrow_code = -1;  // the code drawn, or -1 for none
+bool arrow_active = false;
+
+// The box the arrow is drawn in: large when there is no map, a compact one in the top band beside the distance when the
+// map is up.
+void arrow_box(int &x, int &y, int &size) {
+    if (video_layout) {
+        size = 70;
+        x = 128;
+        y = 14;
+    } else {
+        size = 130;
+        x = 168;
+        y = 28;
+    }
+}
+
+void apply_arrow() {
+    int bx, by, size;
+    arrow_box(bx, by, size);
+    // The labels around the arrow: the turn name (and, without the map, the status line) give way to it; with the map up the
+    // distance moves right to sit beside it.
+    if (turn_label) {
+        if (arrow_active) lv_obj_add_flag(turn_label, LV_OBJ_FLAG_HIDDEN); else lv_obj_clear_flag(turn_label, LV_OBJ_FLAG_HIDDEN);
+    }
+    if (status_label && !video_layout) {
+        if (arrow_active) lv_obj_add_flag(status_label, LV_OBJ_FLAG_HIDDEN); else lv_obj_clear_flag(status_label, LV_OBJ_FLAG_HIDDEN);
+    }
+    if (dist_label) lv_obj_align(dist_label, LV_ALIGN_CENTER, video_layout && arrow_active ? 55 : 0, video_layout ? -172 : -25);
+    const float k = static_cast<float>(size) / 100.0f;
+    for (int i = 0; i < 8; ++i) {
+        if (!arrow_active || i >= arrow.count) {
+            lv_obj_add_flag(arrow_obj[i], LV_OBJ_FLAG_HIDDEN);
+            continue;
+        }
+        const ArrowLine &l = arrow.line[i];
+        for (int p = 0; p < l.n; ++p) {
+            arrow_pts[i][p].x = static_cast<lv_coord_t>(std::lround(l.pt[p].x * k));
+            arrow_pts[i][p].y = static_cast<lv_coord_t>(std::lround(l.pt[p].y * k));
+        }
+        lv_line_set_points(arrow_obj[i], arrow_pts[i], static_cast<uint16_t>(l.n));
+        lv_obj_set_style_line_width(arrow_obj[i], size >= 100 ? 9 : 6, 0);
+        lv_obj_set_style_line_color(arrow_obj[i], lv_color_hex(l.dim ? 0x5A5045 : c_primary), 0);
+        lv_obj_set_pos(arrow_obj[i], bx, by);
+        lv_obj_clear_flag(arrow_obj[i], LV_OBJ_FLAG_HIDDEN);
+    }
+    if (arrow_active && arrow.exit_no >= 0) {
+        char num[16];
+        std::snprintf(num, sizeof num, "%d", arrow.exit_no);
+        lv_label_set_text(arrow_num, num);
+        lv_obj_set_style_text_font(arrow_num, size >= 100 ? &lv_font_montserrat_32 : &lv_font_montserrat_22, 0);
+        lv_obj_align(arrow_num, LV_ALIGN_TOP_LEFT, bx + static_cast<int>(50 * k) - 8, by + static_cast<int>(46 * k) - 14);
+        lv_obj_clear_flag(arrow_num, LV_OBJ_FLAG_HIDDEN);
+    } else {
+        lv_obj_add_flag(arrow_num, LV_OBJ_FLAG_HIDDEN);
+    }
+}
+
+// Sets the glyph code to draw (-1: none) and redraws only when it changed. The turn name text is kept for codes without a
+// shape, and in the text-only layout beside a small arrow; with the map up and an arrow drawn, the name is hidden.
+void set_arrow(int code) {
+    if (code == arrow_code) return;
+    arrow_code = code;
+    arrow_active = false;
+    if (code >= 0) {
+        make_arrow(static_cast<std::uint8_t>(code), arrow);
+        arrow_active = arrow.drawable;
+    }
+    apply_arrow();
 }
 
 // ---- screens: each is built when it is shown and deleted when it is left ---------------------------------------------
@@ -240,7 +449,6 @@ constexpr int face_centre = 233;
 constexpr int tile_col[2] = {149, 317}, tile_row[2] = {165, 306};
 constexpr int tile_header_dy = -52, tile_header_h = 40, tile_value_dy = -4, tile_value_lh = 60, tile_gap = 8;
 constexpr int ecu_icon_top = 368;
-constexpr unsigned c_primary = 0xEFD2AA, c_secondary = 0xC09C77, c_in_range = 0x9CCB7A, c_alert = 0xFF7A4D, c_cold = 0x7FB8E6;
 constexpr const char *dash = "\xE2\x80\x94";   // U+2014
 constexpr const char *minus = "\xE2\x88\x92";  // U+2212, as v1's trims use
 
@@ -298,6 +506,17 @@ void build_nav_screen() {
     left_label = make_label(&lv_font_montserrat_22, lv_color_white(), 110);
     total_label = make_label(&lv_font_montserrat_22, lv_color_make(0x80, 0x80, 0x80), 145);
     lv_label_set_text(status_label, "v2 nav: waiting for phone");
+    for (int i = 0; i < 8; ++i) {
+        arrow_obj[i] = lv_line_create(nav_scr);
+        lv_obj_add_flag(arrow_obj[i], LV_OBJ_FLAG_GESTURE_BUBBLE);
+        lv_obj_set_style_line_rounded(arrow_obj[i], true, 0);
+        lv_obj_add_flag(arrow_obj[i], LV_OBJ_FLAG_HIDDEN);
+    }
+    arrow_num = lv_label_create(nav_scr);
+    lv_obj_add_flag(arrow_num, LV_OBJ_FLAG_HIDDEN | LV_OBJ_FLAG_GESTURE_BUBBLE);
+    lv_obj_set_style_text_color(arrow_num, lv_color_hex(c_primary), 0);
+    arrow_code = -1;
+    arrow_active = false;
     std::memset(shown, 0, sizeof shown);
     canvas = nullptr;  // created again when the first picture arrives
     video_layout = false;
@@ -592,7 +811,23 @@ void display_init() {
     ESP_LOGI(TAG, "display up");
 }
 
-void display_show(const mfd::k1g::ActiveNav &nav, bool link, bool fresh) {
+// Bench aid: step through the arrow shapes on the board every 2.5 s, whatever the phone sends. Off in normal use.
+constexpr bool arrow_gallery = false;
+constexpr std::uint8_t gallery_codes[] = {0x09, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1A, 0x3D, 0x05, 0x06, 0x1B, 0x03, 0x04,
+                                          0x07, 0x08, 0x27, 0x28, 0x29, 0x2A, 0x0B, 0x0C, 0x32, 0x00, 0x01, 0x02, 0x3C};
+
+void display_show(const mfd::k1g::ActiveNav &nav_in, bool link, bool fresh_in) {
+    mfd::k1g::ActiveNav gallery_nav = nav_in;
+    bool fresh = fresh_in;
+    const mfd::k1g::ActiveNav *np = &nav_in;
+    if (arrow_gallery) {
+        gallery_nav.primary_maneuver = gallery_codes[(esp_timer_get_time() / 2500000) % sizeof gallery_codes];
+        gallery_nav.primary_distance = 150;
+        gallery_nav.primary_unit = mfd::k1g::unit_feet;
+        fresh = true;
+        np = &gallery_nav;
+    }
+    const mfd::k1g::ActiveNav &nav = *np;
     if (!lvgl_mux || !nav_visible) return;
     char turn[32] = "", dist[24] = "", eta[16] = "", left[24] = "", total[40] = "";
     const char *status = !link ? "v2 nav: waiting for phone" : (fresh ? "navigating" : "phone linked, no route");
@@ -618,6 +853,7 @@ void display_show(const mfd::k1g::ActiveNav &nav, bool link, bool fresh) {
         return;
     }
     if (video_layout && esp_timer_get_time() - last_video_us > 3000000) set_video_layout(false);
+    set_arrow(fresh && nav.primary_maneuver ? static_cast<int>(*nav.primary_maneuver) : -1);
     set_text(0, status_label, status);
     set_text(1, turn_label, turn);
     set_text(2, dist_label, dist);
