@@ -210,6 +210,47 @@ class CollisionTest(FetchBase):
         self.assertEqual(len(self.names()), 2)
 
 
+class ScriptedBoard(fetch.Board):
+    """A Board whose console is a list of lines, so get() runs without a serial port."""
+
+    def __init__(self, console):
+        self.console = console
+
+    def send(self, command):
+        pass
+
+    def lines(self, timeout):
+        return iter(self.console)
+
+
+class GetTest(unittest.TestCase):
+    def sdb(self, payload):
+        import base64
+        return "SDB " + base64.b64encode(payload).decode()
+
+    def test_a_transfer_is_returned_as_received_without_a_size_or_crc_check(self):
+        # The end line reports more bytes and a different CRC than arrived (one line lost, #161): no error, no retry.
+        board = ScriptedBoard(["SD get begin name=LOG00001.TXT", self.sdb(b"abc"), self.sdb(b"def"),
+                               "SD get end bytes=1542 crc32=deadbeef"])
+        self.assertEqual(board.get("LOG00001.TXT"), b"abcdef")
+
+    def test_a_stray_console_line_inside_a_transfer_is_ignored(self):
+        board = ScriptedBoard(["SD get begin name=LOG00001.TXT", self.sdb(b"abc"),
+                               "MAINT healthy=1 uptime_ms=30000 counts=0", self.sdb(b"def"),
+                               "SD get end bytes=6 crc32=00000000"])
+        self.assertEqual(board.get("LOG00001.TXT"), b"abcdef")
+
+    def test_a_transfer_that_never_ends_is_an_error(self):
+        board = ScriptedBoard(["SD get begin name=LOG00001.TXT", self.sdb(b"abc")])
+        with self.assertRaises(RuntimeError):
+            board.get("LOG00001.TXT")
+
+    def test_a_board_error_is_raised(self):
+        board = ScriptedBoard(["SD get error name=LOG00001.TXT reason=open"])
+        with self.assertRaises(RuntimeError):
+            board.get("LOG00001.TXT")
+
+
 class MainTest(unittest.TestCase):
     def test_docstring_describes_latest_by_stem(self):
         self.assertIn("LOGnnnnn.IMU", fetch.__doc__)
