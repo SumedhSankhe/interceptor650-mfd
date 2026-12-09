@@ -122,9 +122,11 @@ Owner decision: use the community-documented table as the working default and co
   - Cruizer: units 3 (mi × 10) and 4 (feet).
   - Facts only; no code copied.
 - **Mapping** (`community_interpretation` in `firmware/include/mfd/pod_navigation.hpp`):
-  - Straight `09`, left `14`, right `15`, slight `18`/`19`, U-turn `1A`/`3D`.
-  - Roundabout base `0A`/`31`, with exits 1–9 as `32`–`3A` (right-hand) and `0B`–`13` (left-hand).
-  - The v1 frame has no sharp, ramp, fork, merge or depart arrows, so these map to the nearest one: sharp → left/right; ramps, forks and merges → slight, keep or straight; depart `3C` → straight.
+  - Straight `09` and depart `3C` → straight; left `14`; right `15`; slight left `18`, slight right `19`.
+  - Roundabout base `0A` (clockwise) and `31` (counter-clockwise), with exits 1–9 as `0B`–`13` (clockwise, left-hand traffic) and `32`–`3A` (counter-clockwise, right-hand traffic).
+  - Extended values (ADR-020, proposed; host-tested only): sharp `16` → sharp left and `17` → sharp right; U-turn `1A` → clockwise and `3D` → counter-clockwise; merge `03` → merge right and `04` → merge left; off-ramp `07` and slight off-ramp `2D` → exit right, off-ramp `08` and slight off-ramp `2E` → exit left.
+  - Still on the nearest v1 arrow: forks `05`/`06` and keep icons `27`/`28`/`2F`/`30` → keep; on-ramps `1D`–`22` → right, left or slight; merge `1B` → straight.
+  - **Status of the meanings.** Every meaning in this list is a community-documented hypothesis from the table above. The codes are not checked on the bike or against a capture, and the roundabout direction follows the table's left-hand and right-hand grouping. Nothing here is a board-verified result.
   - `1C` → Rerouting. Destination `00`/`01`/`02` → an arrow while far, Arrived at 0.
   - Units: 1 m, 2 km × 10, 3 mi × 10, 4 ft.
   - Not mapped, so "unavailable": ferry `3E`/`3F`, no mobile data `42`, low battery `44`, blank `FF` and any unlisted code.

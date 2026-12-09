@@ -40,6 +40,8 @@ namespace {
 using namespace mfd;
 namespace g3 = mfd::gen3;
 #include "maneuvers.inc"
+static_assert(sizeof(glyphs) / sizeof(glyphs[0]) == unsigned(last_maneuver) + 1,
+              "maneuvers.inc needs one glyph per Maneuver value (navigation.hpp)");
 #include "cruise_glyph.inc"
 
 // ---- Palettes: the gen3 record keeps the gen2 tokens, plus the unlit arc and ring tones of the canvas ---------------
@@ -761,7 +763,7 @@ void draw_navigation(const ApplicationSnapshot &s, g3::GuidanceView view, const 
     const auto &nav = *guidance_hold.last();
     const unsigned arrow = grey ? p.dim : p.accent, num = grey ? p.dim : p.primary, sub = grey ? p.dim : p.secondary;
     ring(x.fresh ? x.e.proximity : 0, grey ? p.dim : p.accent, p);
-    const bool rb = nav.maneuver == Maneuver::Roundabout && !x.cruise;
+    const bool rb = is_roundabout(nav.maneuver) && !x.cruise;
     std::optional<Maneuver> then;
     if (x.fresh && !grey && !x.cruise) then = x.e.then;
     if (x.cruise) {
@@ -811,7 +813,7 @@ void draw_hybrid(const ApplicationSnapshot &s, const hmi::Derived &d, g3::Guidan
         const auto &nav = *guidance_hold.last();
         const unsigned arrow = grey ? p.dim : p.accent, num = grey ? p.dim : p.primary, sub = grey ? p.dim : p.secondary;
         ring(x.fresh ? x.e.proximity : 0, grey ? p.dim : p.accent, p);
-        const bool rb = nav.maneuver == Maneuver::Roundabout && !x.cruise;
+        const bool rb = is_roundabout(nav.maneuver) && !x.cruise;
         std::optional<Maneuver> then;
         if (x.fresh && !grey && !x.cruise) then = x.e.then;
         const auto dist = nav_distance(s, nav, x);
@@ -873,7 +875,7 @@ void draw_hybrid(const ApplicationSnapshot &s, const hmi::Derived &d, g3::Guidan
     }
     // Bottom line; at a roundabout with a following maneuver, the "then" hint takes it (owner-reviewed canvas).
     const bool rb_then = view == g3::GuidanceView::Live && guidance_hold.last() && !x.cruise &&
-                         guidance_hold.last()->maneuver == Maneuver::Roundabout && x.fresh && x.e.then &&
+                         is_roundabout(guidance_hold.last()->maneuver) && x.fresh && x.e.then &&
                          x.warning == pod::PhoneWarning::None;
     const int bottom_top = hybrid_rule_y + 121;
     if (rb_then) {

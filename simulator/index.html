@@ -62,6 +62,9 @@ small{color:#a9b6c3}
 <label>Maneuver<select name="maneuver">
 <option value="straight">Straight ahead</option><option value="left">Left turn</option><option value="right" selected>Right turn</option><option value="uturn">U-turn</option><option value="roundabout">Roundabout</option>
 <option value="slight-left">Slight left</option><option value="slight-right">Slight right</option><option value="keep-left">Keep left</option><option value="keep-right">Keep right</option>
+<option value="sharp-left">Sharp left</option><option value="sharp-right">Sharp right</option><option value="uturn-cw">U-turn clockwise</option><option value="uturn-ccw">U-turn counter-clockwise</option>
+<option value="roundabout-cw">Roundabout clockwise</option><option value="roundabout-ccw">Roundabout counter-clockwise</option><option value="merge-left">Merge left</option><option value="merge-right">Merge right</option>
+<option value="exit-left">Exit left</option><option value="exit-right">Exit right</option>
 </select></label>
 <label>Roundabout exit<input type="number" name="exit_number" min="0" max="255" value="2" required disabled></label>
 <label>Distance (m)<input type="number" name="distance" min="0" max="4294967295" value="400" required></label>
@@ -121,7 +124,7 @@ async function update() {
     form.elements[name].disabled = timeline;
     form.elements[name].closest('label').hidden = timeline;
   }
-  form.elements.exit_number.disabled = timeline || form.elements.maneuver.value !== 'roundabout';
+  form.elements.exit_number.disabled = timeline || !['roundabout', 'roundabout-cw', 'roundabout-ccw'].includes(form.elements.maneuver.value);
   form.elements.exit_number.closest('label').hidden = timeline;
   if (!form.reportValidity()) return;
   const params = new URLSearchParams(new FormData(form));

@@ -30,6 +30,8 @@ namespace {
 using namespace mfd;
 using namespace mfd::gen2;
 #include "maneuvers.inc"
+static_assert(sizeof(glyphs) / sizeof(glyphs[0]) == unsigned(last_maneuver) + 1,
+              "maneuvers.inc needs one glyph per Maneuver value (navigation.hpp)");
 
 // ---- Palettes: the record's Palettes table, Night (reference) and Day on paper ground -------------------------
 struct Palette {

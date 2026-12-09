@@ -203,23 +203,44 @@ const maneuvers = [
   ['slight-right', 'SLIGHT RIGHT'],
   ['keep-left', 'KEEP LEFT'],
   ['keep-right', 'KEEP RIGHT'],
+  ['sharp-left', 'SHARP LEFT'],
+  ['sharp-right', 'SHARP RIGHT'],
+  // The direction-unspecified U-turn and roundabout (uturn, roundabout) and their clockwise or counter-clockwise
+  // forms: uturn-cw and roundabout-ccw are drawn with the same paths as uturn and roundabout, by design.
+  ['uturn-cw', 'U-TURN', 'uturn'],
+  ['uturn-ccw', 'U-TURN'],
+  ['roundabout-cw', 'ROUNDABOUT · EXIT 2'],
+  ['roundabout-ccw', 'ROUNDABOUT · EXIT 2', 'roundabout'],
+  ['merge-left', 'MERGE LEFT'],
+  ['merge-right', 'MERGE RIGHT'],
+  ['exit-left', 'EXIT LEFT'],
+  ['exit-right', 'EXIT RIGHT'],
 ];
 
 test('renders every maneuver with a distinct glyph and fits its labels inside the face', async ({ page }) => {
   await openSimulator(page);
   await select(page, 'mode', 'navigation');
   const glyphs = new Set();
-  for (const [maneuver, caption] of maneuvers) {
+  const drawn = new Map();
+  for (const [maneuver, caption, shares] of maneuvers) {
     const display = await select(page, 'maneuver', maneuver);
     checkText(display.svg, [caption, '400 m']);
     const glyph = display.svg.match(/<path d="[^"]+"(?: transform="[^"]+")? fill="none"/)?.[0];
     expect(glyph).toBeTruthy();
     if (maneuver === 'roundabout') expect(glyph).toContain('A32 32 0 1 0');
-    expect(glyphs.has(glyph)).toBe(false);
-    glyphs.add(glyph);
+    if (shares) {
+      // Drawn with the same path as the named maneuver, by design (see the list above).
+      expect(glyph).toBe(drawn.get(shares));
+    } else {
+      expect(glyphs.has(glyph)).toBe(false);
+      glyphs.add(glyph);
+      drawn.set(maneuver, glyph);
+    }
     await saveEvidence(page, 'maneuver-' + maneuver);
     await checkGeometry(page, display);
   }
+  // The loop now ends on exit-right, so pick the maneuver this check expects.
+  await select(page, 'maneuver', 'keep-right');
   let display = await input(page, 'distance', 4294967295);
   checkText(display.svg, ['4294967 km', 'KEEP RIGHT']);
   await checkGeometry(page, display);

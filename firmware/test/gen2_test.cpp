@@ -149,6 +149,12 @@ void test_distance_and_caption_text() {
     assert(covered("—", 76) && covered("—", 62));
     assert(caption_text(Maneuver::Right, std::nullopt) == "Turn right");
     assert(caption_text(Maneuver::Roundabout, std::uint8_t{2}) == "Roundabout, exit 2");
+    // Every maneuver value, the extended ones included (ADR-020), has a caption.
+    for (unsigned i = 0; i <= unsigned(last_maneuver); ++i) assert(!caption_text(static_cast<Maneuver>(i), std::nullopt).empty());
+    assert(caption_text(Maneuver::SharpLeft, std::nullopt) == "Sharp left");
+    assert(caption_text(Maneuver::MergeRight, std::nullopt) == "Merge right");
+    assert(caption_text(Maneuver::ExitRight, std::nullopt) == "Exit right");
+    assert(caption_text(Maneuver::RoundaboutClockwise, std::uint8_t{3}) == "Roundabout, exit 3");
     // The exit number's digits and the separator come from the caption sizes' dynamic sets and word table.
     assert(covered("0123456789", 24) && covered("0123456789", 21));
 }

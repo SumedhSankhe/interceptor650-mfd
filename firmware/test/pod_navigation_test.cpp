@@ -89,24 +89,46 @@ void check_community_table() {
     assert(s && s->state == NavState::Active && s->maneuver == Maneuver::Left && s->distance_m == 400u);
     s = one(0x15, 120, 1);
     assert(s && s->maneuver == Maneuver::Right && s->distance_m == 120u);
-    s = one(0x17, 50, 1);  // sharp right maps to right
-    assert(s && s->maneuver == Maneuver::Right);
+    s = one(0x17, 50, 1);  // sharp right
+    assert(s && s->state == NavState::Active && s->maneuver == Maneuver::SharpRight && s->distance_m == 50u);
+    s = one(0x16, 50, 1);  // sharp left
+    assert(s && s->maneuver == Maneuver::SharpLeft);
+    s = one(0x03, 50, 1);  // merge right
+    assert(s && s->maneuver == Maneuver::MergeRight);
+    s = one(0x04, 50, 1);  // merge left
+    assert(s && s->maneuver == Maneuver::MergeLeft);
+    s = one(0x07, 50, 1);  // off-ramp right
+    assert(s && s->maneuver == Maneuver::ExitRight);
+    s = one(0x08, 50, 1);  // off-ramp left
+    assert(s && s->maneuver == Maneuver::ExitLeft);
+    s = one(0x2D, 50, 1);  // off-ramp slight right
+    assert(s && s->maneuver == Maneuver::ExitRight);
+    s = one(0x2E, 50, 1);  // off-ramp slight left
+    assert(s && s->maneuver == Maneuver::ExitLeft);
     s = one(0x18, 50, 1);
     assert(s && s->maneuver == Maneuver::SlightLeft);
     s = one(0x27, 50, 1);
     assert(s && s->maneuver == Maneuver::KeepRight);
     s = one(0x3D, 50, 1);
-    assert(s && s->maneuver == Maneuver::UTurn);
+    assert(s && s->maneuver == Maneuver::UTurnCounterClockwise && s->distance_m == 50u);
+    s = one(0x1A, 50, 1);
+    assert(s && s->maneuver == Maneuver::UTurnClockwise);
 
     // Roundabouts: base without exit, right-hand and left-hand exit codes.
     s = one(0x0A, 80, 1);
-    assert(s && s->state == NavState::Active && s->maneuver == Maneuver::Roundabout && !s->exit_number);
+    assert(s && s->state == NavState::Active && s->maneuver == Maneuver::RoundaboutClockwise && !s->exit_number);
+    s = one(0x31, 80, 1);
+    assert(s && s->maneuver == Maneuver::RoundaboutCounterClockwise && !s->exit_number);
     s = one(0x34, 80, 1);
-    assert(s && s->maneuver == Maneuver::Roundabout && s->exit_number == 3);
+    assert(s && s->maneuver == Maneuver::RoundaboutCounterClockwise && s->exit_number == 3);
     s = one(0x0B, 80, 1);
-    assert(s && s->maneuver == Maneuver::Roundabout && s->exit_number == 1);
+    assert(s && s->maneuver == Maneuver::RoundaboutClockwise && s->exit_number == 1);
+    s = one(0x13, 80, 1);
+    assert(s && s->maneuver == Maneuver::RoundaboutClockwise && s->exit_number == 9);
+    s = one(0x32, 80, 1);
+    assert(s && s->maneuver == Maneuver::RoundaboutCounterClockwise && s->exit_number == 1);
     s = one(0x3A, 80, 1);
-    assert(s && s->exit_number == 9);
+    assert(s && s->maneuver == Maneuver::RoundaboutCounterClockwise && s->exit_number == 9);
 
     // Units: km x 10, mi x 10, feet.
     s = one(0x14, 229, 2);
@@ -139,7 +161,7 @@ void check_community_table() {
     for (const auto &m : pod::community_icons) {
         if (m.kind == pod::IconKind::Rerouting) continue;
         assert(m.maneuver != Maneuver::Unknown);
-        assert(m.exit_number == 0 || m.maneuver == Maneuver::Roundabout);
+        assert(m.exit_number == 0 || is_roundabout(m.maneuver));
     }
 }
 
@@ -287,7 +309,7 @@ void check_extras() {
     ra[7] = 0x32;
     ra = with_crc(ra);
     const auto r = pod::extras_from(*pod::split_navigation(ra.data(), ra.size()));
-    assert(r.then && *r.then == Maneuver::Roundabout && r.then_exit == 1);
+    assert(r.then && *r.then == Maneuver::RoundaboutCounterClockwise && r.then_exit == 1);
     // Depart after a reroute: distance 0xFFF6 is "none".
     const auto depart = with_crc({0x10, 0x45, 0x3C, 0xFF, 0xF6, 0x01, 0x00, 0x14, 0x00, 0x00, 0x12, 0x00, 0x61, 0x02});
     assert(pod::extras_from(*pod::split_navigation(depart.data(), depart.size())).distance_missing);

@@ -13,8 +13,9 @@
 //   and the mile and foot units listed by Cruizer. Facts only; no code is copied.
 //
 // Only meanings listed in an Interpretation are used: an icon or unit that is not listed gives "unavailable",
-// never a guessed maneuver. The v1 frame has fewer maneuvers than the pod, so several icons map to the nearest
-// v1 arrow; the mapping is documented in community_icons below.
+// never a guessed maneuver. The v1 frame has 10 maneuver values, and the extended values 10-19 (ADR-020, proposed)
+// add sharp turns, direction-specific U-turns and roundabouts, merges and exits. Icons with no extended value still
+// map to the nearest arrow; the mapping is documented in community_icons below.
 #include "mfd/navigation.hpp"
 #include <array>
 #include <cstddef>
@@ -83,7 +84,7 @@ enum class IconKind : std::uint8_t { Guidance, Destination, Rerouting };
 struct IconMeaning {
     std::uint8_t icon;
     Maneuver maneuver;          // never Maneuver::Unknown, except for IconKind::Rerouting
-    std::uint8_t exit_number;   // nonzero only for Maneuver::Roundabout
+    std::uint8_t exit_number;   // nonzero only for a roundabout (is_roundabout)
     IconKind kind = IconKind::Guidance;
 };
 
@@ -112,30 +113,33 @@ struct Interpretation {
     }
 };
 
-// Community-documented icons (wazetripper section 6 unless noted), mapped to the nearest v1 maneuver.
+// Community-documented icons (wazetripper section 6 unless noted), mapped to the nearest v1 maneuver. Values 10-19
+// are the extended maneuvers (ADR-020, proposed); they are used only where the community meaning is clear.
 inline constexpr IconMeaning community_icons[] = {
     {0x00, Maneuver::Straight, 0, IconKind::Destination},  // destination ahead
     {0x01, Maneuver::Left, 0, IconKind::Destination},      // destination on the left
     {0x02, Maneuver::Right, 0, IconKind::Destination},     // destination on the right
-    {0x03, Maneuver::KeepRight, 0},     // merge right
-    {0x04, Maneuver::KeepLeft, 0},      // merge left
+    {0x03, Maneuver::MergeRight, 0},    // merge right
+    {0x04, Maneuver::MergeLeft, 0},     // merge left
     {0x05, Maneuver::KeepRight, 0},     // fork right
     {0x06, Maneuver::KeepLeft, 0},      // fork left
-    {0x07, Maneuver::SlightRight, 0},   // off-ramp right
-    {0x08, Maneuver::SlightLeft, 0},    // off-ramp left
+    {0x07, Maneuver::ExitRight, 0},     // off-ramp right
+    {0x08, Maneuver::ExitLeft, 0},      // off-ramp left
     {0x09, Maneuver::Straight, 0},
-    {0x0A, Maneuver::Roundabout, 0},    // roundabout (clockwise), base
+    {0x0A, Maneuver::RoundaboutClockwise, 0},    // roundabout (clockwise), base
     // Left-hand traffic roundabout exits 1-9: 0x0B + (exit - 1) (wazetripper; photographed by OpenTripper).
-    {0x0B, Maneuver::Roundabout, 1}, {0x0C, Maneuver::Roundabout, 2}, {0x0D, Maneuver::Roundabout, 3},
-    {0x0E, Maneuver::Roundabout, 4}, {0x0F, Maneuver::Roundabout, 5}, {0x10, Maneuver::Roundabout, 6},
-    {0x11, Maneuver::Roundabout, 7}, {0x12, Maneuver::Roundabout, 8}, {0x13, Maneuver::Roundabout, 9},
+    {0x0B, Maneuver::RoundaboutClockwise, 1}, {0x0C, Maneuver::RoundaboutClockwise, 2},
+    {0x0D, Maneuver::RoundaboutClockwise, 3}, {0x0E, Maneuver::RoundaboutClockwise, 4},
+    {0x0F, Maneuver::RoundaboutClockwise, 5}, {0x10, Maneuver::RoundaboutClockwise, 6},
+    {0x11, Maneuver::RoundaboutClockwise, 7}, {0x12, Maneuver::RoundaboutClockwise, 8},
+    {0x13, Maneuver::RoundaboutClockwise, 9},
     {0x14, Maneuver::Left, 0},
     {0x15, Maneuver::Right, 0},
-    {0x16, Maneuver::Left, 0},          // sharp left (v1 has no sharp turns)
-    {0x17, Maneuver::Right, 0},         // sharp right
+    {0x16, Maneuver::SharpLeft, 0},     // sharp left
+    {0x17, Maneuver::SharpRight, 0},    // sharp right
     {0x18, Maneuver::SlightLeft, 0},    // slight left / keep left
     {0x19, Maneuver::SlightRight, 0},   // slight right / keep right
-    {0x1A, Maneuver::UTurn, 0},         // U-turn (clockwise)
+    {0x1A, Maneuver::UTurnClockwise, 0},         // U-turn (clockwise)
     {0x1B, Maneuver::Straight, 0},      // merge
     {0x1C, Maneuver::Unknown, 0, IconKind::Rerouting},  // re-routing (some sources disagree)
     {0x1D, Maneuver::Right, 0},         // on-ramp right
@@ -148,17 +152,19 @@ inline constexpr IconMeaning community_icons[] = {
     {0x28, Maneuver::KeepLeft, 0},      // exit/keep left (soft)
     {0x2B, Maneuver::KeepLeft, 0},      // keep lane, highlight left
     {0x2C, Maneuver::KeepRight, 0},     // keep lane, highlight right
-    {0x2D, Maneuver::SlightRight, 0},   // off-ramp slight right (sharp exit)
-    {0x2E, Maneuver::SlightLeft, 0},    // off-ramp slight left (sharp exit)
+    {0x2D, Maneuver::ExitRight, 0},     // off-ramp slight right (sharp exit)
+    {0x2E, Maneuver::ExitLeft, 0},      // off-ramp slight left (sharp exit)
     {0x2F, Maneuver::KeepRight, 0},     // off-ramp keep/sharp right
     {0x30, Maneuver::KeepLeft, 0},      // off-ramp keep/sharp left
-    {0x31, Maneuver::Roundabout, 0},    // roundabout (counter-clockwise), base
+    {0x31, Maneuver::RoundaboutCounterClockwise, 0},    // roundabout (counter-clockwise), base
     // Right-hand traffic roundabout exits 1-9: 0x32 + (exit - 1).
-    {0x32, Maneuver::Roundabout, 1}, {0x33, Maneuver::Roundabout, 2}, {0x34, Maneuver::Roundabout, 3},
-    {0x35, Maneuver::Roundabout, 4}, {0x36, Maneuver::Roundabout, 5}, {0x37, Maneuver::Roundabout, 6},
-    {0x38, Maneuver::Roundabout, 7}, {0x39, Maneuver::Roundabout, 8}, {0x3A, Maneuver::Roundabout, 9},
+    {0x32, Maneuver::RoundaboutCounterClockwise, 1}, {0x33, Maneuver::RoundaboutCounterClockwise, 2},
+    {0x34, Maneuver::RoundaboutCounterClockwise, 3}, {0x35, Maneuver::RoundaboutCounterClockwise, 4},
+    {0x36, Maneuver::RoundaboutCounterClockwise, 5}, {0x37, Maneuver::RoundaboutCounterClockwise, 6},
+    {0x38, Maneuver::RoundaboutCounterClockwise, 7}, {0x39, Maneuver::RoundaboutCounterClockwise, 8},
+    {0x3A, Maneuver::RoundaboutCounterClockwise, 9},
     {0x3C, Maneuver::Straight, 0},      // depart (seen on the owner's capture)
-    {0x3D, Maneuver::UTurn, 0},         // U-turn (counter-clockwise)
+    {0x3D, Maneuver::UTurnCounterClockwise, 0},  // U-turn (counter-clockwise)
     // Not mapped, so "unavailable": 0x3E/0x3F ferry, 0x42 no mobile data, 0x44 low battery, 0xFF blank.
 };
 
@@ -270,7 +276,7 @@ public:
             return out;
         }
         if (icon && unit && icon->maneuver != Maneuver::Unknown && unit->millimetres_num && unit->millimetres_den &&
-            (icon->exit_number == 0 || icon->maneuver == Maneuver::Roundabout)) {
+            (icon->exit_number == 0 || is_roundabout(icon->maneuver))) {
             const std::uint64_t mm = std::uint64_t{fields->distance} * unit->millimetres_num / unit->millimetres_den;
             const std::uint64_t metres = (mm + 500) / 1000;
             if (metres <= std::numeric_limits<std::uint32_t>::max()) {

@@ -14,7 +14,7 @@ Fits the 20-byte value capacity of default ATT MTU 23. Do not depend on MTU nego
 |---|---:|---|---|
 | 0 | 1 | version | 1 |
 | 1 | 1 | state | 0 idle, 1 active, 2 rerouting, 3 arrived, 4 unavailable |
-| 2 | 1 | maneuver | 0 unknown, 1 straight, 2 left, 3 right, 4 U-turn, 5 roundabout, 6 slight left, 7 slight right, 8 keep left, 9 keep right |
+| 2 | 1 | maneuver | 0 unknown, 1 straight, 2 left, 3 right, 4 U-turn, 5 roundabout, 6 slight left, 7 slight right, 8 keep left, 9 keep right; 10 sharp left, 11 sharp right, 12 U-turn clockwise, 13 U-turn counter-clockwise, 14 roundabout clockwise, 15 roundabout counter-clockwise, 16 merge left, 17 merge right, 18 exit left, 19 exit right (ADR-020, proposed). Values above 19 are invalid. |
 | 3 | 1 | flags | bit 0 distance valid; bit 1 exit valid; other bits zero |
 | 4 | 4 | session_id | Random per active connection/session, not authentication |
 | 8 | 4 | sequence | Strictly increasing within session |
@@ -53,9 +53,9 @@ Publish complete snapshots on material changes and approximately every second wh
 
 - A source that resends its whole state on a fixed cadence can open its link with every-state freshness (`NavFreshness::EveryState`); then every accepted state, not only active guidance, becomes stale 3000 ms after the last accepted snapshot. The `pod` bench image uses this for the Royal Enfield app, which resends about every 1.3 s; its frames are translated to v1 by `firmware/include/mfd/pod_navigation.hpp` (see the [pod record](../verification-tripper-pod.md)). The default stays active-only.
 
-The frame format and the published test vectors are unchanged.
+The frame format and the published test vectors are unchanged. Maneuver values 10 to 19 (ADR-020, proposed) extend byte 2 within the same frame version. Firmware built before ADR-020 refuses any frame with byte 2 above 9, so a sender must not use values 10 to 19 with it.
 
-The simulator draws the roundabout counterclockwise for the initial US target.
+The simulator draws the roundabout counterclockwise for the initial US target (values 5 and 15). Value 14 (roundabout clockwise) is drawn as its mirror image. Direction is a renderer choice; the frame carries the value, and the community table ties 0A to 13 to clockwise and 31 to 3A to counter-clockwise (see the [pod record](../verification-tripper-pod.md)).
 Direction is a renderer choice. The frame retains the maneuver and optional
 exit number, and a future renderer preference can select clockwise circulation.
 
