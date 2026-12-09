@@ -55,7 +55,7 @@ With the preview running, and the simulator's browser dependencies installed (`c
 node site/tools/check_browser.js --base http://127.0.0.1:8411/interceptor650-mfd/ --screenshots site/screenshots
 ```
 
-It checks both pages in eight theme and viewport combinations (light, dark, colourblind and system preference; 1440, 820, 390 and 320 px wide) for horizontal overflow, console errors, failed or external requests, image decoding, the skip link, the mobile menu and the preference toggles. On the front page it also checks the content rules below that a script can check: three sections, five clips in the palette of the theme, three plain facts with no links, no dates or generation names in the copy, and nothing moving by itself under reduced motion. On the detail page it also checks the simulated-data labels, the keyboard-operated timeline slider and the lightbox.
+It checks all three pages (the front page, the detail page and the ride log viewer) in eight theme and viewport combinations (light, dark, colourblind and system preference; 1440, 820, 390 and 320 px wide) for horizontal overflow, console errors, failed or external requests, image decoding, the skip link, the mobile menu and the preference toggles. On the front page it also checks the content rules below that a script can check: three sections, five clips in the palette of the theme, three plain facts with no links, no dates or generation names in the copy, and nothing moving by itself under reduced motion. On the detail page it also checks the simulated-data labels, the keyboard-operated timeline slider and the lightbox.
 
 ## Deployment
 

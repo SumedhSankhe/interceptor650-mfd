@@ -23,7 +23,8 @@
         'CRC failures', 'Samples lost', 'Boot ID match', 'Unparsed TXT lines', 'Notes'];
     const HEALTH_KEYS = ['chip_temp_c', 'int_free', 'int_min', 'psram_free', 'sd_wslow_ms', 'sd_werr',
         'obd_disc', 'phone_disc', 'obd_rssi', 'phone_rssi'];
-    const NUMBER_PREFIX = /^(-?\d+(?:\.\d+)?)/;
+    // The leading number of a value token, with an optional exponent (the firmware prints %.10g, so 1e-05 is possible).
+    const NUMBER_TOKEN = /^-?\d+(?:\.\d+)?(?:e[-+]?\d+)?/i;
     const AXES_NOTE = 'Sensor axes, not calibrated to the bike.';
 
     // Unit transforms. Each takes a logged value and the imperial flag, and returns the display value.
@@ -136,10 +137,12 @@
     function addParam(out, t, msg) {
         const kv = parseKeyValues(msg);
         if (kv.q !== 'valid' || !kv.name) return;
-        const m = NUMBER_PREFIX.exec(kv[kv.name] || '');
+        const m = NUMBER_TOKEN.exec(kv[kv.name] || '');
         if (!m) return;
+        const v = Number(m[0]);
+        if (!isFinite(v)) return;
         const series = out.param[kv.name] || (out.param[kv.name] = { t: [], v: [] });
-        push(series, t, Number(m[1]));
+        push(series, t, v);
     }
 
     // "OBD ev" line: only the adapter battery voltage is kept. RPM, speed, oil and intake come from "OBD param".
