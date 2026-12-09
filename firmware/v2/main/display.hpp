@@ -1,8 +1,7 @@
 #pragma once
 // v2 bench display: a text-only navigation screen on the 466x466 round AMOLED. Bring-up follows the v1 maintenance
 // screen (panel.c): QSPI bus, SH8601 or CO5300 by the id the board reports, LVGL 8 with two small draw buffers and
-// software rotation. Glyph names are from the Tripper Dash glyph catalog (field-verified on a Guerrilla 450 by the
-// TripperDash++ author); drawing the glyph shapes is a later step.
+// software rotation. Glyph names follow the Tripper Dash glyph catalog.
 #include <cstdint>
 #include <optional>
 #include "mfd/k1g.hpp"

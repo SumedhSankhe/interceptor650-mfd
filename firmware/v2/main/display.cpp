@@ -285,7 +285,7 @@ void set_video_layout(bool on) {
 constexpr unsigned c_primary = 0xEFD2AA, c_secondary = 0xC09C77, c_in_range = 0x9CCB7A, c_alert = 0xFF7A4D, c_cold = 0x7FB8E6;
 
 // ---- turn arrows ---------------------------------------------------------------------------------------------------
-// The dash glyph codes (catalog in the TripperDash++ docs, field-verified on a Guerrilla 450) drawn as line art in a 100 x
+// The dash glyph codes drawn as line art in a 100 x
 // 100 box. These are our own simplified shapes, not the dash's bitmaps. A code with no drawable shape (ferry, rail crossing,
 // no signal, recalculating, hidden) has none, and the turn name is shown as text instead.
 struct ArrowLine {

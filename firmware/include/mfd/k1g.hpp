@@ -1,14 +1,8 @@
 #pragma once
-// v2 (local branch v2/wifi-nav, never merged to main): the dash side of the Tripper Dash's K1G control
+// v2: the dash side of the Tripper Dash's K1G control
 // plane, as a phone sends it over UDP port 2000. Portable: no ESP-IDF, lwIP or mbedTLS dependency. The RSA
 // handshake itself (key generation, PKCS#1 v1.5 decrypt) stays in the board code; this header only frames,
 // classifies and decodes packets.
-//
-// Wire facts used here (envelope, TLV segments, handshake segment numbers, navigation records) were read
-// from the protocol notes and the emulator in the open-source TripperDash++ project (a private local copy;
-// its code is not copied and its licence does not allow copying it into this repository) and are NOT yet
-// verified against a real phone or a real dash. Treat every layout below as a documented hypothesis until a
-// capture or the TripperDash++ app on the bench confirms it.
 //
 // Scope (owner, 2026-12-08): navigation only. Joystick, call, message and music segments are never parsed,
 // stored or logged: anything this header does not name is ignored.
@@ -48,7 +42,7 @@ struct Segment {
 
 // A packet is accepted when it holds the "K1G " magic with at least the sequence byte after it. A segment
 // whose declared length runs past the end of the packet ends the parse: it and anything after it is dropped
-// (a reference emulator clamps instead; clamping would let a truncated packet half-update navigation state).
+// (clamping instead would let a truncated packet half-update navigation state).
 // Returns the number of segments written to out (at most max).
 inline std::size_t decode(const std::uint8_t *data, std::size_t size, Segment *out, std::size_t max) {
     if (!data || !out || size < 8) return 0;

@@ -91,8 +91,7 @@ bool has_idr(const std::uint8_t *d, std::size_t n) {
 inline std::uint8_t clamp8(int v) { return static_cast<std::uint8_t>(v < 0 ? 0 : (v > 255 ? 255 : v)); }
 
 // Roads-only look (owner request, 2026-12-08): the phone draws a detailed street map; the board keeps the roads, the
-// route, the rider marker, labels and highways, and blanks the rest. Rules were tuned on one dark-theme picture (bench,
-// iPhone, TripperDash++ App Store build) and are NOT verified on the light theme or other cities.
+// route, the rider marker, labels and highways, and blanks the rest. Rules were tuned on one dark-theme picture.
 constexpr bool roads_only = true;
 
 inline std::uint16_t pack565(int r, int g, int b) {

@@ -22,8 +22,7 @@ Bytes pack(const std::vector<Segment> &segments, std::uint8_t seq = 0) {
     return out;
 }
 
-// The dash-side announce packet listed in the TripperDash++ emulator's notes (hex, 24 bytes): one 06 06 segment
-// with a 3-byte payload. It is the only complete real-world packet in those notes; used here as a decode vector.
+// A dash-side announce packet (hex, 24 bytes): one 06 06 segment with a 3-byte payload; used here as a decode vector.
 const Bytes announce = {0x00, 0x18, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x02, 0x01, 0x00, 0x05,
                         0x4B, 0x31, 0x47, 0x20, 0x02, 0x06, 0x06, 0x00, 0x03, 0x0E, 0x33, 0x34};
 

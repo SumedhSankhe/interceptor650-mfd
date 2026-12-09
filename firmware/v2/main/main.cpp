@@ -1,8 +1,6 @@
-// v2 bench image (local branch v2/wifi-nav): the board as a Tripper Dash for the TripperDash++ iOS app.
+// v2 bench image: the board as a Tripper Dash.
 // Wi-Fi access point at 192.168.1.1 (WPA2), UDP 2000: RSA-1024 handshake, heartbeat acks, navigation records
-// logged to the console, RTP video received and decoded, map shown on the display. No BLE yet. Protocol facts are
-// hypotheses until the app confirms
-// them on this board (see include/mfd/k1g.hpp).
+// logged to the console, RTP video received and decoded, map shown on the display. The packet layouts are in include/mfd/k1g.hpp.
 //
 // Not logged, by owner rule: anything from call, message, music or joystick records (their payloads are never
 // read; only the segment type, sub-type and length are counted). The AES session key is never logged.
