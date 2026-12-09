@@ -319,3 +319,41 @@ Reading it: binary is about 3 to 4 times smaller than raw-count text, and the ga
 - *Not done:* item 3(iii), the power-cut test with both files open; the Wi-Fi maintenance page and `/clear` are unchanged (a `.IMU` is served by name as before); no change to `sd_log.c`.
 
 **Owner decision, 2026-12-07 (`odr_hz`):** "110 is fine". The sensor's measured output of about 110.8 sets/s on this unit, against the configured 125 Hz, is accepted. No configuration change is made. The header keeps `odr_hz=125` as the configured value. Readers time samples from the sensor counter at the measured rate, or from the digest's `sets_per_s`, never from `odr_hz`.
+
+## ADR-020 — Extended navigation maneuver values
+
+**Status:** Proposed, pending owner. Not accepted: nothing here is merged or released. Issue #167 (phase 1). Related: [ADR-018](#adr-018--navigation-and-rider-clock-from-the-official-royal-enfield-app-with-the-board-as-a-tripper-pod), [navigation protocol](../protocol/navigation-ble.md), [pod record](../verification-tripper-pod.md).
+
+**Context:**
+- The v1 navigation frame carries the maneuver in byte 2, with values 0 to 9. The pod's community icon table (ADR-018) names sharp turns, direction-specific U-turns and roundabouts, merges and exits that v1 cannot express, so they are drawn as the nearest arrow (issue #167).
+- The pod icon meanings are community-documented, and sources disagree on some codes ([pod record](../verification-tripper-pod.md)). Nothing new has been checked on the bike.
+- The firmware decoder refuses byte 2 above the last known value, so the byte's unused values 10 and up are not yet safe to send to firmware that predates this change.
+
+**Alternatives:**
+- (a) Stay on frame v1 and extend the maneuver byte to 10 to 19. The frame layout, the flags and the 0 to 9 meanings do not change. Cost: firmware built before this change refuses any frame with byte 2 of 10 or more, so a sender must not use the new values with it.
+- (b) Bump the frame to v2, with a version byte for the extended vocabulary. This separates old and new firmware cleanly, but every sender and the board would need both decoders, and the v1 test vectors and the pod translator would be duplicated.
+- (c) Keep the nearest arrows and add nothing. Rejected: exits, merges and the direction of U-turns and roundabouts are the cases the issue records on ordinary rides.
+
+**Decision (proposed):** alternative (a). Maneuver values:
+
+| Value | Maneuver | Value | Maneuver |
+|---|---|---|---|
+| 10 | Sharp left | 15 | Roundabout counter-clockwise |
+| 11 | Sharp right | 16 | Merge left |
+| 12 | U-turn clockwise | 17 | Merge right |
+| 13 | U-turn counter-clockwise | 18 | Exit left |
+| 14 | Roundabout clockwise | 19 | Exit right |
+
+- Values 0 to 9 are unchanged. U-turn (4) and roundabout (5) remain valid and mean the direction is not given.
+- No keep-straight fork value in this phase. Fork icons stay Keep left and Keep right, as do the soft and sharp off-ramp keep icons.
+- Values above 19 stay invalid. The straight icon 1B stays Straight.
+- The pod mapping in `firmware/include/mfd/pod_navigation.hpp` uses these values only where the community table names the meaning. Other icons stay on their nearest arrow, and unlisted codes stay unavailable.
+
+**Consequences:**
+- A sender must not write 10 or more into byte 2 for a board whose firmware predates this change. The old firmware refuses the whole snapshot, so the previous guidance stays until it goes stale.
+- The roundabout direction on the board follows the community table: 0A to 13 (left-hand traffic) clockwise, 31 to 3A (right-hand traffic) counter-clockwise. It is not checked on the bike.
+- The new meanings are community hypotheses until a ride or a capture confirms them. Glyph shapes are checked only as rendered images on the host.
+- The gen2 and gen3 faces draw 20 glyphs (`firmware/waveshare/main/maneuvers.inc`), and the build fails if the count and `last_maneuver` differ.
+- The ANCS guidance parser (`tools/ancs/guidance.py`) keeps its own v1 phrase table. It is unchanged by this decision.
+
+**Gate:** owner acceptance of this ADR before any merge to `main`. Before a release that includes it: the new arrows checked on the panel, and a ride check of at least the exit, merge and roundabout codes the pod sends. Until acceptance, this change stays on `feat/167-maneuvers` with no PR merged.
