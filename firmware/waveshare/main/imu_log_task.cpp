@@ -31,6 +31,7 @@
 #include "sd_card.h"
 #include "sd_log.h"
 #include "imu_mem.h"
+#include "task_psram.h"
 
 namespace {
 using namespace mfd::imu;
@@ -187,5 +188,10 @@ void writer(void *) {
 
 void imu_log_start(void) {
     // Priority 1, as sd_log.c's writer, so the card never competes with the display or the links.
-    if (xTaskCreate(writer, "imu_log", 6144, nullptr, 1, nullptr) != pdPASS) ESP_LOGW(TAG, "off reason=task-not-created");
+#ifdef MFD_TASK_STACK_PSRAM
+    constexpr uint32_t writer_stack = 8192;  // v2: in PSRAM
+#else
+    constexpr uint32_t writer_stack = 6144;
+#endif
+    if (MFD_TASK_CREATE(writer, "imu_log", writer_stack, nullptr, 1, nullptr) != pdPASS) ESP_LOGW(TAG, "off reason=task-not-created");
 }

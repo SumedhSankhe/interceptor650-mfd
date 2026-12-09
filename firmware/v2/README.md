@@ -78,8 +78,25 @@ the maintenance page lists and downloads the same files over Wi-Fi. Stop the Vga
 
 Checked against the simulator on the board (a 7-minute run, `LOG00107`): the log held exactly the replies the simulator served (424 rpm,
 423 oil, 423 intake, 423 voltage; the same minimum, maximum and last values), `summarize.py` read 83 status and 42 board lines and the
-three trouble-code reads, 0 card write errors, the slowest card write 18 ms. Not logged: the IMU (v1's sidecar file; v2 does not read it)
-and any phone-link lines of v1's Bluetooth pod path (v2 has none).
+three trouble-code reads, 0 card write errors, the slowest card write 18 ms. Not logged: any phone-link lines of v1's Bluetooth pod path
+(v2 has none).
+
+## IMU record
+
+v1's QMI8658 sampler and raw writer run unchanged (`MFD_IMU`, `MFD_IMU_LOG`): the sensor at 0x6b, 125 Hz output, written as
+`LOGnnnnn.IMU` next to the boot's text log with a `imu_digest` line every 10 s in the text log, as in v1. They start after the animation.
+Measured on the board, 2026-12-09 (8 minutes, the phone streaming, 10 screen switches): 110.7 samples/s, 0 lost, 0 missed, the sampler at
+4% of one core and the writer at 0.6%, internal RAM free 26 KB, no reset. The file itself was not read back from the card.
+
+Three settings are v2-specific and each has a reason:
+- The sampler's stack is in **internal RAM**, not PSRAM. With it in PSRAM core 0 took interrupt-watchdog panics inside the IDF I2C interrupt
+  handler (3 in 3 runs of 4 to 7 minutes), the same failure v1 saw on 2026-12-07. The writer's stack is in PSRAM.
+- The sampler is pinned to core 1 at priority 6 (`MFD_IMU_CORE`, `MFD_IMU_PRIORITY`), above the decoder's 5. Unpinned at priority 3 it missed
+  about 0.4% of the samples whenever video was running.
+- The I2C transfer timeout is 100 ms, not 20 ms (`MFD_IMU_I2C_TIMEOUT_MS`): a timed-out transfer makes the driver reset the controller
+  while its interrupt handler runs.
+
+Touch and the sampler share the bus through `i2c_bus.h`'s lock; the bus is set to 400 kHz as in v1.
 
 ## Startup
 

@@ -29,6 +29,8 @@
 extern "C" {
 #include "read_lcd_id_bsp.h"
 #include "touch_bsp.h"
+#include "driver/i2c.h"
+#include "../../waveshare/main/i2c_bus.h"
 void maint_screen_create(void);        // maint_screen_v2.c
 void v2_maint_request_restart(void);  // maint_v2.c
 }
@@ -794,7 +796,12 @@ void switch_to(Screen s) {
 
 void touch_read_cb(lv_indev_drv_t *, lv_indev_data_t *data) {
     std::uint16_t x = 0, y = 0;
-    if (getTouch(&x, &y)) {  // raw panel coordinates, as v1 passes them
+    bool touched = false;
+    if (mfd_i2c_lock(20)) {  // the bus is shared with the IMU sampler (i2c_bus.h); on a timeout this poll reports "released"
+        touched = getTouch(&x, &y);
+        mfd_i2c_unlock();
+    }
+    if (touched) {  // raw panel coordinates, as v1 passes them
         data->point.x = x;
         data->point.y = y;
         data->state = LV_INDEV_STATE_PRESSED;
@@ -885,7 +892,17 @@ void display_init(bool maintenance) {
 
     lvgl_mux = xSemaphoreCreateMutex();
     assert(lvgl_mux);
+    mfd_i2c_bus_init();
     Touch_Init();
+    // The vendor touch helper sets 600 kHz on the shared bus; lower it to 400 kHz as v1 does (the IMU was characterised there).
+    i2c_config_t shared_i2c{};
+    shared_i2c.mode = I2C_MODE_MASTER;
+    shared_i2c.sda_io_num = GPIO_NUM_47;
+    shared_i2c.scl_io_num = GPIO_NUM_48;
+    shared_i2c.sda_pullup_en = GPIO_PULLUP_ENABLE;
+    shared_i2c.scl_pullup_en = GPIO_PULLUP_ENABLE;
+    shared_i2c.master.clk_speed = 400 * 1000;
+    i2c_param_config(I2C_NUM_0, &shared_i2c);
     static lv_indev_drv_t indev;
     lv_indev_drv_init(&indev);
     indev.type = LV_INDEV_TYPE_POINTER;

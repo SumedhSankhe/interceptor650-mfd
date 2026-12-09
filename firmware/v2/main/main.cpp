@@ -31,6 +31,7 @@
 #include "../../waveshare/main/maint_boot.h"
 #include "../../waveshare/main/sd_log.h"
 #include "../../waveshare/main/task_psram.h"
+#include "../../waveshare/main/imu_task.hpp"
 
 extern "C" maint_boot_info v2_maint_boot_early(void);  // maint_v2.c
 extern "C" void v2_console_start(void);                // console_v2.c
@@ -454,4 +455,5 @@ extern "C" void app_main(void) {
         start_links();
     }
     display_play_startup();
+    imu_start();  // after the animation, as in v1: the QMI8658 sampler and the raw writer (LOGnnnnn.IMU next to the text log)
 }

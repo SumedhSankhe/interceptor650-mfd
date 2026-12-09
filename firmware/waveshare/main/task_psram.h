@@ -22,6 +22,22 @@ static inline BaseType_t mfd_task_create(TaskFunction_t fn, const char *name, ui
     return xTaskCreateStatic(fn, name, stack_bytes / sizeof(StackType_t), arg, priority, stack, tcb) ? pdPASS : pdFAIL;
 }
 #define MFD_TASK_CREATE(fn, name, stack, arg, prio, handle) mfd_task_create((fn), (name), (stack), (arg), (prio), (handle))
+// The same, pinned to a core.
+static inline BaseType_t mfd_task_create_pinned(TaskFunction_t fn, const char *name, uint32_t stack_bytes, void *arg, UBaseType_t priority,
+                                                TaskHandle_t *handle, BaseType_t core) {
+    StackType_t *stack = (StackType_t *)heap_caps_malloc(stack_bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    StaticTask_t *tcb = (StaticTask_t *)heap_caps_malloc(sizeof(StaticTask_t), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    if (!stack || !tcb) {
+        heap_caps_free(stack);
+        heap_caps_free(tcb);
+        return pdFAIL;
+    }
+    TaskHandle_t h = xTaskCreateStaticPinnedToCore(fn, name, stack_bytes / sizeof(StackType_t), arg, priority, stack, tcb, core);
+    if (handle) *handle = h;
+    return h ? pdPASS : pdFAIL;
+}
+#define MFD_TASK_CREATE_PINNED(fn, name, stack, arg, prio, handle, core) mfd_task_create_pinned((fn), (name), (stack), (arg), (prio), (handle), (core))
 #else
 #define MFD_TASK_CREATE(fn, name, stack, arg, prio, handle) xTaskCreate((fn), (name), (stack), (arg), (prio), (handle))
+#define MFD_TASK_CREATE_PINNED(fn, name, stack, arg, prio, handle, core) xTaskCreatePinnedToCore((fn), (name), (stack), (arg), (prio), (handle), (core))
 #endif
