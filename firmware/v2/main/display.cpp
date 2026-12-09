@@ -297,6 +297,7 @@ void switch_to(Screen s) {
         nav_visible = true;
         video_set_active(true);  // the decoder resumes at the next keyframe
     }
+    lv_obj_invalidate(lv_scr_act());  // a full redraw, so nothing of the old screen is left behind
     lv_obj_del_async(old);
     ESP_LOGI(TAG, "screen: %s", s == Screen::obd ? "obd" : "navigation");
 }
@@ -391,7 +392,7 @@ void display_init() {
     lv_indev_drv_register(&indev);
     build_nav_screen();
     lv_scr_load(nav_scr);
-    xTaskCreate(lvgl_task, "lvgl", 16 * 1024, nullptr, 2, nullptr);
+    xTaskCreate(lvgl_task, "lvgl", 12 * 1024, nullptr, 2, nullptr);
 
     xSemaphoreTake(lvgl_mux, portMAX_DELAY);
     lv_obj_invalidate(lv_scr_act());

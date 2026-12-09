@@ -1,13 +1,15 @@
 #include "ble_scan.hpp"
 
 #include <cstdint>
-#include <initializer_list>
 #include <cstdio>
 #include <cstring>
 
+#include <new>
+#include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
 #include "freertos/task.h"
 extern "C" {
 #include "host/ble_hs.h"
@@ -16,28 +18,58 @@ extern "C" {
 #include "nimble/nimble_port_freertos.h"
 }
 
+#include "mfd/obd_acquisition.hpp"
+
+// v2 OBD transport: the BLE side of v1's portable acquisition state machine (mfd/obd_acquisition.hpp). It finds the
+// adapter by its 0x18F0 service, connects, subscribes to 0x2AF0, and hands bytes to the state machine; the state machine
+// decides every write. Read-only by construction: every command comes from v1's allowlist table.
 static const char *TAG = "v2ble";
 
 namespace {
+using namespace mfd::obd;
+
 constexpr std::uint16_t adapter_service = 0x18F0, rx_notify = 0x2AF0, tx_write = 0x2AF1;
 uint8_t own_addr_type = 0;
 uint16_t conn = BLE_HS_CONN_HANDLE_NONE, svc_start = 0, svc_end = 0, rx_val = 0, tx_val = 0, rx_cccd = 0;
 unsigned adv_count = 0, notified = 0, notified_bytes = 0, writes = 0, connects = 0, disconnects = 0;
 bool adapter_seen = false, subscribed = false;
-unsigned ev_counts[40] = {};
+volatile bool connect_wanted = false;  // set when the state machine asks for a Connect
+
+SemaphoreHandle_t amux = nullptr;  // guards everything below; never held across a BLE call
+// The state machine and the parameter store are large; they live in PSRAM (internal RAM is short once Wi-Fi, Bluetooth
+// and the display are up). v1's owner-chosen fast profile (#127): medium group every second.
+Acquisition *acq_ptr = nullptr;
+ParameterStore *params_ptr = nullptr;
+inline Acquisition &A() { return *acq_ptr; }
+inline ParameterStore &P() { return *params_ptr; }
+std::uint64_t link_counter = 0, current_link = 0;
+std::optional<double> volts;
+std::uint64_t volts_ms = 0;
+
+std::uint64_t now_ms() { return static_cast<std::uint64_t>(esp_timer_get_time() / 1000); }
+
+struct Lock {
+    Lock() { xSemaphoreTake(amux, portMAX_DELAY); }
+    ~Lock() { xSemaphoreGive(amux); }
+};
 
 void start_scan();
 
 int on_cccd_written(uint16_t, const ble_gatt_error *error, ble_gatt_attr *, void *) {
     subscribed = error->status == 0;
     ESP_LOGI(TAG, "notifications %s (status %d)", subscribed ? "on" : "failed", error->status);
+    if (subscribed) {
+        Lock l;
+        current_link = ++link_counter;
+        P().begin_link(current_link);
+        A().link_up(current_link, now_ms());
+    }
     return 0;
 }
 
 int on_dsc(uint16_t conn_h, const ble_gatt_error *error, uint16_t, const ble_gatt_dsc *dsc, void *) {
-    ESP_LOGI(TAG, "descriptor status=%d", error->status);
     if (error->status == 0) {
-        // As v1 does: a configuration descriptor belongs to the closest preceding characteristic value.
+        // A configuration descriptor belongs to the closest preceding characteristic value (as v1 does).
         if (ble_uuid_u16(&dsc->uuid.u) == BLE_GATT_DSC_CLT_CFG_UUID16) {
             uint16_t owner = 0;
             for (uint16_t v : {rx_val, tx_val})
@@ -56,7 +88,6 @@ int on_dsc(uint16_t conn_h, const ble_gatt_error *error, uint16_t, const ble_gat
 }
 
 int on_chr(uint16_t conn_h, const ble_gatt_error *error, const ble_gatt_chr *chr, void *) {
-    ESP_LOGI(TAG, "characteristic status=%d", error->status);
     if (error->status == 0) {
         const uint16_t u = ble_uuid_u16(&chr->uuid.u);
         if (u == rx_notify) rx_val = chr->val_handle;
@@ -72,7 +103,6 @@ int on_chr(uint16_t conn_h, const ble_gatt_error *error, const ble_gatt_chr *chr
 }
 
 int on_svc(uint16_t conn_h, const ble_gatt_error *error, const ble_gatt_svc *svc, void *) {
-    ESP_LOGI(TAG, "service discovery status=%d", error->status);
     if (error->status == 0) {
         svc_start = svc->start_handle;
         svc_end = svc->end_handle;
@@ -82,25 +112,23 @@ int on_svc(uint16_t conn_h, const ble_gatt_error *error, const ble_gatt_svc *svc
     return 0;
 }
 
-int on_mtu(uint16_t conn_h, const ble_gatt_error *error, uint16_t mtu, void *) {
-    ESP_LOGI(TAG, "mtu status=%d mtu=%u", error->status, mtu);
+int on_mtu(uint16_t conn_h, const ble_gatt_error *, uint16_t, void *) {
     ble_uuid16_t svc_uuid = BLE_UUID16_INIT(adapter_service);
-    const int drc = ble_gattc_disc_svc_by_uuid(conn_h, &svc_uuid.u, on_svc, nullptr);
-    ESP_LOGI(TAG, "service discovery started rc=%d", drc);
+    ble_gattc_disc_svc_by_uuid(conn_h, &svc_uuid.u, on_svc, nullptr);
     return 0;
 }
 
 int gap_event(ble_gap_event *event, void *) {
-    if (event->type < 40) ++ev_counts[event->type];
     switch (event->type) {
     case BLE_GAP_EVENT_DISC: {
         ++adv_count;
+        if (!connect_wanted || conn != BLE_HS_CONN_HANDLE_NONE) break;
         ble_hs_adv_fields f;
         if (ble_hs_adv_parse_fields(&f, event->disc.data, event->disc.length_data) != 0) break;
         bool match = false;
         for (int i = 0; i < f.num_uuids16; ++i)
             if (ble_uuid_u16(&f.uuids16[i].u) == adapter_service) match = true;
-        if (match && conn == BLE_HS_CONN_HANDLE_NONE) {
+        if (match) {
             adapter_seen = true;
             ble_gap_disc_cancel();
             ble_gap_connect(own_addr_type, &event->disc.addr, 20000, nullptr, gap_event, nullptr);
@@ -113,27 +141,42 @@ int gap_event(ble_gap_event *event, void *) {
             ++connects;
             svc_start = svc_end = rx_val = tx_val = rx_cccd = 0;
             subscribed = false;
-            ESP_LOGI(TAG, "adapter connected");
-            if (ble_gattc_exchange_mtu(conn, on_mtu, nullptr) != 0) {
-                ble_gatt_error none{};
-                on_mtu(conn, &none, 23, nullptr);
-            }
+            connect_wanted = false;
+            if (ble_gattc_exchange_mtu(conn, on_mtu, nullptr) != 0) on_mtu(conn, nullptr, 23, nullptr);
         } else {
             ESP_LOGW(TAG, "connect failed status %d", event->connect.status);
+            {
+                Lock l;
+                A().connect_failed(now_ms());
+            }
+            connect_wanted = false;
             start_scan();
         }
         break;
-    case BLE_GAP_EVENT_DISCONNECT:
+    case BLE_GAP_EVENT_DISCONNECT: {
         conn = BLE_HS_CONN_HANDLE_NONE;
         subscribed = false;
         ++disconnects;
         ESP_LOGW(TAG, "adapter disconnected reason %d", event->disconnect.reason);
+        {
+            Lock l;
+            if (current_link) A().link_down(current_link, now_ms());
+            current_link = 0;
+        }
         start_scan();
         break;
-    case BLE_GAP_EVENT_NOTIFY_RX:
+    }
+    case BLE_GAP_EVENT_NOTIFY_RX: {
+        std::uint8_t buf[256];
+        std::uint16_t len = 0;
         ++notified;
-        notified_bytes += OS_MBUF_PKTLEN(event->notify_rx.om);
+        if (ble_hs_mbuf_to_flat(event->notify_rx.om, buf, sizeof buf, &len) == 0) {
+            notified_bytes += len;
+            Lock l;
+            if (current_link) A().notify(current_link, View(reinterpret_cast<const char *>(buf), len), now_ms());
+        }
         break;
+    }
     default:
         break;
     }
@@ -143,8 +186,8 @@ int gap_event(ble_gap_event *event, void *) {
 void start_scan() {
     ble_gap_disc_params p{};
     p.itvl = 0x50;    // 50 ms
-    p.window = 0x50;  // continuous
-    p.filter_duplicates = 0;
+    p.window = 0x30;  // as v1
+    p.filter_duplicates = 1;
     p.passive = 0;
     const int rc = ble_gap_disc(own_addr_type, BLE_HS_FOREVER, &p, gap_event, nullptr);
     if (rc != 0 && rc != BLE_HS_EALREADY) ESP_LOGW(TAG, "scan start rc=%d", rc);
@@ -162,32 +205,78 @@ void host_task(void *) {
     nimble_port_freertos_deinit();
 }
 
-// Once a second: one request to the adapter (a read of engine speed, mode 01 PID 0C), and a counter line every 5 s.
-void poll_task(void *) {
+// Drives the state machine: tick, then carry out what it asks. BLE calls are made with the lock released.
+void obd_task(void *) {
     unsigned last_adv = 0, last_notified = 0, last_writes = 0, tick = 0;
     for (;;) {
-        vTaskDelay(pdMS_TO_TICKS(1000));
-        if (subscribed && conn != BLE_HS_CONN_HANDLE_NONE && tx_val) {
-            static const uint8_t request[] = {'0', '1', '0', 'C', '\r'};
-            if (ble_gattc_write_flat(conn, tx_val, request, sizeof request, nullptr, nullptr) == 0) ++writes;
+        vTaskDelay(pdMS_TO_TICKS(50));
+        Action todo[4];
+        int n = 0;
+        {
+            Lock l;
+            const std::uint64_t now = now_ms();
+            A().tick(now);
+            while (n < 4) {
+                const Action a = A().next_action(now);
+                if (a.kind == ActionKind::None) break;
+                todo[n++] = a;
+            }
+            while (const auto e = A().take_parameter()) P().apply(*e, now);
+            while (const auto t = A().take_event())
+                if (t->metric == mfd::Metric::Voltage && t->reading.value && t->reading.quality == mfd::Quality::Valid) {
+                    volts = *t->reading.value;
+                    volts_ms = now;
+                }
         }
-        if (++tick % 5 == 0) {
-            ESP_LOGI(TAG, "adverts/5s=%u adapter_seen=%d link=%d connects=%u drops=%u writes/5s=%u notifies/5s=%u bytes=%u",
-                     adv_count - last_adv, adapter_seen ? 1 : 0, conn != BLE_HS_CONN_HANDLE_NONE ? 1 : 0, connects,
-                     disconnects, writes - last_writes, notified - last_notified, notified_bytes);
-            char evs[160] = "";
-            for (int t = 0; t < 40; ++t)
-                if (ev_counts[t] && t != BLE_GAP_EVENT_DISC) std::snprintf(evs + std::strlen(evs), sizeof evs - std::strlen(evs), " e%d=%u", t, ev_counts[t]);
-            ESP_LOGI(TAG, "gap events:%s", evs);
+        for (int i = 0; i < n; ++i) {
+            const Action &a = todo[i];
+            if (a.kind == ActionKind::Connect) {
+                connect_wanted = true;
+            } else if (a.kind == ActionKind::Drop) {
+                if (conn != BLE_HS_CONN_HANDLE_NONE) ble_gap_terminate(conn, BLE_ERR_REM_USER_CONN_TERM);
+            } else if (a.kind == ActionKind::Write) {
+                const bool sent = conn != BLE_HS_CONN_HANDLE_NONE && tx_val &&
+                                  ble_gattc_write_flat(conn, tx_val, a.wire.data(), static_cast<std::uint16_t>(a.wire.size()),
+                                                       nullptr, nullptr) == 0;
+                if (sent) {
+                    ++writes;
+                } else {
+                    Lock l;
+                    A().write_failed(a.link, now_ms());
+                }
+            }
+        }
+        if (++tick % 100 == 0) {  // every 5 s
+            Lock l;
+            ESP_LOGI(TAG, "state=%.*s link=%d connects=%u drops=%u writes/5s=%u notifies/5s=%u adverts/5s=%u timeouts=%u",
+                     static_cast<int>(name(A().state()).size()), name(A().state()).data(), conn != BLE_HS_CONN_HANDLE_NONE,
+                     connects, disconnects, writes - last_writes, notified - last_notified, adv_count - last_adv,
+                     static_cast<unsigned>(A().stats().timeouts));
             last_adv = adv_count;
             last_notified = notified;
             last_writes = writes;
         }
     }
 }
+
+std::optional<float> field_value(unsigned pid, std::uint64_t now) {
+    const ParameterEntry *e = P().find(pid);
+    if (!e || P().quality(*e, now) != mfd::Quality::Valid || e->field_count == 0 || !e->fields[0].known) return std::nullopt;
+    return static_cast<float>(e->fields[0].value);
+}
 }  // namespace
 
 void ble_scan_start() {
+    amux = xSemaphoreCreateMutex();
+    void *ma = heap_caps_malloc(sizeof(Acquisition), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    void *mp = heap_caps_malloc(sizeof(ParameterStore), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    if (!ma || !mp) {
+        ESP_LOGE(TAG, "OBD state memory not allocated");
+        return;
+    }
+    acq_ptr = new (ma) Acquisition(fast_profile());
+    params_ptr = new (mp) ParameterStore();
+    ESP_LOGI(TAG, "OBD state %u + %u bytes in PSRAM", static_cast<unsigned>(sizeof(Acquisition)), static_cast<unsigned>(sizeof(ParameterStore)));
     const int rc = nimble_port_init();
     if (rc != 0) {
         ESP_LOGE(TAG, "nimble init failed rc=%d", rc);
@@ -195,7 +284,26 @@ void ble_scan_start() {
     }
     ble_hs_cfg.sync_cb = on_sync;
     nimble_port_freertos_init(host_task);
-    xTaskCreate(poll_task, "blepoll", 3072, nullptr, 1, nullptr);
+    {
+        Lock l;
+        A().start(now_ms());
+    }
+    xTaskCreate(obd_task, "obd", 4096, nullptr, 3, nullptr);
 }
 
 BleLinkStats ble_scan_stats() { return BleLinkStats{conn != BLE_HS_CONN_HANDLE_NONE && subscribed, notified}; }
+
+ObdSnapshot ble_obd_snapshot() {
+    ObdSnapshot s;
+    if (!amux || !acq_ptr) return s;
+    Lock l;
+    const std::uint64_t now = now_ms();
+    s.rpm = field_value(0x0C, now);
+    s.speed_kmh = field_value(0x0D, now);
+    s.oil_c = field_value(0x5C, now);
+    if (volts && now - volts_ms < 3000) s.volts = static_cast<float>(*volts);
+    s.linked = conn != BLE_HS_CONN_HANDLE_NONE && subscribed;
+    const auto st = name(A().state());
+    std::snprintf(s.state, sizeof s.state, "%.*s", static_cast<int>(st.size()), st.data());
+    return s;
+}

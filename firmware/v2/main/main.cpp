@@ -11,6 +11,7 @@
 #include <cstring>
 
 #include "esp_event.h"
+#include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_netif.h"
 #include "esp_random.h"
@@ -279,15 +280,18 @@ void rtp_task(void *) {
     }
 }
 
-// Once a second: the OBD screen's values. Only drawn while that screen is up (display_show_obd ignores the call
-// otherwise). No OBD value is parsed yet, so every number shows "--".
+// Twice a second: the OBD screen's values. Only drawn while that screen is up (display_show_obd ignores the call otherwise).
 void obd_screen_task(void *) {
     for (;;) {
-        vTaskDelay(pdMS_TO_TICKS(1000));
-        const BleLinkStats b = ble_scan_stats();
+        vTaskDelay(pdMS_TO_TICKS(500));
+        const ObdSnapshot s = ble_obd_snapshot();
         char status[48];
-        std::snprintf(status, sizeof status, b.linked ? "adapter linked, %u replies" : "adapter not linked", b.notifications);
+        std::snprintf(status, sizeof status, "adapter %s", s.linked ? s.state : "not linked");
         ObdView v;
+        v.rpm = s.rpm;
+        v.speed_kmh = s.speed_kmh;
+        v.oil_c = s.oil_c;
+        v.volts = s.volts;
         v.status = status;
         display_show_obd(v);
     }
@@ -303,7 +307,8 @@ extern "C" void app_main(void) {
     have_key = make_key();
     start_wifi();
     ble_scan_start();
-    xTaskCreate(k1g_task, "k1g", 8192, nullptr, 5, nullptr);
-    xTaskCreate(rtp_task, "rtp", 6144, nullptr, 7, nullptr);
-    xTaskCreate(obd_screen_task, "obdscr", 3072, nullptr, 3, nullptr);
+    if (xTaskCreate(k1g_task, "k1g", 6144, nullptr, 5, nullptr) != pdPASS) ESP_LOGE(TAG, "task k1g not created: internal RAM low (free %u, largest %u)", static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)), static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)));
+    if (xTaskCreate(rtp_task, "rtp", 4096, nullptr, 7, nullptr) != pdPASS) ESP_LOGE(TAG, "task rtp not created: internal RAM low (free %u, largest %u)", static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)), static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)));
+    ESP_LOGI(TAG, "internal RAM before the last tasks: free %u, largest block %u", static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)), static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)));
+    if (xTaskCreate(obd_screen_task, "obdscr", 3072, nullptr, 3, nullptr) != pdPASS) ESP_LOGE(TAG, "task obdscr not created: internal RAM low (free %u, largest %u)", static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)), static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)));
 }
