@@ -681,20 +681,24 @@ void press_cb(lv_event_t *e) {
     if (code == LV_EVENT_PRESSED) {
         press_start_us = esp_timer_get_time();
         lv_indev_get_point(indev, &press_start_pt);
+        ESP_LOGI(TAG, "press at %d,%d", static_cast<int>(press_start_pt.x), static_cast<int>(press_start_pt.y));
     } else if (code == LV_EVENT_PRESSING && press_start_us) {
         lv_point_t p;
         lv_indev_get_point(indev, &p);
         const int dx = p.x - press_start_pt.x, dy = p.y - press_start_pt.y;
         if (dx * dx + dy * dy > 30 * 30) {  // the finger moved: a swipe, not a hold
+            ESP_LOGI(TAG, "press cancelled: moved to %d,%d", static_cast<int>(p.x), static_cast<int>(p.y));
             press_start_us = 0;
             return;
         }
         if (esp_timer_get_time() - press_start_us >= 4000000) {
             press_start_us = 0;
             const bool engine_running = latest.rpm && *latest.rpm > 0;
+            ESP_LOGI(TAG, "press held 4 s: engine_running=%d", engine_running ? 1 : 0);
             if (!engine_running) v2_maint_request_restart();
         }
     } else if (code == LV_EVENT_RELEASED || code == LV_EVENT_PRESS_LOST) {
+        if (press_start_us) ESP_LOGI(TAG, "press ended after %d ms (code %d)", static_cast<int>((esp_timer_get_time() - press_start_us) / 1000), static_cast<int>(code));
         press_start_us = 0;
     }
 }
