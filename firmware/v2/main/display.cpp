@@ -28,6 +28,8 @@
 extern "C" {
 #include "read_lcd_id_bsp.h"
 #include "touch_bsp.h"
+void maint_screen_create(void);        // maint_screen_v2.c
+void v2_maint_request_restart(void);  // maint_v2.c
 }
 
 static const char *TAG = "v2disp";
@@ -537,6 +539,7 @@ lv_obj_t *face_label(const lv_font_t *font) {
 lv_obj_t *face_icon() {
     lv_obj_t *img = lv_img_create(obj_parent());
     lv_obj_add_flag(img, LV_OBJ_FLAG_GESTURE_BUBBLE);
+    lv_obj_clear_flag(img, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_set_style_img_recolor_opa(img, LV_OPA_COVER, 0);
     lv_obj_add_flag(img, LV_OBJ_FLAG_HIDDEN);
     return img;
@@ -663,9 +666,41 @@ void refresh_tiles() {
     if (latest.data_lost) lv_obj_clear_flag(ecu_icon, LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(ecu_icon, LV_OBJ_FLAG_HIDDEN);
 }
 
+
+// ---- maintenance entry: a long press on the telemetry screen ----------------------------------------------------------------
+// As v1's gated long press: held about 4 s without moving, and not with the engine running (an RPM reading above zero).
+// A swipe moves the finger and never counts. The restart sets a one-shot flag and boots into maintenance (maint_v2.c).
+int64_t press_start_us = 0;
+lv_point_t press_start_pt{};
+
+void press_cb(lv_event_t *e) {
+    const lv_event_code_t code = lv_event_get_code(e);
+    lv_indev_t *indev = lv_indev_get_act();
+    if (code == LV_EVENT_PRESSED) {
+        press_start_us = esp_timer_get_time();
+        lv_indev_get_point(indev, &press_start_pt);
+    } else if (code == LV_EVENT_PRESSING && press_start_us) {
+        lv_point_t p;
+        lv_indev_get_point(indev, &p);
+        const int dx = p.x - press_start_pt.x, dy = p.y - press_start_pt.y;
+        if (dx * dx + dy * dy > 30 * 30) {  // the finger moved: a swipe, not a hold
+            press_start_us = 0;
+            return;
+        }
+        if (esp_timer_get_time() - press_start_us >= 4000000) {
+            press_start_us = 0;
+            const bool engine_running = latest.rpm && *latest.rpm > 0;
+            if (!engine_running) v2_maint_request_restart();
+        }
+    } else if (code == LV_EVENT_RELEASED || code == LV_EVENT_PRESS_LOST) {
+        press_start_us = 0;
+    }
+}
+
 void build_obd_screen() {
     obd_scr = new_screen();
     lv_obj_add_event_cb(obd_scr, gesture_cb, LV_EVENT_GESTURE, nullptr);
+    lv_obj_add_event_cb(obd_scr, press_cb, LV_EVENT_ALL, nullptr);
     build_parent = obd_scr;
     for (int i = 0; i < 4; ++i) {
         t_icon[i] = face_icon();
@@ -722,7 +757,7 @@ void touch_read_cb(lv_indev_drv_t *, lv_indev_data_t *data) {
 }
 }  // namespace
 
-void display_init() {
+void display_init(bool maintenance) {
     lcd_id = read_lcd_id();
     ESP_LOGI(TAG, "panel selector=0x%02x", lcd_id);
 
@@ -798,8 +833,12 @@ void display_init() {
     indev.type = LV_INDEV_TYPE_POINTER;
     indev.read_cb = touch_read_cb;
     lv_indev_drv_register(&indev);
-    build_nav_screen();
-    lv_scr_load(nav_scr);
+    if (maintenance) {
+        maint_screen_create();  // v2's maintenance screen, with the Wi-Fi QR code
+    } else {
+        build_nav_screen();
+        lv_scr_load(nav_scr);
+    }
     xTaskCreate(lvgl_task, "lvgl", 12 * 1024, nullptr, 2, nullptr);
 
     xSemaphoreTake(lvgl_mux, portMAX_DELAY);

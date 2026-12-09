@@ -50,3 +50,12 @@ CONFIG_ESP_WIFI_DYNAMIC_RX_BUFFER_NUM=64
 CONFIG_ESP_WIFI_RX_BA_WIN=16
 # No saved Wi-Fi calibration: nothing opens NVS here, so the radio calibrates in full each boot and logs no warning about it.
 CONFIG_ESP_PHY_CALIBRATION_AND_DATA_STORAGE=n
+# Maintenance mode (v1's server): rollback, a QR code on the maintenance screen, WPA2 only, a bigger TCP window for uploads.
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
+CONFIG_LV_USE_QRCODE=y
+CONFIG_ESP_WIFI_ENABLE_WPA3_SAE=n
+CONFIG_ESP_WIFI_ENABLE_SAE_PK=n
+CONFIG_ESP_WIFI_ENABLE_SAE_H2E=n
+CONFIG_ESP_WIFI_SOFTAP_SAE_SUPPORT=n
+CONFIG_LWIP_TCP_SND_BUF_DEFAULT=11680
+CONFIG_LWIP_TCP_WND_DEFAULT=11680

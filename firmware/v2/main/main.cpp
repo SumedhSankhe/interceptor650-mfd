@@ -27,6 +27,9 @@
 #include "display.hpp"
 #include "video.hpp"
 #include "mfd/k1g.hpp"
+#include "../../waveshare/main/maint_boot.h"
+
+extern "C" maint_boot_info v2_maint_boot_early(void);  // maint_v2.c
 
 static const char *TAG = "v2nav";
 
@@ -327,7 +330,16 @@ void health_task(void *) {
 }  // namespace
 
 extern "C" void app_main(void) {
-    ESP_LOGI(TAG, "v2 nav bench image");
+    ESP_LOGI(TAG, "v2 nav image");
+    // Maintenance first, as v1 does: a requested or freshly installed image boots into v1's maintenance server (its access point,
+    // page, upload and rollback) and starts nothing else: no K1G, no video, no Bluetooth.
+    const maint_boot_info maint = v2_maint_boot_early();
+    if (maint.mode != MFD_BOOT_NORMAL) {
+        ESP_LOGI(TAG, "maintenance boot (mode %d)", static_cast<int>(maint.mode));
+        display_init(true);
+        maint_server_start(maint);
+        return;
+    }
     // NVS is not opened on purpose: this image shares the v1 partition table (the nvs partition holds v1's phone bond), and
     // opening it costs about 24 KB of internal RAM, which this image cannot spare. The radio therefore calibrates in full at
     // every boot (CONFIG_ESP_PHY_CALIBRATION_AND_DATA_STORAGE=n), as it always did.

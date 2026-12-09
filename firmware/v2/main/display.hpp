@@ -7,7 +7,8 @@
 #include <optional>
 #include "mfd/k1g.hpp"
 
-void display_init();
+// maintenance = true builds the amber maintenance screen instead of the navigation screen (a maintenance boot).
+void display_init(bool maintenance = false);
 
 // Shows the navigation state. link = the phone is talking to the board; fresh = a navigation record arrived in the
 // last few seconds. Safe to call from any task; the text is only redrawn when it changes.
