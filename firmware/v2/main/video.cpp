@@ -8,6 +8,7 @@
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_timer.h"
+#include <atomic>
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
 #include "freertos/task.h"
@@ -28,6 +29,7 @@ bool au_open = false, au_damaged = false, need_idr = true;
 std::uint32_t au_ts = 0;
 int last_seq = -1;
 unsigned dropped = 0;
+std::atomic<bool> active{true}, resync{false};
 volatile unsigned queued = 0, au_bytes_max = 0;
 unsigned calls = 0, rc_fail = 0, out_pic = 0, res_fail = 0, size_fail = 0;
 int last_rc = 0;
@@ -176,6 +178,11 @@ void decoder_task(void *) {
         }
         Unit u{};
         if (xQueueReceive(queue, &u, pdMS_TO_TICKS(500)) != pdTRUE) continue;
+        if (resync.exchange(false)) wait_idr = true;
+        if (!active.load()) {
+            heap_caps_free(u.data);
+            continue;
+        }
         if (wait_idr && !has_idr(u.data, u.size)) {
             heap_caps_free(u.data);
             continue;
@@ -248,8 +255,19 @@ void video_start() {
     xTaskCreatePinnedToCore(decoder_task, "h264", 12 * 1024, nullptr, 5, nullptr, 1);
 }
 
+void video_set_active(bool on) {
+    if (on) resync = true;  // start again from a keyframe
+    active = on;
+}
+
 void video_push_rtp(const std::uint8_t *p, std::size_t size) {
     if (!au || size < 13 || (p[0] >> 6) != 2) return;
+    if (!active.load()) {
+        au_open = false;
+        au_len = 0;
+        last_seq = -1;
+        return;
+    }
     const bool marker = p[1] & 0x80;
     const int seq = (p[2] << 8) | p[3];
     const std::uint32_t ts = (std::uint32_t{p[4]} << 24) | (std::uint32_t{p[5]} << 16) | (std::uint32_t{p[6]} << 8) | p[7];

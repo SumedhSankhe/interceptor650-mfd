@@ -278,6 +278,20 @@ void rtp_task(void *) {
         }
     }
 }
+
+// Once a second: the OBD screen's values. Only drawn while that screen is up (display_show_obd ignores the call
+// otherwise). No OBD value is parsed yet, so every number shows "--".
+void obd_screen_task(void *) {
+    for (;;) {
+        vTaskDelay(pdMS_TO_TICKS(1000));
+        const BleLinkStats b = ble_scan_stats();
+        char status[48];
+        std::snprintf(status, sizeof status, b.linked ? "adapter linked, %u replies" : "adapter not linked", b.notifications);
+        ObdView v;
+        v.status = status;
+        display_show_obd(v);
+    }
+}
 }  // namespace
 
 extern "C" void app_main(void) {
@@ -291,4 +305,5 @@ extern "C" void app_main(void) {
     ble_scan_start();
     xTaskCreate(k1g_task, "k1g", 8192, nullptr, 5, nullptr);
     xTaskCreate(rtp_task, "rtp", 6144, nullptr, 7, nullptr);
+    xTaskCreate(obd_screen_task, "obdscr", 3072, nullptr, 3, nullptr);
 }

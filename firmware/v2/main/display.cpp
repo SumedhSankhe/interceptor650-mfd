@@ -1,6 +1,8 @@
 #include "display.hpp"
 #include "sdkconfig.h"
+#include "video.hpp"
 
+#include <atomic>
 #include <cassert>
 #include <cstdio>
 #include <cstring>
@@ -23,6 +25,7 @@
 
 extern "C" {
 #include "read_lcd_id_bsp.h"
+#include "touch_bsp.h"
 }
 
 static const char *TAG = "v2disp";
@@ -104,9 +107,11 @@ void lvgl_task(void *) {
 
 lv_obj_t *status_label, *turn_label, *dist_label, *eta_label, *left_label, *total_label;
 char shown[6][40];
+lv_obj_t *build_parent = nullptr;  // the screen whose labels are being created
 
 lv_obj_t *make_label(const lv_font_t *font, lv_color_t color, int y) {
-    lv_obj_t *l = lv_label_create(lv_scr_act());
+    lv_obj_t *l = lv_label_create(build_parent);
+    lv_obj_add_flag(l, LV_OBJ_FLAG_GESTURE_BUBBLE);
     lv_obj_set_style_text_font(l, font, 0);
     lv_obj_set_style_text_color(l, color, 0);
     lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
@@ -216,6 +221,96 @@ void set_video_layout(bool on) {
         place(left_label, &lv_font_montserrat_22, 110);
     }
 }
+
+// ---- screens: each is built when it is shown and deleted when it is left ---------------------------------------------
+enum class Screen { nav, obd };
+Screen current = Screen::nav;
+std::atomic<bool> nav_visible{true};
+lv_obj_t *nav_scr = nullptr, *obd_scr = nullptr;
+lv_obj_t *obd_title, *obd_rpm, *obd_speed, *obd_oil, *obd_volt, *obd_status;
+char obd_shown[6][40];
+
+lv_obj_t *new_screen() {
+    lv_obj_t *scr = lv_obj_create(nullptr);
+    lv_obj_set_style_bg_color(scr, lv_color_black(), 0);
+    lv_obj_set_style_bg_opa(scr, LV_OPA_COVER, 0);
+    lv_obj_set_style_border_width(scr, 0, 0);
+    lv_obj_clear_flag(scr, LV_OBJ_FLAG_SCROLLABLE);
+    return scr;
+}
+
+void switch_to(Screen s);
+
+void gesture_cb(lv_event_t *) {
+    const lv_dir_t dir = lv_indev_get_gesture_dir(lv_indev_get_act());  // as v1: an upward swipe goes to the next mode
+    if (dir == LV_DIR_TOP && current == Screen::nav) switch_to(Screen::obd);
+    else if (dir == LV_DIR_BOTTOM && current == Screen::obd) switch_to(Screen::nav);
+}
+
+void build_nav_screen() {
+    nav_scr = new_screen();
+    lv_obj_add_event_cb(nav_scr, gesture_cb, LV_EVENT_GESTURE, nullptr);
+    build_parent = nav_scr;
+    status_label = make_label(&lv_font_montserrat_16, lv_color_make(0x80, 0x80, 0x80), -175);
+    turn_label = make_label(&lv_font_montserrat_32, lv_color_white(), -100);
+    dist_label = make_label(&lv_font_montserrat_48, lv_color_make(0xFF, 0xB0, 0x00), -25);
+    eta_label = make_label(&lv_font_montserrat_32, lv_color_white(), 60);
+    left_label = make_label(&lv_font_montserrat_22, lv_color_white(), 110);
+    total_label = make_label(&lv_font_montserrat_22, lv_color_make(0x80, 0x80, 0x80), 145);
+    lv_label_set_text(status_label, "v2 nav: waiting for phone");
+    std::memset(shown, 0, sizeof shown);
+    canvas = nullptr;  // created again when the first picture arrives
+    video_layout = false;
+}
+
+void build_obd_screen() {
+    obd_scr = new_screen();
+    lv_obj_add_event_cb(obd_scr, gesture_cb, LV_EVENT_GESTURE, nullptr);
+    build_parent = obd_scr;
+    obd_title = make_label(&lv_font_montserrat_16, lv_color_make(0x80, 0x80, 0x80), -185);
+    obd_rpm = make_label(&lv_font_montserrat_48, lv_color_make(0xFF, 0xB0, 0x00), -100);
+    obd_speed = make_label(&lv_font_montserrat_32, lv_color_white(), -20);
+    obd_oil = make_label(&lv_font_montserrat_22, lv_color_white(), 50);
+    obd_volt = make_label(&lv_font_montserrat_22, lv_color_white(), 90);
+    obd_status = make_label(&lv_font_montserrat_16, lv_color_make(0x80, 0x80, 0x80), 165);
+    lv_label_set_text(obd_title, "OBD");
+    std::memset(obd_shown, 0, sizeof obd_shown);
+}
+
+// Runs in the LVGL task (a gesture event), which holds the LVGL lock. The screen left is deleted after the event returns.
+void switch_to(Screen s) {
+    if (s == current) return;
+    lv_obj_t *old = current == Screen::nav ? nav_scr : obd_scr;
+    current = s;
+    if (s == Screen::obd) {
+        nav_visible = false;
+        video_set_active(false);  // no decoding or drawing of the map while it is not on screen
+        build_obd_screen();
+        lv_scr_load(obd_scr);
+        nav_scr = nullptr;
+        canvas = nullptr;
+        video_layout = false;
+    } else {
+        build_nav_screen();
+        lv_scr_load(nav_scr);
+        obd_scr = nullptr;
+        nav_visible = true;
+        video_set_active(true);  // the decoder resumes at the next keyframe
+    }
+    lv_obj_del_async(old);
+    ESP_LOGI(TAG, "screen: %s", s == Screen::obd ? "obd" : "navigation");
+}
+
+void touch_read_cb(lv_indev_drv_t *, lv_indev_data_t *data) {
+    std::uint16_t x = 0, y = 0;
+    if (getTouch(&x, &y)) {  // raw panel coordinates, as v1 passes them
+        data->point.x = x;
+        data->point.y = y;
+        data->state = LV_INDEV_STATE_PRESSED;
+    } else {
+        data->state = LV_INDEV_STATE_RELEASED;
+    }
+}
 }  // namespace
 
 void display_init() {
@@ -288,14 +383,14 @@ void display_init() {
 
     lvgl_mux = xSemaphoreCreateMutex();
     assert(lvgl_mux);
-    lv_obj_set_style_bg_color(lv_scr_act(), lv_color_black(), 0);
-    status_label = make_label(&lv_font_montserrat_16, lv_color_make(0x80, 0x80, 0x80), -175);
-    turn_label = make_label(&lv_font_montserrat_32, lv_color_white(), -100);
-    dist_label = make_label(&lv_font_montserrat_48, lv_color_make(0xFF, 0xB0, 0x00), -25);
-    eta_label = make_label(&lv_font_montserrat_32, lv_color_white(), 60);
-    left_label = make_label(&lv_font_montserrat_22, lv_color_white(), 110);
-    total_label = make_label(&lv_font_montserrat_22, lv_color_make(0x80, 0x80, 0x80), 145);
-    lv_label_set_text(status_label, "v2 nav: waiting for phone");
+    Touch_Init();
+    static lv_indev_drv_t indev;
+    lv_indev_drv_init(&indev);
+    indev.type = LV_INDEV_TYPE_POINTER;
+    indev.read_cb = touch_read_cb;
+    lv_indev_drv_register(&indev);
+    build_nav_screen();
+    lv_scr_load(nav_scr);
     xTaskCreate(lvgl_task, "lvgl", 16 * 1024, nullptr, 2, nullptr);
 
     xSemaphoreTake(lvgl_mux, portMAX_DELAY);
@@ -308,7 +403,7 @@ void display_init() {
 }
 
 void display_show(const mfd::k1g::ActiveNav &nav, bool link, bool fresh) {
-    if (!lvgl_mux) return;
+    if (!lvgl_mux || !nav_visible) return;
     char turn[32] = "", dist[24] = "", eta[16] = "", left[24] = "", total[40] = "";
     const char *status = !link ? "v2 nav: waiting for phone" : (fresh ? "navigating" : "phone linked, no route");
     if (fresh) {
@@ -328,6 +423,10 @@ void display_show(const mfd::k1g::ActiveNav &nav, bool link, bool fresh) {
         if (nav.total_distance) std::snprintf(total, sizeof total, "%s to go", t);
     }
     if (xSemaphoreTake(lvgl_mux, pdMS_TO_TICKS(200)) != pdTRUE) return;
+    if (current != Screen::nav) {
+        xSemaphoreGive(lvgl_mux);
+        return;
+    }
     if (video_layout && esp_timer_get_time() - last_video_us > 3000000) set_video_layout(false);
     set_text(0, status_label, status);
     set_text(1, turn_label, turn);
@@ -355,11 +454,17 @@ std::uint16_t *display_video_back_buffer(int width, int height) {
 }
 
 void display_video_commit() {
-    if (!lvgl_mux || !vbuf[0]) return;
+    if (!lvgl_mux || !vbuf[0] || !nav_visible) return;
     const int back = vfront == 0 ? 1 : 0;
     if (xSemaphoreTake(lvgl_mux, pdMS_TO_TICKS(200)) != pdTRUE) return;
+    if (current != Screen::nav) {
+        xSemaphoreGive(lvgl_mux);
+        return;
+    }
     if (!canvas) {
-        canvas = lv_canvas_create(lv_scr_act());
+        canvas = lv_canvas_create(nav_scr);
+        lv_obj_add_flag(canvas, LV_OBJ_FLAG_GESTURE_BUBBLE);
+        lv_obj_clear_flag(canvas, LV_OBJ_FLAG_CLICKABLE);
         lv_obj_move_background(canvas);  // the text stays in front of the map
     }
     lv_canvas_set_buffer(canvas, vbuf[back], vw, vh, LV_IMG_CF_TRUE_COLOR);
@@ -369,5 +474,26 @@ void display_video_commit() {
     vfront = back;
     last_video_us = esp_timer_get_time();
     set_video_layout(true);
+    xSemaphoreGive(lvgl_mux);
+}
+
+void display_show_obd(const ObdView &v) {
+    if (!lvgl_mux || nav_visible) return;
+    char rpm[24], speed[24], oil[24], volt[24], status[48];
+    if (v.rpm) std::snprintf(rpm, sizeof rpm, "%.0f rpm", static_cast<double>(*v.rpm)); else std::snprintf(rpm, sizeof rpm, "-- rpm");
+    if (v.speed_kmh) std::snprintf(speed, sizeof speed, "%.0f km/h", static_cast<double>(*v.speed_kmh)); else std::snprintf(speed, sizeof speed, "-- km/h");
+    if (v.oil_c) std::snprintf(oil, sizeof oil, "oil %.0f C", static_cast<double>(*v.oil_c)); else std::snprintf(oil, sizeof oil, "oil -- C");
+    if (v.volts) std::snprintf(volt, sizeof volt, "%.1f V", static_cast<double>(*v.volts)); else std::snprintf(volt, sizeof volt, "-- V");
+    std::snprintf(status, sizeof status, "%s", v.status ? v.status : "");
+    if (xSemaphoreTake(lvgl_mux, pdMS_TO_TICKS(200)) != pdTRUE) return;
+    if (current == Screen::obd) {
+        lv_obj_t *labels[5] = {obd_rpm, obd_speed, obd_oil, obd_volt, obd_status};
+        const char *texts[5] = {rpm, speed, oil, volt, status};
+        for (int i = 0; i < 5; ++i) {
+            if (std::strncmp(obd_shown[i], texts[i], sizeof obd_shown[i]) == 0) continue;
+            std::snprintf(obd_shown[i], sizeof obd_shown[i], "%s", texts[i]);
+            lv_label_set_text(labels[i], texts[i]);
+        }
+    }
     xSemaphoreGive(lvgl_mux);
 }

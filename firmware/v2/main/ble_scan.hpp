@@ -4,3 +4,10 @@
 // access point streams video. It does not parse replies; it only counts traffic so the radio sharing can be measured.
 // No device addresses are logged.
 void ble_scan_start();
+
+// Link state for the OBD screen's status line. Replies are counted, not parsed, in this step.
+struct BleLinkStats {
+    bool linked = false;
+    unsigned notifications = 0;
+};
+BleLinkStats ble_scan_stats();

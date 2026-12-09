@@ -197,3 +197,5 @@ void ble_scan_start() {
     nimble_port_freertos_init(host_task);
     xTaskCreate(poll_task, "blepoll", 3072, nullptr, 1, nullptr);
 }
+
+BleLinkStats ble_scan_stats() { return BleLinkStats{conn != BLE_HS_CONN_HANDLE_NONE && subscribed, notified}; }
