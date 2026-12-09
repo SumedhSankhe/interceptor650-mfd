@@ -9,9 +9,10 @@
  *   node site/tools/check_browser.js --base http://127.0.0.1:8411/interceptor650-mfd/ \
  *       [--screenshots site/screenshots]
  *
- * Both pages are checked in every theme and viewport: no horizontal overflow, no console errors
+ * Every page is checked in every theme and viewport: no horizontal overflow, no console errors
  * or failed requests, every image decodes, keyboard access to the skip link and the mobile menu,
- * and theme and colourblind preferences that use the portfolio's localStorage keys.
+ * theme and colourblind preferences that use the portfolio's localStorage keys, and a navigation
+ * link to the ride log viewer (viewer.html). The viewer also has its heading and privacy line checked.
  *
  * The front page (index.html) must also keep to its content rules: five clips in the palette of
  * the theme, three plain facts with no links, no dates and no generation names, and
@@ -49,9 +50,19 @@ const VIEWS = [
     { name: 'mobile-small-colorblind', viewport: { width: 320, height: 640 }, scheme: 'light', storage: { colorblindMode: 'true' }, mobile: true },
 ];
 
+/** The ride log viewer: the shared checks, plus its heading and the statement that nothing is uploaded. */
+async function checkViewer(page, view, failures, shotName) {
+    await checkCommon(page, view, failures, shotName);
+    if (!(await page.locator('h1#viewer-title').count())) failures.push('viewer has no heading');
+    if (!(await page.locator('#dropzone input[type=file]').count())) failures.push('viewer has no file input');
+    const privacy = await page.textContent('.viewer-privacy');
+    if (!privacy || !privacy.includes('Nothing is uploaded')) failures.push('viewer does not state that nothing is uploaded');
+}
+
 const PAGES = [
     { name: 'front', path: '', check: checkFront },
     { name: 'how', path: 'how-it-works.html', check: checkDetail },
+    { name: 'viewer', path: 'viewer.html', check: checkViewer },
 ];
 
 // Front page content rule: no dates and no internal generation names in the visible copy.
@@ -111,6 +122,9 @@ async function checkCommon(page, view, failures, shotName) {
     if (state.theme !== expectedTheme) failures.push(`theme ${state.theme}, expected ${expectedTheme}`);
     if ((state.colorblind === 'true') !== (view.storage.colorblindMode === 'true')) failures.push('colorblind attribute mismatch');
     if (state.overflow > 0) failures.push(`horizontal overflow ${state.overflow}px`);
+
+    // The ride log viewer is reachable from every page's navigation.
+    if (!(await page.locator('#navLinks a[href="viewer.html"]').count())) failures.push('navigation has no link to viewer.html');
 
     // Load lazy images and confirm every image decodes.
     await page.evaluate(() => document.querySelectorAll('img[loading="lazy"]').forEach((img) => { img.loading = 'eager'; }));
