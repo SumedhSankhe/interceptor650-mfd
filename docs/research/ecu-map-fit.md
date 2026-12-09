@@ -311,3 +311,5 @@ Only one cold start and 7.8 min of idle with 4 blips. Not covered: sustained war
 ## Addendum 2026-12-08: first ride with the fast profile
 
 A 47-minute ride with the fast profile gave 1,052 s at 4,500 to 6,000 rpm but only 3 s above 5,500 rpm, and 500 `0103 = 4400` reads. They occur on overrun and at 55 % throttle or more. That updates interpretation 5. Tables and caveats: [ride record](../verification-ride-2026-12-08.md#map-fit-coverage-127-measured). `map_fit.py` counts 3 s per MAP sample, which overstates coverage about 3 times with the fast profile.
+
+The 2026-12-08 evening ride (LOG00076, 59 min) adds 630 s at 4,500 to 6,000 rpm, 9 s above 5,500 rpm, `0103 = 4400` in 21 % of reads (100 % at 55 % throttle or more) and a bank 1 short-term trim of −1.0 % at 4,500 to 5,500 rpm and 80 kPa or more. [Record](../verification-ride-2026-12-08.md#map-fit-coverage-evening-ride-log00076-127-measured). Region above 5,500 rpm stays thin on both rides; with the rider keeping below 6,500 rpm it may stay thin.
