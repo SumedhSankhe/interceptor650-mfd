@@ -11,6 +11,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
 #include "freertos/task.h"
+#include "mbedtls/base64.h"
 
 static const char *TAG = "v2video";
 
@@ -30,6 +31,10 @@ unsigned dropped = 0;
 volatile unsigned queued = 0, au_bytes_max = 0;
 unsigned calls = 0, rc_fail = 0, out_pic = 0, res_fail = 0, size_fail = 0;
 int last_rc = 0;
+int64_t dec_us = 0, conv_us = 0, commit_us = 0;
+unsigned timed = 0;
+bool dumped = false;
+constexpr bool dump_one_frame = false;  // bench aid: print one decoded picture to the console, once per boot
 unsigned last_out = 0, last_consume = 0, last_w = 0, last_h = 0;
 
 bool append(const std::uint8_t *p, std::size_t n) {
@@ -83,21 +88,60 @@ bool has_idr(const std::uint8_t *d, std::size_t n) {
 
 inline std::uint8_t clamp8(int v) { return static_cast<std::uint8_t>(v < 0 ? 0 : (v > 255 ? 255 : v)); }
 
-// I420 to RGB565 with the bytes swapped (LV_COLOR_16_SWAP), BT.601 limited range.
+// Roads-only look (owner request, 2026-12-08): the phone draws a detailed street map; the board keeps the roads, the
+// route, the rider marker, labels and highways, and blanks the rest. Rules were tuned on one dark-theme picture (bench,
+// iPhone, TripperDash++ App Store build) and are NOT verified on the light theme or other cities.
+constexpr bool roads_only = true;
+
+inline std::uint16_t pack565(int r, int g, int b) {
+    const std::uint16_t px = static_cast<std::uint16_t>(((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3));
+    return static_cast<std::uint16_t>((px << 8) | (px >> 8));  // bytes swapped (LV_COLOR_16_SWAP)
+}
+
+// I420 to RGB565, BT.601 limited range, one chroma sample shared by a pair of pixels.
 void convert(const std::uint8_t *yuv, int w, int h, std::uint16_t *out) {
     const std::uint8_t *Y = yuv, *U = yuv + w * h, *V = U + (w / 2) * (h / 2);
+    const std::uint16_t background = pack565(8, 8, 10), road = pack565(84, 86, 92);
     for (int y = 0; y < h; ++y) {
         const std::uint8_t *yr = Y + y * w, *ur = U + (y / 2) * (w / 2), *vr = V + (y / 2) * (w / 2);
         std::uint16_t *o = out + y * w;
-        for (int x = 0; x < w; ++x) {
-            const int c = yr[x] - 16, d = ur[x / 2] - 128, e = vr[x / 2] - 128;
-            const int r = clamp8((298 * c + 409 * e + 128) >> 8);
-            const int g = clamp8((298 * c - 100 * d - 208 * e + 128) >> 8);
-            const int b = clamp8((298 * c + 516 * d + 128) >> 8);
-            const std::uint16_t px = static_cast<std::uint16_t>(((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3));
-            o[x] = static_cast<std::uint16_t>((px << 8) | (px >> 8));
+        for (int x = 0; x < w; x += 2) {
+            const int d = ur[x / 2] - 128, e = vr[x / 2] - 128;
+            const int rv = 409 * e + 128, gv = -100 * d - 208 * e + 128, bu = 516 * d + 128;
+            const int sat = (d < 0 ? -d : d) > (e < 0 ? -e : e) ? (d < 0 ? -d : d) : (e < 0 ? -e : e);
+            for (int k = 0; k < 2; ++k) {
+                const int yy = yr[x + k], c = (yy - 16) * 298;
+                const int r = clamp8((c + rv) >> 8), g = clamp8((c + gv) >> 8), b = clamp8((c + bu) >> 8);
+                if (roads_only) {
+                    const bool keep = yy > 140 || (yy > 95 && sat < 22) || (b > r + 50 && b > g - 10 && yy > 60) ||
+                                      (r > 140 && g < 110 && b > 80);
+                    if (keep) o[x + k] = pack565(r, g, b);
+                    else if (yy < 30 && sat < 14 && d <= 3) o[x + k] = road;  // neutral dark: a road (the sky is blue-tinted)
+                    else o[x + k] = background;
+                } else {
+                    o[x + k] = pack565(r, g, b);
+                }
+            }
         }
     }
+}
+
+// One-time bench aid: print one decoded picture (I420, base64) between markers so a PC script can rebuild it. The picture
+// is the rider's own map; the console log that holds it stays in the private folder.
+void dump_frame(const std::uint8_t *yuv, int w, int h) {
+    const std::size_t total = static_cast<std::size_t>(w) * h * 3 / 2;
+    std::printf("\nFRAME-BEGIN %d %d\n", w, h);
+    unsigned char line[160];
+    for (std::size_t off = 0; off < total; off += 96) {
+        const std::size_t n = total - off < 96 ? total - off : 96;
+        std::size_t olen = 0;
+        mbedtls_base64_encode(line, sizeof line, &olen, yuv + off, n);
+        line[olen] = 0;
+        std::printf("F %s\n", reinterpret_cast<char *>(line));
+        if ((off / 96) % 40 == 39) vTaskDelay(1);  // let other tasks run during the long print
+    }
+    std::printf("FRAME-END\n");
+    std::fflush(stdout);
 }
 
 void decoder_task(void *) {
@@ -117,10 +161,15 @@ void decoder_task(void *) {
         {
             const int64_t tnow = esp_timer_get_time();
             if (tnow - window >= 3000000) {
-                ESP_LOGI(TAG, "queued=%u dropped=%u au_max=%u | calls=%u rc_fail=%u pictures=%u res_fail=%u size_fail=%u | last rc=%d consume=%u out=%u res=%ux%u | busy=%lld%% free_psram=%u",
+                ESP_LOGI(TAG, "queued=%u dropped=%u au_max=%u | calls=%u rc_fail=%u pictures=%u res_fail=%u size_fail=%u | last rc=%d consume=%u out=%u res=%ux%u | busy=%lld%% ms/pic decode=%u convert=%u commit=%u free_psram=%u",
                          queued, dropped, au_bytes_max, calls, rc_fail, out_pic, res_fail, size_fail, last_rc, last_consume,
                          last_out, last_w, last_h, static_cast<long long>(busy_us * 100 / (tnow - window)),
+                         timed ? static_cast<unsigned>(dec_us / timed / 1000) : 0u,
+                         timed ? static_cast<unsigned>(conv_us / timed / 1000) : 0u,
+                         timed ? static_cast<unsigned>(commit_us / timed / 1000) : 0u,
                          static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_SPIRAM)));
+                dec_us = conv_us = commit_us = 0;
+                timed = 0;
                 busy_us = 0;
                 window = tnow;
             }
@@ -140,7 +189,9 @@ void decoder_task(void *) {
             esp_h264_dec_out_frame_t out{};
             in.raw_data.buffer = u.data + off;
             in.raw_data.len = static_cast<std::uint32_t>(u.size - off);
+            const int64_t td0 = esp_timer_get_time();
             const esp_h264_err_t rc = esp_h264_dec_process(dec, &in, &out);
+            dec_us += esp_timer_get_time() - td0;
             ++calls;
             last_rc = rc;
             last_consume = in.consume;
@@ -161,9 +212,18 @@ void decoder_task(void *) {
                     last_w = res.width;
                     last_h = res.height;
                     if (std::uint16_t *dst = display_video_back_buffer(res.width, res.height)) {
+                        const int64_t tc0 = esp_timer_get_time();
                         convert(out.outbuf, res.width, res.height, dst);
+                        const int64_t tc1 = esp_timer_get_time();
                         display_video_commit();
+                        conv_us += tc1 - tc0;
+                        commit_us += esp_timer_get_time() - tc1;
+                        ++timed;
                         ++decoded;
+                        if (dump_one_frame && decoded >= 100 && !dumped) {
+                            dumped = true;
+                            dump_frame(out.outbuf, res.width, res.height);
+                        }
                     }
                 } else {
                     ++res_fail;
