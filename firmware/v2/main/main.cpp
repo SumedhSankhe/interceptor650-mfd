@@ -302,6 +302,28 @@ void obd_screen_task(void *) {
         display_show_obd(v);
     }
 }
+
+// Soak-test aid: one line every 10 s with the memory figures and the least stack ever left in each task, so a leak or a
+// stack that is too small shows up over time. Nothing private is in it.
+void health_task(void *) {
+    static const char *names[] = {"k1g", "rtp", "lvgl", "obd", "h264", "obdscr", "nimble_host", "main"};
+    for (;;) {
+        vTaskDelay(pdMS_TO_TICKS(10000));
+        char stacks[160] = "";
+        for (const char *n : names) {
+            TaskHandle_t t = xTaskGetHandle(n);
+            if (t) std::snprintf(stacks + std::strlen(stacks), sizeof stacks - std::strlen(stacks), " %s=%u", n,
+                                 static_cast<unsigned>(uxTaskGetStackHighWaterMark(t)));
+        }
+        ESP_LOGI(TAG, "health up=%us int_free=%u int_min=%u int_largest=%u psram_free=%u psram_min=%u stack_left:%s",
+                 static_cast<unsigned>(esp_timer_get_time() / 1000000),
+                 static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)),
+                 static_cast<unsigned>(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL)),
+                 static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)),
+                 static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_SPIRAM)),
+                 static_cast<unsigned>(heap_caps_get_minimum_free_size(MALLOC_CAP_SPIRAM)), stacks);
+    }
+}
 }  // namespace
 
 extern "C" void app_main(void) {
@@ -316,5 +338,6 @@ extern "C" void app_main(void) {
     if (xTaskCreate(k1g_task, "k1g", 6144, nullptr, 5, nullptr) != pdPASS) ESP_LOGE(TAG, "task k1g not created: internal RAM low (free %u, largest %u)", static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)), static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)));
     if (xTaskCreate(rtp_task, "rtp", 4096, nullptr, 7, nullptr) != pdPASS) ESP_LOGE(TAG, "task rtp not created: internal RAM low (free %u, largest %u)", static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)), static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)));
     ESP_LOGI(TAG, "internal RAM before the last tasks: free %u, largest block %u", static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)), static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)));
-    if (xTaskCreate(obd_screen_task, "obdscr", 3072, nullptr, 3, nullptr) != pdPASS) ESP_LOGE(TAG, "task obdscr not created: internal RAM low (free %u, largest %u)", static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)), static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)));
+    if (xTaskCreate(health_task, "health", 3072, nullptr, 1, nullptr) != pdPASS) ESP_LOGE(TAG, "task health not created");
+    if (xTaskCreate(obd_screen_task, "obdscr", 4608, nullptr, 3, nullptr) != pdPASS) ESP_LOGE(TAG, "task obdscr not created: internal RAM low (free %u, largest %u)", static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)), static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)));
 }
