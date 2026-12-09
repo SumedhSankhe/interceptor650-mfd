@@ -816,10 +816,6 @@ p + p {
     object-fit: cover;
 }
 
-.gallery figure.contain img {
-    object-fit: contain;
-}
-
 .gallery figcaption {
     padding: 0.9rem 1rem 1rem;
     font-size: 0.875rem;
@@ -1697,7 +1693,6 @@ footer p + p {
     text-align: center;
 }
 
-/* Renders and photos are separate groups: one row of three, one row of four. */
 .gallery-label {
     font-size: 0.8125rem;
     font-family: var(--mono);
@@ -1712,10 +1707,6 @@ footer p + p {
 }
 
 @media (min-width: 961px) {
-    .gallery-renders {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-
     .gallery-photos {
         grid-template-columns: repeat(4, minmax(0, 1fr));
     }

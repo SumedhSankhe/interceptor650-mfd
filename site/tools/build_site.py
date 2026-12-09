@@ -52,11 +52,8 @@ ASSETS = {
     "assets/img/startup-animation.gif": "docs/media/startup-animation.gif",
     "assets/evidence/board-component-side.jpg": "docs/evidence/waveshare-board/board-component-side.jpg",
     "assets/evidence/tripper-navigation-bench.jpg": "docs/evidence/2026-11-28/tripper-navigation-bench.jpg",
-    "assets/evidence/ecu-dual-connectors.jpg": "docs/evidence/2026-11-28/ecu-dual-connectors.jpg",
+    "assets/evidence/board-between-gauges.jpg": "docs/evidence/board-on-gauges/board-between-gauges.jpg",
     "assets/evidence/diagnostic-connector-face.jpg": "docs/evidence/2026-11-28/diagnostic-connector-face.jpg",
-    "assets/renders/gallery-active-hybrid.png": "simulator/design_gallery/screenshots/active-hybrid.png",
-    "assets/renders/gallery-combined-degraded.png": "simulator/design_gallery/screenshots/combined-degraded.png",
-    "assets/renders/runtime-degraded.png": "simulator/screenshots/phase-1d/runtime-degraded.png",
 }
 EXCLUDED = {"tools", "screenshots", "README.md"}
 SIMULATED_MARKERS = ("synthetic data", "MOCK ONLY")
