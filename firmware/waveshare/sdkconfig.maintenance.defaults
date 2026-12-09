@@ -31,3 +31,5 @@ CONFIG_ESP_WIFI_ENABLE_WPA3_OWE_STA=n
 CONFIG_LWIP_TCP_SND_BUF_DEFAULT=11680
 CONFIG_LWIP_TCP_WND_DEFAULT=11680
 CONFIG_LWIP_MAX_SOCKETS=6
+# The QR code on the maintenance screen (maint_screen.c) joins the Wi-Fi in one tap. The widget is created only in a maintenance boot.
+CONFIG_LV_USE_QRCODE=y
