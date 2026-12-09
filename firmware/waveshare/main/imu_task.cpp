@@ -13,6 +13,7 @@
 #include "freertos/task.h"
 #include "esp_heap_caps.h"
 #include "i2c_bus.h"
+#include "task_psram.h"
 #include "imu_mem.h"
 #include "mfd/imu.hpp"
 #include <cstring>
@@ -25,7 +26,15 @@ namespace {
 using namespace mfd::imu;
 constexpr const char *TAG = "imu";
 constexpr i2c_port_t port = I2C_NUM_0;
-constexpr TickType_t transfer_timeout = pdMS_TO_TICKS(20);
+// v2 raises the I2C transfer timeout: a timed-out transfer makes the IDF driver reset the controller while its interrupt handler is
+// still running, which panicked core 0 (interrupt watchdog, 2026-12-09). An ordinary transfer takes well under a millisecond.
+#ifndef MFD_IMU_I2C_TIMEOUT_MS
+#define MFD_IMU_I2C_TIMEOUT_MS 20
+#endif
+constexpr TickType_t transfer_timeout = pdMS_TO_TICKS(MFD_IMU_I2C_TIMEOUT_MS);
+#ifndef MFD_IMU_PRIORITY
+#define MFD_IMU_PRIORITY 3
+#endif
 constexpr int bus_wait_ms = 20;
 constexpr unsigned probe_attempts = 3;
 constexpr unsigned probe_gap_ms = 200;
@@ -64,18 +73,19 @@ public:
 // imu_log tasks since the previous call, from FreeRTOS run-time statistics.
 void log_task_cpu() {
     static TaskStatus_t tasks[48];
-    static uint32_t last_imu, last_log, last_total;
-    uint32_t total = 0;
+    using rt_t = configRUN_TIME_COUNTER_TYPE;  // 32 bit in v1, 64 bit where CONFIG_FREERTOS_RUN_TIME_COUNTER_TYPE_U64 is set (v2)
+    static rt_t last_imu, last_log, last_total;
+    rt_t total = 0;
     const UBaseType_t n = uxTaskGetSystemState(tasks, 48, &total);
-    uint32_t imu = 0, log = 0, idle0 = 0, idle1 = 0;
-    static uint32_t last_idle0, last_idle1;
+    rt_t imu = 0, log = 0, idle0 = 0, idle1 = 0;
+    static rt_t last_idle0, last_idle1;
     for (UBaseType_t i = 0; i < n; ++i) {
         if (!strcmp(tasks[i].pcTaskName, "imu")) imu = tasks[i].ulRunTimeCounter;
         else if (!strcmp(tasks[i].pcTaskName, "imu_log")) log = tasks[i].ulRunTimeCounter;
         else if (!strcmp(tasks[i].pcTaskName, "IDLE0")) idle0 = tasks[i].ulRunTimeCounter;
         else if (!strcmp(tasks[i].pcTaskName, "IDLE1")) idle1 = tasks[i].ulRunTimeCounter;
     }
-    const uint32_t dt = total - last_total;
+    const rt_t dt = total - last_total;
     if (dt) ESP_LOGI(TAG, "cpu imu_permille_of_one_core=%u imu_log_permille_of_one_core=%u idle0_permille=%u idle1_permille=%u window_us=%u",
                      static_cast<unsigned>(1000ULL * (imu - last_imu) / dt), static_cast<unsigned>(1000ULL * (log - last_log) / dt),
                      static_cast<unsigned>(1000ULL * (idle0 - last_idle0) / dt), static_cast<unsigned>(1000ULL * (idle1 - last_idle1) / dt),
@@ -198,7 +208,16 @@ extern "C" void imu_start(void) {
 #endif
     ESP_LOGI(TAG, "config delay_start=%d psram_data=%d psram_iobuf=%d", MFD_IMU_DELAY_START, MFD_IMU_PSRAM_DATA, MFD_IMU_PSRAM_IOBUF);
     // Priority 3, as the Bluetooth workers; the task blocks on the I2C driver, so its CPU time is short bursts.
-    if (xTaskCreate(sampler, "imu", 4096, nullptr, 3, nullptr) != pdPASS) {
+    // The sampler's stack is in internal RAM in every image, v2 included. It is the one task that calls the IDF I2C driver, whose interrupt
+    // handler and recovery path then ran against a PSRAM stack: with that stack in PSRAM, core 0 took interrupt-watchdog panics inside the
+    // I2C interrupt handler (twice in 7 minutes on 2026-12-09, v1 saw one in two runs on 2026-12-07). Only the writer's stack is in PSRAM.
+    constexpr uint32_t sampler_stack = 4096;
+#ifdef MFD_IMU_CORE
+    // v2: pinned and above the video decoder's priority (5), so the decoder cannot hold the sampler off and make it miss samples.
+    if (xTaskCreatePinnedToCore(sampler, "imu", sampler_stack, nullptr, MFD_IMU_PRIORITY, nullptr, MFD_IMU_CORE) != pdPASS) {
+#else
+    if (xTaskCreate(sampler, "imu", sampler_stack, nullptr, MFD_IMU_PRIORITY, nullptr) != pdPASS) {
+#endif
         ESP_LOGE(TAG, "state=missing sampler task not created");
         probe_state.store(ImuProbeMissing);
         return;

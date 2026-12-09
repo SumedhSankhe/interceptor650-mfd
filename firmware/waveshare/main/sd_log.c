@@ -26,12 +26,18 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "sd_card.h"
+#include "task_psram.h"
 #include "esp_rom_crc.h"
 #include "mbedtls/base64.h"
 #ifdef MFD_HEALTH_LOG
 #include "esp_vfs_fat.h"
 #endif
 
+#ifdef MFD_TASK_STACK_PSRAM
+#define SD_LOG_STACK 6144  // the stack is in PSRAM there, so it is generous (a stack overflow damages the neighbouring stack)
+#else
+#define SD_LOG_STACK 4096
+#endif
 #define RING_SIZE (128 * 1024)
 #define CHUNK 8192
 #define DRAIN_MS 500
@@ -284,7 +290,7 @@ void sd_log_start(void) {
     stdout = tee;
     esp_log_set_vprintf(tee_vprintf);
     capture = true;
-    xTaskCreate(writer, "sd_log", 4096, NULL, 1, NULL);
+    MFD_TASK_CREATE(writer, "sd_log", SD_LOG_STACK, NULL, 1, NULL);
 }
 
 bool sd_log_active(void) { return active; }
@@ -417,7 +423,7 @@ bool sd_log_command(const char *argument) {
     if (sending)
         return true;
     sending = true;
-    if (xTaskCreate(transfer_task, "sd_get", 6144, (void *)(intptr_t)(ls ? 1 : 2), 1, NULL) != pdPASS)
+    if (MFD_TASK_CREATE(transfer_task, "sd_get", 6144, (void *)(intptr_t)(ls ? 1 : 2), 1, NULL) != pdPASS)
         sending = false;
     return true;
 }
