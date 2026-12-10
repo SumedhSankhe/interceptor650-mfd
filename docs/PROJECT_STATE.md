@@ -17,7 +17,7 @@ Answers the open question of the [2026-12-08 ride](#first-ride-with-the-ride-ima
 
 **Release.** `v0.1.1` was tagged at `f85000e` by the owner's instruction and the workflow made a draft pre-release; all 10 files in its zip pass `SHA256SUMS`. The owner publishes it as a full release ([releases](releases.md), #173). It is not run on the board as a package.
 
-**Board slots now.** `factory`: `v0.1.1` (no core dump; the earlier dirty v0.1.0 app was backed up). `ota_0`: `live-coredump-test`. `ota_1`: v2 build, untouched. `ota_2`: the core-dump `live`, running. The `coredump` partition holds the 31,172 B test dump; the next real crash overwrites it.
+**Board slots now (2026-12-10).** `factory`: `v0.1.1` (no core dump; the earlier dirty v0.1.0 app was backed up). `ota_0`: `live-coredump-test` (an older build, from before it was merged as #176). `ota_1`: v2 build, untouched. `ota_2`: `live` built from `main` at `a254ca1` (`v0.1.1-5-ga254ca1da23c`, ELF SHA-256 `2c219ee8…`), flashed app-only over USB, hash verified, boots from `ota_2` with the dump found at start-up. The test dump was erased, so the `coredump` partition is empty.
 
 Other documents still describe the gap as 0x620000 to 0x7FFFFF (`research/did-scanner.md`, `verification-wifi-maintenance.md`, `verification-parallel-links.md`); they are not updated here.
 
