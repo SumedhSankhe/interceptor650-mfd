@@ -32,6 +32,10 @@
 #include "services/gap/ble_svc_gap.h"
 #include "services/gatt/ble_svc_gatt.h"
 #include "cts_bench.h"
+#ifdef MFD_LIVE_COREDUMP_TEST
+#include "live_coredump_test.h" // test-only console commands; the #line after each insertion keeps __LINE__ as in live
+#endif
+#line 35
 #ifdef MFD_OBD_PHONE
 #include "boot_switch.h"
 #ifdef MFD_MAINTENANCE
@@ -1114,6 +1118,11 @@ static esp_err_t command(char *line) {
     if (!strcmp(line, "live") || !strcmp(line, "scanner"))
         return boot_switch(line);
 #endif
+#ifdef MFD_LIVE_COREDUMP_TEST
+    if (!strcmp(line, "crash") || !strcmp(line, "dump"))
+        return coredump_test_command(line, argument);
+#endif
+#line 1117
 #ifdef MFD_MAINTENANCE
     // Wi-Fi maintenance mode (#116): `maint` restarts into it; `maint pass <8-63 characters>` stores the access point
     // password (`maint pass` alone clears it, and a random one is shown on the screen at each maintenance boot).
@@ -1220,6 +1229,10 @@ static void console(void *param) {
     size_t used = 0;
     bool discard = false;
     printf("CTS boot us=%lld\n", (long long)esp_timer_get_time());
+#ifdef MFD_LIVE_COREDUMP_TEST
+    coredump_test_boot_line();
+#endif
+#line 1223
     for (;;) {
         char ch;
         if (usb_serial_jtag_read_bytes(&ch, 1, portMAX_DELAY) != 1)

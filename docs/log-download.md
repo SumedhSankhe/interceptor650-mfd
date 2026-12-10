@@ -96,6 +96,41 @@ Before the core-dump `live` is flashed, `coredump-test` proves the mechanism on 
 
 If the board will not answer on the console in `coredump-test`, erasing otadata (`python -m esptool --chip esp32s3 -p <port> erase-region 0x310000 0x2000`) boots the `factory` slot, which is the way out; the next `scanner` or Wi-Fi update writes otadata again. Record the app version, the `elf=` hash, the `CDT config` line and the decoded backtrace in a verification record. The procedure has not been run on the board yet.
 
+## Proving the core dump on the real image (`live-coredump-test`)
+
+`firmware/build.sh live-coredump-test` is `live` (same options and sdkconfig layers, including `sdkconfig.coredump.defaults`) plus `-DMFD_LIVE_COREDUMP_TEST=ON`, which adds USB console commands that crash the board on purpose. It is a bench variant, local only, not built by CI: test only, never distribute, never ride with it. `live` itself does not contain the commands (`MFD_LIVE_COREDUMP_TEST` is OFF by default and nothing is compiled in).
+
+Console commands (USB console, one line each, same port as `scanner` and `live`):
+
+| Command | Effect |
+| --- | --- |
+| `crash wdt` | Disables interrupts on the console task's core and spins in `mfd_test_int_wdt_spin`, so the interrupt watchdog (`INT_WDT`) fires. |
+| `crash wdt1` | The same spin from a task pinned to core 1. |
+| `crash abort` | Calls `abort()` from `mfd_test_abort`. |
+| `dump info` | One `CDT ...` line each for `esp_core_dump_image_check()`, `esp_core_dump_image_get()` (address, size), the crashed task and PC, and the backtrace addresses of `esp_core_dump_get_summary()`. |
+| `dump erase` | `esp_core_dump_image_erase()`. |
+
+The boot prints `CDT test-build coredump_test=1`, so the log shows it is the test build.
+
+Procedure (owner's bench, with the owner's agreement; the board is flashed and reset by hand):
+
+1. Flash the test app only to `ota_0` at 0x320000 (the scanner slot; the app must fit the 3 MiB slot, see the build's manifest for the size). `live` stays in the factory slot. Do not erase the NVS or the `coredump` partition.
+2. From the running `live`, send `scanner`: it selects `ota_0` as the next boot and restarts into the test build (the log shows `CDT test-build coredump_test=1`).
+3. Send `dump info`. Record the lines (a blank or invalid image is expected before the first crash; `dump erase` first if an old dump is present).
+4. Send `crash wdt`. The board resets by itself after the interrupt watchdog fires; wait for the new boot (`CDT test-build` line).
+5. Send `dump info` again and record the `CDT` lines.
+6. Read the partition and decode it against the ELF of this exact build:
+
+   ```sh
+   python -m esptool --chip esp32s3 -p <port> read-flash 0x620000 0x40000 coredump.bin
+   esp-coredump --chip esp32s3 info_corefile --core coredump.bin --core-format raw interceptor650_mfd.elf
+   ```
+
+7. Repeat with `crash wdt1` and `crash abort` if wanted, then `dump erase`.
+8. Send `live` to return to the factory slot. The test build in `ota_0` stays off the bike; erase it or flash the `scanner` image over it when done.
+
+Record the version, the `elf=` hash, the `CDT` lines and the decoded backtrace in the verification record. Nothing here has been run on the board by the author of this section.
+
 ## Rules (from the handoff)
 
 - Do not fetch a file that is still being written if you need it complete.
