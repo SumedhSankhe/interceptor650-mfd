@@ -68,9 +68,37 @@ Reading the partition resets the board into the ROM loader, so ask the owner fir
 
 Not measured yet: a real dump from this image, how long the dump takes before the reset, and whether an `INT_WDT` dump decodes to a useful backtrace (the other core is reported from its saved registers). The first test has to be a deliberate panic on the bench, with the owner's agreement.
 
+### Testing core dump on the bench (`coredump-test`)
+
+Before the core-dump `live` is flashed, `coredump-test` proves the mechanism on this board: a console-only image (no display, radios, SD card or ECU) that panics on command. It is a local bench image, never distributed and not in the CI allowlist. It runs from the `ota_0` slot (0x320000, 3 MiB), the slot the `scanner` image uses, and is built with the same layers as `live` for the watchdog and core dump (`sdkconfig.defaults;sdkconfig.coredump.defaults`), so INT_WDT is 800 ms with CPU1 checked, as in `live`. The partition table with the `coredump` partition must already be on the board.
+
+1. Build `firmware/build.sh coredump-test`. Flash only the app, with the board's own port (this does not touch `nvs`, `otadata` or the other slots):
+
+   ```sh
+   python -m esptool --chip esp32s3 -p <port> write-flash 0x320000 firmware/waveshare/builds/coredump-test/interceptor650_mfd.bin
+   ```
+
+   The board resets into the app that otadata names (`live`, unchanged).
+2. In the running `live`, type `scanner` on the USB console. It remembers the running slot and selects `ota_0`; the board restarts into `coredump-test`, which confirms itself at once (the rollback bootloader would otherwise return to `live` at the next reset, which is every crash). The boot prints `CDT boot slot=ota_0 reset=...`, `CDT app version=... elf=...`, `CDT config ...` (check `coredump_to_flash=1 int_wdt_ms=800 int_wdt_cpu1=1`), `CDT partition coredump offset=0x620000 size=0x40000` and a first `CDT dump valid=...` line.
+3. `dump info` on a clean boot. `valid=0` with an error in `check=` is expected on an empty partition (the exact error code is not verified). If an old dump is reported, run `dump erase` (erases only the `coredump` partition) and check again.
+4. `crash wdt`. The image prints `CDT crash=int_wdt core=N ...`, masks interrupts on that core and spins in `crash_int_wdt_spin`; about 800 ms later INT_WDT fires, the dump is written and the board resets. `crash wdt1` does the same from a task pinned to core 1.
+5. After the reset the boot reports the dump before the prompt: `CDT boot ... reset=int_wdt`, then `CDT dump valid=1 check=ESP_OK address=0x620000 size=<bytes>`, then the crashed task, PC and backtrace addresses. Run `dump info` again for the same lines.
+6. Read the whole partition back and decode it against the ELF of this exact build (`firmware/waveshare/builds/coredump-test/interceptor650_mfd.elf`), as in the section above:
+
+   ```sh
+   python -m esptool --chip esp32s3 -p <port> read-flash 0x620000 0x40000 coredump.bin
+   esp-coredump --chip esp32s3 info_corefile --core coredump.bin --core-format raw interceptor650_mfd.elf
+   ```
+
+   Good result: the decoded panic reason is the interrupt watchdog (`Interrupt wdt timeout on CPU0` or `CPU1`), the crashed task is `cdt_console` (or `crash_wdt1`) and its backtrace and PC are in `crash_int_wdt_spin`. The other core is reported from its saved registers. The `CDT dump` summary line gives the same task and PC without the tool; look the addresses up with `xtensa-esp32s3-elf-addr2line -pfiaC -e interceptor650_mfd.elf <address>`.
+7. Other panic types, one at a time, each followed by a reset, `dump info` and the read-back: `crash abort` (`crash_abort`), `crash null` (a store to address 0 in `crash_null_deref`) and `crash stack` (a 1536 B task that recurses in `crash_stack_recurse` until the FreeRTOS stack canary trips). The stack overflow may corrupt a neighbouring block before it is caught, so a different crash is possible; it is the least predictable of the four.
+8. The way back: type `live`. It selects `ota_2` explicitly with `esp_ota_set_boot_partition` and restarts; otadata is not erased (that would boot the `factory` slot). It sets the same `ret_slot` and `reselect` flags in `live`'s NVS namespace that `scanner` and the scanner's `live` use, so `live` confirms `ota_2` at its start and boots normally, without a maintenance boot. If `ota_2` holds no valid image it refuses and stays.
+
+If the board will not answer on the console in `coredump-test`, erasing otadata (`python -m esptool --chip esp32s3 -p <port> erase-region 0x310000 0x2000`) boots the `factory` slot, which is the way out; the next `scanner` or Wi-Fi update writes otadata again. Record the app version, the `elf=` hash, the `CDT config` line and the decoded backtrace in a verification record. The procedure has not been run on the board yet.
+
 ## Proving the core dump on the real image (`live-coredump-test`)
 
-`firmware/build.sh live-coredump-test` is `live` (same options and sdkconfig layers, including `sdkconfig.coredump.defaults`) plus `-DMFD_COREDUMP_TEST=ON`, which adds USB console commands that crash the board on purpose. It is a bench variant, local only, not built by CI: test only, never distribute, never ride with it. `live` itself does not contain the commands (`MFD_COREDUMP_TEST` is OFF by default and nothing is compiled in).
+`firmware/build.sh live-coredump-test` is `live` (same options and sdkconfig layers, including `sdkconfig.coredump.defaults`) plus `-DMFD_LIVE_COREDUMP_TEST=ON`, which adds USB console commands that crash the board on purpose. It is a bench variant, local only, not built by CI: test only, never distribute, never ride with it. `live` itself does not contain the commands (`MFD_LIVE_COREDUMP_TEST` is OFF by default and nothing is compiled in).
 
 Console commands (USB console, one line each, same port as `scanner` and `live`):
 

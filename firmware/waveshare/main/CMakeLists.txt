@@ -5,6 +5,13 @@
 # Instrument-inspired) stay in the tree as source only: dashboard.cpp and their fonts (mfd_*.c, dial_*.c) are
 # compiled only with -DMFD_LEGACY_FACES=ON, which is OFF by default and which no firmware/build.sh variant and no
 # CI job sets. With it on, the mock dashboard is the earlier three-face gallery again.
+# MFD_COREDUMP_TEST: the bench-only core dump test image (variant `coredump-test`, local only, never distributed; see
+# coredump_test.c and docs/log-download.md). A component of one source file: no panel, LVGL, radios or SD card.
+if(MFD_COREDUMP_TEST)
+    idf_component_register(SRCS "coredump_test.c" INCLUDE_DIRS "."
+        PRIV_REQUIRES driver esp_driver_usb_serial_jtag espcoredump app_update esp_app_format nvs_flash esp_partition esp_system esp_timer)
+    return()
+endif()
 set(MFD_FACE_SOURCES "gen3_face.cpp" "gen3_icons.c" "gen3_l19.c" "gen3_l23.c" "gen3_l30.c" "gen3_l56.c"
     "gen3_o23.c" "gen3_o40.c" "gen3_o121.c" "gen2_face.cpp" "gen2_14.c" "gen2_16.c" "gen2_17.c" "gen2_19.c" "gen2_21.c" "gen2_22.c"
     "gen2_23.c" "gen2_24.c" "gen2_30.c" "gen2_38.c" "gen2_42.c" "gen2_44.c" "gen2_62.c" "gen2_76.c" "gen2_132.c")
@@ -354,12 +361,12 @@ if(MFD_IMU_LOG)
     target_sources(${COMPONENT_LIB} PRIVATE imu_log_task.cpp)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_IMU_LOG=1)
 endif()
-# MFD_COREDUMP_TEST=ON (default OFF; variant live-coredump-test, test only, never distribute): USB console commands
+# MFD_LIVE_COREDUMP_TEST=ON (default OFF; variant live-coredump-test, test only, never distribute): USB console commands
 # crash wdt, wdt1, abort and dump info, erase to prove the core dump (docs/log-download.md). With it OFF nothing is
 # compiled in and the image is unchanged.
-if(MFD_COREDUMP_TEST)
-    target_sources(${COMPONENT_LIB} PRIVATE coredump_test.c)
-    target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_COREDUMP_TEST=1)
+if(MFD_LIVE_COREDUMP_TEST)
+    target_sources(${COMPONENT_LIB} PRIVATE live_coredump_test.c)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_LIVE_COREDUMP_TEST=1)
 endif()
 if(MFD_LVGL_PSRAM)
     # LVGL object memory in PSRAM, with an internal fallback

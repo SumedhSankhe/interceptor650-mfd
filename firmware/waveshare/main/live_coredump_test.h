@@ -1,5 +1,5 @@
-// Test-only crash triggers and core-dump readers for the USB console (MFD_COREDUMP_TEST, variant live-coredump-test;
-// docs/log-download.md). Never part of `live`: only compiled with -DMFD_COREDUMP_TEST=ON. Nothing here talks to the bike.
+// Test-only crash triggers and core-dump readers for the USB console (MFD_LIVE_COREDUMP_TEST, variant live-coredump-test;
+// docs/log-download.md). Never part of `live`: only compiled with -DMFD_LIVE_COREDUMP_TEST=ON. Nothing here talks to the bike.
 #pragma once
 #include "esp_err.h"
 #ifdef __cplusplus
