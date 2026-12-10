@@ -1,0 +1,16 @@
+# Core dump to flash, `live` only. On a panic (an exception, abort(), the interrupt watchdog INT_WDT or a task
+# watchdog panic) the panic handler writes the task snapshot to the `coredump` partition (partitions.csv, 0x620000,
+# 256 KiB) before it resets. The dump is read back over USB afterwards: docs/log-download.md. The dump is stored once
+# per crash and the next crash overwrites it. The partition is not part of any app image, so a Wi-Fi update does not
+# erase it.
+CONFIG_ESP_COREDUMP_ENABLE_TO_FLASH=y
+# ELF carries the task stacks and registers that espcoredump.py and GDB read; the binary format is smaller but
+# needs the same tool and gives less. CRC32 needs less crash-time stack than SHA256.
+CONFIG_ESP_COREDUMP_DATA_FORMAT_ELF=y
+CONFIG_ESP_COREDUMP_CHECKSUM_CRC32=y
+# Tasks to snapshot: the image runs about 25 (own tasks plus IDF's), 64 is IDF's default and leaves room.
+CONFIG_ESP_COREDUMP_MAX_TASKS_NUM=64
+# The dump runs on its own 2 KiB internal stack, so a stack overflow or a corrupt stack pointer still produces a
+# dump. IDF's minimum with this option is 1792 B. Costs 2 KiB of internal RAM.
+CONFIG_ESP_COREDUMP_USE_STACK_SIZE=y
+CONFIG_ESP_COREDUMP_STACK_SIZE=2048
