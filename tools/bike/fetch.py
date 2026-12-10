@@ -2,6 +2,7 @@
 
     python3 tools/bike/fetch.py            # every log not yet downloaded, into ~/mfd-private/card/
     python3 tools/bike/fetch.py --latest   # only the newest log: its LOGnnnnn.TXT and LOGnnnnn.IMU, if both exist
+    python3 tools/bike/fetch.py --last 5   # only the five newest logs (a ride and the resets in it)
     python3 tools/bike/fetch.py --all      # every log again, overwriting local copies of the same boot
 
 The board is found by its USB vendor ID (Espressif 0x303A), so no port name is needed; the port is opened without
@@ -230,7 +231,7 @@ def fetch_stem(board, dest, stem, entries, force, say=print):
     return written
 
 
-def run(board, dest, latest=False, everything=False, say=print):
+def run(board, dest, latest=False, everything=False, say=print, last=None):
     """List the card, group by stem, download. Returns the list of paths written."""
     groups = group_by_stem(board.list())
     if not groups:
@@ -239,6 +240,8 @@ def run(board, dest, latest=False, everything=False, say=print):
     stems = list(groups)
     if latest:
         stems = stems[-1:]  # the highest stem number: all of its files
+    elif last:
+        stems = stems[-last:]  # the N highest stem numbers, oldest first
     dest.mkdir(parents=True, exist_ok=True)
     say(f"{sum(len(groups[s]) for s in stems)} file(s) in {len(stems)} stem(s) on the card; saving to {dest}")
     written = []
@@ -250,13 +253,14 @@ def run(board, dest, latest=False, everything=False, say=print):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--latest", action="store_true", help="only the newest stem (its .TXT and .IMU)")
+    parser.add_argument("--last", type=int, metavar="N", help="only the N newest stems (for example a ride and its resets)")
     parser.add_argument("--all", action="store_true", help="download every log again")
     parser.add_argument("--dest", type=Path, default=DEST, help=f"where to save (default {DEST})")
     args = parser.parse_args(argv)
 
     port = find_port()
     print(f"Board on {port}")
-    run(Board(port), args.dest, latest=args.latest, everything=args.all)
+    run(Board(port), args.dest, latest=args.latest, everything=args.all, last=args.last)
     return 0
 
 

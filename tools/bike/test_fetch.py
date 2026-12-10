@@ -113,6 +113,13 @@ class LatestTest(FetchBase):
         self.run_fetch(FakeBoard(self.card()))
         self.assertEqual(self.names(), ["LOG00001.TXT", "LOG00002.IMU", "LOG00002.TXT"])
 
+    def test_last_n_takes_only_the_newest_stems(self):
+        board = FakeBoard({"LOG00001.TXT": text_log("11111111"), "LOG00002.TXT": text_log("22222222"),
+                           "LOG00003.TXT": text_log("33333333")})
+        self.run_fetch(board, last=2)
+        self.assertEqual(self.names(), ["LOG00002.TXT", "LOG00003.TXT"])
+        self.assertNotIn("LOG00001.TXT", board.gets)
+
     def test_empty_card(self):
         self.assertEqual(self.run_fetch(FakeBoard({})), [])
         self.assertIn("no logs", self.say.lines[0])
