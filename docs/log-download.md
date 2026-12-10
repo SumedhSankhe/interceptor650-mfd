@@ -86,8 +86,8 @@ The boot prints `CDT test-build coredump_test=1`, so the log shows it is the tes
 
 Procedure (owner's bench, with the owner's agreement; the board is flashed and reset by hand):
 
-1. Flash the app only to `ota_0` at 0x320000 (the app is below the 3 MiB slot; see the build's manifest for the size). Do not erase the NVS or the `coredump` partition.
-2. Boot into the running `live` path. If the board is in the scanner image, send `live`; from the running `live`, `scanner` is the way to switch the other direction.
+1. Flash the test app only to `ota_0` at 0x320000 (the scanner slot; the app must fit the 3 MiB slot, see the build's manifest for the size). `live` stays in the factory slot. Do not erase the NVS or the `coredump` partition.
+2. From the running `live`, send `scanner`: it selects `ota_0` as the next boot and restarts into the test build (the log shows `CDT test-build coredump_test=1`).
 3. Send `dump info`. Record the lines (a blank or invalid image is expected before the first crash; `dump erase` first if an old dump is present).
 4. Send `crash wdt`. The board resets by itself after the interrupt watchdog fires; wait for the new boot (`CDT test-build` line).
 5. Send `dump info` again and record the `CDT` lines.
@@ -99,7 +99,7 @@ Procedure (owner's bench, with the owner's agreement; the board is flashed and r
    ```
 
 7. Repeat with `crash wdt1` and `crash abort` if wanted, then `dump erase`.
-8. Flash `live` back to `ota_0` (app only) or send `live` if the board still runs a normal image; the test build stays off the bike.
+8. Send `live` to return to the factory slot. The test build in `ota_0` stays off the bike; erase it or flash the `scanner` image over it when done.
 
 Record the version, the `elf=` hash, the `CDT` lines and the decoded backtrace in the verification record. Nothing here has been run on the board by the author of this section.
 
