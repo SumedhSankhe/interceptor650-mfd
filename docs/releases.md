@@ -3,7 +3,7 @@
 How a `live` image becomes a GitHub release (#57). Owner decisions, 2026-12-03:
 
 - The project is Apache-2.0 (`LICENSE`, `NOTICE`).
-- Every release is a **pre-release** for now: the unit is not road-qualified.
+- Every release is a **pre-release** for now: the unit is not road-qualified. Exception (owner, 2026-12-09): `v0.1.1` is to be published as a full release. The workflow still creates a draft pre-release (`--prerelease`, with "pre-release" in the title and notes), so for `v0.1.1` the owner edits the draft before publishing: untick **Set as a pre-release**, and change the title and the notes banner, which still say pre-release. The workflow and the packaging script are unchanged.
 - Versions are `vMAJOR.MINOR.PATCH` tags, staying at `0.x`. The first is `v0.1.0`.
 
 Only `live` is released. Bench, diagnostic and emulator images are never distributed.
