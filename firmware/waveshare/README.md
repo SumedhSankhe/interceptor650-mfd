@@ -193,6 +193,8 @@ POD nav t_us=<n> b1=<hex> icon=<hex> dist=<n> unit=<n> b6=<hex> next=<hex> b8_9=
 
 `live` carries a maintenance boot (`-DMFD_MAINTENANCE=ON`, `maint_boot.c`, `maint_server.c`): NimBLE is never started, Wi-Fi is a WPA2 access point (`MFD-MAINT`), and a page lists, downloads and clears ride logs and installs firmware into the update slot that is not running. Enter it with the console command `maint` (`maint pass <8-63 characters>` stores the password; otherwise a random one is shown on the screen), by the gated long press on Speed and RPM, or automatically after three unhealthy boots. Client: `python tools/maint/maint_client.py`. The slot plan needs the partition table with `ota_2` and the rollback bootloader, one USB flash of both; design, memory figures, tests and open decisions are in [verification-wifi-maintenance.md](../../docs/verification-wifi-maintenance.md). The `maint-fault-*` variants are test images that must never be distributed.
 
+`live` also writes a core dump to flash when it panics (`sdkconfig.coredump.defaults`; `coredump` partition, 256 KiB at 0x620000). Only `live` has it. The partition exists only after the partition table is written once over USB (`write-flash "@flash_args"` writes it; an app-only flash at 0x10000 does not); on an older table the dump is skipped and the board resets as before. Reading and decoding a dump, and keeping the matching ELF: [docs/log-download.md](../../docs/log-download.md#reading-a-crash-dump-core-dump).
+
 ## Full factory recovery
 
 On this Windows bench, use the isolated esptool 5.7.0 environment, close serial

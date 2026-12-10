@@ -42,6 +42,32 @@ The `live` image writes its console to the board's microSD card, one set of file
 - **Short files and a stray line.** In the transfers seen, the console line `MAINT healthy=1 uptime_ms=30000 counts=0` stood in place of one data line, and the file ended up 1,536 B short. That text is printed by `maint_boot.c` 30 s after boot and is not in the card files. Why it lands inside a transfer is not established. On 2026-12-08, 7 of 36 files (`LOG00060` to `LOG00077`, text and IMU) fetched once came down short by whole 1,536-byte lines ([record](verification-ride-2026-12-08.md#usb-fetch-161-measured), [#161](https://github.com/SumedhSankhe/interceptor650-mfd/issues/161)). Whether a short IMU file explains a "damaged region" in the decoder is a hypothesis, not checked against a clean copy.
 - **Hangs.** `fetch.py` waits while bytes keep arriving and gives up after about 10 s of silence. A transfer that never sends its end line is an error.
 
+## Reading a crash dump (core dump)
+
+`live` writes a core dump to the `coredump` partition (0x620000, 256 KiB, `partitions.csv`) when it panics, including an interrupt-watchdog (`INT_WDT`) reset, then resets as before. A dump exists only if the board runs a `live` built with `sdkconfig.coredump.defaults` and the partition table that has the `coredump` partition (one USB flash of the table, see [the waveshare README](../firmware/waveshare/README.md)). The next crash overwrites the dump. Wi-Fi updates and app-only flashes do not touch it.
+
+The dump is decoded against the ELF of the exact build that crashed. **Keep `interceptor650_mfd.elf` and `mfd-build-manifest.json` of every image you flash** (release packages include them); the version string and `elf=` hash on the boot's reset line say which build it was. A different ELF gives wrong frames.
+
+Reading the partition resets the board into the ROM loader, so ask the owner first and fetch the logs before. Nothing is written or erased; `read-flash` only reads.
+
+1. Close every program that holds the serial port. Read the partition (0x40000 B = 262,144 B):
+
+   ```sh
+   python -m esptool --chip esp32s3 -p <port> read-flash 0x620000 0x40000 coredump.bin
+   ```
+
+   `read-flash` ends with a hard reset, so the board restarts into the application. Keep `coredump.bin` outside the repository (it holds task stacks and may hold device data).
+2. Decode it (ESP-IDF's `esp-coredump`, `pip install esp-coredump`; the build container has it):
+
+   ```sh
+   esp-coredump --chip esp32s3 info_corefile --core coredump.bin --core-format raw interceptor650_mfd.elf
+   ```
+
+   The output gives the crashed task, the registers and a backtrace for each task. An erased partition (all 0xFF) means no dump was stored. `esp-coredump dbg_corefile` opens the same dump in GDB.
+3. Record the version, the `elf=` hash and the decoded backtrace in the verification record of the crash.
+
+Not measured yet: a real dump from this image, how long the dump takes before the reset, and whether an `INT_WDT` dump decodes to a useful backtrace (the other core is reported from its saved registers). The first test has to be a deliberate panic on the bench, with the owner's agreement.
+
 ## Rules (from the handoff)
 
 - Do not fetch a file that is still being written if you need it complete.

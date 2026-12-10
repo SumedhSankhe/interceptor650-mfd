@@ -9,12 +9,17 @@
 #            writes the one that is not running; factory (USB only) and ota_0 (scanner) are never written by an update.
 #            Owner decision 2026-12-06: the table cannot change once the unit is sealed, so the update slots get 4 MiB.
 # Boot: with otadata blank (or erased) the bootloader runs factory. The console command `scanner` (in live) and
-# `live` (in the scanner) switch by writing or erasing otadata. 0x620000-0x7FFFFF stays free (the startup-fault
-# test image reads a raw flash word at 0x700000). Flash is fully allocated above that.
+# `live` (in the scanner) switch by writing or erasing otadata.
+# coredump  `live` writes a crash dump here on a panic, including an INT_WDT reset (sdkconfig.coredump.defaults); read
+#           back over USB, docs/log-download.md. 256 KiB at 0x620000, ends at 0x660000. No app slot or update touches it.
+#           Added 2026-12-09 after the INT_WDT resets of the 2026-12-08 ride; it needs this table written once over USB.
+# 0x660000-0x7FFFFF stays free (the startup-fault test image reads a raw flash word at 0x700000, outside every
+# partition). Flash is fully allocated above that.
 nvs,      data, nvs,     0x9000,   0x6000,
 phy_init, data, phy,     0xf000,   0x1000,
 factory,  app,  factory, 0x10000,  3M,
 otadata,  data, ota,     0x310000, 0x2000,
 ota_0,    app,  ota_0,   0x320000, 3M,
+coredump, data, coredump, 0x620000, 0x40000,
 ota_1,    app,  ota_1,   0x800000, 4M,
 ota_2,    app,  ota_2,   0xC00000, 4M,
