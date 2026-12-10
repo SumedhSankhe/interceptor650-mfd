@@ -4,12 +4,12 @@ Last updated: 2026-12-09: core dump to flash proven on the board, `v0.1.1` tagge
 
 ## Core dump to flash and v0.1.1 (2026-12-09)
 
-Answers the open question of the [2026-12-08 ride](#first-ride-with-the-ride-image-2026-12-08) (two `INT_WDT` resets, no backtrace kept). PR #174 (open, not merged) adds a 256 KiB `coredump` partition at 0x620000 and enables core dump to flash (ELF, CRC32) in `live`. The free gap is now 0x660000 to 0x7FFFFF. A dump decodes only against the exact ELF of the build that wrote it, so keep the ELF of every flashed image.
+Answers the open question of the [2026-12-08 ride](#first-ride-with-the-ride-image-2026-12-08) (two `INT_WDT` resets, no backtrace kept). PR #174 (merged) adds a 256 KiB `coredump` partition at 0x620000 and enables core dump to flash (ELF, CRC32) in `live`. The free gap is now 0x660000 to 0x7FFFFF. A dump decodes only against the exact ELF of the build that wrote it, so keep the ELF of every flashed image.
 
 **Measured on the board, 2026-12-09, by the agent.**
 - The partition table on the board matched `partitions.csv` before the change; `nvs` was not written; the new table was read back byte for byte.
-- Crash-only image (`coredump-test`, PR #175, open) in `ota_0`: `crash wdt` gave reset reason `int_wdt` and a valid 9,124 B dump, decoded to `InterruptWDTTimoutCPU0` with a backtrace.
-- The core-dump `live` (`v0.1.1-1-g95a874f9c00a`, 2,940,864 B) in `ota_2` boots, finds a stored dump and enters Wi-Fi maintenance. A `live` with test crash commands (`live-coredump-test`, PR #176, open) in `ota_0`: `crash wdt` with the full image running wrote a 31,172 B dump in about 85 ms, decoded with the crashed task `cts_bench`, the backtrace and 16 or more other tasks. Not exercised on hardware: `wdt1`, `abort`, `null`, `stack`, and an INT_WDT under real riding load.
+- Crash-only image (`coredump-test`, PR #175, merged) in `ota_0`: `crash wdt` gave reset reason `int_wdt` and a valid 9,124 B dump, decoded to `InterruptWDTTimoutCPU0` with a backtrace.
+- The core-dump `live` (`v0.1.1-1-g95a874f9c00a`, 2,940,864 B) in `ota_2` boots, finds a stored dump and enters Wi-Fi maintenance. A `live` with test crash commands (`live-coredump-test`, PR #176, merged) in `ota_0`: `crash wdt` with the full image running wrote a 31,172 B dump in about 85 ms, decoded with the crashed task `cts_bench`, the backtrace and 16 or more other tasks. Not exercised on hardware: `wdt1`, `abort`, `null`, `stack`, and an INT_WDT under real riding load.
 - Cost: 4,472 B of internal RAM (static); steady free memory fell 75,267 to 70,799 B; boot low-water fell from 39,828 to 29,604 to 31,108 B across single boots, about 4 KB more than the static cost, unexplained.
 - Reading a dump needs USB and esptool (the board resets); the maintenance page cannot download it yet ([procedure](log-download.md)).
 
