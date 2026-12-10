@@ -358,6 +358,7 @@ endif()
 # crash wdt, wdt1, abort and dump info, erase to prove the core dump (docs/log-download.md). With it OFF nothing is
 # compiled in and the image is unchanged.
 if(MFD_COREDUMP_TEST)
+    target_sources(${COMPONENT_LIB} PRIVATE coredump_test.c)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_COREDUMP_TEST=1)
 endif()
 if(MFD_LVGL_PSRAM)
