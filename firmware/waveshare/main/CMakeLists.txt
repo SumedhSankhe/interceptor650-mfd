@@ -354,6 +354,12 @@ if(MFD_IMU_LOG)
     target_sources(${COMPONENT_LIB} PRIVATE imu_log_task.cpp)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_IMU_LOG=1)
 endif()
+# MFD_COREDUMP_TEST=ON (default OFF; variant live-coredump-test, test only, never distribute): USB console commands
+# crash wdt, wdt1, abort and dump info, erase to prove the core dump (docs/log-download.md). With it OFF nothing is
+# compiled in and the image is unchanged.
+if(MFD_COREDUMP_TEST)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_COREDUMP_TEST=1)
+endif()
 if(MFD_LVGL_PSRAM)
     # LVGL object memory in PSRAM, with an internal fallback
     # (docs/verification-lvgl-psram.md). The allocator macros are defined project-wide in ../CMakeLists.txt.
