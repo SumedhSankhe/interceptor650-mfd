@@ -35,6 +35,7 @@
 #include "services/gap/ble_svc_gap.h"
 #include "services/gatt/ble_svc_gatt.h"
 #include "vgate_bench.h"
+#include "link_log.h"
 #ifdef MFD_HEALTH_LOG
 #include "board_health.h"
 #endif
@@ -44,6 +45,9 @@
 
 #define TAG "vgate"
 #define LOG(fmt, ...) ESP_LOGI(TAG, "VGATE " fmt, ##__VA_ARGS__)
+// The same link events in the unified format of link_log.h (LINK src=obd ...). The VGATE lines stay as they were.
+#define LINK_EV(ev, ...) link_event(LINK_OBD, ev, __VA_ARGS__)
+#define LINK_EV0(ev) link_event_bare(LINK_OBD, ev)
 #define VGATE_SERVICE 0x18F0
 #define VGATE_RX 0x2AF0 // adapter to client: notify
 #define VGATE_TX 0x2AF1 // client to adapter: write
@@ -186,6 +190,7 @@ static void link_lost(const char *why) {
     retry_us = esp_timer_get_time() + 1000000;
     conn = BLE_HS_CONN_HANDLE_NONE;
     st = S_IDLE;
+    link_note_down(LINK_OBD);
     LOG("link state=idle why=%s", why);
 }
 
@@ -203,6 +208,7 @@ static void drop(uint16_t c, const char *why) {
 static void fail_discovery(uint16_t c, const char *stage, int rc) {
     ++n_disc_fail;
     LOG("link event=discover_fail stage=%s status=%d", stage, rc);
+    LINK_EV("discover_fail", "stage=%s status=%d", stage, rc);
     drop(c, "discover_fail");
 }
 
@@ -222,6 +228,8 @@ static int on_cccd(uint16_t c, const struct ble_gatt_error *error, struct ble_ga
     ++ready_gen;
     st = S_READY;
     LOG("link state=ready conn=%u", c);
+    link_note_ready(LINK_OBD);
+    LINK_EV("ready", "conn=%u", c);
     mem_line("ready");
     return 0;
 }
@@ -309,6 +317,7 @@ static void scan(void) {
     retry_us = esp_timer_get_time() + 1000000;
     st = S_IDLE;
     LOG("link event=scan_fail rc=%d conn_active=%d cancel_rc=%d", rc, active, cancel_rc);
+    LINK_EV("scan_fail", "rc=%d conn_active=%d", rc, active);
 }
 
 static void on_rx(const uint8_t *data, uint16_t len) {
@@ -349,6 +358,7 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
         adv_connect_begin(); // before the connect: the controller refuses it beside the phone-side advertiser
         int rc = ble_gap_connect(own_addr_type, &event->disc.addr, VGATE_CONNECT_MS, NULL, gap_event, NULL);
         LOG("link state=connecting rssi=%d rc=%d", event->disc.rssi, rc);
+        LINK_EV("connecting", "rssi_dbm=%d rc=%d", event->disc.rssi, rc);
         if (rc) {
             ++n_conn_fail, link_lost("connect_rc");
             adv_connect_end();
@@ -368,6 +378,7 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
                 adv_connect_end();
             }
             LOG("link event=connect_fail status=%d", event->connect.status);
+            LINK_EV("connect_fail", "status=%d", event->connect.status);
             return 0;
         }
         if (st != S_CONNECTING) { // completed after the watchdog released the attempt: never orphan it
@@ -381,6 +392,8 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
         adapter_ever_linked = true;
         st = S_DISCOVER;
         ++n_connects;
+        link_note_connect(LINK_OBD, 0); // linking until the notify subscription is written (ready)
+        LINK_EV0("connected");
         if (ble_gap_conn_find(conn, &desc) == 0) {
             adapter_ota = desc.peer_ota_addr;
             adapter_id = desc.peer_id_addr;
@@ -395,6 +408,8 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
         if (event->disconnect.conn.conn_handle == conn) {
             ++n_drops;
             LOG("link event=disconnect reason=0x%x", event->disconnect.reason);
+            link_note_disconnect(LINK_OBD, event->disconnect.reason);
+            LINK_EV("disconnect", "reason=0x%x", (unsigned)event->disconnect.reason);
             link_lost("disconnect");
             adv_link_down();
         }
@@ -480,6 +495,7 @@ static void on_drop_event(struct ble_npl_event *ev) {
 }
 
 static void request_drop(const char *why) {
+    LINK_EV("drop", "why=%s", why); // the board ends the link; the disconnect event follows
     drop_why = why;
     drop_conn = conn;
     ble_npl_eventq_put(nimble_port_get_dflt_eventq(), &drop_event);
@@ -598,6 +614,7 @@ static void link_housekeeping(int64_t now, bool allow_scan) {
             const int rc = ble_gap_conn_cancel();
             const int active = ble_gap_conn_active();
             LOG("link event=connect_stuck action=cancel rc=%d conn_active=%d", rc, active);
+            LINK_EV("connect_stuck", "action=cancel rc=%d", rc);
             if (rc != 0 && !active && st == S_CONNECTING) {
                 ++n_conn_fail, link_lost("connect_stuck");
                 ble_npl_eventq_put(nimble_port_get_dflt_eventq(), &connect_end_event);
@@ -605,12 +622,14 @@ static void link_housekeeping(int64_t now, bool allow_scan) {
         } else if (st == S_CONNECTING) {
             ++n_conn_fail, link_lost("connect_stuck_no_event");
             LOG("link event=connect_stuck action=release conn_active=%d", ble_gap_conn_active());
+            LINK_EV("connect_stuck", "action=release");
             ble_npl_eventq_put(nimble_port_get_dflt_eventq(), &connect_end_event);
         }
     }
     if (st == S_DISCOVER && now - discover_us > VGATE_DISCOVER_US) {
         discover_us = now;
         LOG("link event=discover_timeout");
+        LINK_EV0("discover_timeout");
         request_drop("discover_timeout");
     }
 }

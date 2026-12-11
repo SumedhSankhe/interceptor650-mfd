@@ -1,6 +1,7 @@
 // Bench-only Tripper pod stand-in, listen-only (see pod_listen.h). Facts: the owner's measurements of
 // 2026-12-02. The board replies only where the real pod replies and never sends any other frame.
 #include "pod_listen.h"
+#include "link_log.h"
 #include <inttypes.h>
 #include <stdio.h>
 #include <string.h>
@@ -102,14 +103,28 @@ static void overlay(const char *text) {
     mfd_lvgl_unlock();
 }
 
+// The LINK event name of a POD state line: lower case, hyphens as underscores. Empty for the states not repeated as LINK
+// lines: "pin" (the pairing PIN is a secret), "time" (the phone clock), "connected" and "disconnected".
+static void link_name_of_state(const char *what, char *out, size_t size) {
+    out[0] = '\0';
+    if (!strcmp(what, "pin") || !strcmp(what, "time") || !strcmp(what, "connected") || !strcmp(what, "disconnected"))
+        return;
+    size_t i = 0;
+    for (; what[i] && i + 1 < size; ++i)
+        out[i] = what[i] == '-' ? '_' : what[i];
+    out[i] = '\0';
+}
+
 static void log_task(void *param) {
     struct msg m;
     for (;;) {
         if (xQueueReceive(log_queue, &m, portMAX_DELAY) != pdTRUE)
             continue;
         char want[32];
+        char link_what[20]; // LINK event name for a state line, filled for the states that are not logged otherwise
         bool update = false;
         want[0] = '\0';
+        link_what[0] = '\0';
         flockfile(stdout); // one line, never spliced by other tasks' logging
         switch (m.kind) {
         case K_RX:
@@ -127,6 +142,7 @@ static void log_task(void *param) {
             break;
         case K_STATE:
             printf("POD state t_us=%lld what=%s detail=%s\n", (long long)m.t_us, m.what, m.detail);
+            link_name_of_state(m.what, link_what, sizeof(link_what));
             update = true;
             // The overlay shows only the pairing PIN; pin-ok and disconnected hide it. Link text would cover the
             // face's footer, and the Navigation screen already shows the link state.
@@ -145,6 +161,15 @@ static void log_task(void *param) {
             break;
         }
         funlockfile(stdout);
+        // The same state as one LINK line (link_log.h), after the console lock is released. The PIN and the clock are
+        // never repeated there, and connected/disconnected are logged by pod_on_connect/pod_on_disconnect with their
+        // counters.
+        if (link_what[0]) {
+            if (!strcmp(m.detail, "-"))
+                link_event_bare(LINK_PHONE, link_what);
+            else
+                link_event(LINK_PHONE, link_what, "detail=%s", m.detail);
+        }
         if (update && (want[0] || overlay_shown))
             overlay(want);
     }
@@ -338,17 +363,24 @@ static void reset_link(void) {
 void pod_on_connect(uint16_t conn_handle) {
     conn = conn_handle;
     reset_link();
+    link_note_connect(LINK_PHONE, 1);
+    link_event_bare(LINK_PHONE, "connected");
     post_state("connected", "-");
     pod_nav_link(true);
     schedule_retry(1500); // the app may not have published its service yet
 }
 
-void pod_on_disconnect(void) {
+void pod_on_disconnect(int reason) {
     const bool was = conn != BLE_HS_CONN_HANDLE_NONE;
     conn = BLE_HS_CONN_HANDLE_NONE;
     reset_link();
     pin_valid = false;
     if (was) {
+        link_note_disconnect(LINK_PHONE, reason);
+        if (reason >= 0)
+            link_event(LINK_PHONE, "disconnect", "reason=0x%x", (unsigned)reason);
+        else
+            link_event(LINK_PHONE, "disconnect", "reason=host_reset");
         pod_nav_link(false);
         post_state("disconnected", "-");
     }
@@ -434,8 +466,11 @@ static int access_cb(uint16_t conn_handle, uint16_t attr_handle, struct ble_gatt
     os_mbuf_copydata(ctxt->om, 0, total < POD_FRAME_SIZE ? total : POD_FRAME_SIZE, m.frame);
     m.crc_ok = total == POD_FRAME_SIZE && pod_frame_valid(m.frame, total);
     ++rx_count;
-    if (!m.crc_ok)
+    link_note_rx(LINK_PHONE);
+    if (!m.crc_ok) {
         ++rx_bad;
+        link_note_bad(LINK_PHONE);
+    }
     post(&m);
     if (m.crc_ok) {
         // The app is evidently running: look for its mirror service again, at most every 3 s and 10 times.
