@@ -233,6 +233,19 @@ What the new host tests cover: the event decision (category 1 fetched as a call,
 
 The handset is stored as a 4-bit alpha mask (`DEPTH` in `tools/icons/gen3_icons.py`; LVGL `LV_IMG_CF_ALPHA_4BIT`), which saved 4,608 B against the first Stage 2 build (3,123,216 B, margin 22,512 B). In the renders the only pixels that change are inside the handset, by at most 9 of 255 per channel, which is not visible. A 2-bit mask would save another 2,304 B but shows stepped edges (largest difference 42 of 255), so it was not used. The Stage 1 icons stay at 8 bits (their renders are byte-stable); moving the six 96 px message icons to 4 bits would save about 13.8 KB more and would change their renders slightly. **The margin is above the 20 KB stop line but small: Stage 3 and above all Stage 4 (official logos) will not fit the factory slot at this rate.** The 4 MiB `ota_2` slot has room; whether `live-alerts` features are meant to ship from the factory slot or only from `ota_2` is an owner decision before Stage 4. Section and RAM figures were not measured for Stage 2; the client adds two static words and a bool.
 
+### Stage 2 bench procedure (owner rule, 2026-12-11; replaces the Stage 0 and Stage 1 flashing procedure)
+
+Bench and dev builds go in **`ota_2`** (0xC00000, 4 MiB). The factory slot holds only a release-tagged build: never write it, and never erase `otadata` to boot it for a test. **`ota_1` (0x800000) holds the owner's v2 build: never write, erase or read-modify it.** The Wi-Fi maintenance upload is not used for this: while `ota_2` runs, it writes into `ota_1`.
+
+1. Back up `ota_2`, `otadata` and `nvs` privately (outside any repository).
+2. Flash `live-alerts` app-only to 0xC00000.
+3. Leave `otadata` as it is (the board already boots `ota_2`). Confirm the ELF of the new image in the boot log.
+4. Test (below). At the end write `ota_2` back from its backup and verify the digest. Restore `otadata` only if it changed. Confirm the board boots `ota_2` with ELF `f47add505f41…`.
+
+Tests, owner present, without a second person to call: WhatsApp Desktop on the PC linked to the WhatsApp Business account calling the regular WhatsApp account (this also exercises the Business exclusion, since the call lands in regular WhatsApp); or a PC calling service calling the iPhone's number for a regular call; or Teams on the PC calling the phone's Teams account, if set up. For each call record the bundle ID (`ALERTS call-app`), category and flags (`ALERTS ns`), and that the screen cleared when the call ended (`ALERTS call-removed`). Then the quiet-window check left from Stage 1: toggle phone Bluetooth a few times, confirm the stray old message no longer alerts and `quiet_dropped` rises, then send a message about 10 s after a reconnect and confirm it still alerts.
+
+Size against both slots: `live-alerts` is 3,118,608 B, which leaves 27,120 B under the 3 MiB factory slot (3,145,728 B) and **1,075,696 B under the 4 MiB `ota_2` slot (4,194,304 B)**. With `ota_2` as the bench slot, the 3 MiB margin no longer limits `live-alerts`; the question of where Stage 4 ships from is then one of release builds only.
+
 ### Stage 2 not verified
 
 - **No board run.** The client changes (call fetch, call Removed, link-loss event, the `ALERTS call*` log lines) have only been built, not flashed. The Data Source parser is unchanged.
@@ -249,4 +262,4 @@ The handset is stored as a 4-bit alpha mask (`DEPTH` in `tools/icons/gen3_icons.
 - **Show Previews.** The setting was not recorded on the bench; it is not known whether it changes the Title under Never or When Unlocked.
 - **Duration** (6 s) and **render cadence** (1 s) after a ride.
 - **Call fallback and cap** (`MFD_ALERT_CALL_ACCEPT_ANY_APP`, `call_max_ms` 90 s): confirm after WhatsApp and Teams calls are observed.
-- **Factory slot margin** (22,512 B): where `live-alerts` is meant to live before Stage 4.
+- **Factory slot margin** (27,120 B): only matters if `live-alerts` is ever a release build; bench builds go in `ota_2` (1,075,696 B free).
