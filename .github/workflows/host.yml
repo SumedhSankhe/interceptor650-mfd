@@ -84,6 +84,7 @@ jobs:
           g++ "${flags[@]}" firmware/test/obd_parameters_test.cpp -o simulator/build/obd_parameters_test
           g++ "${flags[@]}" firmware/test/obd_mode09_test.cpp -o simulator/build/obd_mode09_test
           g++ "${flags[@]}" firmware/test/obd_view_test.cpp -o simulator/build/obd_view_test
+          g++ "${flags[@]}" firmware/test/bike_status_test.cpp -o simulator/build/bike_status_test
           g++ "${flags[@]}" firmware/test/obd_end_to_end_test.cpp -o simulator/build/obd_end_to_end_test
           g++ "${flags[@]}" firmware/test/uds_scan_test.cpp -o simulator/build/uds_scan_test
           g++ "${flags[@]}" firmware/test/hmi_test.cpp -o simulator/build/hmi_test
@@ -120,6 +121,7 @@ jobs:
           simulator/build/obd_parameters_test
           simulator/build/obd_mode09_test
           simulator/build/obd_view_test
+          simulator/build/bike_status_test
           simulator/build/obd_end_to_end_test
           simulator/build/uds_scan_test
           simulator/build/hmi_test

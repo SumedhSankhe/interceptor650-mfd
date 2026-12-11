@@ -336,6 +336,39 @@ def imu_report(sidecar, text_log_name, text_boot_ids, digests):
     return out
 
 
+# SAE J1979 PID 03 fuel system status: the defined single-bit values. Anything else is reported as undefined.
+FUEL_SYSTEM = {"00": "motor off", "01": "open loop, cold", "02": "closed loop", "04": "open loop, load or fuel cut",
+               "08": "open loop, system failure", "10": "closed loop, feedback fault"}
+
+
+def bike_status_report(monitor, fuel, changes):
+    """0101 and 0103 as logged on arrival ('OBD param'), and the face's status line ('OBD bikestatus', when it
+    changes). Logged values only: nothing is inferred from them."""
+    out = []
+    valid = [raw for q, raw in monitor if q == "valid" and len(raw) >= 2]
+    other = Counter(q for q, raw in monitor if not (q == "valid" and len(raw) >= 2))
+    if monitor:
+        lamp_on = sum(1 for raw in valid if int(raw[:2], 16) & 0x80)
+        counts = Counter(int(raw[:2], 16) & 0x7F for raw in valid)
+        out.append(f"  0101 reads: {len(valid)} valid ({lamp_on} with the warning light on), others {dict(other)}; "
+                   f"stored-code counts {dict(sorted(counts.items()))}")
+    else:
+        out.append("  (no 0101 read logged)")
+    fvalid = [raw for q, raw in fuel if q == "valid" and len(raw) >= 2]
+    if fuel:
+        system1 = Counter(raw[:2].upper() for raw in fvalid)
+        parts = [f"{v} {FUEL_SYSTEM.get(v, 'UNDEFINED')} x{n}" for v, n in sorted(system1.items())]
+        out.append(f"  0103 fuel system 1: {'; '.join(parts) or 'no valid read'}; "
+                   f"others {dict(Counter(q for q, raw in fuel if not (q == 'valid' and len(raw) >= 2)))}")
+    else:
+        out.append("  (no 0103 read logged)")
+    out.append(f"  status line changes ('OBD bikestatus'): {len(changes)}")
+    out += [f"  {t:%H:%M:%S}  {b[:200]}" for t, b in changes[:10]]
+    if len(changes) > 10:
+        out.append(f"  ... and {len(changes) - 10} more; last: {changes[-1][1][:200]}")
+    return out
+
+
 def summarize(lines, sidecar=None, text_log_name=None):
     report = []
     lines = list(lines)
@@ -350,6 +383,7 @@ def summarize(lines, sidecar=None, text_log_name=None):
     readings = defaultdict(list)  # displayed snapshot values
     params = Counter()
     dtc = []
+    monitor, fuel, status_changes = [], [], []
     pod_states = Counter()
     pod_times = []
     nav = Counter()
@@ -401,6 +435,11 @@ def summarize(lines, sidecar=None, text_log_name=None):
                 readings[f.get("m", "?")].append((t, v, f.get("q")))
         elif (b := body(text, "OBD param ")) is not None:
             params[b.split()[0] if b.split() else "?"] += 1
+            f = fields(b)
+            if f.get("pid") in ("0101", "0103"):
+                (monitor if f["pid"] == "0101" else fuel).append((f.get("q", "?"), f.get("raw", "-")))
+        elif (b := body(text, "OBD bikestatus ")) is not None:
+            status_changes.append((t, b))
         elif (b := body(text, "OBD dtc ")) is not None:
             dtc.append((t, b[:160]))
         elif (b := body(text, "POD state ")) is not None:
@@ -472,6 +511,9 @@ def summarize(lines, sidecar=None, text_log_name=None):
         report.append("  (no OBD values: was the Vgate linked and the ignition on?)")
     if params:
         report.append(f"  other parameters: {len(params)} PIDs, {sum(params.values())} values")
+
+    report.append("\nBike status (warning light 0101, fuel system 0103, the face's status line)")
+    report += bike_status_report(monitor, fuel, status_changes)
 
     report.append("\nTrouble codes")
     report += [f"  {t:%H:%M:%S}  {d}" for t, d in dtc[:10]] or ["  (no trouble-code read logged)"]

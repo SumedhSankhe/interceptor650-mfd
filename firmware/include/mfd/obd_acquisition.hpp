@@ -30,8 +30,16 @@
 //             once replies averaged over about 110 ms. The #127 additions are three more requests per 3 s (the
 //             trims were every 10 s and 0103 every 60 s) so loop status and trim can be binned against MAP and RPM.
 //   slow      0107 0109 (long-term trims, constant in the 2026-12-03 ride) 011F 012F, every 10 s after the last read.
-//   info      0101 0112 011C 0121, once per link, then every 60 s after the last read.
+//   status    0101 (warning light and stored-code count), every 5 s on a fixed phase (poll_status_ms). It was in
+//             the info tier (60 s); a warning light that comes on while riding now shows within about 5 s plus one
+//             request. Cost: 0.2 requests a second, taken from the groups below the priority group, never from it.
+//   info      0112 011C 0121, once per link, then every 60 s after the last read.
 //   codes     Mode 03, 07, 0A, once per link after the first bitmap was read, then every 60 s after the last read.
+//             Read trigger: when a valid 0101 reply differs in its first byte (warning light or stored-code count)
+//             from the previous valid 0101 on the same link, all three are due at once and are served before every
+//             item except the priority group, so the list on the display follows the lamp within a few requests.
+//             The 60 s repeat stays: pending codes (07) are not counted by 0101, and a list older than 180 s is no
+//             longer trusted (DtcStore::default_stale_ms). Three requests a minute is 0.05 requests a second.
 // Everything below the priority group is served earliest-due-first, so a busy bus slows medium PIDs down evenly
 // (their staleness limit is 3 x the interval, floor 3 s, see obd_parameters.hpp) and never starves slow ones.
 // The four telemetry PIDs/ATRV feed TelemetryEvent exactly as before. Every PID is also reported as a
@@ -91,7 +99,8 @@ struct AcquisitionConfig {
     std::uint32_t poll_voltage_ms = 1000;     // ATRV
     std::uint32_t poll_medium_ms = 3000;      // 0111 010B 0104 010E 010D 0105 0142 0106 0108 0103 (owner, 2026-12-02: fits the link at 60-250 ms replies; 0106 0108 0103 added for #127)
     std::uint32_t poll_slow_ms = 10000;       // 0107 0109 011F 012F
-    std::uint32_t poll_info_ms = 60000;       // 0101 0112 011C 0121; also once per link
+    std::uint32_t poll_info_ms = 60000;       // 0112 011C 0121; also once per link
+    std::uint32_t poll_status_ms = 5000;      // 0101 (warning light, stored-code count); also once per link
     std::uint32_t dtc_ms = 60000;             // Modes 03, 07, 0A; also once per link after discovery
     bool favour_key = false;                  // fast profile: 010B, 0111, 0103 before the other medium items (see fast_profile)
     unsigned max_consecutive_timeouts = 3;    // then drop the link and reconnect
@@ -123,13 +132,15 @@ struct AcquisitionStats {
     std::uint64_t clock_regressions = 0;
     std::uint64_t events_dropped = 0;
     std::uint64_t internal_errors = 0;   // a command missing from the allowlist table; nothing was sent
+    std::uint64_t dtc_triggers = 0;      // 0101 changed its first byte on a link: trouble codes re-read at once
 };
 
 // The fast profile (#127, for a high-RPM highway run): the whole medium group (0111 010B 0104 010E 010D and the
 // short-term trims 0106 0108 and the loop status 0103) is read every second instead of every three. The priority
 // group is unchanged and always served first, the long-term trims stay at 10 s. At about 12 requests a second it needs
 // replies of roughly 60 ms each. With slower replies the link saturates: MAP (010B), throttle (0111) and the loop
-// status (0103) keep their 1 s, the other medium items stretch (an item three intervals overdue is served like a key
+// status (0103) keep their 1 s, the status word 0101 its 5 s and the code reads their 60 s (bike status), the other
+// medium items stretch (an item three intervals overdue is served like a key
 // item, so none starves), and the priority group is never affected. Measured rates:
 // docs/verification-fast-profile.md. `live` selects it with MFD_OBD_FAST_PROFILE.
 inline AcquisitionConfig fast_profile(AcquisitionConfig c = {}) {
@@ -142,7 +153,7 @@ inline AcquisitionConfig fast_profile(AcquisitionConfig c = {}) {
 inline ParameterConfig parameter_config(const AcquisitionConfig &c) {
     ParameterConfig p;
     p.interval_ms = {std::max({c.poll_rpm_ms, c.poll_oil_ms, c.poll_intake_ms}), c.poll_medium_ms, c.poll_slow_ms,
-                     c.poll_info_ms};
+                     c.poll_info_ms, c.poll_status_ms};
     return p;
 }
 
@@ -460,6 +471,9 @@ private:
         events_head_ = events_used_ = 0;
         params_head_ = params_used_ = 0;
         dtc_ready_ = {};
+        dtc_urgent_ = {};
+        have_status_ = false;
+        status_a_ = 0;
         m09_head_ = m09_used_ = 0;  // undelivered reads belong to the old link. The once-per-boot stage is kept.
         drop_pending_ = false;
     }
@@ -483,14 +497,19 @@ private:
             if (!next_base_ && !ecu_seen_) deadline = cfg_.first_deadline_ms;
         } else if (state_ == AcquisitionState::Polling) {
             // Priority group first, then earliest due; ties go to the table order. With favour_key (fast profile) the
-            // key items 010B, 0111 and 0103 come before the rest of the medium group, and any other item that is
+            // key items 010B, 0111, 0103, 0101 and the code reads come before the rest of the medium group, and any other item that is
             // already three intervals overdue is treated like a key item, so a saturated link stretches the others but
             // never starves them.
             auto rank = [&](unsigned i) {
                 if (i < priority_items) return 0;
+                if (polls[i].kind == PollKind::Dtc && dtc_urgent_[static_cast<unsigned>(polls[i].mode)]) return 1;
                 if (!cfg_.favour_key) return 2;
-                const bool key = polls[i].kind == PollKind::Pid &&
-                                 (polls[i].pid == 0x0B || polls[i].pid == 0x11 || polls[i].pid == 0x03);
+                // Key items. 0101 (bike status, 0.2 requests a second) and the code reads (0.05) join them, so a
+                // saturated link still reads the warning light every 5 s and the codes every 60 s.
+                const bool key = (polls[i].kind == PollKind::Pid &&
+                                  (polls[i].pid == 0x0B || polls[i].pid == 0x11 || polls[i].pid == 0x03 ||
+                                   polls[i].pid == 0x01)) ||
+                                 polls[i].kind == PollKind::Dtc;
                 return key || now - poll_due_[i] >= 3ull * interval(i) ? 1 : 2;
             };
             for (unsigned i = 0; i < poll_count; ++i) {
@@ -525,12 +544,13 @@ private:
         if (!wire) { ++stats_.internal_errors; return {}; }
         if (pick >= 0) {
             const auto i = static_cast<unsigned>(pick);
-            // Priority and medium items keep their phase (previous due time plus interval), so their rate holds.
-            // Slow, once-per-link and code reads repeat one interval after they were last sent. They start
+            // Priority, medium and status items keep their phase (previous due time plus interval), so their rate
+            // holds. Slow, once-per-link and code reads repeat one interval after they were last sent. They start
             // together at the link start, and this spreads them out instead of letting them arrive in one burst.
             const auto *def = polls[i].kind == PollKind::Pid ? find_param(polls[i].pid) : nullptr;
-            const bool phase = i < priority_items || (def && def->tier == ParamTier::Medium);
+            const bool phase = i < priority_items || (def && (def->tier == ParamTier::Medium || def->tier == ParamTier::Status));
             poll_due_[i] = phase ? std::max(poll_due_[i] + interval(i), now) : now + interval(i);
+            if (polls[i].kind == PollKind::Dtc) dtc_urgent_[static_cast<unsigned>(polls[i].mode)] = false;
         }
         req_.kind = kind;
         req_.name = name;
@@ -555,7 +575,7 @@ private:
             const auto *def = find_param(polls[i].pid);
             const auto tier = def ? def->tier : ParamTier::Info;
             ms = tier == ParamTier::Medium ? cfg_.poll_medium_ms : tier == ParamTier::Slow ? cfg_.poll_slow_ms :
-                 cfg_.poll_info_ms;
+                 tier == ParamTier::Status ? cfg_.poll_status_ms : cfg_.poll_info_ms;
         }
         return std::max<std::uint32_t>(ms, 100);  // never faster than 10 Hz per item
     }
@@ -596,6 +616,7 @@ private:
                                                   {true, true, req_.assembler.overflow}, support_);
             const bool good = reply.outcome == Outcome::Ok && reply.have;
             emit_parameter(req_.slot, good ? Quality::Valid : Quality::Error, good ? &reply : nullptr, at);
+            if (good && req_.slot == 0x01 && reply.raw_len >= 1) status_changed(reply.raw[0], at);
             break;
         }
         case Req::Voltage:
@@ -603,6 +624,22 @@ private:
             break;
         case Req::Dtc: case Req::Mode09: break;  // handled above
         }
+    }
+
+    // A valid 0101 on this link. A different first byte (warning light bit 7, stored-code count bits 0-6) than the
+    // previous valid 0101 of the same link makes the three trouble-code reads due now, ahead of everything below the
+    // priority group. The first 0101 of a link only records the byte: the once-per-link read covers it.
+    void status_changed(std::uint8_t byte_a, std::uint64_t at) {
+        if (have_status_ && byte_a != status_a_) {
+            ++stats_.dtc_triggers;
+            for (unsigned i = 0; i < poll_count; ++i) {
+                if (polls[i].kind != PollKind::Dtc) continue;
+                poll_due_[i] = std::min(poll_due_[i], at);
+                dtc_urgent_[static_cast<unsigned>(polls[i].mode)] = true;
+            }
+        }
+        have_status_ = true;
+        status_a_ = byte_a;
     }
 
     void bitmap_reply(const Evaluation &e, std::uint64_t at) {
@@ -657,6 +694,9 @@ private:
     DtcReader dtc_reader_{};
     std::array<DtcRead, dtc_mode_count> dtc_{};
     std::array<bool, dtc_mode_count> dtc_ready_{};
+    std::array<bool, dtc_mode_count> dtc_urgent_{};  // re-read requested by a change of 0101 (status_changed)
+    bool have_status_ = false;                       // a valid 0101 was seen on this link
+    std::uint8_t status_a_ = 0;                      // its first byte
     // Mode 09 (once per boot): the queue of reads, the reassembly workspace, the next request (0 0900, 1 0904,
     // 2 0906, 3 finished), failed tries of the current request and the 0900 reply once it arrived.
     std::array<Mode09Read, 4> m09_{};

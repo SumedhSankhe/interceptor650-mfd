@@ -19,8 +19,9 @@
 //
 // Staleness rule. A Valid or Error entry becomes Stale once its age reaches
 //   max(min_stale_ms, stale_factor x interval of its tier)
-// with the defaults min_stale_ms 3000, stale_factor 3 and tier intervals 1 s, 3 s, 10 s and 60 s. So priority
-// parameters go stale after 3 s, medium ones after 9 s, slow ones after 30 s and the once-per-link group after 180 s. The tier
+// with the defaults min_stale_ms 3000, stale_factor 3 and tier intervals 1 s, 3 s, 10 s, 60 s and 5 s (status). So
+// priority parameters go stale after 3 s, medium ones after 9 s, slow ones after 30 s, the once-per-link group after
+// 180 s and the status word 0101 (warning light and code count) after 15 s. The tier
 // intervals are those the acquisition polls at (parameter_config() in obd_acquisition.hpp keeps them in step).
 // Like Telemetry, a failed poll never erases a value that is still fresh. Unsupported never ages and is cleared
 // by begin_link(). A stale entry keeps its raw bytes for diagnosis, but its values must not be used.
@@ -31,9 +32,11 @@
 namespace mfd::obd {
 
 // How often a parameter is polled by default. Priority: 1 s each. Medium: about 1 s each, served in turn after
-// the priority group. Slow: every 10 s. Info: once per link, then every 60 s.
-enum class ParamTier : std::uint8_t { Priority, Medium, Slow, Info };
-inline constexpr unsigned param_tier_count = 4;
+// the priority group. Slow: every 10 s. Info: once per link, then every 60 s. Status: the monitor status word 0101
+// (warning light and stored-code count), every 5 s, so a warning light that comes on while riding reaches the display
+// within seconds rather than the info tier's 60 s (appended last so the earlier tiers keep their index).
+enum class ParamTier : std::uint8_t { Priority, Medium, Slow, Info, Status };
+inline constexpr unsigned param_tier_count = 5;
 
 struct ParamDef {
     std::uint8_t pid;
@@ -43,7 +46,7 @@ struct ParamDef {
 };
 // Every Mode 01 PID the firmware can request and decode. Each also appears in wire_requests (obd.hpp).
 inline constexpr ParamDef param_defs[] = {
-    {0x01, "monitor_status", 4, 4, ParamTier::Info},
+    {0x01, "monitor_status", 4, 4, ParamTier::Status},
     {0x03, "fuel_system_status", 2, 2, ParamTier::Medium},
     {0x04, "calculated_engine_load", 1, 1, ParamTier::Medium},
     {0x05, "engine_coolant_temperature", 1, 1, ParamTier::Medium},
@@ -178,7 +181,7 @@ struct ParameterEntry {
 };
 
 struct ParameterConfig {
-    std::array<std::uint32_t, param_tier_count> interval_ms{1000, 3000, 10000, 60000};
+    std::array<std::uint32_t, param_tier_count> interval_ms{1000, 3000, 10000, 60000, 5000};
     unsigned stale_factor = 3;
     std::uint32_t min_stale_ms = 3000;
 };

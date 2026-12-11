@@ -195,6 +195,64 @@ class PidReplies(unittest.TestCase):
         self.assertEqual(reply(s, "0A"), "7E8 02 4A 00")
 
 
+class BikeStatus(unittest.TestCase):
+    """SYNTHETIC status scenarios for the bench: the light, codes per service, NO DATA and the 0103 payload."""
+
+    def headers_on(self, status):
+        s = Simulator(1, status=status)
+        s.respond("ATH1")
+        return s
+
+    def test_encode_dtc_is_j2012(self):
+        self.assertEqual(sim_mod.encode_dtc("P0133"), [0x01, 0x33])
+        self.assertEqual(sim_mod.encode_dtc("C0123"), [0x41, 0x23])
+        self.assertEqual(sim_mod.encode_dtc("B1A2F"), [0x9A, 0x2F])
+        self.assertEqual(sim_mod.encode_dtc("U3FFF"), [0xFF, 0xFF])
+        for bad in ("P4133", "X0133", "P013", "p0133"):
+            with self.assertRaises(ValueError):
+                sim_mod.encode_dtc(bad)
+
+    def test_light_on_with_two_stored_codes(self):
+        s = self.headers_on(sim_mod.Status(stored=["P0133", "P0171"], mil=True))
+        self.assertEqual(reply(s, "0101"), "7E8 06 41 01 82 44 6C 00")
+        self.assertEqual(reply(s, "03"), "7E8 06 43 02 01 33 01 71")
+        self.assertEqual(reply(s, "07"), "7E8 02 47 00")
+
+    def test_pending_and_permanent(self):
+        s = self.headers_on(sim_mod.Status(pending=["P0300"], permanent=["P0133", "P0171", "P0300"]))
+        self.assertEqual(reply(s, "0101"), "7E8 06 41 01 00 44 6C 00")  # pending codes are not counted by 0101
+        self.assertEqual(reply(s, "07"), "7E8 04 47 01 03 00")
+        # Eight bytes: a first frame and a consecutive frame, as the adapter prints a multi-frame reply.
+        self.assertEqual(reply(s, "0A"), "7E8 10 08 4A 03 01 33 01 71\r7E8 21 03 00 00 00 00 00 00")
+
+    def test_light_and_codes_appear_after_a_delay(self):
+        s = self.headers_on(sim_mod.Status(stored=["P0133"], mil=True, after_s=3))
+        for _ in range(2):
+            s.step()
+        self.assertEqual(reply(s, "0101"), "7E8 06 41 01 00 44 6C 00")
+        self.assertEqual(reply(s, "03"), "7E8 02 43 00")
+        s.step()
+        self.assertEqual(reply(s, "0101"), "7E8 06 41 01 81 44 6C 00")
+        self.assertEqual(reply(s, "03"), "7E8 04 43 01 01 33")
+
+    def test_no_data_and_the_bike_loop_value(self):
+        s = self.headers_on(sim_mod.Status(no_data=["0101", "0a"], fuel="2100"))
+        self.assertEqual(reply(s, "0101"), "NO DATA")
+        self.assertEqual(reply(s, "0A"), "NO DATA")
+        self.assertEqual(reply(s, "0103"), "7E8 04 41 03 21 00")
+
+    def test_defaults_are_unchanged(self):
+        s = self.headers_on(None)
+        self.assertEqual(reply(s, "0101"), "7E8 06 41 01 00 44 6C 00")
+        self.assertEqual(reply(s, "0103"), "7E8 04 41 03 02 00")
+
+    def test_bad_settings_are_refused(self):
+        with self.assertRaises(ValueError):
+            sim_mod.Status(stored=["P0133X"])
+        with self.assertRaises(ValueError):
+            sim_mod.Status(fuel="21")
+
+
 class Mode09(unittest.TestCase):
     """SYNTHETIC replies in the J1979 layout. The real ECU's Mode 09 format had not been captured."""
 
