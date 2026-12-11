@@ -17,6 +17,7 @@
 // Link ids: the state machine uses the link layer's ready generation. The application's ECU link is
 // opened at link up (Application::set_ecu) and events are re-tagged with its generation before ingest.
 #include "obd_bench.hpp"
+#include "i2c_bus.h"
 #include "link_log.h"
 
 #include <algorithm>
@@ -83,6 +84,7 @@ void status_line() {
              s.write_failures, s.events_dropped, s.internal_errors, acq.failed_links(), c[0], c[1], c[2], c[3],
              c[4], c[5], c[6], unsigned(uxTaskGetStackHighWaterMark(nullptr)), elf);
     link_stat_log();  // LINKSTAT: both links, one line (link_log.h); logging only
+    mfd_i2c_stat_log();  // I2CSTAT: the shared I2C bus counters (i2c_bus.h); a no-op without MFD_IMU
     xSemaphoreTake(app_lock, portMAX_DELAY);
     app->tick(now_ms());
     app->publish();

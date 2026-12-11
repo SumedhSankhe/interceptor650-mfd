@@ -355,7 +355,7 @@ endif()
 #     those calls are inline no-ops and the image is unchanged.
 #   MFD_IMU_LOG=ON: write the raw samples to the SD card as LOGnnnnn.IMU (imu_log_task.cpp); needs MFD_IMU and MFD_SD_LOG.
 if(MFD_IMU)
-    target_sources(${COMPONENT_LIB} PRIVATE i2c_bus.c imu_task.cpp)
+    target_sources(${COMPONENT_LIB} PRIVATE i2c_bus.c i2c_stat.cpp imu_task.cpp)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_IMU=1)
 endif()
 if(MFD_IMU_LOG)
