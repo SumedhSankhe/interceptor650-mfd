@@ -72,7 +72,11 @@ Run:
 - **Fonts.** `tools/fonts/gen3_fonts.py` with lv_font_conv 1.5.3 and the recorded LiberationSans-Bold.ttf (SHA-256 `788abee4…9173`). Unchanged sizes regenerate byte-identical (`gen3_l30.c`). `gen3_l19`, `gen3_l23` and `gen3_l56` gained glyphs. The Orbitron fonts were not regenerated.
 - **Icons.** `tools/icons/gen3_icons.py` regenerates the existing icons byte-identical and adds `engine` and `engine_small`, an engine outline drawn for this project. The script now waits for Edge's screenshot file, because on Windows the launcher returned before writing it.
 - **Off-board render.** `tools/render/render.sh docs/research/mfd-hmi-gen3/bike-status` compiles the real `gen3_face.cpp`, fonts and icons against the vendor LVGL 8.3.11 on the host. All ten scenes report `layout_conflicts=0`: text inside the radius-226 circle, no text overlapping. Night palette only. Scene values are SYNTHETIC, except `00446C00` and `2100`.
-- **Build.** `firmware/build.sh live` (see the PR for version, SHA prefixes and static RAM).
+- **Build.** `firmware/build.sh live` from commit `d1ebcd4f5e45`, manifest `source.dirty=false`, version `v0.1.1-13-gd1ebcd4f5e45`.
+  - App 2,972,544 B, SHA-256 `774a75de…`; ELF SHA-256 `d416e483…`. Archived with `firmware/archive-build.sh live` outside the repository.
+  - Against `main` at `269e61c` (`v0.1.1-12-g269e61c5aabb`, ELF `f47add50…`, clean): app +19,600 B (2,952,944 → 2,972,544; the 3 MiB factory slot keeps 173,184 B free).
+  - Static internal RAM +440 B: `.dram0.data` +32 and `.dram0.bss` +408, from `xtensa-esp32s3-elf-size -A`. IRAM and PSRAM `.bss` are unchanged.
+  - Runtime heap was not measured.
 
 Not run:
 
