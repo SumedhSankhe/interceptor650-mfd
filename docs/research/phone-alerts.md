@@ -1,6 +1,6 @@
 # V1 phone alerts
 
-**Design record and verification · started 2026-12-11 · Stage 1 (message alerts) merged (#187); Stage 2 (calls) implemented in a pull request, not merged, not flashed**
+**Design record and verification · started 2026-12-11 · Stage 1 (message alerts) merged (#187); Stage 2 (calls) implemented in a pull request, not merged, bench-tested**
 
 This record holds the owner's V1 phone-alert decisions, the stage plan, the freeze exception for Stage 1, and what is and is not verified. The bench facts behind the design are in [verification-ancs.md](../verification-ancs.md#phone-alerts-stage-0-bench-capture-2026-12-11) (Stage 0). Statements are kept apart: **owner decision**, **measured** (with date), **inferred**, **not done**.
 
@@ -34,7 +34,7 @@ Calls are full screen in every mode (Stage 2, below). A missed call gets a small
 |---|---|---|
 | 0 | Bench capture of ANCS traffic, no firmware change | done 2026-12-11 (#186) |
 | 1 | Message alerts: production ANCS client, alert model, drawing in the four modes, stand-in icons | merged (#187), bench-tested 2026-12-11 |
-| 2 | Calls (regular, WhatsApp, Teams), full screen in every mode | **pull request open; host-tested and rendered, not flashed** |
+| 2 | Calls (regular, WhatsApp, Teams), full screen in every mode | **pull request open; bench-tested 2026-12-11 (regular and WhatsApp calls)** |
 | 3 | Missed-call badge with a count beside the clock | not started |
 | 4 | Official app logos with NOTICE entries | not started |
 
@@ -246,11 +246,32 @@ Tests, owner present, without a second person to call: WhatsApp Desktop on the P
 
 Size against both slots: `live-alerts` is 3,118,608 B, which leaves 27,120 B under the 3 MiB factory slot (3,145,728 B) and **1,075,696 B under the 4 MiB `ota_2` slot (4,194,304 B)**. With `ota_2` as the bench slot, the 3 MiB margin no longer limits `live-alerts`; the question of where Stage 4 ships from is then one of release builds only.
 
+### Stage 2 bench test, 2026-12-11 (owner present)
+
+**Image and procedure.** `live-alerts` built from the Stage 2 tree (app 3,118,608 B, SHA-256 `df66c731…c1e5`, ELF `0e4709d4…`; the tree was committed except this record). Backed up `ota_2`, `otadata` and `nvs` (private folder, outside any repository; `ota_2` SHA-256 `7a13a87c…5b413b46`, equal to the Stage 1 backup). Flashed the app only to 0xC00000 (`ota_2`), digest verified; `otadata`, the factory slot and `ota_1` were not touched. The boot log printed `elf=0e4709d4`. At the end `ota_2` was written back from the backup and read back (SHA-256 equal), `otadata` was read back before and after and was unchanged (so not rewritten), and the board boots `ota_2` with ELF `f47add50…` (`elf=f47add50 compiled=Dec 11 2026_03:07:54`). `nvs` was not restored (it changes at run time).
+
+**Console (raw; no names, numbers or text appear in these lines).**
+
+| Call | Bundle (`ALERTS call-app`) | Category and flags (`ALERTS ns`) | Title | Cleared |
+|---|---|---|---|---|
+| Regular call, a real person calling | `com.apple.mobilephone` | 1, `0x1a` | 6 bytes, shown | Removed 19.5 s after it arrived (`ALERTS call-removed`) |
+| WhatsApp call, a real person calling | `net.whatsapp.WhatsApp` | 1, `0x1a` | 6 bytes, shown | Removed 23.3 s after it arrived (`ALERTS call-removed`) |
+
+**Owner observation:** both calls took over the screen with the caller and the right icon, and the screen cleared when each call ended. The answer-on-the-bike and decline cases were not tried. The calls were placed in whichever gen3 mode the board was in; the mode was not recorded.
+
+**Findings.**
+- A WhatsApp call raises a category 1 notification from `net.whatsapp.WhatsApp` with the same flags as the regular call, so no fallback was needed for it. The any-app fallback was not exercised.
+- After each hang-up a category 2 (MissedCall) notification was Added and ignored, as designed. The WhatsApp missed-call notification was removed and re-Added with a new UID about every 1.5 s for at least 11 s (UIDs 130 to 134 in this run), each time replacing the previous one. **Stage 3 must count missed calls by call, not by Added event.**
+- On this boot the stray old message that Stage 1 found arrived 0.12 s after the subscription and was dropped by the quiet window (`action=quiet`).
+- Memory: `min_int` stayed at 32,620 B (the start-up low) through both calls.
+
+**Not tested, by the owner's choice:** the Bluetooth-toggle quiet-window check (toggle several times, confirm `quiet_dropped` rises, then a message about 10 s after a reconnect still alerts). The one boot-time drop above is the only quiet-window evidence from this run. Teams was not tested.
+
 ### Stage 2 not verified
 
-- **No board run.** The client changes (call fetch, call Removed, link-loss event, the `ALERTS call*` log lines) have only been built, not flashed. The Data Source parser is unchanged.
-- WhatsApp and Teams calls: bundle, category and flags unknown. Does a WhatsApp or Teams call raise a category 1 notification at all? If it does not, the fallback does nothing for it and the call is not shown.
-- Whether a call alert clears when the call is answered or declined on the phone (a Removed is expected, not observed), a call with the phone unlocked, a call from an unknown number, and the Removed timing of a call that rings out.
+- **Board run:** see the bench test above. Link loss clearing a call was not exercised on the board.
+- **Teams calls:** bundle, category and flags still unknown (WhatsApp was observed, above).
+- Whether a call alert clears when the call is answered or declined on the phone, a call with the phone unlocked, and a call from an unknown number. A call the caller hung up was observed.
 - A call that arrives within 3 s after a reconnect is dropped by the quiet window (accepted trade-off).
 - The 90 s cap against a real ring (a regular call rang about 19 s on the bench).
 - The caller's name as drawn: accented and non-Latin names (cleaned as in Stage 1: base letters and `?`).
