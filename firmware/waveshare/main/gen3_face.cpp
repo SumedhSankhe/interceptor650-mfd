@@ -44,7 +44,7 @@ extern const lv_img_dsc_t gen3_icon_oil, gen3_icon_air, gen3_icon_battery, gen3_
 #ifdef MFD_PHONE_ALERTS
 extern const lv_img_dsc_t gen3_icon_msg_whatsapp_s, gen3_icon_msg_whatsapp_m, gen3_icon_msg_whatsapp_l,
     gen3_icon_msg_imessage_s, gen3_icon_msg_imessage_m, gen3_icon_msg_imessage_l, gen3_icon_msg_teams_s,
-    gen3_icon_msg_teams_m, gen3_icon_msg_teams_l;
+    gen3_icon_msg_teams_m, gen3_icon_msg_teams_l, gen3_icon_call_handset_l;
 #endif
 }
 
@@ -545,6 +545,64 @@ void draw_alert_nav(const alerts::AlertView &a, const Palette &p) {
     icon(alert_icon(a.app, 40), left, top + (alert_sender_lh - icon_w) / 2, p.accent);
     if (wt) text(line, font, left + icon_w + alert_nav_gap + wt / 2, top, alert_sender_lh, p.primary);
     alert_more(a, alert_nav_more_top, 26, p);
+}
+
+
+// ---- Incoming call (Stage 2): full screen in every mode ---------------------------------------------------------------
+// The icon of the app (the plain handset for the phone app and any app without an icon of its own; STAND-INS until Stage 4)
+// over the caller's name in Montserrat 32, centred, with the clock and footer as on the takeover. The status row stays
+// under it: the warning lamp, or the ECU chip when engine data is lost (extends the owner's lamp decision to calls).
+// A name that does not fit one line goes on a second (cut with "..."); no name draws the icon alone.
+constexpr int call_icon_top_one = 124, call_name_top_one = 244;    // one line
+constexpr int call_icon_top_two = 106, call_name_top_two = 222;    // two lines: the second one 40 px below
+constexpr int call_icon_top_none = centre - 48;                    // icon alone
+constexpr int call_name_cap = 380;
+
+const lv_img_dsc_t *call_icon(alerts::App app) {
+    switch (app) {
+    case alerts::App::WhatsApp: return &gen3_icon_msg_whatsapp_l;
+    case alerts::App::Teams: return &gen3_icon_msg_teams_l;
+    default: return &gen3_icon_call_handset_l;
+    }
+}
+
+// The caller, in at most two lines. The first takes as many words as fit at its height; the rest is cut to the second.
+void call_lines(const std::string &name, const lv_font_t *font, int top_one, int top_two, std::string &one, std::string &two) {
+    const int radius = int(gen2::content_radius);
+    const int w1 = alert_fit_width(font, top_one, alert_sender_lh, radius, call_name_cap);
+    one = name;
+    two.clear();
+    if (text_width(name, font) <= w1) return;
+    std::size_t cut = std::string::npos;
+    for (std::size_t i = 0; i < name.size(); ++i)
+        if (name[i] == ' ' && text_width(name.substr(0, i), font) <= w1) cut = i;
+    if (cut == std::string::npos) {  // one word too long for a line: the line is cut, nothing goes below
+        one = alert_fit_text(name, font, w1);
+        return;
+    }
+    one = name.substr(0, cut);
+    two = alert_fit_text(name.substr(cut + 1), font, alert_fit_width(font, top_two, alert_sender_lh, radius, call_name_cap));
+}
+
+void draw_alert_call(const alerts::AlertView &a, const Palette &p) {
+    const lv_font_t *font = &lv_font_montserrat_32;
+    const std::string name(a.sender);
+    if (name.empty()) {
+        icon(call_icon(a.app), centre - 48, call_icon_top_none, p.accent);
+        return;
+    }
+    std::string one, two;
+    call_lines(name, font, call_name_top_one, call_name_top_two, one, two);
+    if (two.empty()) {  // one line fits (or the single long word was cut)
+        icon(call_icon(a.app), centre - 48, call_icon_top_one, p.accent);
+        if (!one.empty()) text(one, font, centre, call_name_top_one, alert_sender_lh, p.primary);
+        return;
+    }
+    // Two lines: the first was fitted at the one-line height; redo it at the two-line height.
+    call_lines(name, font, call_name_top_two, call_name_top_two + alert_sender_lh, one, two);
+    icon(call_icon(a.app), centre - 48, call_icon_top_two, p.accent);
+    if (!one.empty()) text(one, font, centre, call_name_top_two, alert_sender_lh, p.primary);
+    if (!two.empty()) text(two, font, centre, call_name_top_two + alert_sender_lh, alert_sender_lh, p.primary);
 }
 
 #endif  // MFD_PHONE_ALERTS
@@ -1184,6 +1242,7 @@ void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const 
     // it ends): it changes the layout of every mode, lasts a few seconds and is redrawn once a render.
 #ifdef MFD_PHONE_ALERTS
     if (const auto alert = phone_alert.view(now_ms)) {
+        const bool call = alert->kind == alerts::Kind::Call;
 #ifdef MFD_GEN3_RETAINED_SPEED
         scene.built = false;
 #endif
@@ -1194,6 +1253,13 @@ void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const 
         lv_obj_clean(scr);
         lv_obj_set_style_bg_color(scr, lv_color_hex(p.ground), 0);
         lv_obj_set_style_bg_opa(scr, LV_OPA_COVER, 0);
+        if (call) {  // a call takes the whole screen in every mode; the status row (lamp or ECU chip) stays under it
+            draw_alert_call(*alert, p);
+            draw_status_row(s, d, nav.mode() == g3::Mode::Telemetry ? nav.page() : g3::Page::Health, p);
+            text(gen2_face_clock_text(s), &gen3_l30, centre, clock_top, clock_lh, p.primary);
+            draw_footer(options, p);
+            return;
+        }
         switch (nav.mode()) {
         case g3::Mode::SpeedRpm:
             draw_speed_dials(s, p);
@@ -1285,7 +1351,13 @@ void gen3_face_alert_message(alerts::App app, std::string_view sender, std::uint
     phone_alert.on_message(app, sender, uid, now_ms);
 }
 
-void gen3_face_alert_removed(std::uint32_t uid) { phone_alert.on_removed(uid); }
+void gen3_face_alert_call(alerts::App app, std::string_view caller, std::uint32_t uid, std::uint64_t now_ms) {
+    phone_alert.on_call(app, caller, uid, now_ms);
+}
+
+void gen3_face_alert_removed(std::uint32_t uid, std::uint64_t now_ms) { phone_alert.on_removed(uid, now_ms); }
+
+void gen3_face_alert_link_lost(std::uint64_t now_ms) { phone_alert.on_link_lost(now_ms); }
 #endif
 
 bool gen3_face_swipe(g3::SwipeDirection direction, std::uint64_t now_ms) {

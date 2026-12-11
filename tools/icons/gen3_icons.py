@@ -61,6 +61,12 @@ MSG_TEAMS = ('<svg viewBox="0 0 100 100"><g fill="none" stroke="currentColor" st
              '<path d="M32 38h36M50 38v32" stroke-width="9"/></g></svg>')
 for _app, _svg in (("whatsapp", MSG_WHATSAPP), ("imessage", MSG_IMESSAGE), ("teams", MSG_TEAMS)):
     ICONS += [(f"msg_{_app}_s", 40, _svg), (f"msg_{_app}_m", 64, _svg), (f"msg_{_app}_l", 96, _svg)]
+# Incoming call (Stage 2): a plain handset for the regular phone app and any app without an icon of its own, 96 px on the
+# full-screen call alert. Same drawing as the handset in the WhatsApp stand-in, scaled to fill the box.
+CALL_HANDSET = ('<svg viewBox="0 0 100 100"><g transform="translate(8 8) scale(3.5)"><path d="M5 4h4l2 5l-2.5 1.5a11 11 0 0 0 5 5l1.5-2.5l5 2v4a2 2 '
+                '0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" fill="none" stroke="currentColor" stroke-width="1.9" '
+                'stroke-linecap="round" stroke-linejoin="round"/></g></svg>')
+ICONS += [("call_handset_l", 96, CALL_HANDSET)]
 GAP = 8
 
 

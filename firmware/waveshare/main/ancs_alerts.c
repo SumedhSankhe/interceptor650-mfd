@@ -5,9 +5,11 @@
 //  - It starts by itself once the phone link is encrypted and authenticated: no console command, nothing to enable.
 //  - Notification Source events are decided by mfd_ancs_event_action() (mfd/phone_alert_text.h): PreExisting events,
 //    the backlog iOS resends on every reconnect, are skipped before any request; Modified events and call
-//    categories are ignored; Removed clears a matching alert.
+//    categories other than IncomingCall are ignored; an IncomingCall (any app) is fetched as a call; Removed clears a
+//    matching message or call alert.
 //  - Two requests per new notification, one in flight at a time, from a bounded drop-oldest queue of 8: the
-//    AppIdentifier, then, only for an allowlisted app, the Title (at most 64 bytes). The Message and Subtitle are never
+//    AppIdentifier, then, only for an allowlisted app (any app, for a call: mfd_alert_call_app_from_bundle), the Title
+//    (at most 64 bytes). The Message and Subtitle are never
 //    requested. Responses are parsed as a stream, so fragment boundaries do not matter.
 //  - The Title is cleaned (mfd_alert_clean_title: directional marks, emoji and accents) and queued for the face. The
 //    sender name is personal data and is never printed; the log lines carry the app, the UID and lengths only.
@@ -60,6 +62,7 @@ enum { P_CMD, P_UID, P_ID, P_LEN, P_DATA };
 struct request {
     bool active;
     bool cancelled;      // the notification was removed while this request was out: parse, do not post
+    bool call;           // an IncomingCall (category 1), not a message
     uint32_t uid;
     uint8_t stage;       // 1 = AppIdentifier, 2 = Title
     uint8_t app;         // stage 2: the app found by stage 1
@@ -105,9 +108,11 @@ static uint32_t seq_counter;
 static struct mfd_ancs_quiet quiet;  // the window after each completed subscription (phone_alert_text.h)
 static uint32_t last_posted_uid;  // the newest message handed to the face: the only one a removal can clear
 static bool last_posted_valid;
+static uint32_t call_uid;     // the call handed to the face: its removal, or the loss of the link, ends it
+static bool call_valid;
 
 // Counters, for the log lines (no personal data).
-static uint32_t n_events, n_preexisting, n_ignored, n_fetch, n_posted, n_other_app, n_timeout, n_malformed, n_removed, n_quiet;
+static uint32_t n_events, n_preexisting, n_ignored, n_fetch, n_fetch_call, n_posted, n_calls, n_other_app, n_timeout, n_malformed, n_removed, n_quiet;
 
 static struct ble_npl_callout resp_timer, resync_timer, retry_timer;
 static enum { R_NONE, R_DISCOVER, R_SUBSCRIBE } retry_action;
@@ -219,6 +224,7 @@ static void send_request(const struct mfd_ancs_entry *entry) {
     req.uid = entry->uid;
     req.stage = entry->stage;
     req.app = entry->app;
+    req.call = entry->call != 0;
     if (entry->stage == 1) {
         req.attr_id = ATTR_APPID;  // no length: the AppIdentifier is a bundle identifier
         cmd[n++] = ATTR_APPID;
@@ -262,27 +268,44 @@ static void finish_response(void) {
         size_t length = parser.stored;
         while (length && attr[length - 1] == 0)
             --length;
-        const enum mfd_alert_app app = length < APP_BUF && !parser.truncated
-                                           ? mfd_alert_app_from_bundle((const char *)attr, length)
-                                           : MFD_ALERT_APP_NONE;
+        const bool fits = length < APP_BUF && !parser.truncated;
+        const enum mfd_alert_app app =
+            !fits ? MFD_ALERT_APP_NONE
+                  : req.call ? mfd_alert_call_app_from_bundle((const char *)attr, length)
+                             : mfd_alert_app_from_bundle((const char *)attr, length);
+        if (req.call) { // the bundle of a call is logged (an app identifier, no personal data): the apps are not all observed yet
+            char bundle[APP_BUF];
+            const size_t n = fits ? length : 0;
+            for (size_t i = 0; i < n; ++i)
+                bundle[i] = attr[i] >= 0x20 && attr[i] < 0x7f ? (char)attr[i] : '?';
+            bundle[n] = '\0';
+            printf("ALERTS call-app t_us=%lld uid=%" PRIu32 " bundle=%s app=%u\n", (long long)esp_timer_get_time(), req.uid,
+                   bundle, (unsigned)app);
+        }
         if (app == MFD_ALERT_APP_NONE) {
             ++n_other_app;
         } else if (!req.cancelled) {
-            mfd_ancs_queue_push(&queue, req.uid, 2, (uint8_t)app);
+            mfd_ancs_queue_push_kind(&queue, req.uid, 2, (uint8_t)app, req.call);
         }
     } else if (!req.cancelled) {
         ancs_alert_event event;
         memset(&event, 0, sizeof(event));
-        event.type = ANCS_ALERT_MESSAGE;
+        event.type = req.call ? ANCS_ALERT_CALL : ANCS_ALERT_MESSAGE;
         event.app = req.app;
         event.uid = req.uid;
         const size_t length = mfd_alert_clean_title(attr, parser.stored, event.sender, sizeof(event.sender));
         inbox_put(&event);
-        last_posted_uid = req.uid;
-        last_posted_valid = true;
-        ++n_posted;
-        printf("ALERTS msg t_us=%lld app=%u uid=%" PRIu32 " title_bytes=%u shown_len=%u free_int=%u min_int=%u\n",
-               (long long)esp_timer_get_time(), event.app, event.uid, (unsigned)parser.stored, (unsigned)length,
+        if (req.call) {
+            call_uid = req.uid;
+            call_valid = true;
+            ++n_calls;
+        } else {
+            last_posted_uid = req.uid;
+            last_posted_valid = true;
+            ++n_posted;
+        }
+        printf("ALERTS %s t_us=%lld app=%u uid=%" PRIu32 " title_bytes=%u shown_len=%u free_int=%u min_int=%u\n",
+               req.call ? "call" : "msg", (long long)esp_timer_get_time(), event.app, event.uid, (unsigned)parser.stored, (unsigned)length,
                (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
                (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
     }
@@ -381,11 +404,16 @@ static void on_notification_source(struct os_mbuf *om) {
     if (!(b[1] & MFD_ANCS_FLAG_PREEXISTING)) // the backlog is only counted; every other event is logged (no names or text)
         printf("ALERTS ns t_us=%lld ev=%u flags=0x%02x cat=%u uid=%" PRIu32 " action=%s\n", (long long)esp_timer_get_time(),
                b[0], b[1], b[2], uid,
-               quiet.dropped != dropped_before ? "quiet" : action == MFD_ANCS_FETCH ? "fetch" : action == MFD_ANCS_REMOVED ? "removed" : "ignore");
+               quiet.dropped != dropped_before ? "quiet" : action == MFD_ANCS_FETCH ? "fetch" : action == MFD_ANCS_FETCH_CALL ? "fetch-call" : action == MFD_ANCS_REMOVED ? "removed" : "ignore");
     switch (action) {
     case MFD_ANCS_FETCH:
         ++n_fetch;
         mfd_ancs_queue_push(&queue, uid, 1, 0);
+        pump();
+        break;
+    case MFD_ANCS_FETCH_CALL:
+        ++n_fetch_call;
+        mfd_ancs_queue_push_kind(&queue, uid, 1, 0, 1);
         pump();
         break;
     case MFD_ANCS_REMOVED: {
@@ -394,13 +422,20 @@ static void on_notification_source(struct os_mbuf *om) {
         mfd_ancs_queue_remove(&queue, uid);
         if (req.active && req.uid == uid)
             req.cancelled = true;
-        if (last_posted_valid && uid == last_posted_uid) { // other removals (the phone clearing its list) are not the face's business
+        const bool was_call = call_valid && uid == call_uid;
+        // other removals (the phone clearing its list) are not the face's business
+        if (was_call || (last_posted_valid && uid == last_posted_uid)) {
             ancs_alert_event event;
             memset(&event, 0, sizeof(event));
             event.type = ANCS_ALERT_REMOVED;
             event.uid = uid;
             inbox_put(&event);
-            last_posted_valid = false;
+            if (was_call) {
+                call_valid = false;
+                printf("ALERTS call-removed t_us=%lld uid=%" PRIu32 "\n", (long long)esp_timer_get_time(), uid);
+            } else {
+                last_posted_valid = false;
+            }
         }
         break;
     }
@@ -446,6 +481,13 @@ static void clear_session(void) {
     mfd_ancs_queue_clear(&queue);
     memset(&parser, 0, sizeof(parser));
     last_posted_valid = false;  // UIDs belong to one connection
+    if (call_valid) { // a call on show can no longer be tracked: the face clears it
+        ancs_alert_event event;
+        memset(&event, 0, sizeof(event));
+        event.type = ANCS_ALERT_LINK_LOST;
+        inbox_put(&event);
+        call_valid = false;
+    }
     mfd_ancs_quiet_stop(&quiet);
     clear_handles();
 }
@@ -652,9 +694,9 @@ void ancs_on_disconnect(void) {
     clear_session();
     if (was)
         printf("ALERTS state t_us=%lld what=unavailable detail=link-lost events=%" PRIu32 " preexisting_or_call=%" PRIu32
-               " quiet_dropped=%" PRIu32 " fetched=%" PRIu32 " posted=%" PRIu32 " other_app=%" PRIu32 " removed=%" PRIu32 " timeouts=%" PRIu32
+               " quiet_dropped=%" PRIu32 " fetched=%" PRIu32 " calls_fetched=%" PRIu32 " posted=%" PRIu32 " calls=%" PRIu32 " other_app=%" PRIu32 " removed=%" PRIu32 " timeouts=%" PRIu32
                " malformed=%" PRIu32 " queue_dropped=%" PRIu32 " inbox_dropped=%" PRIu32 "\n",
-               (long long)esp_timer_get_time(), n_events, n_preexisting, n_quiet, n_fetch, n_posted, n_other_app, n_removed,
+               (long long)esp_timer_get_time(), n_events, n_preexisting, n_quiet, n_fetch, n_fetch_call, n_posted, n_calls, n_other_app, n_removed,
                n_timeout, n_malformed, queue.dropped, inbox_dropped);
 }
 

@@ -48,10 +48,66 @@ void test_event_decision() {
     // Removed clears a matching alert, whatever its flags.
     assert(mfd_ancs_event_action(2, 0x10, 4) == MFD_ANCS_REMOVED);
     assert(mfd_ancs_event_action(2, 0x14, 1) == MFD_ANCS_REMOVED);
-    // Calls are not messages (stage 2 and 3): incoming, missed and voicemail are skipped.
-    assert(mfd_ancs_event_action(0, 0x1a, 1) == MFD_ANCS_IGNORE);
+    // An incoming call (category 1) is fetched as a call, never as a message (stage 2). The bench call was flags 0x1a.
+    assert(mfd_ancs_event_action(0, 0x1a, 1) == MFD_ANCS_FETCH_CALL);
+    assert(mfd_ancs_event_action(0, 0x00, 1) == MFD_ANCS_FETCH_CALL);
+    // PreExisting calls (the backlog) and Modified ones are not new calls.
+    assert(mfd_ancs_event_action(0, 0x1e, 1) == MFD_ANCS_IGNORE);
+    assert(mfd_ancs_event_action(0, 0x04, 1) == MFD_ANCS_IGNORE);
+    assert(mfd_ancs_event_action(1, 0x1a, 1) == MFD_ANCS_IGNORE);
+    // Missed calls (the badge is stage 3) and voicemail raise nothing yet.
     assert(mfd_ancs_event_action(0, 0x18, 2) == MFD_ANCS_IGNORE);
     assert(mfd_ancs_event_action(0, 0x10, 3) == MFD_ANCS_IGNORE);
+    // The removal of a call is a removal like any other.
+    assert(mfd_ancs_event_action(2, 0x1a, 1) == MFD_ANCS_REMOVED);
+}
+
+// The single decision on which apps raise a call alert (MFD_ALERT_CALL_ACCEPT_ANY_APP).
+void test_call_apps() {
+    auto app = [](const char *id) { return mfd_alert_call_app_from_bundle(id, std::strlen(id)); };
+    assert(app("com.apple.mobilephone") == MFD_ALERT_APP_PHONE);  // observed on the bench, 2026-12-11
+    assert(app("net.whatsapp.WhatsApp") == MFD_ALERT_APP_WHATSAPP);
+    assert(app("com.microsoft.skype.teams") == MFD_ALERT_APP_TEAMS);
+    // WhatsApp Business stays excluded as a source, calls included, fallback or not.
+    assert(app("net.whatsapp.WhatsAppSMB") == MFD_ALERT_APP_NONE);
+#if MFD_ALERT_CALL_ACCEPT_ANY_APP
+    // The fallback: a category 1 notification from any other app is a call with the plain handset.
+    assert(app("com.example.unknowncaller") == MFD_ALERT_APP_PHONE);
+    assert(app("net.whatsapp.WhatsApp.extra") == MFD_ALERT_APP_PHONE);
+    assert(app("") == MFD_ALERT_APP_PHONE);
+#else
+    assert(app("com.example.unknowncaller") == MFD_ALERT_APP_NONE);
+    assert(app("") == MFD_ALERT_APP_NONE);
+#endif
+    assert(MFD_ALERT_CALL_ACCEPT_ANY_APP == 1);  // placeholder as recorded in docs/research/phone-alerts.md
+}
+
+void test_call_queue_kind() {
+    mfd_ancs_queue q{};
+    mfd_ancs_queue_push(&q, 1, 1, 0);
+    mfd_ancs_queue_push_kind(&q, 2, 1, 0, 1);
+    mfd_ancs_queue_push_kind(&q, 3, 2, MFD_ALERT_APP_PHONE, 1);
+    mfd_ancs_entry e{};
+    assert(mfd_ancs_queue_pop(&q, &e) && e.uid == 1 && e.call == 0);
+    assert(mfd_ancs_queue_pop(&q, &e) && e.uid == 2 && e.call == 1 && e.stage == 1);
+    assert(mfd_ancs_queue_pop(&q, &e) && e.uid == 3 && e.call == 1 && e.app == MFD_ALERT_APP_PHONE);
+    // Removal by UID covers calls as well.
+    mfd_ancs_queue_push_kind(&q, 9, 1, 0, 1);
+    assert(mfd_ancs_queue_remove(&q, 9) == 1 && q.count == 0);
+}
+
+// The quiet window and calls: a call inside the window is dropped and counted like a message; just after it, fetched.
+void test_quiet_window_and_calls() {
+    mfd_ancs_quiet q{};
+    const uint64_t t0 = 50000;
+    mfd_ancs_quiet_start(&q, t0);
+    assert(mfd_ancs_event_action_quiet(&q, t0 + 1000, 0, 0x1a, 1) == MFD_ANCS_IGNORE && q.dropped == 1);
+    assert(mfd_ancs_event_action_quiet(&q, t0 + MFD_ANCS_QUIET_MS - 1, 0, 0x1a, 1) == MFD_ANCS_IGNORE && q.dropped == 2);
+    assert(mfd_ancs_event_action_quiet(&q, t0 + MFD_ANCS_QUIET_MS, 0, 0x1a, 1) == MFD_ANCS_FETCH_CALL && q.dropped == 2);
+    // PreExisting calls are ignored with or without the window; a removal is never held back.
+    assert(mfd_ancs_event_action_quiet(&q, t0 + 10000, 0, 0x1e, 1) == MFD_ANCS_IGNORE && q.dropped == 2);
+    mfd_ancs_quiet_start(&q, t0 + 20000);
+    assert(mfd_ancs_event_action_quiet(&q, t0 + 20500, 2, 0x1a, 1) == MFD_ANCS_REMOVED);
 }
 
 // The bench burst: 100 Added events, 99 PreExisting, the allowed ones among them. Nothing of it is requested, and
@@ -237,6 +293,9 @@ void test_clean_bytes_and_bounds() {
 int main() {
     test_allowlist();
     test_event_decision();
+    test_call_apps();
+    test_call_queue_kind();
+    test_quiet_window_and_calls();
     test_reconnect_burst();
     test_quiet_window();
     test_queue_bounds();

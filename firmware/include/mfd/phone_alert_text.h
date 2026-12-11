@@ -17,6 +17,7 @@ enum mfd_alert_app {
     MFD_ALERT_APP_WHATSAPP = 1,
     MFD_ALERT_APP_IMESSAGE = 2,
     MFD_ALERT_APP_TEAMS = 3,
+    MFD_ALERT_APP_PHONE = 4,  // calls only: the regular phone app, and the fallback for any other app (a plain handset icon)
 };
 
 static inline int mfd_alert_str_is(const char *id, size_t len, const char *want) {
@@ -40,6 +41,31 @@ static inline enum mfd_alert_app mfd_alert_app_from_bundle(const char *id, size_
     return MFD_ALERT_APP_NONE;
 }
 
+// ---- Calls: which app an incoming call came from -----------------------------------------------------------------------
+// Stage 2 decision (owner brief, 2026-12-11), made in one place. A category 1 (IncomingCall) notification is a call
+// whatever app raised it: WhatsApp and Teams calls ring through CallKit and their bundle and category were not observed on
+// the bench, so only the regular phone app (com.apple.mobilephone, observed) is certain. With MFD_ALERT_CALL_ACCEPT_ANY_APP
+// set to 1, a call from any other app is accepted too and shown with the plain handset icon; set it to 0 and only the
+// three named apps raise a call alert. WhatsApp Business (net.whatsapp.WhatsAppSMB) stays excluded as a source (owner,
+// 2026-12-11), also for calls, whatever the fallback says.
+#define MFD_ALERT_CALL_ACCEPT_ANY_APP 1  // PLACEHOLDER until WhatsApp and Teams calls are observed
+
+static inline enum mfd_alert_app mfd_alert_call_app_from_bundle(const char *id, size_t len) {
+    if (mfd_alert_str_is(id, len, "net.whatsapp.WhatsApp"))
+        return MFD_ALERT_APP_WHATSAPP;
+    if (mfd_alert_str_is(id, len, "com.microsoft.skype.teams"))
+        return MFD_ALERT_APP_TEAMS;
+    if (mfd_alert_str_is(id, len, "com.apple.mobilephone"))
+        return MFD_ALERT_APP_PHONE;
+    if (mfd_alert_str_is(id, len, "net.whatsapp.WhatsAppSMB"))
+        return MFD_ALERT_APP_NONE;
+#if MFD_ALERT_CALL_ACCEPT_ANY_APP
+    return MFD_ALERT_APP_PHONE;
+#else
+    return MFD_ALERT_APP_NONE;
+#endif
+}
+
 // ---- Notification Source events ---------------------------------------------------------------------------------
 enum { MFD_ANCS_EVENT_ADDED = 0, MFD_ANCS_EVENT_MODIFIED = 1, MFD_ANCS_EVENT_REMOVED = 2 };
 enum { MFD_ANCS_FLAG_SILENT = 0x01, MFD_ANCS_FLAG_IMPORTANT = 0x02, MFD_ANCS_FLAG_PREEXISTING = 0x04 };
@@ -47,21 +73,23 @@ enum { MFD_ANCS_CAT_INCOMING_CALL = 1, MFD_ANCS_CAT_MISSED_CALL = 2, MFD_ANCS_CA
 
 enum mfd_ancs_action {
     MFD_ANCS_IGNORE = 0,  // nothing is requested
-    MFD_ANCS_FETCH,       // request the AppIdentifier
+    MFD_ANCS_FETCH,       // request the AppIdentifier of a message
+    MFD_ANCS_FETCH_CALL,  // request the AppIdentifier of an incoming call
     MFD_ANCS_REMOVED,     // the notification is gone: clear a matching alert
 };
 
 // A new notification (Added, not PreExisting) is fetched. PreExisting events are the backlog iOS resends on every
 // reconnect (about 100 on the bench, 99 of them flagged); they are skipped before any request. Modified events are not
-// new messages. Call categories are skipped: calls are a later stage, and a WhatsApp or Teams call must not be shown
-// as a message.
+// new messages. An IncomingCall (category 1) is a call alert, never a message, whichever app raised it. Missed calls
+// and voicemail are skipped here (the missed-call badge is a later stage).
 static inline enum mfd_ancs_action mfd_ancs_event_action(uint8_t event_id, uint8_t flags, uint8_t category) {
     if (event_id == MFD_ANCS_EVENT_REMOVED)
         return MFD_ANCS_REMOVED;
     if (event_id != MFD_ANCS_EVENT_ADDED || (flags & MFD_ANCS_FLAG_PREEXISTING))
         return MFD_ANCS_IGNORE;
-    if (category == MFD_ANCS_CAT_INCOMING_CALL || category == MFD_ANCS_CAT_MISSED_CALL ||
-        category == MFD_ANCS_CAT_VOICEMAIL)
+    if (category == MFD_ANCS_CAT_INCOMING_CALL)
+        return MFD_ANCS_FETCH_CALL;
+    if (category == MFD_ANCS_CAT_MISSED_CALL || category == MFD_ANCS_CAT_VOICEMAIL)
         return MFD_ANCS_IGNORE;
     return MFD_ANCS_FETCH;
 }
@@ -95,7 +123,7 @@ static inline int mfd_ancs_quiet_active(const struct mfd_ancs_quiet *q, uint64_t
 static inline enum mfd_ancs_action mfd_ancs_event_action_quiet(struct mfd_ancs_quiet *q, uint64_t now_ms, uint8_t event_id,
                                                                uint8_t flags, uint8_t category) {
     const enum mfd_ancs_action action = mfd_ancs_event_action(event_id, flags, category);
-    if (action == MFD_ANCS_FETCH && mfd_ancs_quiet_active(q, now_ms)) {
+    if ((action == MFD_ANCS_FETCH || action == MFD_ANCS_FETCH_CALL) && mfd_ancs_quiet_active(q, now_ms)) {
         ++q->dropped;
         return MFD_ANCS_IGNORE;
     }
@@ -110,6 +138,7 @@ struct mfd_ancs_entry {
     uint32_t uid;
     uint8_t stage;  // 1 = AppIdentifier, 2 = Title
     uint8_t app;    // stage 2: the app found by stage 1
+    uint8_t call;   // 1: an incoming call, 0: a message
 };
 
 struct mfd_ancs_queue {
@@ -120,7 +149,7 @@ struct mfd_ancs_queue {
 
 static inline void mfd_ancs_queue_clear(struct mfd_ancs_queue *q) { q->head = q->count = 0; }
 
-static inline void mfd_ancs_queue_push(struct mfd_ancs_queue *q, uint32_t uid, uint8_t stage, uint8_t app) {
+static inline void mfd_ancs_queue_push_kind(struct mfd_ancs_queue *q, uint32_t uid, uint8_t stage, uint8_t app, uint8_t call) {
     if (q->count == MFD_ANCS_QUEUE_MAX) {
         q->head = (uint8_t)((q->head + 1) % MFD_ANCS_QUEUE_MAX);
         --q->count;
@@ -130,7 +159,12 @@ static inline void mfd_ancs_queue_push(struct mfd_ancs_queue *q, uint32_t uid, u
     e->uid = uid;
     e->stage = stage;
     e->app = app;
+    e->call = call;
     ++q->count;
+}
+
+static inline void mfd_ancs_queue_push(struct mfd_ancs_queue *q, uint32_t uid, uint8_t stage, uint8_t app) {
+    mfd_ancs_queue_push_kind(q, uid, stage, app, 0);
 }
 
 static inline int mfd_ancs_queue_pop(struct mfd_ancs_queue *q, struct mfd_ancs_entry *out) {
