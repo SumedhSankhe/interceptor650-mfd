@@ -123,6 +123,10 @@ ANCS mem t_us=<n> phase=<token> free_int=<B> largest_int=<B> min_int=<B> free_ps
 
 `mem` is logged after discovery, after subscription, every 30 s while capturing and on a burst (queue above half full). Extra kinds, which a parser may ignore: `ANCS status`, `ANCS config` and `ANCS rx` (per completed response: stage, fragment count, bytes, latency from the Control Point write). Requests are serialised through a 16-entry drop-oldest queue; an incomplete response times out after 3 s. The reassembly state and log buffer (about 9 KB) are allocated in PSRAM at the first `ancs on`, and a separate task prints, so the NimBLE host task never formats or writes a log line.
 
+## Phone alerts (`live-alerts`, stage 1)
+
+`firmware/build.sh live-alerts` is `live` plus `-DMFD_PHONE_ALERTS=ON`: the production ANCS client (`ancs_alerts.c`) and the gen3 face's message alerts for WhatsApp, iMessage and Teams ([design record](../../docs/research/phone-alerts.md)). It replaces the bench capture on the phone link, so the two options are not combined. The client starts by itself once the phone link is secured; there is no console command. Log lines start with `ALERTS` and never contain a sender name. The variant is local only (not in `all` or CI), and the option and the alert drawing are off in `live`. Flash the app only and keep `nvs` (the phone bond).
+
 ## SD card ride log (development)
 
 `live` logs everything it prints on its console to the microSD card too (`-DMFD_SD_CARD=ON -DMFD_SD_LOG=ON`; `sd_card.c`, `sd_log.c`), so a ride needs no laptop. Owner decision 2026-12-03: a card for development logging only; the sealed unit still has none.

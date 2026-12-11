@@ -8,12 +8,14 @@
 #include "mfd/gen3_retained.hpp"
 #include "mfd/gen3_speed_update.hpp"
 #include "mfd/gen3_text.hpp"
+#include "mfd/phone_alert.hpp"  // header only: the AlertView type is in the signatures below even when alerts are off
 #include "mfd/pod_navigation.hpp"
 #include "mfd/hmi.hpp"
 #include "lvgl.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdlib>
 #include <optional>
 #include <string>
 #include <utility>
@@ -31,10 +33,19 @@ LV_FONT_DECLARE(gen2_23);
 LV_FONT_DECLARE(gen2_42);
 LV_FONT_DECLARE(gen2_44);
 LV_FONT_DECLARE(gen2_76);
+#ifdef MFD_PHONE_ALERTS
+LV_FONT_DECLARE(lv_font_montserrat_28);  // phone alert sender names: printable ASCII, no custom glyph set needed
+LV_FONT_DECLARE(lv_font_montserrat_32);
+#endif
 extern "C" {
 extern const lv_img_dsc_t gen3_icon_oil, gen3_icon_air, gen3_icon_battery, gen3_icon_clock, gen3_icon_ecu, gen3_icon_flag,
     gen3_icon_call, gen3_icon_lowbat, gen3_icon_nodata, gen3_icon_phoneoff, gen3_icon_phoneoff_big, gen3_icon_oil_small,
     gen3_icon_battery_small, gen3_icon_engine, gen3_icon_engine_small;
+#ifdef MFD_PHONE_ALERTS
+extern const lv_img_dsc_t gen3_icon_msg_whatsapp_s, gen3_icon_msg_whatsapp_m, gen3_icon_msg_whatsapp_l,
+    gen3_icon_msg_imessage_s, gen3_icon_msg_imessage_m, gen3_icon_msg_imessage_l, gen3_icon_msg_teams_s,
+    gen3_icon_msg_teams_m, gen3_icon_msg_teams_l;
+#endif
 }
 
 namespace {
@@ -96,6 +107,9 @@ bool cruise_held = false;                    // the last live decision, kept for
 std::vector<lv_obj_t *> texts;               // labels of the latest gen3 render, for the layout check
 std::array<std::array<lv_point_t, 2>, 16> line_points;  // lv_line keeps a pointer to its points
 unsigned lines_used = 0;
+#ifdef MFD_PHONE_ALERTS
+alerts::AlertModel phone_alert;              // the phone alert on show (mfd/phone_alert.hpp); fed from the LVGL task
+#endif
 
 #ifdef MFD_GEN3_RETAINED_SCENES
 // Retained primitives for Telemetry, Navigation and Hybrid (default-off option MFD_GEN3_RETAINED_SCENES). The faces
@@ -434,8 +448,109 @@ status::LampView lamp_of(const ApplicationSnapshot &s, const hmi::Derived &d) {
     return status::lamp_view(s.obd.monitor, status::link_of(d));
 }
 
+#ifdef MFD_PHONE_ALERTS
+// ---- Phone alerts (docs/research/phone-alerts.md) ----------------------------------------------------------------------
+// A message alert shows the app as an icon (STAND-IN drawings until the official logos, Stage 4) and the sender, never the
+// text. The sender is printable ASCII (the ANCS client cleans it) in a stock Montserrat, because the gen3 fonts carry only
+// the glyphs the face's fixed texts use. It is cut with "..." to the width the circle allows at its height: the label
+// box's corners stay inside the radius `r` it is fitted to. "+N MORE" counts earlier messages of the run.
+//   Telemetry (and Codes)  full-screen takeover: clock, icon 96, sender 32, "+N MORE".
+//   Speed and RPM          the interior inside the RPM ring: icon 96, sender 32, "+N MORE"; the ring, the charge meter, its
+//                          needle, the voltage and the warning lamp stay as they are (live).
+//   Hybrid                 the lower half under the turn row (rule, lamp, oil and battery tiles and bottom line removed):
+//                          icon 64, sender 28, "+N MORE".
+//   Navigation             the bottom line only: icon 40 and the sender in one row, "+N MORE" under it; the turn arrow and
+//                          the distance stay (a roundabout's "then" hint gives way).
+constexpr int alert_margin = 8;  // text stays this far inside the circle it is fitted to
+constexpr int alert_telemetry_icon_top = 124, alert_telemetry_sender_top = 244, alert_telemetry_more_top = 296;
+constexpr int alert_speed_icon_top = 100, alert_speed_sender_top = 208, alert_speed_more_top = 258;
+constexpr int alert_speed_radius = arc_r_outer - arc_width - 6;  // inside the RPM ring
+constexpr int alert_hybrid_icon_top = 282, alert_hybrid_sender_top = 352, alert_hybrid_more_top = 396;
+constexpr int alert_nav_row_top = 367, alert_nav_row_top_more = 346, alert_nav_more_top = 388, alert_nav_gap = 10;
+constexpr int alert_sender_lh = 40, alert_more_lh = 28;
+
+const lv_img_dsc_t *alert_icon(alerts::App app, unsigned size) {
+    const lv_img_dsc_t *const set[3][3] = {
+        {&gen3_icon_msg_whatsapp_s, &gen3_icon_msg_whatsapp_m, &gen3_icon_msg_whatsapp_l},
+        {&gen3_icon_msg_imessage_s, &gen3_icon_msg_imessage_m, &gen3_icon_msg_imessage_l},
+        {&gen3_icon_msg_teams_s, &gen3_icon_msg_teams_m, &gen3_icon_msg_teams_l}};
+    const unsigned row = app == alerts::App::WhatsApp ? 0 : app == alerts::App::IMessage ? 1 : 2;
+    return set[row][size <= 40 ? 0 : size <= 64 ? 1 : 2];
+}
+
+std::string alert_sender_text(const alerts::AlertView &a) {
+    return a.sender.empty() ? std::string("New message") : std::string(a.sender);  // a name that cleaned to nothing
+}
+
+// The widest centred text, at most `cap`, whose label box (height of `font`, in a line box starting at `top`) keeps its
+// corners inside the circle of radius `r`, less the margin.
+int alert_fit_width(const lv_font_t *font, int top, int lh, int r, int cap) {
+    const int y0 = top + (lh - int(font->line_height)) / 2, y1 = y0 + int(font->line_height) - 1;
+    const int dy = std::max(std::abs(y0 - centre), std::abs(y1 - centre));
+    const int room = r * r - dy * dy;
+    if (room <= 0) return 0;
+    return std::min(cap, 2 * int(std::sqrt(double(room))) - 2 * alert_margin);
+}
+
+// `s` cut with "..." until it is at most `max_w` wide; empty when not even "..." fits.
+std::string alert_fit_text(const std::string &s, const lv_font_t *font, int max_w) {
+    if (text_width(s, font) <= max_w) return s;
+    std::string t = s;
+    while (!t.empty()) {
+        t.pop_back();
+        while (!t.empty() && t.back() == ' ') t.pop_back();
+        if (text_width(t + "...", font) <= max_w) return t + "...";
+    }
+    return text_width("...", font) <= max_w ? std::string("...") : std::string();
+}
+
+void alert_more(const alerts::AlertView &a, int top, int lh, const Palette &p) {
+    if (a.more) text(status::more_text(a.more), &gen3_l23, centre, top, lh, p.secondary);
+}
+
+// Icon, sender and count stacked and centred, for the three layouts that have room.
+void draw_alert_stack(const alerts::AlertView &a, unsigned icon_size, int icon_top, const lv_font_t *font, int sender_top,
+                      int more_top, int radius, int cap, const Palette &p) {
+    icon(alert_icon(a.app, icon_size), centre - int(icon_size) / 2, icon_top, p.accent);
+    const auto line = alert_fit_text(alert_sender_text(a), font, alert_fit_width(font, sender_top, alert_sender_lh, radius, cap));
+    if (!line.empty()) text(line, font, centre, sender_top, alert_sender_lh, p.primary);
+    alert_more(a, more_top, alert_more_lh, p);
+}
+
+void draw_alert_takeover(const alerts::AlertView &a, const Palette &p) {
+    draw_alert_stack(a, 96, alert_telemetry_icon_top, &lv_font_montserrat_32, alert_telemetry_sender_top,
+                     alert_telemetry_more_top, int(gen2::content_radius), 380, p);
+}
+
+void draw_alert_speed(const alerts::AlertView &a, const Palette &p) {
+    draw_alert_stack(a, 96, alert_speed_icon_top, &lv_font_montserrat_32, alert_speed_sender_top, alert_speed_more_top,
+                     alert_speed_radius, 360, p);
+}
+
+void draw_alert_hybrid(const alerts::AlertView &a, const Palette &p) {
+    draw_alert_stack(a, 64, alert_hybrid_icon_top, &lv_font_montserrat_28, alert_hybrid_sender_top, alert_hybrid_more_top,
+                     int(gen2::content_radius), 340, p);
+}
+
+// Navigation: icon and sender in the bottom line's place; the count under them.
+void draw_alert_nav(const alerts::AlertView &a, const Palette &p) {
+    const lv_font_t *font = &lv_font_montserrat_28;
+    const int top = a.more ? alert_nav_row_top_more : alert_nav_row_top;
+    const int icon_w = int(gen3_icon_msg_whatsapp_s.header.w);
+    const auto line = alert_fit_text(alert_sender_text(a), font,
+                                     alert_fit_width(font, top, alert_sender_lh, int(gen2::content_radius), 300) - icon_w - alert_nav_gap);
+    const int wt = line.empty() ? 0 : text_width(line, font);
+    const int w = icon_w + (wt ? alert_nav_gap + wt : 0), left = centre - w / 2;
+    icon(alert_icon(a.app, 40), left, top + (alert_sender_lh - icon_w) / 2, p.accent);
+    if (wt) text(line, font, left + icon_w + alert_nav_gap + wt / 2, top, alert_sender_lh, p.primary);
+    alert_more(a, alert_nav_more_top, 26, p);
+}
+
+#endif  // MFD_PHONE_ALERTS
+
 // ---- Speed and RPM mode ------------------------------------------------------------------------------------------
-void draw_speed(const ApplicationSnapshot &s, const Palette &p) {
+// The rim ring, the charge meter with its needle and the voltage: live data, drawn with or without an alert on top.
+void draw_speed_dials(const ApplicationSnapshot &s, const Palette &p) {
     const auto &rpm = s.telemetry[unsigned(Metric::Rpm)];
     const auto arc_state = g3::rpm_arc(rpm);
     const double step = 270.0 / arc_segments;
@@ -468,6 +583,11 @@ void draw_speed(const ApplicationSnapshot &s, const Palette &p) {
     char volts[16];
     if (averaged) std::snprintf(volts, sizeof(volts), "%.1f V", *averaged);
     text(averaged ? volts : gen2::dash, &gen3_l19, centre, volts_top, volts_lh, p.secondary);
+}
+
+void draw_speed(const ApplicationSnapshot &s, const Palette &p) {
+    draw_speed_dials(s, p);
+    const auto &rpm = s.telemetry[unsigned(Metric::Rpm)];
 
     // Speed and RPM digits (Orbitron Black, owner 2026-12-03).
     const bool miles = s.preferences.distance == DistanceUnit::Imperial;
@@ -847,19 +967,34 @@ void bottom_line(const ApplicationSnapshot &s, const NavExtras &x, g3::GuidanceV
 
 void then_icon(Maneuver m, int left, int top, unsigned size, unsigned color) { maneuver_icon(m, left, top, size, color, 1); }
 
-void draw_navigation(const ApplicationSnapshot &s, g3::GuidanceView view, const NavExtras &x, const Palette &p) {
+// The bottom line, or the phone alert in its place.
+void nav_bottom(const ApplicationSnapshot &s, const NavExtras &x, g3::GuidanceView view, int top, const Palette &p,
+                const alerts::AlertView *alert) {
+#ifdef MFD_PHONE_ALERTS
+    if (alert) {
+        draw_alert_nav(*alert, p);
+        return;
+    }
+#else
+    (void)alert;
+#endif
+    bottom_line(s, x, view, top, p);
+}
+
+void draw_navigation(const ApplicationSnapshot &s, g3::GuidanceView view, const NavExtras &x, const Palette &p,
+                     const alerts::AlertView *alert = nullptr) {
     if (view == g3::GuidanceView::Status) {
         ring(0, p.accent, p);
         text(gen2::nav_headline(s.navigation.state), &gen2_42, centre, 166, 50, p.primary);
         text(gen2::nav_reason(s.navigation.state), &gen2_23, centre, 226, 30, p.secondary);
-        bottom_line(s, x, view, 372, p);
+        nav_bottom(s, x, view, 372, p, alert);
         return;
     }
     if (view == g3::GuidanceView::Offline) {
         ring(0, p.accent, p);
         icon(&gen3_icon_phoneoff_big, centre - 52, 118, p.secondary);
         text(gen2::dash, &gen2_76, centre, 246, 84, p.secondary);
-        bottom_line(s, x, view, 372, p);
+        nav_bottom(s, x, view, 372, p, alert);
         return;
     }
     const bool grey = view == g3::GuidanceView::Reconnecting;
@@ -891,18 +1026,18 @@ void draw_navigation(const ApplicationSnapshot &s, g3::GuidanceView view, const 
     text(d.first, &gen2_76, left + wn / 2, 246, 84, num);
     if (wu) text(d.second, &gen3_l30, left + wn + 6 + wu / 2, 286, 36, sub);
     int bottom_top = 372;
-    if (rb && then) {
+    if (rb && then && !alert) {
         const int wt = text_width(g3::text::nav_then, &gen3_l19);
         const int l = centre - (wt + 9 + 40) / 2;
         text(g3::text::nav_then, &gen3_l19, l + wt / 2, 331, 22, sub);
         then_icon(*then, l + wt + 9, 322, 40, sub);
         bottom_top = 378;
     }
-    bottom_line(s, x, view, bottom_top, p);
+    nav_bottom(s, x, view, bottom_top, p, alert);
 }
 
 void draw_hybrid(const ApplicationSnapshot &s, const hmi::Derived &d, g3::GuidanceView view, const NavExtras &x,
-                 const status::LampView &lamp, const Palette &p) {
+                 const status::LampView &lamp, const Palette &p, const alerts::AlertView *alert = nullptr) {
     // Top: the turn, primary. Hybrid shows other app states by their headline only.
     if (view == g3::GuidanceView::Status) {
         ring(0, p.accent, p);
@@ -961,6 +1096,14 @@ void draw_hybrid(const ApplicationSnapshot &s, const hmi::Derived &d, g3::Guidan
             }
         }
     }
+#ifdef MFD_PHONE_ALERTS
+    if (alert) {  // a phone alert covers the whole lower half: rule, warning lamp, oil and battery, bottom line
+        draw_alert_hybrid(*alert, p);
+        return;
+    }
+#else
+    (void)alert;
+#endif
     // A thin rule, then oil and battery, secondary; moved down into the lower band (owner, 2026-12-05).
     // The warning lamp sits on the rule, which parts around it (bike status).
     if (lamp.lamp == status::Lamp::Off) {
@@ -1033,6 +1176,42 @@ void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const 
         cruise_held = false;
     }
     extras.cruise = cruise_held;
+    const Palette &p = gen2_face_is_day(s) ? day : night;
+
+    // A phone alert on show draws the whole screen by the plain path (the retained scenes are dropped and rebuilt when
+    // it ends): it changes the layout of every mode, lasts a few seconds and is redrawn once a render.
+#ifdef MFD_PHONE_ALERTS
+    if (const auto alert = phone_alert.view(now_ms)) {
+#ifdef MFD_GEN3_RETAINED_SPEED
+        scene.built = false;
+#endif
+#ifdef MFD_GEN3_RETAINED_SCENES
+        scenes_valid = false;
+#endif
+        auto *scr = lv_scr_act();
+        lv_obj_clean(scr);
+        lv_obj_set_style_bg_color(scr, lv_color_hex(p.ground), 0);
+        lv_obj_set_style_bg_opa(scr, LV_OPA_COVER, 0);
+        switch (nav.mode()) {
+        case g3::Mode::SpeedRpm:
+            draw_speed_dials(s, p);
+            draw_speed_lamp(lamp, p);
+            draw_alert_speed(*alert, p);
+            break;
+        case g3::Mode::Navigation:
+            draw_navigation(s, view, extras, p, &*alert);
+            draw_nav_lamp(lamp, p);
+            break;
+        case g3::Mode::Hybrid: draw_hybrid(s, d, view, extras, lamp, p, &*alert); break;
+        case g3::Mode::Telemetry:
+        case g3::Mode::Codes: draw_alert_takeover(*alert, p); break;
+        }
+        text(gen2_face_clock_text(s), &gen3_l30, centre, clock_top, clock_lh, p.primary);
+        draw_footer(options, p);
+        return;
+    }
+#endif
+
     if (nav.mode() == g3::Mode::Codes) {
 #ifdef MFD_GEN3_RETAINED_SPEED
         scene.built = false;
@@ -1044,7 +1223,6 @@ void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const 
         return;
     }
 
-    const Palette &p = gen2_face_is_day(s) ? day : night;
 #ifdef MFD_GEN3_RETAINED_SCENES
     if (nav.mode() != g3::Mode::SpeedRpm) {
         auto *screen = lv_scr_act();
@@ -1096,6 +1274,14 @@ void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const 
     text(gen2_face_clock_text(s), &gen3_l30, centre, clock_top, clock_lh, p.primary);
     draw_footer(options, p);
 }
+
+#ifdef MFD_PHONE_ALERTS
+void gen3_face_alert_message(alerts::App app, std::string_view sender, std::uint32_t uid, std::uint64_t now_ms) {
+    phone_alert.on_message(app, sender, uid, now_ms);
+}
+
+void gen3_face_alert_removed(std::uint32_t uid) { phone_alert.on_removed(uid); }
+#endif
 
 bool gen3_face_swipe(g3::SwipeDirection direction, std::uint64_t now_ms) {
     return nav_at(now_ms).swipe(direction, now_ms);

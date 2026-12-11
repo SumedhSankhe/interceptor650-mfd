@@ -85,6 +85,10 @@ jobs:
           g++ "${flags[@]}" firmware/test/obd_mode09_test.cpp -o simulator/build/obd_mode09_test
           g++ "${flags[@]}" firmware/test/obd_view_test.cpp -o simulator/build/obd_view_test
           g++ "${flags[@]}" firmware/test/bike_status_test.cpp -o simulator/build/bike_status_test
+          g++ "${flags[@]}" firmware/test/phone_alert_text_test.cpp -o simulator/build/phone_alert_text_test
+          g++ "${flags[@]}" firmware/test/phone_alert_test.cpp -o simulator/build/phone_alert_test
+          printf '#include "mfd/phone_alert_text.h"\nint main(void){return mfd_alert_app_from_bundle("x",1);}\n' > simulator/build/phone_alert_text_c.c
+          gcc -std=c11 -Wall -Wextra -Werror -pedantic -Ifirmware/include simulator/build/phone_alert_text_c.c -o simulator/build/phone_alert_text_c
           g++ "${flags[@]}" firmware/test/obd_end_to_end_test.cpp -o simulator/build/obd_end_to_end_test
           g++ "${flags[@]}" firmware/test/uds_scan_test.cpp -o simulator/build/uds_scan_test
           g++ "${flags[@]}" firmware/test/hmi_test.cpp -o simulator/build/hmi_test
@@ -122,6 +126,8 @@ jobs:
           simulator/build/obd_mode09_test
           simulator/build/obd_view_test
           simulator/build/bike_status_test
+          simulator/build/phone_alert_text_test
+          simulator/build/phone_alert_test
           simulator/build/obd_end_to_end_test
           simulator/build/uds_scan_test
           simulator/build/hmi_test

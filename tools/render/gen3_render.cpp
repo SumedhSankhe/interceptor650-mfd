@@ -2,9 +2,11 @@
 // code, fonts and icons, drawn into a 466 x 466 RGB565 framebuffer, one raw file per scene. It is a mock-up tool, not
 // the panel: no SH8601 driver, no rotation, no draw-buffer split, no PSRAM, and the clock text is fixed.
 // Every value in the scenes below is SYNTHETIC (illustrative), except the 0101 and 0103 payloads 00446C00 and 2100,
-// which are the bike's own replies at the start of the 2026-12-10 ride. Build and run: tools/render/render.sh.
+// which are the bike's own replies at the start of the 2026-12-10 ride. The phone alert scenes use a scripted mock source
+// (mfd/phone_alert.hpp) with SYNTHETIC names. Build and run: tools/render/render.sh.
 #include "gen3_face.hpp"
 #include "lvgl.h"
+#include "mfd/phone_alert.hpp"
 #include <cstdio>
 #include <string>
 #include <vector>
@@ -89,6 +91,14 @@ void shot(const char *name, const ApplicationSnapshot &s, std::uint64_t now) {
     std::printf("%s mode=%u page=%u layout_conflicts=%u\n", name, unsigned(gen3_face_mode()), unsigned(gen3_face_page()),
                 conflicts);
 }
+
+// The face owns the alert model; the mock source feeds it through the same two calls the board's render task uses.
+struct FaceSink {
+    void on_message(alerts::App app, std::string_view sender, std::uint32_t uid, std::uint64_t at) {
+        gen3_face_alert_message(app, sender, uid, at);
+    }
+    void on_removed(std::uint32_t uid) { gen3_face_alert_removed(uid); }
+};
 } // namespace
 
 int main() {
@@ -140,5 +150,46 @@ int main() {
         s.obd.monitor.quality = Quality::Error;
         shot("navigation-light-unknown", s, 19500);
     }
+
+    // Phone alerts, every layout, in the order the modes come up: Navigation, then Telemetry (through Codes), Speed and
+    // RPM, Hybrid. Each message arrives when its alert is meant to show; the previous alert has run out by then.
+    using alerts::App;
+    FaceSink face;
+    alerts::MockAlertSource source({
+        {20000, false, App::WhatsApp, "Alex Rider", 1},
+        {22000, false, App::IMessage, "Priya Nair", 2},
+        {30000, false, App::Teams, "Christopher Montgomery-Featherstonehaugh", 3},
+        {40000, false, App::IMessage, "Sam Doe", 4},
+        {50000, false, App::WhatsApp, "Alex Rider", 5},
+        {52000, false, App::Teams, "Priya Nair", 6},
+        {61000, false, App::Teams, "Priya Nair", 7},
+        {62500, false, App::WhatsApp, "Lee", 8},
+        {80000, false, App::IMessage, "", 9},
+    });
+    source.poll(face, 20000);
+    shot("alert-navigation", base(20500), 20500);
+    source.poll(face, 22000);
+    shot("alert-navigation-more", base(22500), 22500);
+    source.poll(face, 30000);
+    shot("alert-navigation-long-name", base(30500), 30500);
+    gen3_face_swipe(SwipeDirection::Up, 31000);  // Codes (codes are present)
+    gen3_face_swipe(SwipeDirection::Up, 31100);  // Telemetry
+    source.poll(face, 40000);
+    shot("alert-telemetry", base(40500), 40500);
+    gen3_face_swipe(SwipeDirection::Up, 47000);  // Speed and RPM
+    source.poll(face, 50000);
+    shot("alert-speed", base(50500), 50500);
+    source.poll(face, 52000);
+    shot("alert-speed-more", base(52500), 52500);
+    gen3_face_swipe(SwipeDirection::Up, 60000);  // Hybrid
+    source.poll(face, 61000);
+    shot("alert-hybrid", base(61500), 61500);
+    source.poll(face, 62500);
+    shot("alert-hybrid-more", base(63000), 63000);
+    shot("hybrid-after-alert", base(70000), 70000);  // the alert has run out: the ordinary Hybrid face is back
+    gen3_face_swipe(SwipeDirection::Down, 75000);    // Speed and RPM
+    source.poll(face, 80000);
+    shot("alert-speed-no-name", base(80500), 80500);
+    shot("speed-after-alert", base(90000), 90000);
     return 0;
 }

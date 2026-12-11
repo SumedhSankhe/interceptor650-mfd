@@ -5,7 +5,7 @@
 #include <inttypes.h>
 #include <stdio.h>
 #include <string.h>
-#ifdef MFD_ANCS_CAPTURE
+#if defined(MFD_ANCS_CAPTURE) || defined(MFD_PHONE_ALERTS)
 #include "ancs_capture.h"
 #endif
 #include "esp_random.h"
@@ -252,7 +252,7 @@ static void discovery_failed(const char *what) {
     else
         post_state("error", "discovery-gave-up");
     cts_on_ancs_idle();
-#ifdef MFD_ANCS_CAPTURE
+#if defined(MFD_ANCS_CAPTURE) || defined(MFD_PHONE_ALERTS)
     ancs_on_phone_idle();
 #endif
 }
@@ -276,7 +276,7 @@ static void discovery_done(void) {
         send_frame(pending);
     }
     cts_on_ancs_idle();
-#ifdef MFD_ANCS_CAPTURE
+#if defined(MFD_ANCS_CAPTURE) || defined(MFD_PHONE_ALERTS)
     ancs_on_phone_idle();
 #endif
 }
@@ -327,7 +327,7 @@ static void try_discover(void) {
     if (conn == BLE_HS_CONN_HANDLE_NONE || found || discovering)
         return;
     bool busy = cts_client_busy();
-#ifdef MFD_ANCS_CAPTURE
+#if defined(MFD_ANCS_CAPTURE) || defined(MFD_PHONE_ALERTS)
     busy = busy || ancs_setup_busy();
 #endif
     if (busy) {
