@@ -24,6 +24,7 @@
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "coredump_save.h"
 #include "mfd/health_log.hpp"
 #include "sd_log.h"
 
@@ -142,4 +143,5 @@ extern "C" void board_health_boot(void) {
 
 extern "C" void board_health_start(void) {
     xTaskCreate(health_task, "health", 4096, nullptr, 1, nullptr);
+    coredump_save_start(); // a dump left by the previous boot goes to the card (coredump_save.cpp)
 }
