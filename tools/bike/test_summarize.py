@@ -220,5 +220,98 @@ class ImuSectionTest(unittest.TestCase):
         path = self.write("session.log", "2026-12-03T10:00:00.000Z I (1) mfd: x" + chr(10), "w")
         self.assertIsNone(summarize.sidecar_for(path))
 
+class LinkAndBusLinesTest(unittest.TestCase):
+    """The unified link lines (LINK, LINKSTAT) and the bus counters (I2CSTAT), docs/log-download.md."""
+
+    NEW = [
+        "+10.000 I (10000) link: LINK src=phone ev=connected",
+        "+10.500 I (10500) link: LINK src=phone ev=advertising detail=fast",
+        "+11.000 I (11000) link: LINK src=obd ev=connecting rssi_dbm=-60 rc=0",
+        "+11.500 I (11500) link: LINK src=obd ev=connected",
+        "+12.000 I (12000) link: LINK src=obd ev=ready conn=1",
+        "+15.000 I (15000) link: LINKSTAT phone=up phone_age_ms=900 phone_rx=12 phone_bad=1 phone_connects=1 "
+        "phone_disconnects=0 phone_last_reason=- obd=up obd_age_ms=80 obd_rx=300 obd_adapter_age_ms=40 "
+        "obd_connects=1 obd_disconnects=0 obd_last_reason=-",
+        "+16.000 I (16000) i2c: I2CSTAT imu_n=500 imu_err=0 imu_tmo=0 imu_lockfail=0 imu_max_us=410 imu_wait_max_us=30 "
+        "touch_n=40 touch_err=- touch_tmo=- touch_lockfail=0 touch_max_us=900 touch_wait_max_us=2000 "
+        "rtc_n=1 rtc_err=0 rtc_tmo=0 rtc_lockfail=0 rtc_max_us=700 rtc_wait_max_us=5 int_st=0x0",
+        "+20.000 I (20000) link: LINK src=phone ev=disconnect reason=0x208",
+        "+21.000 I (21000) link: LINK src=obd ev=drop why=acquisition",
+        "+21.100 I (21100) link: LINK src=obd ev=disconnect reason=0x216",
+        "+25.000 I (25000) link: LINKSTAT phone=down phone_age_ms=5900 phone_rx=12 phone_bad=1 phone_connects=1 "
+        "phone_disconnects=1 phone_last_reason=0x208 obd=down obd_age_ms=4000 obd_rx=300 obd_adapter_age_ms=3900 "
+        "obd_connects=1 obd_disconnects=1 obd_last_reason=0x216",
+        "+26.000 I (26000) i2c: I2CSTAT imu_n=1200 imu_err=2 imu_tmo=1 imu_lockfail=3 imu_max_us=20010 imu_wait_max_us=20000 "
+        "touch_n=90 touch_err=- touch_tmo=- touch_lockfail=1 touch_max_us=1500 touch_wait_max_us=20000 "
+        "rtc_n=1 rtc_err=0 rtc_tmo=0 rtc_lockfail=0 rtc_max_us=0 rtc_wait_max_us=0 int_st=0x8",
+        "+31.000 I (31000) i2c: I2CSTAT imu_n=1700 imu_err=2 imu_tmo=1 imu_lockfail=3 imu_max_us=400 imu_wait_max_us=20 "
+        "touch_n=130 touch_err=- touch_tmo=- touch_lockfail=1 touch_max_us=800 touch_wait_max_us=10 "
+        "rtc_n=1 rtc_err=0 rtc_tmo=0 rtc_lockfail=0 rtc_max_us=0 rtc_wait_max_us=0 int_st=0x8",
+    ]
+    OLD = [
+        "+10.000 CTS boot us=1",
+        "+11.000 POD state t_us=11000000 what=connected detail=-",
+        "+12.000 I (12000) vgate: VGATE link event=disconnect reason=0x208",
+    ]
+
+    def report(self, raw):
+        import os
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "LOG00001.TXT")
+            with open(path, "w", encoding="utf-8") as f:
+                f.write("\n".join(raw) + "\n")
+            return summarize.summarize(summarize.parse(path))
+
+    def test_link_events_and_statistics(self):
+        r = self.report(self.NEW)
+        self.assertIn("phone: 3 events {'connected': 1, 'advertising': 1, 'disconnect': 1}", r)
+        self.assertIn("obd: 5 events", r)
+        self.assertIn("disconnect: radio lost (supervision timeout) (0x208)", r)
+        self.assertIn("disconnect: board ended the link (0x216)", r)
+        self.assertIn("LINKSTAT lines: 2", r)
+        self.assertIn("phone: state per line {'up': 1, 'down': 1}; age of last frame: max 5900 ms (max 900 ms while up)", r)
+        self.assertIn("obd: state per line {'up': 1, 'down': 1}; age of last ECU reply: max 4000 ms (max 80 ms while up)", r)
+        self.assertIn("last: phone_rx=12 phone_bad=1 phone_connects=1 phone_disconnects=1 phone_last_reason=0x208", r)
+        self.assertIn("last disconnect reason: radio lost (supervision timeout) (0x208)", r)
+
+    def test_i2c_counters(self):
+        r = self.report(self.NEW)
+        self.assertIn("I2CSTAT lines: 3", r)
+        self.assertIn("imu: n=1700 err=2 tmo=1 lockfail=3; longest transfer 20010 us, longest lock wait 20000 us", r)
+        self.assertIn("touch: n=130 err=- tmo=- lockfail=1; longest transfer 1500 us, longest lock wait 20000 us", r)
+        self.assertIn("touch err and tmo are '-'", r)
+        self.assertIn("int_st (I2C port 0 interrupt status) per line: {'0x0': 1, '0x8': 2}", r)
+        self.assertIn("longest run of identical non-zero int_st lines: 2", r)
+
+    def test_a_quiet_zero_int_st_has_no_run(self):
+        raw = [l.replace("int_st=0x8", "int_st=0x0") for l in self.NEW]
+        self.assertIn("longest run of identical non-zero int_st lines: none", self.report(raw))
+
+    def test_old_logs_still_parse_and_say_the_new_lines_are_absent(self):
+        r = self.report(self.OLD)
+        self.assertIn("(no LINK or LINKSTAT lines", r)
+        self.assertIn("(no I2CSTAT lines", r)
+        self.assertIn("Boots seen 1", r)
+        self.assertIn("states: {'connected': 1}", r)
+
+    def test_new_and_old_lines_in_one_log(self):
+        r = self.report(self.OLD + self.NEW)
+        self.assertIn("LINKSTAT lines: 2", r)
+        self.assertIn("states: {'connected': 1}", r)
+
+    def test_linkstat_is_not_taken_for_a_link_event(self):
+        r = self.report(self.NEW)
+        self.assertNotIn("'?'", r.split("Links (")[1].split("I2C bus")[0])
+
+    def test_dash_values_are_not_counted_as_ages(self):
+        raw = ["+5.000 I (5000) link: LINKSTAT phone=down phone_age_ms=- phone_rx=0 phone_bad=0 phone_connects=0 "
+               "phone_disconnects=0 phone_last_reason=- obd=down obd_age_ms=- obd_rx=0 obd_adapter_age_ms=- "
+               "obd_connects=0 obd_disconnects=0 obd_last_reason=-"]
+        r = self.report(raw)
+        self.assertIn("phone: state per line {'down': 1}; no frame/reply seen in any line", r)
+        self.assertNotIn("last disconnect reason", r)
+
+
 if __name__ == "__main__":
     unittest.main()

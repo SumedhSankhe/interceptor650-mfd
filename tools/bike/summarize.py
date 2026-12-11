@@ -6,8 +6,10 @@ written by the board to its SD card (LOGS/LOGnnnnn.TXT).
 
 Prints a plain-text report for the on-bike stationary session (#15, #6, ADR-016, ADR-018):
 boots and crashes, the OBD link and its counters, telemetry values by metric, trouble-code reads,
-the battery-voltage check against the notes typed during the session, and the Royal Enfield app
-link (pod) with its navigation frames and clock. The report may contain values only; it prints no
+the battery-voltage check against the notes typed during the session, the Royal Enfield app
+link (pod) with its navigation frames and clock, the unified link lines (LINK, LINKSTAT) and the shared
+I2C bus counters (I2CSTAT; line reference: docs/log-download.md, "Link and bus lines"). Logs from before those
+lines existed still parse; their sections say so. The report may contain values only; it prints no
 device address. Keep the log and the report private.
 
 Each log line is "<host UTC stamp> <board line>"; HOST lines are the capture tool's own.
@@ -152,6 +154,94 @@ def health_report(resets, samples):
     return out
 
 
+def reason_text(value):
+    """A disconnect reason as logged by the unified link lines (0x208) or the older CTS line (520), in words."""
+    try:
+        code = int(value, 0)
+    except (TypeError, ValueError):
+        return str(value)
+    return f"{REASONS[code]} ({value})" if code in REASONS else f"reason {value}"
+
+
+def stat_fields(f, *names):
+    """Integer values of the named fields; a field that is missing or '-' is left out."""
+    out = {}
+    for name in names:
+        v = f.get(name)
+        if v is not None and re.fullmatch(r"-?\d+", v):
+            out[name] = int(v)
+    return out
+
+
+def link_report(events, stats):
+    """Lines for the 'Links' section from 'LINK src=... ev=...' events [(time, fields)] and 'LINKSTAT' lines
+    [(time, fields)]. Ages and counters are the board's; nothing is inferred beyond what is labelled."""
+    out = []
+    if not events and not stats:
+        return ["  (no LINK or LINKSTAT lines: a log from before the unified link lines, or an image without them)"]
+    for src in ("phone", "obd"):
+        evs = [(t, f) for t, f in events if f.get("src") == src]
+        counts = Counter(f.get("ev", "?") for _, f in evs)
+        out.append(f"  {src}: {len(evs)} events {dict(counts)}")
+        for t, f in evs:
+            if f.get("ev") == "disconnect":
+                out.append(f"    {t:%H:%M:%S} disconnect: {reason_text(f.get('reason'))}")
+    if stats:
+        last = stats[-1][1]
+        out.append(f"  LINKSTAT lines: {len(stats)} (every 5 s on the board)")
+        for src in ("phone", "obd"):
+            states = Counter(f.get(src, "?") for _, f in stats)
+            ages = [v for _, f in stats if (v := stat_fields(f, f"{src}_age_ms").get(f"{src}_age_ms")) is not None]
+            line = f"  {src}: state per line {dict(states)}"
+            if ages:
+                up_ages = [v for _, f in stats if f.get(src) == "up" and
+                           (v := stat_fields(f, f"{src}_age_ms").get(f"{src}_age_ms")) is not None]
+                line += f"; age of last {'frame' if src == 'phone' else 'ECU reply'}: max {max(ages)} ms"
+                if up_ages:
+                    line += f" (max {max(up_ages)} ms while up)"
+            else:
+                line += "; no frame/reply seen in any line"
+            out.append(line)
+            keys = [f"{src}_{k}" for k in (("rx", "bad") if src == "phone" else ("rx",))] + \
+                   [f"{src}_connects", f"{src}_disconnects", f"{src}_last_reason"]
+            if src == "obd":
+                keys.insert(1, "obd_adapter_age_ms")
+            out.append("    last: " + " ".join(f"{k}={last.get(k)}" for k in keys if k in last))
+            lr = last.get(f"{src}_last_reason")
+            if lr and lr != "-":
+                out.append(f"    last disconnect reason: {reason_text(lr)}")
+    return out
+
+
+def i2c_report(samples):
+    """Lines for the 'I2C bus' section from 'I2CSTAT' lines [(time, fields)]. Counters are cumulative since boot (the
+    last line is the total); the two max fields are per interval, so the report takes their maximum over all lines."""
+    if not samples:
+        return ["  (no I2CSTAT lines: an image without MFD_IMU, or a log from before the counters)"]
+    out = [f"  I2CSTAT lines: {len(samples)}"]
+    last = samples[-1][1]
+    for dev in ("imu", "touch", "rtc"):
+        maxes = [stat_fields(f, f"{dev}_max_us").get(f"{dev}_max_us") for _, f in samples]
+        waits = [stat_fields(f, f"{dev}_wait_max_us").get(f"{dev}_wait_max_us") for _, f in samples]
+        maxes = [v for v in maxes if v is not None]
+        waits = [v for v in waits if v is not None]
+        out.append(f"  {dev}: n={last.get(dev + '_n', '?')} err={last.get(dev + '_err', '?')} "
+                   f"tmo={last.get(dev + '_tmo', '?')} lockfail={last.get(dev + '_lockfail', '?')}; "
+                   f"longest transfer {max(maxes) if maxes else '?'} us, longest lock wait {max(waits) if waits else '?'} us")
+    if any(last.get(f"touch_{k}") == "-" for k in ("err", "tmo")):
+        out.append("  touch err and tmo are '-': the touch driver call hides its error code, so they cannot be counted")
+    values = [f.get("int_st", "?") for _, f in samples]
+    shown = Counter(values)
+    out.append(f"  int_st (I2C port 0 interrupt status) per line: {dict(shown)}")
+    stuck, run, best = None, 0, 0
+    for v in values:
+        run = run + 1 if v not in ("0x0", "-", "?") and v == stuck else (1 if v not in ("0x0", "-", "?") else 0)
+        stuck = v if run else None
+        best = max(best, run)
+    out.append("  longest run of identical non-zero int_st lines: " + (f"{best}" if best else "none"))
+    return out
+
+
 def body(text, marker):
     """The part of a line after a marker such as 'OBD status ', or None."""
     i = text.find(marker)
@@ -267,6 +357,7 @@ def summarize(lines, sidecar=None, text_log_name=None):
     heap_min = None
     health_resets, health_samples = [], []
     imu_digests = []
+    link_events, link_stats, i2c_stats = [], [], []
 
     for t, text in lines:
         first = first or t
@@ -284,6 +375,12 @@ def summarize(lines, sidecar=None, text_log_name=None):
             status.append((t, fields(b)))
         elif (b := body(text, "imu_digest ")) is not None:
             imu_digests.append((t, fields(b)))
+        elif (b := body(text, "LINKSTAT ")) is not None:
+            link_stats.append((t, fields(b)))
+        elif (b := body(text, "LINK src=")) is not None:
+            link_events.append((t, fields("src=" + b)))
+        elif (b := body(text, "I2CSTAT ")) is not None:
+            i2c_stats.append((t, fields(b)))
         elif body(text, "health reset_reason=") is not None:
             health_resets.append((t, fields(text)))
         elif body(text, "health uptime_ms=") is not None:
@@ -351,6 +448,12 @@ def summarize(lines, sidecar=None, text_log_name=None):
 
     report.append("\nBoard health (issue #151; logged values only, no limits applied)")
     report += health_report(health_resets, health_samples)
+
+    report.append("\nLinks (LINK and LINKSTAT lines; logged values only, no limits applied)")
+    report += link_report(link_events, link_stats)
+
+    report.append("\nI2C bus (I2CSTAT lines; logged values only, no limits applied)")
+    report += i2c_report(i2c_stats)
 
     if sidecar is not None or imu_digests:
         report.append("\nIMU sidecar (ADR-019; logged values and the decoded file, no limits applied)")
