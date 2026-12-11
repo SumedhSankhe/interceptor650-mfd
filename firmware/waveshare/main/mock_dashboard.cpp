@@ -312,6 +312,7 @@ void render() {
             else gen3_face_alert_message(*app,event.sender,event.uid,now_ms());
         }
     }
+    gen3_face_set_missed(ancs_alerts_missed_count());
 #endif
     gen3_face_render(make_snapshot(),now_ms(),options);
 #endif

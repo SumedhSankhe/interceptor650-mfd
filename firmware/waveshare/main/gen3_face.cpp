@@ -36,6 +36,7 @@ LV_FONT_DECLARE(gen2_76);
 #ifdef MFD_PHONE_ALERTS
 LV_FONT_DECLARE(lv_font_montserrat_28);  // phone alert sender names: printable ASCII, no custom glyph set needed
 LV_FONT_DECLARE(lv_font_montserrat_32);
+LV_FONT_DECLARE(lv_font_montserrat_16);  // the missed-call badge count: digits and "+" (enabled in sdkconfig.defaults)
 #endif
 extern "C" {
 extern const lv_img_dsc_t gen3_icon_oil, gen3_icon_air, gen3_icon_battery, gen3_icon_clock, gen3_icon_ecu, gen3_icon_flag,
@@ -44,7 +45,7 @@ extern const lv_img_dsc_t gen3_icon_oil, gen3_icon_air, gen3_icon_battery, gen3_
 #ifdef MFD_PHONE_ALERTS
 extern const lv_img_dsc_t gen3_icon_msg_whatsapp_s, gen3_icon_msg_whatsapp_m, gen3_icon_msg_whatsapp_l,
     gen3_icon_msg_imessage_s, gen3_icon_msg_imessage_m, gen3_icon_msg_imessage_l, gen3_icon_msg_teams_s,
-    gen3_icon_msg_teams_m, gen3_icon_msg_teams_l, gen3_icon_call_handset_l;
+    gen3_icon_msg_teams_m, gen3_icon_msg_teams_l, gen3_icon_call_handset_l, gen3_icon_call_handset_s;
 #endif
 }
 
@@ -109,6 +110,7 @@ std::array<std::array<lv_point_t, 2>, 16> line_points;  // lv_line keeps a point
 unsigned lines_used = 0;
 #ifdef MFD_PHONE_ALERTS
 alerts::AlertModel phone_alert;              // the phone alert on show (mfd/phone_alert.hpp); fed from the LVGL task
+unsigned missed_calls = 0;                   // the missed-call count of the ANCS client, set before each render
 #endif
 
 #ifdef MFD_GEN3_RETAINED_SCENES
@@ -608,6 +610,29 @@ void draw_alert_call(const alerts::AlertView &a, const Palette &p) {
 #endif  // MFD_PHONE_ALERTS
 
 // ---- Speed and RPM mode ------------------------------------------------------------------------------------------
+#ifdef MFD_PHONE_ALERTS
+// ---- Missed-call badge (docs/research/phone-alerts.md, Stage 3) --------------------------------------------------------
+// A small handset and the count, in the accent colour (not the alert red), beside the clock on every screen, in every mode,
+// also during a message or call takeover. The place is fixed: just right of the clock, whose width does not change with the
+// time (the digits are tabular: 78 px for every HH:MM, measured with the gen3 font), so it does not move with the time or
+// the mode. It sits on the clock's baseline and inside the RPM ring (inner radius 199 px), clear of the warning lamp
+// (status row, below) and every live value; "9+" is the widest case. No count, no badge. It is not an alert: no timer, and
+// the layout of no mode changes for it. The 12-hour clock suffix would not leave room (the product never selects it).
+constexpr int badge_clock_w = 78;  // the clock's width, 24-hour HH:MM in gen3_l30
+constexpr int badge_icon_size = 18, badge_gap = 2, badge_top = 50, badge_lh = 18;
+constexpr int badge_icon_left = centre + badge_clock_w / 2 + 10;
+
+void draw_missed_badge(const Palette &p) {
+    const auto badge = alerts::missed_badge(missed_calls);
+    if (!badge.shown) return;
+    icon(&gen3_icon_call_handset_s, badge_icon_left, badge_top, p.accent);
+    const auto font = &lv_font_montserrat_16;
+    const auto count = badge.text();
+    const int w = text_width(count, font);
+    text(count, font, badge_icon_left + badge_icon_size + badge_gap + w / 2, badge_top, badge_lh, p.accent);
+}
+#endif  // MFD_PHONE_ALERTS
+
 // The rim ring, the charge meter with its needle and the voltage: live data, drawn with or without an alert on top.
 void draw_speed_dials(const ApplicationSnapshot &s, const Palette &p) {
     const auto &rpm = s.telemetry[unsigned(Metric::Rpm)];
@@ -680,6 +705,8 @@ struct SpeedScene {
     std::array<lv_point_t, 2> needle_points{};
     std::string volts_text, speed_text, rpm_text, clock_text;
     std::string lamp_key;  // the warning lamp as drawn (state and text); a change rebuilds the scene
+    unsigned missed = 0;   // the missed-call count as drawn (live-alerts); a change rebuilds the scene
+    lv_obj_t *badge_label = nullptr;
 };
 SpeedScene scene;
 
@@ -775,6 +802,7 @@ void collect_texts() {
     texts = {scene.volts, scene.speed, scene.rpm, scene.rpm_unit, scene.clock};
     if (scene.footer) texts.push_back(scene.footer);
     if (scene.lamp_label) texts.push_back(scene.lamp_label);
+    if (scene.badge_label) texts.push_back(scene.badge_label);
 }
 
 // Build the scene on a cleaned screen, in the z-order of draw_speed().
@@ -824,6 +852,12 @@ void build_speed_scene(const ApplicationSnapshot &s, const status::LampView &lam
     place_rpm(text_width(scene.rpm_text, &gen3_o40));
     scene.clock_text = gen2_face_clock_text(s);
     scene.clock = text(scene.clock_text, &gen3_l30, centre, clock_top, clock_lh, p.primary);
+#ifdef MFD_PHONE_ALERTS
+    scene.missed = missed_calls;
+    const auto before_badge = texts.size();
+    draw_missed_badge(p);
+    if (texts.size() > before_badge) scene.badge_label = texts.back();
+#endif
     if (options.bench_label) scene.footer = text(options.bench_label, &gen2_14, centre, footer_top, footer_lh, p.secondary);
     const auto before = texts.size();
     draw_speed_lamp(lamp, p);
@@ -846,6 +880,9 @@ bool update_speed_scene(const ApplicationSnapshot &s, const status::LampView &la
     auto *scr = lv_scr_act();
     if (!scene.built || scene.palette != &p || scene.miles != (s.preferences.distance == DistanceUnit::Imperial) ||
         scene.lamp_key != lamp_key(lamp) ||
+#ifdef MFD_PHONE_ALERTS
+        scene.missed != missed_calls ||
+#endif
         lv_obj_get_child_cnt(scr) != scene.child_count || lv_obj_get_child(scr, 0) != scene.ring)
         return false;
     const auto next = g3::rpm_arc(s.telemetry[unsigned(Metric::Rpm)]);
@@ -1257,6 +1294,9 @@ void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const 
             draw_alert_call(*alert, p);
             draw_status_row(s, d, nav.mode() == g3::Mode::Telemetry ? nav.page() : g3::Page::Health, p);
             text(gen2_face_clock_text(s), &gen3_l30, centre, clock_top, clock_lh, p.primary);
+#ifdef MFD_PHONE_ALERTS
+            draw_missed_badge(p);
+#endif
             draw_footer(options, p);
             return;
         }
@@ -1278,6 +1318,9 @@ void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const 
             break;
         }
         text(gen2_face_clock_text(s), &gen3_l30, centre, clock_top, clock_lh, p.primary);
+#ifdef MFD_PHONE_ALERTS
+        draw_missed_badge(p);
+#endif
         draw_footer(options, p);
         return;
     }
@@ -1291,6 +1334,9 @@ void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const 
         scenes_valid = false;
 #endif
         gen2_face_render_screen(s, hmi::Screen::Codes, hmi::Mode::Codes, options);
+#ifdef MFD_PHONE_ALERTS
+        draw_missed_badge(p);  // the gen2 face draws the clock; the badge goes beside it on top
+#endif
         return;
     }
 
@@ -1316,6 +1362,9 @@ void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const 
         else if (nav.mode() == g3::Mode::Hybrid) draw_hybrid(s, d, view, extras, lamp, p);
         else draw_telemetry(s, d, nav.page(), p);
         text(gen2_face_clock_text(s), &gen3_l30, centre, clock_top, clock_lh, p.primary);
+#ifdef MFD_PHONE_ALERTS
+        draw_missed_badge(p);
+#endif
         draw_footer(options, p);
         drop(scenes.finish());
         retain_active = false;
@@ -1343,6 +1392,9 @@ void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const 
     else if (nav.mode() == g3::Mode::Hybrid) draw_hybrid(s, d, view, extras, lamp, p);
     else draw_telemetry(s, d, nav.page(), p);
     text(gen2_face_clock_text(s), &gen3_l30, centre, clock_top, clock_lh, p.primary);
+#ifdef MFD_PHONE_ALERTS
+    draw_missed_badge(p);
+#endif
     draw_footer(options, p);
 }
 
@@ -1356,6 +1408,8 @@ void gen3_face_alert_call(alerts::App app, std::string_view caller, std::uint32_
 }
 
 void gen3_face_alert_removed(std::uint32_t uid, std::uint64_t now_ms) { phone_alert.on_removed(uid, now_ms); }
+
+void gen3_face_set_missed(unsigned count) { missed_calls = count; }
 
 void gen3_face_alert_link_lost(std::uint64_t now_ms) { phone_alert.on_link_lost(now_ms); }
 #endif

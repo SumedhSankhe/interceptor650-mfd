@@ -28,6 +28,9 @@ void gen3_face_alert_message(mfd::alerts::App app, std::string_view sender, std:
 void gen3_face_alert_call(mfd::alerts::App app, std::string_view caller, std::uint32_t uid, std::uint64_t now_ms);
 void gen3_face_alert_removed(std::uint32_t uid, std::uint64_t now_ms);
 void gen3_face_alert_link_lost(std::uint64_t now_ms);
+// The missed-call count for the badge beside the clock (docs/research/phone-alerts.md, Stage 3): set before each render. Zero
+// draws no badge. The face shows min(count, 9) and "9+" above that.
+void gen3_face_set_missed(unsigned count);
 #endif
 
 mfd::gen3::Mode gen3_face_mode();

@@ -326,6 +326,35 @@ void test_mock_source_calls() {
 }
 }  // namespace
 
+void test_missed_badge() {
+    // The badge is a count beside the clock; capped at 9 ("9+"); none for zero. It is not an alert: it has no timer and
+    // an alert on show does not change it.
+    assert(missed_badge(0).shown == 0 && missed_badge(0).text().empty());
+    assert(missed_badge(1).text() == "1" && !missed_badge(1).plus);
+    assert(missed_badge(2).text() == "2");
+    assert(missed_badge(9).text() == "9" && !missed_badge(9).plus);
+    assert(missed_badge(10).text() == "9+" && missed_badge(10).plus);
+    assert(missed_badge(1000000).text() == "9+");
+    // the same text the C tracker produces
+    for (unsigned n = 0; n < 30; ++n) {
+        char b[4];
+        mfd_missed_badge_text(n, b);
+        assert(missed_badge(n).text() == b);
+    }
+    // a missed call counted by the tracker reaches the badge; a call alert on show does not touch the count
+    mfd_missed m;
+    mfd_missed_reset(&m);
+    mfd_missed_event(&m, 1000, 0, 0x1a, 1, 5, 0);
+    mfd_missed_event(&m, 3000, 2, 0x1a, 1, 5, 0);
+    mfd_missed_event(&m, 3030, 0, 0x18, 2, 6, 0);
+    AlertModel a;
+    a.on_call(App::Phone, "Alex Rider", 5, 1000);
+    assert(a.showing(1500));
+    assert(missed_badge(mfd_missed_count(&m, 3100)).text() == "1");
+    a.on_removed(5, 3000);
+    assert(!a.showing(3100) && missed_badge(mfd_missed_count(&m, 3100)).text() == "1");
+}
+
 int main() {
     test_constants();
     test_single_message();
@@ -349,6 +378,7 @@ int main() {
     test_caller_empty_and_bounds();
     test_clear_all();
     test_mock_source_calls();
+    test_missed_badge();
     std::cout << "phone_alert_test: ok\n";
     return 0;
 }

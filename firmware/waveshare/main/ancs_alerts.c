@@ -88,6 +88,12 @@ static ancs_alert_event inbox[INBOX_MAX];
 static uint8_t inbox_head, inbox_count;
 static uint32_t inbox_dropped;
 
+// The missed-call count (Stage 3, mfd_missed_* in phone_alert_text.h). Written by the host task from every Notification
+// Source event, read by the render task; both under inbox_lock (a few microseconds: 16 small entries). RAM only: it is
+// gone at power-off, as the owner decided.
+static struct mfd_missed missed;
+static unsigned missed_logged;
+
 static uint16_t conn = BLE_HS_CONN_HANDLE_NONE;
 static bool secured, discovered, subscribed, discarding, discovering, subscribing;
 bool cts_client_busy(void);   // cts_bench.c
@@ -163,6 +169,19 @@ bool ancs_alerts_pop(ancs_alert_event *out) {
     }
     portEXIT_CRITICAL(&inbox_lock);
     return got;
+}
+
+unsigned ancs_alerts_missed_count(void) {
+    const uint64_t now_ms = (uint64_t)(esp_timer_get_time() / 1000);
+    portENTER_CRITICAL(&inbox_lock);
+    mfd_missed_settle(&missed, now_ms);
+    const unsigned n = mfd_missed_count(&missed, now_ms);
+    const bool changed = n != missed_logged;
+    missed_logged = n;
+    portEXIT_CRITICAL(&inbox_lock);
+    if (changed)
+        printf("ALERTS missed t_us=%lld count=%u\n", (long long)esp_timer_get_time(), n);
+    return n;
 }
 
 // ---- Request queue and the one request in flight.
@@ -400,7 +419,18 @@ static void on_notification_source(struct os_mbuf *om) {
     const uint32_t uid = (uint32_t)b[4] | (uint32_t)b[5] << 8 | (uint32_t)b[6] << 16 | (uint32_t)b[7] << 24;
     ++n_events;
     const uint32_t dropped_before = quiet.dropped;
-    const enum mfd_ancs_action action = mfd_ancs_event_action_quiet(&quiet, esp_timer_get_time() / 1000, b[0], b[1], b[2]);
+    const uint64_t now_ms = (uint64_t)(esp_timer_get_time() / 1000);
+    const enum mfd_ancs_action action = mfd_ancs_event_action_quiet(&quiet, now_ms, b[0], b[1], b[2]);
+    {   // the missed-call count follows every event (it decides for itself what counts; no names or text are involved)
+        portENTER_CRITICAL(&inbox_lock);
+        mfd_missed_event(&missed, now_ms, b[0], b[1], b[2], uid, mfd_ancs_quiet_active(&quiet, now_ms));
+        const unsigned n = mfd_missed_count(&missed, now_ms);
+        const bool changed = n != missed_logged;
+        missed_logged = n;
+        portEXIT_CRITICAL(&inbox_lock);
+        if (changed)
+            printf("ALERTS missed t_us=%lld count=%u\n", (long long)esp_timer_get_time(), n);
+    }
     if (!(b[1] & MFD_ANCS_FLAG_PREEXISTING)) // the backlog is only counted; every other event is logged (no names or text)
         printf("ALERTS ns t_us=%lld ev=%u flags=0x%02x cat=%u uid=%" PRIu32 " action=%s\n", (long long)esp_timer_get_time(),
                b[0], b[1], b[2], uid,
@@ -489,6 +519,9 @@ static void clear_session(void) {
         call_valid = false;
     }
     mfd_ancs_quiet_stop(&quiet);
+    portENTER_CRITICAL(&inbox_lock);
+    mfd_missed_link_lost(&missed, (uint64_t)(esp_timer_get_time() / 1000));  // counted calls stay; see phone_alert_text.h
+    portEXIT_CRITICAL(&inbox_lock);
     clear_handles();
 }
 

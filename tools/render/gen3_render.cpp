@@ -14,7 +14,8 @@
 using namespace mfd;
 
 // The gen2 face is not part of this render: the gen3 face uses it for the clock text, the theme and the Codes mode.
-std::string gen2_face_clock_text(const ApplicationSnapshot &) { return "10:42"; }
+std::string shown_clock = "10:42";  // one scene uses "00:00" (the digits are tabular: every HH:MM is as wide)
+std::string gen2_face_clock_text(const ApplicationSnapshot &) { return shown_clock; }
 bool gen2_face_is_day(const ApplicationSnapshot &) { return false; }
 void gen2_face_render_screen(const ApplicationSnapshot &, hmi::Screen, hmi::Mode, const Gen2FaceOptions &) {}
 unsigned gen2_face_layout_conflicts() { return 0; }
@@ -284,5 +285,72 @@ int main() {
         call_source.poll(face, 231000);
         shot("call-telemetry-ecu-lost", s, 231500);
     }
+
+    // Missed-call badge (Stage 3): a handset and the count beside the clock on every screen, in the accent colour. The
+    // count comes from the ANCS client; here it is set directly. The mode is Telemetry again after the swipes above.
+    gen3_face_alert_removed(31, 299000);  // the last call above ended
+    gen3_face_set_missed(1);
+    shot("badge-telemetry-1", base(300000), 300000);
+    gen3_face_set_missed(2);
+    shot("badge-telemetry-2", light_on(300500), 300500);  // with the warning light on
+    gen3_face_set_missed(12);
+    shot("badge-telemetry-9plus", base(301000), 301000);
+    gen3_face_swipe(SwipeDirection::Up, 310000);  // Speed and RPM
+    gen3_face_set_missed(1);
+    shot("badge-speed-1", base(310500), 310500);
+    gen3_face_set_missed(2);
+    shot("badge-speed-2", light_on(311000), 311000);
+    gen3_face_set_missed(10);
+    shot("badge-speed-9plus", base(311500), 311500);
+    gen3_face_swipe(SwipeDirection::Up, 320000);  // Hybrid
+    gen3_face_set_missed(1);
+    shot("badge-hybrid-1", base(320500), 320500);
+    gen3_face_set_missed(2);
+    shot("badge-hybrid-2", light_on(321000), 321000);
+    gen3_face_set_missed(10);
+    shot("badge-hybrid-9plus", base(321500), 321500);
+    gen3_face_swipe(SwipeDirection::Up, 330000);  // Navigation
+    gen3_face_set_missed(1);
+    shot("badge-navigation-1", base(330500), 330500);
+    gen3_face_set_missed(2);
+    shot("badge-navigation-2", light_on(331000), 331000);
+    gen3_face_set_missed(10);
+    shot("badge-navigation-9plus", base(331500), 331500);
+    gen3_face_swipe(SwipeDirection::Up, 340000);  // Codes (drawn by the gen2 face on the board; here only the badge shows)
+    gen3_face_set_missed(1);
+    shot("badge-codes-1", light_on(340500), 340500);
+    gen3_face_set_missed(2);
+    shot("badge-codes-2", light_on(341000), 341000);
+    gen3_face_set_missed(10);
+    shot("badge-codes-9plus", light_on(341500), 341500);
+    gen3_face_swipe(SwipeDirection::Up, 350000);  // Telemetry
+    // 00:00 with 9+, the widest badge: it must stay clear of the clock and inside the RPM ring.
+    gen3_face_swipe(SwipeDirection::Up, 360000);  // Speed and RPM
+    shown_clock = "00:00";
+    gen3_face_set_missed(10);
+    shot("badge-speed-0000-9plus", base(360500), 360500);
+    shown_clock = "10:42";
+    // During a message takeover and during a call takeover, with the clock showing.
+    gen3_face_set_missed(2);
+    alerts::MockAlertSource badge_source({
+        {370000, T::Message, App::WhatsApp, "Alex Rider", 41},
+        {376500, T::Message, App::IMessage, "Sam Doe", 42},
+        {385000, T::Call, App::Phone, "Alex Rider", 43},
+        {386000, T::Removed, App::Phone, "", 43},
+        {395000, T::Call, App::WhatsApp, "Priya Nair", 44},
+    });
+    badge_source.poll(face, 370000);
+    shot("badge-message-speed", base(370500), 370500);
+    gen3_face_swipe(SwipeDirection::Down, 375000);  // back to Telemetry
+    badge_source.poll(face, 376500);
+    shot("badge-message-telemetry", base(377000), 377000);
+    badge_source.poll(face, 385000);
+    shot("badge-call-telemetry", light_on(385500), 385500);
+    badge_source.poll(face, 395000);
+    gen3_face_set_missed(10);
+    shot("badge-call-telemetry-9plus", base(395500), 395500);
+    gen3_face_set_missed(0);
+    badge_source.poll(face, 396000);
+    shot("badge-none-after-call", base(396500), 396500);
     return 0;
 }
