@@ -1,4 +1,7 @@
 #include "gen3_face.hpp"
+#ifdef MFD_PHONE_ALERTS
+#include "ancs_alerts.h"
+#endif
 #include "gen2_fixture.hpp"
 #include "mfd/gen2_text.hpp"
 #include "rtc.hpp"
@@ -298,6 +301,14 @@ void render() {
     Gen2FaceOptions options;
     options.bench_label=bench_label;
     options.mock_navigation=fixture_navigation;
+#ifdef MFD_PHONE_ALERTS
+    // Finished alerts from the ANCS client (host task) go to the face here, in the LVGL task. The arrival time is the
+    // time of this render, so an alert shows for its full duration whatever the render period.
+    for (ancs_alert_event event; ancs_alerts_pop(&event);) {
+        if (event.type==ANCS_ALERT_REMOVED) gen3_face_alert_removed(event.uid);
+        else if (const auto app=alerts::app_from_code(event.app)) gen3_face_alert_message(*app,event.sender,event.uid,now_ms());
+    }
+#endif
     gen3_face_render(make_snapshot(),now_ms(),options);
 #endif
 #ifdef MFD_ENDURANCE

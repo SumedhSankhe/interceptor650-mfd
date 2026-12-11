@@ -317,6 +317,19 @@ if(MFD_ANCS_CAPTURE)
     target_sources(${COMPONENT_LIB} PRIVATE ancs_capture.c)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_ANCS_CAPTURE=1)
 endif()
+if(MFD_PHONE_ALERTS)
+    # Phone alerts (docs/research/phone-alerts.md): message alerts from the iPhone's ANCS, drawn by the gen3 face. The
+    # production client ancs_alerts.c takes the bench capture's place on the phone link, so the two never coexist.
+    # Local-only variant `live-alerts` until the owner decides to enable it in `live`.
+    if(NOT MFD_OBD_PHONE OR NOT MFD_POD_LISTEN)
+        message(FATAL_ERROR "MFD_PHONE_ALERTS is an addition to the live image (MFD_OBD_PHONE and MFD_POD_LISTEN)")
+    endif()
+    if(MFD_ANCS_CAPTURE)
+        message(FATAL_ERROR "MFD_PHONE_ALERTS and MFD_ANCS_CAPTURE are both ANCS clients on the phone link: pick one")
+    endif()
+    target_sources(${COMPONENT_LIB} PRIVATE ancs_alerts.c)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_PHONE_ALERTS=1)
+endif()
 if(MFD_POD_LISTEN)
     # Tripper pod stand-in for the official Royal Enfield app (navigation and clock on the phone link): part of
     # the `live` image since 2026-12-03 (owner); see firmware/waveshare/README.md.

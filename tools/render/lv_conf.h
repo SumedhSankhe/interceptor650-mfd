@@ -9,4 +9,7 @@
 #define LV_TICK_CUSTOM 0
 #define LV_USE_LOG 0
 #define LV_USE_PERF_MONITOR 0
+/* The stock fonts the phone alerts draw sender names in (the board enables them in sdkconfig.defaults). */
+#define LV_FONT_MONTSERRAT_28 1
+#define LV_FONT_MONTSERRAT_32 1
 #endif

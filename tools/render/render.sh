@@ -17,7 +17,7 @@ set -e
 lv=/vendor/examples/esp-idf/07_LVGL_Test/components/lvgl
 work=$(mktemp -d)
 mkdir -p "$work/obj" "$work/out"
-flags="-O1 -DLV_CONF_INCLUDE_SIMPLE -DMFD_GEN3_RETAINED_SPEED=1 -DMFD_GEN3_RETAINED_SCENES=1 -Itools/render -I$lv -I$lv/src -Ifirmware/include -Ifirmware/waveshare/main"
+flags="-O1 -DLV_CONF_INCLUDE_SIMPLE -DMFD_GEN3_RETAINED_SPEED=1 -DMFD_GEN3_RETAINED_SCENES=1 -DMFD_PHONE_ALERTS=1 -Itools/render -I$lv -I$lv/src -Ifirmware/include -Ifirmware/waveshare/main"
 n=0
 for f in $(find $lv/src -name "*.c") firmware/waveshare/main/gen3_l*.c firmware/waveshare/main/gen3_o*.c \
          firmware/waveshare/main/gen2_14.c firmware/waveshare/main/gen2_23.c firmware/waveshare/main/gen2_42.c \

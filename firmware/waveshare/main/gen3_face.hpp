@@ -7,13 +7,24 @@
 #include "gen2_face.hpp"
 #include "mfd/application.hpp"
 #include "mfd/gen3_navigator.hpp"
+#include "mfd/phone_alert.hpp"
 #include <cstdint>
+#include <string_view>
 
 // Feed the snapshot to the navigator, ride timer and voltage average at `now_ms`, and rebuild the whole screen.
 void gen3_face_render(const mfd::ApplicationSnapshot &snapshot, std::uint64_t now_ms, const Gen2FaceOptions &options);
 
 // A swipe on the glass: vertical changes mode, horizontal pages Telemetry. Returns true when the mode or page changed.
 bool gen3_face_swipe(mfd::gen3::SwipeDirection direction, std::uint64_t now_ms);
+
+// Phone alerts (docs/research/phone-alerts.md): the face owns the alert model and draws it over the current mode for
+// mfd::alerts::message_duration_ms. The caller (the render task) passes events in as they arrive; `sender` is the cleaned
+// printable-ASCII name. A removal of the notification on show clears the alert. LVGL task only, like everything here.
+// Compiled only with MFD_PHONE_ALERTS (the live-alerts variant); `live` has no alert drawing.
+#ifdef MFD_PHONE_ALERTS
+void gen3_face_alert_message(mfd::alerts::App app, std::string_view sender, std::uint32_t uid, std::uint64_t now_ms);
+void gen3_face_alert_removed(std::uint32_t uid);
+#endif
 
 mfd::gen3::Mode gen3_face_mode();
 mfd::gen3::Page gen3_face_page();

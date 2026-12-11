@@ -46,6 +46,21 @@ ENGINE = ('<svg viewBox="0 0 100 100"><g fill="none" stroke="currentColor" strok
           '<path d="M36 40V30H50V40M28 30H58M26 54H12M12 44V66"/></g></svg>')
 ICONS += [("oil_small", 28, ICONS[0][2]), ("battery_small", 28, ICONS[2][2]), ("engine", 36, ENGINE),
           ("engine_small", 28, ENGINE)]
+# Phone alerts (docs/research/phone-alerts.md): STAND-IN app icons, plain line drawings made for this project, not the
+# apps' logos (the final icons are the official logos, Stage 4, each with a NOTICE entry). Three sizes of each: 40 px in
+# the Navigation bottom line, 64 px in the Hybrid lower half, 96 px on Speed and RPM and the Telemetry takeover.
+MSG_IMESSAGE = ('<svg viewBox="0 0 100 100"><path d="M50 14C26 14 8 29 8 48c0 10 5 19 13 25-1 7-4 13-8 17 9-1 17-4 23-9 '
+                '4 1 9 2 14 2 24 0 42-15 42-34S74 14 50 14Z" fill="none" stroke="currentColor" stroke-width="7" '
+                'stroke-linejoin="round"/></svg>')
+MSG_WHATSAPP = ('<svg viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-linejoin="round" '
+                'stroke-linecap="round"><path d="M50 10a38 38 0 1 1-18 71l-19 6 7-18A38 38 0 0 1 50 10Z" stroke-width="7"/>'
+                '<g transform="translate(30 27) scale(1.7)"><path d="M5 4h4l2 5l-2.5 1.5a11 11 0 0 0 5 5l1.5-2.5l5 2v4a2 2 '
+                '0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" stroke-width="2.6"/></g></g></svg>')
+MSG_TEAMS = ('<svg viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-linecap="round" '
+             'stroke-linejoin="round"><rect x="12" y="14" width="76" height="72" rx="12" stroke-width="7"/>'
+             '<path d="M32 38h36M50 38v32" stroke-width="9"/></g></svg>')
+for _app, _svg in (("whatsapp", MSG_WHATSAPP), ("imessage", MSG_IMESSAGE), ("teams", MSG_TEAMS)):
+    ICONS += [(f"msg_{_app}_s", 40, _svg), (f"msg_{_app}_m", 64, _svg), (f"msg_{_app}_l", 96, _svg)]
 GAP = 8
 
 

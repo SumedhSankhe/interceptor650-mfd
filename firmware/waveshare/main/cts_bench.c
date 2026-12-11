@@ -53,7 +53,9 @@
 #endif
 #define ADV_GATE 1
 #endif
-#ifdef MFD_ANCS_CAPTURE
+// One ANCS client on the phone link: the bench capture (ancs_capture.c) or the phone alerts (ancs_alerts.c).
+#if defined(MFD_ANCS_CAPTURE) || defined(MFD_PHONE_ALERTS)
+#define MFD_ANCS_CLIENT 1
 #include "ancs_capture.h"
 #endif
 #ifdef MFD_POD_LISTEN
@@ -555,7 +557,7 @@ static void finish_busy(void) {
         start_read();
     }
     if (!busy) {
-#ifdef MFD_ANCS_CAPTURE
+#ifdef MFD_ANCS_CLIENT
         ancs_on_phone_idle();
 #endif
 #ifdef MFD_POD_LISTEN
@@ -564,7 +566,7 @@ static void finish_busy(void) {
     }
 }
 
-#if defined(MFD_ANCS_CAPTURE) || defined(MFD_POD_LISTEN)
+#if defined(MFD_ANCS_CLIENT) || defined(MFD_POD_LISTEN)
 bool cts_client_busy(void) { return busy; }
 
 void cts_on_ancs_idle(void) {
@@ -729,7 +731,7 @@ static void start_read(void) {
         pending_read = true;
         return;
     }
-#ifdef MFD_ANCS_CAPTURE
+#ifdef MFD_ANCS_CLIENT
     if (ancs_setup_busy()) { // one GATT procedure at a time on the phone link; cts_on_ancs_idle() resumes
         pending_read = true;
         return;
@@ -752,7 +754,7 @@ static void on_notify(const struct ble_gap_event *event) {
     if (event->notify_rx.attr_handle == sc_val && sc_val) {
         printf("CTS service-changed indication=%u us=%lld\n", event->notify_rx.indication,
                (long long)esp_timer_get_time());
-#ifdef MFD_ANCS_CAPTURE
+#ifdef MFD_ANCS_CLIENT
         ancs_on_service_changed();
 #endif
 #ifdef MFD_POD_LISTEN
@@ -762,7 +764,7 @@ static void on_notify(const struct ble_gap_event *event) {
         start_discovery();
         return;
     }
-#ifdef MFD_ANCS_CAPTURE
+#ifdef MFD_ANCS_CLIENT
     if (ancs_on_notify(event))
         return;
 #endif
@@ -825,7 +827,7 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
 #endif
             conn = event->connect.conn_handle;
             reset_peer();
-#ifdef MFD_ANCS_CAPTURE
+#ifdef MFD_ANCS_CLIENT
             ancs_on_connect(conn);
 #endif
 #ifdef MFD_POD_LISTEN
@@ -853,7 +855,7 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
 #endif
         conn = BLE_HS_CONN_HANDLE_NONE;
         reset_peer();
-#ifdef MFD_ANCS_CAPTURE
+#ifdef MFD_ANCS_CLIENT
         ancs_on_disconnect();
 #endif
 #ifdef MFD_POD_LISTEN
@@ -876,7 +878,7 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
         if (event->enc_change.status == 0 && link.encrypted && link.authenticated) {
             ble_npl_callout_stop(&auth_timer);
             print_link("secured=1");
-#ifdef MFD_ANCS_CAPTURE
+#ifdef MFD_ANCS_CLIENT
             ancs_on_secured();
 #endif
             start_read();
@@ -971,7 +973,7 @@ static void on_sync(void) {
 
 static void on_reset(int reason) {
     printf("CTS host-reset reason=%d\n", reason);
-#ifdef MFD_ANCS_CAPTURE
+#ifdef MFD_ANCS_CLIENT
     ancs_on_disconnect();
 #endif
 #ifdef MFD_POD_LISTEN
@@ -1339,7 +1341,7 @@ void cts_bench_start(void) {
 #ifdef ADV_GATE
     ble_npl_callout_init(&adv_hold_timer, queue, on_adv_hold_timeout, NULL);
 #endif
-#ifdef MFD_ANCS_CAPTURE
+#ifdef MFD_ANCS_CLIENT
     ancs_init();
 #endif
 #ifdef MFD_POD_LISTEN
