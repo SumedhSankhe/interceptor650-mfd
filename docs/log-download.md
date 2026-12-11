@@ -149,7 +149,7 @@ I (123456) link: LINK src=obd ev=disconnect reason=0x208
 |---|---|---|---|
 | phone | `connected` | | the phone connected |
 | phone | `disconnect` | `reason=0x<hex>` or `reason=host_reset` | the link ended; `host_reset` is the BLE host being reset (no reason from the radio) |
-| phone | other pod states (`advertising`, `service_found`, `pin_ok`, `pin_bad`, `phone_char`, `stale_callback`, `error`) | `detail=<text>` when there is one | the same states as the `POD state what=` lines. The PIN and the phone clock (`what=pin`, `what=time`) are never repeated |
+| phone | other pod states (`adv`, `phone_service`, `pin_ok`, `pin_bad`, `phone_char`, `stale_callback`, `error`) | `detail=<text>` when there is one | the same states as the `POD state what=` lines. The PIN and the phone clock (`what=pin`, `what=time`) are never repeated |
 | obd | `connecting` | `rssi_dbm=<n> rc=<n>` | the adapter was found and a connect started |
 | obd | `connected` | | connected, GATT discovery follows (LINKSTAT state `linking`) |
 | obd | `ready` | `conn=<n>` | notifications subscribed, the link is usable (state `up`) |
@@ -184,7 +184,7 @@ I (130000) i2c: I2CSTAT imu_n=16250 imu_err=0 imu_tmo=0 imu_lockfail=0 imu_max_u
 - `n` counts transfers issued after the bus lock was held. `tmo` counts `ESP_ERR_TIMEOUT` from the driver; `err` counts every other failure (a NACK, a bus error, an invalid state): the driver's error code is not kept, so a NACK cannot be told from the rest. `lockfail` counts bounded waits for the bus lock (`mfd_i2c_lock`) that gave up; no transfer was made.
 - `max_us` is the longest single transfer and `wait_max_us` the longest wait for the bus lock (counted also for a wait that gave up), both in microseconds since the previous `I2CSTAT` line.
 - **Touch cannot report `err` or `tmo`.** The touch controller is read by the vendor function `getTouch()`, which discards the driver's return code and makes one or two transfers per call with a 1000-tick timeout (the vendor source at the pinned commit; `CONFIG_FREERTOS_HZ` is 1000, so 1 s). For touch, `n` counts `getTouch()` calls, `max_us` is the whole call, and `err` and `tmo` print `-`. A `touch_max_us` near 1,000,000 would suggest a driver timeout; that is a reading of the number, not a count.
-- `int_st` is a read of the I2C port 0 interrupt status register (`I2C_INT_STATUS_REG`, the masked status, read-only in the ESP-IDF register header) at the moment of the line, taken without the bus lock. The driver's own interrupt handler reads the same register; clearing needs a write to a different register, which the board never does. Bit 3 (`0x8`, END_DETECT) is set briefly during a normal transfer, so a single `0x8` proves nothing; the same non-zero value on several lines in a row is what to look at. `-` means it was not read.
+- `int_st` is a read of the I2C port 0 interrupt status register (`I2C0.int_status` in the ESP-IDF register header, the masked status, read-only there) at the moment of the line, taken without the bus lock. The driver's own interrupt handler reads the same register; clearing needs a write to a different register, which the board never does. Bit 3 (`0x8`, END_DETECT) is set briefly during a normal transfer, so a single `0x8` proves nothing; the same non-zero value on several lines in a row is what to look at. `-` means it was not read.
 
 ## Rules (from the handoff)
 

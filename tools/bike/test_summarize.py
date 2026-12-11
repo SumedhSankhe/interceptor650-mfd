@@ -225,7 +225,7 @@ class LinkAndBusLinesTest(unittest.TestCase):
 
     NEW = [
         "+10.000 I (10000) link: LINK src=phone ev=connected",
-        "+10.500 I (10500) link: LINK src=phone ev=advertising detail=fast",
+        "+10.500 I (10500) link: LINK src=phone ev=adv detail=fast",
         "+11.000 I (11000) link: LINK src=obd ev=connecting rssi_dbm=-60 rc=0",
         "+11.500 I (11500) link: LINK src=obd ev=connected",
         "+12.000 I (12000) link: LINK src=obd ev=ready conn=1",
@@ -265,7 +265,7 @@ class LinkAndBusLinesTest(unittest.TestCase):
 
     def test_link_events_and_statistics(self):
         r = self.report(self.NEW)
-        self.assertIn("phone: 3 events {'connected': 1, 'advertising': 1, 'disconnect': 1}", r)
+        self.assertIn("phone: 3 events {'connected': 1, 'adv': 1, 'disconnect': 1}", r)
         self.assertIn("obd: 5 events", r)
         self.assertIn("disconnect: radio lost (supervision timeout) (0x208)", r)
         self.assertIn("disconnect: board ended the link (0x216)", r)

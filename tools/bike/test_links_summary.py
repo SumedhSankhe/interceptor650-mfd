@@ -12,7 +12,7 @@ POD state t_us=1500000 what=adv detail=fast
 POD state t_us=3000000 what=connected detail=-
 """
 
-NEW = OLD + """I (1500) link: LINK src=phone ev=advertising detail=fast
+NEW = OLD + """I (1500) link: LINK src=phone ev=adv detail=fast
 I (3000) link: LINK src=phone ev=connected
 I (2000) link: LINK src=obd ev=ready conn=1
 I (9000) link: LINK src=phone ev=disconnect reason=0x208
