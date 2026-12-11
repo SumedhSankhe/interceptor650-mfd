@@ -12,4 +12,5 @@
 /* The stock fonts the phone alerts draw sender names in (the board enables them in sdkconfig.defaults). */
 #define LV_FONT_MONTSERRAT_28 1
 #define LV_FONT_MONTSERRAT_32 1
+#define LV_FONT_MONTSERRAT_16 1
 #endif

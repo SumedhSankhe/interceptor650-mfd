@@ -1,6 +1,6 @@
 # V1 phone alerts
 
-**Design record and verification · started 2026-12-11 · Stage 1 (message alerts) merged (#187); Stage 2 (calls) implemented in a pull request, not merged, bench-tested**
+**Design record and verification · started 2026-12-11 · Stage 1 (message alerts) merged (#187); Stage 2 (calls) merged (#188); Stage 3 (missed-call badge) implemented in a pull request, not merged, not yet bench-tested**
 
 This record holds the owner's V1 phone-alert decisions, the stage plan, the freeze exception for Stage 1, and what is and is not verified. The bench facts behind the design are in [verification-ancs.md](../verification-ancs.md#phone-alerts-stage-0-bench-capture-2026-12-11) (Stage 0). Statements are kept apart: **owner decision**, **measured** (with date), **inferred**, **not done**.
 
@@ -26,7 +26,7 @@ Duration: **6 s, a placeholder**, tuned after a ride. A new message restarts the
 
 **The bike warning lamp (#185) stays visible during a message alert in every mode** (owner, 2026-12-11). The alert layouts leave its place free; none covers it.
 
-Calls are full screen in every mode (Stage 2, below). A missed call gets a small handset badge with a count beside the clock (Stage 3).
+Calls are full screen in every mode (Stage 2, below). A missed call gets a small handset badge with a count beside the clock (Stage 3, below).
 
 ## Stage plan
 
@@ -35,7 +35,7 @@ Calls are full screen in every mode (Stage 2, below). A missed call gets a small
 | 0 | Bench capture of ANCS traffic, no firmware change | done 2026-12-11 (#186) |
 | 1 | Message alerts: production ANCS client, alert model, drawing in the four modes, stand-in icons | merged (#187), bench-tested 2026-12-11 |
 | 2 | Calls (regular, WhatsApp, Teams), full screen in every mode | **pull request open; bench-tested 2026-12-11 (regular and WhatsApp calls)** |
-| 3 | Missed-call badge with a count beside the clock | not started |
+| 3 | Missed-call badge with a count beside the clock | **pull request open; host-tested and rendered; bench test not done** |
 | 4 | Official app logos with NOTICE entries | not started |
 
 Each stage after 1 needs its own owner go-ahead. The alerts are not in `live`; enabling them there is a separate owner decision after the bench test (below).
@@ -186,7 +186,7 @@ What the new host tests cover: the allowlist (WhatsApp Business excluded, near-m
 | Icon | WhatsApp and Teams: their stand-in icons at 96 px. Phone app and fallback: a plain handset (`gen3_icon_call_handset_l`, 96 px, stored as a 4-bit alpha mask, 4,608 B, a line drawing made for this project). Stand-ins until Stage 4. |
 | When it clears | On the **Removed** event for that UID; on **phone link loss** (the client posts `ANCS_ALERT_LINK_LOST` from `clear_session()`: disconnect, reconnect, Service Changed); and after `call_max_ms` = **90 s, a placeholder**, in case a Removed never arrives. A Removed that arrives while the title is still being fetched cancels the request, so nothing is shown. |
 | Priority | A call beats any message alert. A message on show when a call starts is dropped. A message that arrives during a call is kept (the newest, with the "+N more" count of the ones before it) and drawn after the call clears, with a fresh 6 s timer starting then, however the call ended. A second call replaces the first and restarts the cap; the first call's Removed (another UID) changes nothing. |
-| Missed call (category 2) | Not drawn. The client logs the event like every non-PreExisting event (`ALERTS ns ... cat=2`) and ignores it. The model's `Kind` enum and the view carry the type of the alert, so Stage 3 can add a count without touching the message or call paths. |
+| Missed call (category 2) | Not drawn as an alert. Stage 2 logged and ignored it; Stage 3 (below) counts it for the badge. |
 
 **Layout.** One layout for every gen3 mode, Codes included (`draw_alert_call` in `gen3_face.cpp`): the clock at the top, the 96 px icon above the caller in Montserrat 32 (the largest stock font already in the image), the status row under it. The warning lamp, or the ECU chip when engine data is lost, stays visible, as in Stage 1 (this extends the owner's lamp decision to calls). A name that does not fit one line goes on two (the second cut with "..."); no name shows the icon alone, centred. The caller is drawn in the same plain full-screen path as the Stage 1 takeover (the retained scenes are dropped and rebuilt when the call ends). The rim RPM arc and charge needle are not drawn during a call: it is full screen, unlike the Speed and RPM message layout.
 
@@ -275,6 +275,103 @@ Size against both slots: `live-alerts` is 3,118,608 B, which leaves 27,120 B und
 - A call that arrives within 3 s after a reconnect is dropped by the quiet window (accepted trade-off).
 - The 90 s cap against a real ring (a regular call rang about 19 s on the bench).
 - The caller's name as drawn: accented and non-Latin names (cleaned as in Stage 1: base letters and `?`).
+
+## Stage 3: the missed-call badge
+
+**Owner decisions, 2026-12-11.** No missed-call popup. A small, discreet handset badge with the missed-call count beside the clock, in the same place on every screen and in every mode, in the accent colour rather than the alert red. Only calls missed while the board is connected count; missed calls resent on reconnect (flagged PreExisting) never count. The count clears when the phone removes the missed-call notification, or when the board powers off, whichever comes first. No missed-messages indicator.
+
+### Evidence: the Stage 2 bench log (measured, 2026-12-11)
+
+Read from the raw console log of the Stage 2 bench (private; it held no names, numbers or text in these lines; a copy is in the private folder `alerts-stage2-bench`). Times are from the board's clock; UIDs are the phone's. Flags `0x1a` = important + positive and negative action, `0x18` = positive and negative action.
+
+| Time | Event | Category | UID |
+|---|---|---|---|
+| 156.657 s | Removed (regular call hung up) | 1 | A |
+| 156.686 s | **Added**, 30 ms later | 2 | B |
+| 188.309 s | Removed (WhatsApp call hung up) | 1 | C |
+| 188.428 s | Removed (the regular call's missed notification B, 32 s after it appeared, 119 ms after the WhatsApp call ended) | 2 | B |
+| 188.429 s | **Added**, 120 ms after the call ended | 2 | D |
+| 194.338 s / 194.339 s | Removed D, **Added E 1 ms later** | 2 | D, E |
+| 195.838 s / .839 s, 197.338 s / .339 s, 198.838 s / .839 s | the same swap again, every 1.5 s | 2 | E to F to G to H |
+| 207.749 s | Removed H, **not re-added** | 2 | H |
+
+What this shows. (1) The category 2 Added event follows the category 1 Removed event within 30 to 120 ms, for the regular app and for WhatsApp. (2) WhatsApp re-adds its missed-call notification under a new UID every 1.5 s, always with the Removed and the Added within 1 ms of each other, so counting Added events would count one call about thirteen times in 20 s. (3) The churn ends in a Removed with no Added (207.7 s): the notification went away. (4) A regular call's missed notification was removed, apparently by the phone when the WhatsApp call ended; that is a genuine removal and must lower the count. The log does not say what ended the churn or removed the notification at 188.4 s (the owner's action or iOS), and the category 2 events were never fetched, so **their app is not in the log.**
+
+### The counting rule (`mfd_missed_*` in `phone_alert_text.h`)
+
+The owner's suggested rule held against the log, with one change: the "same app" condition is dropped, because a Notification Source event carries no app (it would need an extra request per category 2 event) and nothing in the log needs it. Named constants: `MFD_MISSED_MATCH_MS` 2000, `MFD_MISSED_SETTLE_MS` 2000.
+
+1. **Follow ringing calls.** A category 1 Added event that is not PreExisting and not inside the quiet window puts its UID on a list of up to 4 ringing calls. A call that rings inside the quiet window, or is PreExisting, is never followed, so its miss never counts.
+2. **A call ends.** A category 1 Removed event for a followed UID starts a wait of `MFD_MISSED_MATCH_MS` for its miss.
+3. **Count once.** A category 2 Added event (not PreExisting, not in the quiet window) inside that wait counts one missed call and takes the wait. Observed gaps are 30 and 120 ms; 2 s leaves room. A call that ends with no category 2 after it (answered or declined on the phone) counts nothing.
+4. **The churn adds nothing.** A category 2 Added event with no wait open, right after the Removed event of a counted notification, is the phone replacing it: it takes over the entry (new UID) and adds nothing. If both a wait and a recent removal are open, the new call wins (this is the 188.4 s case above: B removed, D added, D is the new call).
+5. **Clearing.** A counted notification that is Removed and not replaced within `MFD_MISSED_SETTLE_MS` leaves the count. The observed gap in the churn is 1 ms, so 2 s cannot confuse a replacement with a removal. **Consequence: the badge lags the phone's clearing by about 2 s, plus up to 1 s for the render.** The count is in RAM only: power-off clears it.
+6. **Capacity.** 16 calls are tracked; beyond that they are still counted but can only clear at power-off. The badge shows the count up to 9 and "9+" above that (`MFD_MISSED_BADGE_CAP`, `missed_badge()`).
+
+### Link loss: the counted calls stay (decision, to confirm)
+
+The owner named removal and power-off as the only things that clear the count, so a lost link (or a Service Changed resubscription) keeps it. Consequences, stated plainly: after a reconnect the phone resends its notifications as PreExisting, and a new connection numbers UIDs from 0 again (the Stage 0 capture shows uid 0, 1, 2 after a reconnect), so a counted call can no longer be matched to its notification. **If the phone clears a missed call while the link is down, or after a reconnect, the badge stays until power-off.** A removal already in progress at the loss is taken as done; a ringing call and a pending miss are dropped (they can no longer be followed). The alternative, resetting on link loss, would drop real misses on every Bluetooth blip; it is one line in `mfd_missed_link_lost` if the owner prefers it. A related limit: a call that ends in the 2 s before the link drops is lost.
+
+### Where it runs
+
+The ANCS client feeds every Notification Source event to the tracker in the host task, with the event time to the millisecond (a render at 1 Hz could not tell a 1 ms replacement from a removal). The tracker lives under the same spin lock as the inbox; the render task reads the count (`ancs_alerts_missed_count()`, which also settles expired removals) once per render and gives it to the face (`gen3_face_set_missed()`). About 0.5 KB of static RAM, no heap, no task. A change of the count is logged as `ALERTS missed t_us= count=` (no names or text).
+
+### Drawing
+
+`draw_missed_badge()` in `gen3_face.cpp`, called after the clock on every gen3 screen (Telemetry, Speed and RPM, Hybrid, Navigation, Codes), also during message and call takeovers, wherever the clock shows. A handset (`gen3_icon_call_handset_s`, 18 px, a 4-bit alpha mask of 162 B, the same line drawing as Stage 2) and the count in Montserrat 16 (already enabled for other faces), in the accent colour. The place is fixed, just right of the clock: the clock is 78 px wide for every HH:MM (tabular digits, measured with the gen3 font), so the badge starts at x = 282, sits on the clock's baseline, and ends at about x = 321 for "9+", inside the rim ring (inner radius 199 px) and clear of the warning lamp (status row), the RPM arc and every live value. No count, no badge; no layout of any mode changes for it. In Speed and RPM a change of the count rebuilds the retained scene (it is rare). **Not fitted: the 12-hour clock** ("12:42 PM" is 130 px wide and would push the badge into the ring). The product never selects it (nothing sets `HourFormat::H12`); if it ever does, the badge needs another place.
+
+### Stage 3 renders
+
+Same tool as above (`tools/render/render.sh docs/research/mfd-hmi-gen3/phone-alerts`). Night palette. Every scene reports `layout_conflicts=0`; the 29 earlier renders in the folder are byte for byte unchanged. The Codes scenes show only the badge on the host (the gen2 face that draws the rest is stubbed in the renderer; the ring seen there is left over from the previous scene).
+
+| File | Shows |
+|---|---|
+| `badge-telemetry-1.png`, `-2.png` (warning light on), `-9plus.png` | Telemetry, counts 1, 2 and 9+ |
+| `badge-speed-1.png`, `-2.png`, `-9plus.png`, `badge-speed-0000-9plus.png` | Speed and RPM, and the widest clock (00:00) with 9+ |
+| `badge-hybrid-1.png`, `-2.png`, `-9plus.png` | Hybrid |
+| `badge-navigation-1.png`, `-2.png`, `-9plus.png` | Navigation |
+| `badge-codes-1.png`, `-2.png`, `-9plus.png` | Codes |
+| `badge-message-speed.png`, `badge-message-telemetry.png` | during a message takeover (Speed and RPM, Telemetry) |
+| `badge-call-telemetry.png`, `badge-call-telemetry-9plus.png` | during a call takeover |
+| `badge-none-after-call.png` | count 0: no badge |
+
+### Stage 3 checks, run on 2026-12-11 (agent, no board)
+
+Commands from the repository root in Git Bash, Docker Desktop on Windows, as for Stage 1: the "Build and test C++17 and SVG renderer" step of `.github/workflows/host.yml` extracted verbatim and run in `espressif/idf:v5.5.6`; `python -m unittest discover -s firmware -p "test_*.py"` and `-s tools/fonts`; `tools/render/render.sh docs/research/mfd-hmi-gen3/phone-alerts`; `python tools/icons/gen3_icons.py`; `firmware/build.sh live-alerts`; `firmware/build.sh live`. The tree was uncommitted when built.
+
+| Check | Result |
+|---|---|
+| C++ host suites (`-std=c++17 -Wall -Wextra -Werror -pedantic`), the whole step | exit 0, including `phone_alert_text_test` and `phone_alert_test` |
+| `phone_alert_text.h` as C11 | compiled |
+| `python -m unittest` in `firmware` and `tools/fonts` | 42 and 41 tests, OK |
+| Render | 21 new scenes, `layout_conflicts=0`; earlier renders unchanged |
+| Icons | `gen3_icons.py` regenerated: the diff of `gen3_icons.c` only adds the 18 px handset (the existing 26 icons unchanged) |
+| `firmware/build.sh live-alerts` | built, exit 0; no warning from the changed files (the `draw_speed` unused-function warning is the one `live` also has) |
+| `firmware/build.sh live` | built, exit 0; app **2,972,480 B, identical to Stage 2**; the same four warnings |
+
+What the new host tests cover (`phone_alert_text_test.cpp`, `phone_alert_test.cpp`): one count for a regular missed call at the bench timing (30 ms); one for a WhatsApp missed call through ten 1.5 s Removed-and-re-Added swaps (120 ms first); two separate calls make two, including two churning notifications at once; PreExisting calls and misses never count, a call that rings inside the quiet window does not count, a category 2 inside the quiet window does not count, and a miss with no ringing call before it does not count; an answered call (Removed with no category 2) counts nothing, and the match window is half open (one millisecond inside counts, exactly 2 s does not); clear on removal at exactly the settle time, a double removal and an unknown UID change nothing, the count comes back for a later call; link loss keeps the count, a new connection's UID 2 does not match the old one, a removal in progress is taken as done, a ringing call and a pending end are dropped, power-off clears everything; more calls than entries are still counted; the badge text for 0, 1, 2, 9, 10 and a huge count ("9+"); and the badge is independent of the alert model.
+
+### Image sizes, Stage 3
+
+| | `live` | `live-alerts` Stage 2 | `live-alerts` Stage 3 |
+|---|---|---|---|
+| App image | 2,972,480 B | 3,118,608 B | **3,119,728 B** (+1,120 B) |
+| Free in the 3 MiB factory slot (3,145,728 B) | 173,248 B | 27,120 B | 26,000 B |
+| Free in the 4 MiB `ota_2` slot (4,194,304 B) | | 1,075,696 B | **1,074,576 B** |
+
+### Stage 3 not verified
+
+- **Board run: not done.** The bench test needs the owner present (procedure above: `ota_2`, restore at the end, boot ELF `f47add505f41…`). To run: missed calls from WhatsApp Desktop (Business account) to the regular WhatsApp account, and a regular call if possible. Check the count is right for each (one per call, not one per re-add), that it clears about 2 s after the missed call is cleared on the phone, that two calls count two, that a reboot with missed calls still on the phone does not bring the badge back, and what a call answered or declined on the phone does (expected: nothing counted).
+- Whether the phone removes a missed-call notification when the call history is viewed, and when iOS removes it by itself (the 188.4 s removal is unexplained).
+- Teams missed calls (not observed), declined calls (the notification sequence is not known), and a missed call while the phone is locked versus unlocked.
+- Link loss: kept count, and the stale badge after a reconnect, on the board.
+- The badge on the panel: judged in the render only; its visibility against the real panel and in daylight is not known.
+
+### Open questions, Stage 3
+
+- **Link loss keeps the count** (above): confirm, or reset it.
+- **The 2 s lag** between the phone clearing a missed call and the badge clearing.
+- **Badge size and place** after seeing it on the panel; the 12-hour clock has no place.
 
 ## Open questions for the owner
 

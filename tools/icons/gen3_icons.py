@@ -67,9 +67,14 @@ CALL_HANDSET = ('<svg viewBox="0 0 100 100"><g transform="translate(8 8) scale(3
                 '0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" fill="none" stroke="currentColor" stroke-width="1.9" '
                 'stroke-linecap="round" stroke-linejoin="round"/></g></svg>')
 ICONS += [("call_handset_l", 96, CALL_HANDSET)]
+# Missed-call badge (Stage 3): the same handset at 18 px, beside the clock on every screen, drawn in the accent colour.
+CALL_HANDSET_BADGE = ('<svg viewBox="0 0 24 24"><path d="M5 4h4l2 5l-2.5 1.5a11 11 0 0 0 5 5l1.5-2.5l5 2v4a2 2 '
+                      '0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" fill="none" stroke="currentColor" stroke-width="2.3" '
+                      'stroke-linecap="round" stroke-linejoin="round"/></svg>')
+ICONS += [("call_handset_s", 18, CALL_HANDSET_BADGE)]
 # Alpha depth in bits per pixel for icons that are not 8. A single-colour flat glyph needs few levels; the flash saved is
 # what keeps live-alerts inside its slot. The icons of Stage 1 and earlier stay at 8 (their renders are byte-stable).
-DEPTH = {"call_handset_l": 4}
+DEPTH = {"call_handset_l": 4, "call_handset_s": 4}
 GAP = 8
 
 

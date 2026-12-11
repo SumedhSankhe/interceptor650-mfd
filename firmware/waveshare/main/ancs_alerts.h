@@ -26,6 +26,10 @@ typedef struct {
 // Take the oldest finished event. Any task. False when there is none.
 bool ancs_alerts_pop(ancs_alert_event *out);
 
+// The missed-call count for the badge beside the clock (Stage 3): calls that rang and were missed while the board was
+// connected, less those the phone has removed. Any task. RAM only; it is zero after power-on.
+unsigned ancs_alerts_missed_count(void);
+
 #ifdef __cplusplus
 }
 #endif

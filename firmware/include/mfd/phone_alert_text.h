@@ -81,7 +81,7 @@ enum mfd_ancs_action {
 // A new notification (Added, not PreExisting) is fetched. PreExisting events are the backlog iOS resends on every
 // reconnect (about 100 on the bench, 99 of them flagged); they are skipped before any request. Modified events are not
 // new messages. An IncomingCall (category 1) is a call alert, never a message, whichever app raised it. Missed calls
-// and voicemail are skipped here (the missed-call badge is a later stage).
+// and voicemail are skipped here (the missed-call badge, Stage 3, follows them in mfd_missed_event below).
 static inline enum mfd_ancs_action mfd_ancs_event_action(uint8_t event_id, uint8_t flags, uint8_t category) {
     if (event_id == MFD_ANCS_EVENT_REMOVED)
         return MFD_ANCS_REMOVED;
@@ -128,6 +128,186 @@ static inline enum mfd_ancs_action mfd_ancs_event_action_quiet(struct mfd_ancs_q
         return MFD_ANCS_IGNORE;
     }
     return action;
+}
+
+// ---- Missed calls: the count behind the badge (Stage 3) ----------------------------------------------------------------
+// Owner decisions, 2026-12-11: no popup, a small badge with a count beside the clock; only calls missed while the board is
+// connected count (missed calls resent on reconnect are flagged PreExisting and never count); the count clears when the
+// phone removes the missed-call notification, or when the board powers off (RAM only), whichever comes first.
+//
+// The rule rests on the Stage 2 bench log (2026-12-11, docs/research/phone-alerts.md "Stage 3"):
+//  - Regular call: the ringing notification (category 1, uid A) is Removed, and 30 ms later a category 2 notification (uid B)
+//    is Added. WhatsApp call: the same, 120 ms later.
+//  - A WhatsApp missed-call notification is then Removed and re-Added with a NEW uid about every 1.5 s, the Added event 1 ms
+//    after the Removed one, for at least 11 s (observed uids B, C, D, E, F ...). Counting Added events would overcount.
+// So a missed call is counted once, when a category 2 Added event follows the end of a ringing call this board saw while
+// connected (a Removed event of a category 1 uid that was Added, not PreExisting and outside the quiet window) within
+// MFD_MISSED_MATCH_MS. A category 2 Added event right after the Removed event of a counted notification is the phone
+// replacing it (the churn): it takes over the entry and adds nothing. A counted notification that is Removed and not
+// replaced within MFD_MISSED_SETTLE_MS is gone: the call leaves the count. A call that ends with no category 2 after it
+// (answered, or declined) counts nothing. The notification's app is not part of the rule: the event carries none, and the
+// log does not need it.
+//
+// Link loss (also a Service Changed resubscription): the counted calls stay, because the owner named only removal and
+// power-off as clearing. Their uids belong to the lost connection (a new connection numbers from 0 again, bench), so the
+// phone removing them later cannot be matched: they leave the count only at power-off. A removal already in progress is
+// taken as done. A ringing call or a pending end is dropped: it can no longer be followed to a miss.
+#define MFD_MISSED_MATCH_MS 2000u   // max gap from a ringing call's end to its category 2 Added (observed 30 and 120 ms)
+#define MFD_MISSED_SETTLE_MS 2000u  // a removed notification not re-added within this is gone (churn gap observed: 1 ms)
+#define MFD_MISSED_MAX 16           // tracked missed calls; more are counted but can only clear at power-off
+#define MFD_MISSED_RINGING_MAX 4    // ringing calls followed at once
+#define MFD_MISSED_BADGE_CAP 9      // the badge shows 9+ above this
+
+struct mfd_missed_entry {
+    uint32_t uid;
+    uint64_t removed_ms;
+    uint8_t used;
+    uint8_t removed;  // the phone removed it at removed_ms; gone for good MFD_MISSED_SETTLE_MS later unless replaced
+    uint8_t orphan;   // its connection was lost: a uid can no longer be matched to it
+};
+
+struct mfd_missed {
+    uint32_t ringing[MFD_MISSED_RINGING_MAX];  // uids of calls seen ringing (new, outside the quiet window)
+    uint8_t ringing_count;
+    uint64_t ended_ms[MFD_MISSED_RINGING_MAX];  // when a followed call ended: waiting for its category 2
+    uint8_t ended_count;
+    struct mfd_missed_entry entry[MFD_MISSED_MAX];
+    uint32_t overflow;  // counted missed calls that did not fit in `entry`
+};
+
+static inline void mfd_missed_reset(struct mfd_missed *m) {  // power-off: the count lives in RAM only
+    m->ringing_count = 0;
+    m->ended_count = 0;
+    m->overflow = 0;
+    for (unsigned i = 0; i < MFD_MISSED_MAX; ++i)
+        m->entry[i].used = 0;
+}
+
+static inline int mfd_missed_gone(const struct mfd_missed_entry *e, uint64_t now_ms) {
+    return e->removed && now_ms >= e->removed_ms && now_ms - e->removed_ms >= MFD_MISSED_SETTLE_MS;
+}
+
+// Bring the state up to now_ms: drop removals that were not replaced and ends that found no category 2.
+static inline void mfd_missed_settle(struct mfd_missed *m, uint64_t now_ms) {
+    for (unsigned i = 0; i < MFD_MISSED_MAX; ++i)
+        if (m->entry[i].used && mfd_missed_gone(&m->entry[i], now_ms))
+            m->entry[i].used = 0;
+    uint8_t keep = 0;
+    for (uint8_t i = 0; i < m->ended_count; ++i)
+        if (now_ms < m->ended_ms[i] || now_ms - m->ended_ms[i] < MFD_MISSED_MATCH_MS)
+            m->ended_ms[keep++] = m->ended_ms[i];
+    m->ended_count = keep;
+}
+
+// Missed calls in the count at now_ms (a removal still waiting out its settle time counts).
+static inline unsigned mfd_missed_count(const struct mfd_missed *m, uint64_t now_ms) {
+    unsigned n = m->overflow;
+    for (unsigned i = 0; i < MFD_MISSED_MAX; ++i)
+        if (m->entry[i].used && !mfd_missed_gone(&m->entry[i], now_ms))
+            ++n;
+    return n;
+}
+
+// One Notification Source event, as the client receives it. `quiet` is true inside the quiet window after a subscription.
+static inline void mfd_missed_event(struct mfd_missed *m, uint64_t now_ms, uint8_t event_id, uint8_t flags, uint8_t category,
+                                    uint32_t uid, int quiet) {
+    mfd_missed_settle(m, now_ms);
+    if (event_id == MFD_ANCS_EVENT_ADDED) {
+        if ((flags & MFD_ANCS_FLAG_PREEXISTING) || quiet)
+            return;  // the backlog and the stale notification after a subscription never count
+        if (category == MFD_ANCS_CAT_INCOMING_CALL) {
+            for (uint8_t i = 0; i < m->ringing_count; ++i)
+                if (m->ringing[i] == uid)
+                    return;
+            if (m->ringing_count == MFD_MISSED_RINGING_MAX) {  // drop the oldest
+                for (uint8_t i = 1; i < m->ringing_count; ++i)
+                    m->ringing[i - 1] = m->ringing[i];
+                --m->ringing_count;
+            }
+            m->ringing[m->ringing_count++] = uid;
+        } else if (category == MFD_ANCS_CAT_MISSED_CALL) {
+            if (m->ended_count) {  // a followed call just ended: this is its miss (the oldest end first)
+                for (uint8_t i = 1; i < m->ended_count; ++i)
+                    m->ended_ms[i - 1] = m->ended_ms[i];
+                --m->ended_count;
+                for (unsigned i = 0; i < MFD_MISSED_MAX; ++i) {
+                    if (!m->entry[i].used) {
+                        m->entry[i].used = 1;
+                        m->entry[i].uid = uid;
+                        m->entry[i].removed = 0;
+                        m->entry[i].orphan = 0;
+                        m->entry[i].removed_ms = 0;
+                        return;
+                    }
+                }
+                ++m->overflow;
+                return;
+            }
+            // The phone replacing a counted notification (removed, then added with a new uid): the newest removal takes it.
+            int best = -1;
+            for (unsigned i = 0; i < MFD_MISSED_MAX; ++i)
+                if (m->entry[i].used && m->entry[i].removed && !m->entry[i].orphan &&
+                    (best < 0 || m->entry[i].removed_ms >= m->entry[best].removed_ms))
+                    best = (int)i;
+            if (best >= 0) {
+                m->entry[best].uid = uid;
+                m->entry[best].removed = 0;
+            }
+        }
+    } else if (event_id == MFD_ANCS_EVENT_REMOVED) {
+        if (category == MFD_ANCS_CAT_INCOMING_CALL) {
+            for (uint8_t i = 0; i < m->ringing_count; ++i) {
+                if (m->ringing[i] != uid)
+                    continue;
+                for (uint8_t j = (uint8_t)(i + 1); j < m->ringing_count; ++j)
+                    m->ringing[j - 1] = m->ringing[j];
+                --m->ringing_count;
+                if (m->ended_count == MFD_MISSED_RINGING_MAX) {
+                    for (uint8_t j = 1; j < m->ended_count; ++j)
+                        m->ended_ms[j - 1] = m->ended_ms[j];
+                    --m->ended_count;
+                }
+                m->ended_ms[m->ended_count++] = now_ms;
+                break;
+            }
+        } else if (category == MFD_ANCS_CAT_MISSED_CALL) {
+            for (unsigned i = 0; i < MFD_MISSED_MAX; ++i)
+                if (m->entry[i].used && !m->entry[i].orphan && !m->entry[i].removed && m->entry[i].uid == uid) {
+                    m->entry[i].removed = 1;
+                    m->entry[i].removed_ms = now_ms;
+                    break;
+                }
+        }
+    }
+}
+
+// The phone link was lost or the subscription restarted: see "Link loss" above.
+static inline void mfd_missed_link_lost(struct mfd_missed *m, uint64_t now_ms) {
+    (void)now_ms;
+    m->ringing_count = 0;
+    m->ended_count = 0;
+    for (unsigned i = 0; i < MFD_MISSED_MAX; ++i) {
+        if (!m->entry[i].used)
+            continue;
+        if (m->entry[i].removed)
+            m->entry[i].used = 0;  // the phone had removed it: done
+        else
+            m->entry[i].orphan = 1;
+    }
+}
+
+// The badge text for a count: "" for none, "1" to "9", "9+" above the cap. `out` holds at least 3 bytes.
+static inline void mfd_missed_badge_text(unsigned count, char *out) {
+    if (count == 0) {
+        out[0] = '\0';
+    } else if (count > MFD_MISSED_BADGE_CAP) {
+        out[0] = (char)('0' + MFD_MISSED_BADGE_CAP);
+        out[1] = '+';
+        out[2] = '\0';
+    } else {
+        out[0] = (char)('0' + count);
+        out[1] = '\0';
+    }
 }
 
 // ---- Bounded request queue --------------------------------------------------------------------------------------

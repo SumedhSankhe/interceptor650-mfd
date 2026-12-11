@@ -288,6 +288,211 @@ void test_clean_bytes_and_bounds() {
         for (char c : clean("a" + s + "b")) assert(c >= 0x20 && c < 0x7F);
     }
 }
+
+// ---- Missed calls (Stage 3). The timings below are the Stage 2 bench log's (2026-12-11): the missed-call notification
+// is Added 30 ms (regular call) or 120 ms (WhatsApp) after the ringing one is Removed, and a WhatsApp one is then
+// Removed and re-Added with a new uid, the Added 1 ms after the Removed, about every 1.5 s. The uids are synthetic.
+struct Missed {
+    mfd_missed m;
+    Missed() { mfd_missed_reset(&m); }
+    void ev(uint64_t t, uint8_t id, uint8_t cat, uint32_t uid, uint8_t flags = 0x18, bool quiet = false) {
+        mfd_missed_event(&m, t, id, flags, cat, uid, quiet);
+    }
+    void ring(uint64_t t, uint32_t uid) { ev(t, 0, 1, uid, 0x1a); }
+    void end(uint64_t t, uint32_t uid) { ev(t, 2, 1, uid, 0x1a); }
+    void miss(uint64_t t, uint32_t uid, uint8_t flags = 0x18) { ev(t, 0, 2, uid, flags); }
+    void gone(uint64_t t, uint32_t uid) { ev(t, 2, 2, uid); }
+    unsigned n(uint64_t t) const { return mfd_missed_count(&m, t); }
+};
+
+void test_missed_regular_call() {
+    Missed x;
+    x.ring(1000, 10);
+    assert(x.n(1000) == 0);  // ringing is not a miss
+    x.end(20500, 10);
+    assert(x.n(20500) == 0);  // not yet: no category 2
+    x.miss(20530, 11);  // 30 ms later
+    assert(x.n(20530) == 1);
+    assert(x.n(600000) == 1);  // stays, nothing times it out
+}
+
+void test_missed_whatsapp_churn_counts_once() {
+    Missed x;
+    x.ring(1000, 20);
+    x.end(23300, 20);
+    x.miss(23420, 21);  // 120 ms later
+    assert(x.n(23420) == 1);
+    uint32_t uid = 21;
+    for (uint64_t t = 24920; t < 40000; t += 1500) {  // Removed, then Added 1 ms later with a new uid, 1.5 s apart
+        x.gone(t, uid);
+        assert(x.n(t) == 1);  // a removal waiting out its settle time still counts
+        x.miss(t + 1, ++uid);
+        assert(x.n(t + 1) == 1 && x.n(t + 700) == 1);
+    }
+    assert(uid > 30);  // about ten re-adds in the run
+    assert(x.n(60000) == 1);
+}
+
+void test_missed_two_calls_two_counts() {
+    Missed x;
+    x.ring(1000, 1);
+    x.end(5000, 1);
+    x.miss(5030, 2);
+    x.ring(9000, 3);
+    x.end(12000, 3);
+    x.miss(12120, 4);
+    assert(x.n(12120) == 2);
+    x.gone(13620, 4);  // one churn step on the second
+    x.miss(13621, 5);
+    assert(x.n(13700) == 2);
+    // two calls whose misses both churn: each replacement goes to the newest removal, the count stays 2
+    x.gone(15000, 2);
+    x.miss(15001, 6);
+    assert(x.n(15002) == 2);
+    x.gone(15120, 5);
+    x.miss(15121, 7);
+    assert(x.n(15200) == 2 && x.n(60000) == 2);
+}
+
+void test_missed_preexisting_and_quiet_never_count() {
+    Missed x;
+    // the backlog after a reconnect: a ringing call and missed calls, all flagged PreExisting
+    x.ev(100, 0, 1, 0, 0x1d);
+    x.ev(110, 2, 1, 0, 0x1d);
+    x.ev(120, 0, 2, 1, 0x1c);
+    x.ev(130, 0, 2, 2, 0x1d);
+    assert(x.n(200) == 0 && x.n(60000) == 0);
+    // a call that rings inside the quiet window is not followed, so its miss does not count
+    x.ev(2000, 0, 1, 5, 0x1a, true);
+    x.end(4000, 5);
+    x.miss(4030, 6);
+    assert(x.n(4100) == 0);
+    // and a category 2 Added inside the quiet window does not count even right after a followed call
+    x.ring(10000, 8);
+    x.end(10500, 8);
+    x.ev(10520, 0, 2, 9, 0x18, true);
+    assert(x.n(10600) == 0);
+    // a missed call with no ringing call before it (the board was not there) does not count
+    x.miss(30000, 12);
+    assert(x.n(30000) == 0);
+}
+
+void test_missed_answered_call_counts_nothing() {
+    Missed x;
+    x.ring(1000, 1);
+    x.end(9000, 1);  // answered on the phone: Removed with no category 2 after it
+    assert(x.n(9100) == 0 && x.n(20000) == 0);
+    // a category 2 that arrives long after (an unrelated notification) is not this call's miss
+    x.miss(9000 + MFD_MISSED_MATCH_MS, 3);
+    assert(x.n(12000) == 0);
+    // the window is half open: one millisecond inside counts
+    x.ring(30000, 4);
+    x.end(31000, 4);
+    x.miss(31000 + MFD_MISSED_MATCH_MS - 1, 5);
+    assert(x.n(33000) == 1);
+    // the ring Removed twice, or a Removed of a uid never seen ringing, does not make a pending miss
+    Missed y;
+    y.end(500, 77);
+    y.miss(520, 78);
+    assert(y.n(600) == 0);
+}
+
+void test_missed_clear_on_removal() {
+    Missed x;
+    x.ring(1000, 1);
+    x.end(2000, 1);
+    x.miss(2030, 2);
+    x.ring(5000, 3);
+    x.end(6000, 3);
+    x.miss(6120, 4);
+    assert(x.n(7000) == 2);
+    x.gone(10000, 2);  // regular call cleared on the phone, not replaced
+    assert(x.n(10000) == 2);  // still waiting out the settle time
+    assert(x.n(10000 + MFD_MISSED_SETTLE_MS - 1) == 2);
+    assert(x.n(10000 + MFD_MISSED_SETTLE_MS) == 1);  // gone at exactly the settle time
+    x.gone(20000, 4);
+    x.gone(20000, 4);  // the same removal twice changes nothing
+    assert(x.n(20000 + MFD_MISSED_SETTLE_MS) == 0);
+    // a removal of an unknown uid changes nothing
+    Missed y;
+    y.ring(1, 1);
+    y.end(2, 1);
+    y.miss(3, 2);
+    y.gone(100000, 99);
+    assert(y.n(200000) == 1);
+    // a later call counts again after the count went to zero
+    x.ring(30000, 8);
+    x.end(31000, 8);
+    x.miss(31030, 9);
+    assert(x.n(31030) == 1);
+}
+
+void test_missed_link_loss() {
+    Missed x;
+    x.ring(1000, 1);
+    x.end(2000, 1);
+    x.miss(2030, 2);
+    x.ring(3000, 3);  // ringing when the link drops: cannot be followed to a miss
+    x.ring(3100, 4);
+    x.end(3500, 4);   // its end is a pending one when the link drops
+    mfd_missed_link_lost(&x.m, 3600);
+    x.miss(3620, 5);  // not counted: its call end was dropped
+    assert(x.n(3700) == 1);  // the earlier call stays counted (decision: only removal and power-off clear it)
+    // the new connection numbers uids from 0 again: a removal of uid 2 there is another notification and must not match
+    x.gone(8000, 2);
+    assert(x.n(20000) == 1);
+    // a miss on the new connection counts normally and clears normally
+    x.ring(30000, 0);
+    x.end(31000, 0);
+    x.miss(31030, 1);
+    assert(x.n(31030) == 2);
+    x.gone(32000, 1);
+    assert(x.n(32000 + MFD_MISSED_SETTLE_MS) == 1);
+    // a removal in progress at link loss is taken as done
+    Missed y;
+    y.ring(1, 1);
+    y.end(2, 1);
+    y.miss(3, 2);
+    y.gone(1000, 2);
+    mfd_missed_link_lost(&y.m, 1100);
+    assert(y.n(1100) == 0);
+    // power-off clears everything, orphans included
+    mfd_missed_reset(&x.m);
+    assert(x.n(100000) == 0);
+}
+
+void test_missed_capacity_and_badge() {
+    Missed x;
+    for (unsigned i = 0; i < MFD_MISSED_MAX + 3; ++i) {  // more calls than entries: counted, never lost
+        const uint64_t t = 1000 + i * 10000;
+        x.ring(t, 100 + i);
+        x.end(t + 500, 100 + i);
+        x.miss(t + 530, 200 + i);
+    }
+    assert(x.n(1000000) == MFD_MISSED_MAX + 3);
+    char b[4];
+    mfd_missed_badge_text(0, b);
+    assert(std::strcmp(b, "") == 0);
+    mfd_missed_badge_text(1, b);
+    assert(std::strcmp(b, "1") == 0);
+    mfd_missed_badge_text(2, b);
+    assert(std::strcmp(b, "2") == 0);
+    mfd_missed_badge_text(9, b);
+    assert(std::strcmp(b, "9") == 0);
+    mfd_missed_badge_text(10, b);
+    assert(std::strcmp(b, "9+") == 0);
+    mfd_missed_badge_text(5000, b);
+    assert(std::strcmp(b, "9+") == 0);
+    // more ringing calls than the follow list holds: the oldest is dropped, the rest still work
+    Missed y;
+    for (uint32_t u = 1; u <= MFD_MISSED_RINGING_MAX + 2; ++u) y.ring(u, u);
+    y.end(100, MFD_MISSED_RINGING_MAX + 2);
+    y.miss(120, 50);
+    assert(y.n(200) == 1);
+    y.end(300, 1);  // dropped from the list: not followed
+    y.miss(320, 51);
+    assert(y.n(400) == 1);
+}
 }  // namespace
 
 int main() {
@@ -305,6 +510,14 @@ int main() {
     test_clean_letters();
     test_clean_symbols_and_scripts();
     test_clean_bytes_and_bounds();
+    test_missed_regular_call();
+    test_missed_whatsapp_churn_counts_once();
+    test_missed_two_calls_two_counts();
+    test_missed_preexisting_and_quiet_never_count();
+    test_missed_answered_call_counts_nothing();
+    test_missed_clear_on_removal();
+    test_missed_link_loss();
+    test_missed_capacity_and_badge();
     std::cout << "phone_alert_text_test: ok\n";
     return 0;
 }

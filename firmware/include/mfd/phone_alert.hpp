@@ -18,8 +18,9 @@
 // A removed notification (read or dismissed on the phone) clears the alert when it is the one on show. An earlier
 // message of the run being removed changes nothing: only the newest uid is known.
 //
-// The missed-call badge (stage 3) is not drawn yet. The model is shaped for it: `Kind` names the type of the alert and
-// the view carries it, so a missed-call count can be added without touching the message or call paths.
+// The missed-call badge (stage 3) is not an alert: it is a count beside the clock on every screen. The count is kept by
+// the ANCS client (mfd_missed_* in phone_alert_text.h, which needs the event times to the millisecond) and reaches the
+// face as a number; `missed_badge()` turns it into what the face draws.
 #include "mfd/phone_alert_text.h"
 #include <array>
 #include <cstdint>
@@ -65,6 +66,20 @@ struct AlertView {
     unsigned more = 0;        // earlier messages of this run, for "+N more" (messages only)
     std::uint64_t remaining_ms = 0;  // to the end of the timer (the safety cap for a call)
 };
+
+// The missed-call badge: the count shown with the handset, capped at `badge_cap` ("9+").
+struct MissedBadge {
+    unsigned shown = 0;  // 0: no badge
+    bool plus = false;   // the count is above the cap
+    std::string text() const { return shown == 0 ? std::string() : std::to_string(shown) + (plus ? "+" : ""); }
+};
+
+inline MissedBadge missed_badge(unsigned count) {
+    MissedBadge b;
+    b.shown = count > MFD_MISSED_BADGE_CAP ? MFD_MISSED_BADGE_CAP : count;
+    b.plus = count > MFD_MISSED_BADGE_CAP;
+    return b;
+}
 
 class AlertModel {
 public:
