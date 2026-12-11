@@ -1,6 +1,6 @@
 # V1 phone alerts
 
-**Design record and Stage 1 verification · started 2026-12-11 · Stage 1 (message alerts) implemented in a pull request, not merged, not flashed**
+**Design record and verification · started 2026-12-11 · Stage 1 (message alerts) merged (#187); Stage 2 (calls) implemented in a pull request, not merged, bench-tested**
 
 This record holds the owner's V1 phone-alert decisions, the stage plan, the freeze exception for Stage 1, and what is and is not verified. The bench facts behind the design are in [verification-ancs.md](../verification-ancs.md#phone-alerts-stage-0-bench-capture-2026-12-11) (Stage 0). Statements are kept apart: **owner decision**, **measured** (with date), **inferred**, **not done**.
 
@@ -26,15 +26,15 @@ Duration: **6 s, a placeholder**, tuned after a ride. A new message restarts the
 
 **The bike warning lamp (#185) stays visible during a message alert in every mode** (owner, 2026-12-11). The alert layouts leave its place free; none covers it.
 
-Calls are full screen in every mode (Stage 2). A missed call gets a small handset badge with a count beside the clock (Stage 3).
+Calls are full screen in every mode (Stage 2, below). A missed call gets a small handset badge with a count beside the clock (Stage 3).
 
 ## Stage plan
 
 | Stage | Content | State |
 |---|---|---|
 | 0 | Bench capture of ANCS traffic, no firmware change | done 2026-12-11 (#186) |
-| 1 | Message alerts: production ANCS client, alert model, drawing in the four modes, stand-in icons | **this record; pull request open** |
-| 2 | Calls (regular, WhatsApp, Teams), full screen in every mode | not started |
+| 1 | Message alerts: production ANCS client, alert model, drawing in the four modes, stand-in icons | merged (#187), bench-tested 2026-12-11 |
+| 2 | Calls (regular, WhatsApp, Teams), full screen in every mode | **pull request open; bench-tested 2026-12-11 (regular and WhatsApp calls)** |
 | 3 | Missed-call badge with a count beside the clock | not started |
 | 4 | Official app logos with NOTICE entries | not started |
 
@@ -169,9 +169,118 @@ What the new host tests cover: the allowlist (WhatsApp Business excluded, near-m
 
 **Not observed:** delay and duration in numbers; the lamp; non-Latin names; calls; a Teams message (Teams is not set up on the phone); a route running in Navigation (not recorded).
 
+## Stage 2: incoming calls
+
+**Owner brief, 2026-12-11.** Calls take over the full screen in every mode and show the caller's name, or the number when the caller is not a contact. The call clears when it ends. The owner will not answer or decline on the bike, so there is no answer or decline path. Everything is in `live-alerts` only; `live` is unchanged.
+
+**Basis (measured, Stage 0, `docs/verification-ancs.md`, regular call, phone locked).** While ringing: category 1 (IncomingCall) from `com.apple.mobilephone`, flags `0x1a`, title = caller, subtitle = a number label (`home`), message `Incoming Call`. When the caller hung up about 19 s later: that notification was Removed, and 30 ms later a category 2 (MissedCall) notification was Added. **Not observed:** WhatsApp and Teams calls (bundle and category unknown; they ring through CallKit), answering or declining, a call with the phone unlocked.
+
+**Decisions made in this stage (agent, from the brief; owner to confirm).**
+
+| Decision | Value |
+|---|---|
+| Which events start a call | An **Added** event of category 1 that is not PreExisting and not inside the quiet window (`mfd_ancs_event_action()` returns `MFD_ANCS_FETCH_CALL`). The quiet window applies to calls like messages: a call that rings inside the 3 s after a (re)subscription is lost. |
+| Which apps | WhatsApp, Teams and the regular phone app by name, **and any other app** (the fallback below). WhatsApp Business (`net.whatsapp.WhatsAppSMB`) stays excluded as a source, for calls too, whatever the fallback says; the brief did not mention it, so this follows the Stage 1 owner decision. |
+| **The fallback** | One named decision in the portable code: `MFD_ALERT_CALL_ACCEPT_ANY_APP` (1) and `mfd_alert_call_app_from_bundle()` in `firmware/include/mfd/phone_alert_text.h`. A category 1 notification from an app not named above is accepted and drawn with the plain handset. Set it to 0 and only the three named apps raise a call alert. It is a placeholder until WhatsApp and Teams calls are observed; the bundle of every call is logged (`ALERTS call-app ... bundle=`; an app identifier, no personal data) so the bench settles it. |
+| What is fetched | The AppIdentifier, then the **Title only** (64-byte limit, cleaned as Stage 1 does). The Subtitle (the number label) and Message are never requested. An empty title shows no text, only the icon. |
+| Icon | WhatsApp and Teams: their stand-in icons at 96 px. Phone app and fallback: a plain handset (`gen3_icon_call_handset_l`, 96 px, stored as a 4-bit alpha mask, 4,608 B, a line drawing made for this project). Stand-ins until Stage 4. |
+| When it clears | On the **Removed** event for that UID; on **phone link loss** (the client posts `ANCS_ALERT_LINK_LOST` from `clear_session()`: disconnect, reconnect, Service Changed); and after `call_max_ms` = **90 s, a placeholder**, in case a Removed never arrives. A Removed that arrives while the title is still being fetched cancels the request, so nothing is shown. |
+| Priority | A call beats any message alert. A message on show when a call starts is dropped. A message that arrives during a call is kept (the newest, with the "+N more" count of the ones before it) and drawn after the call clears, with a fresh 6 s timer starting then, however the call ended. A second call replaces the first and restarts the cap; the first call's Removed (another UID) changes nothing. |
+| Missed call (category 2) | Not drawn. The client logs the event like every non-PreExisting event (`ALERTS ns ... cat=2`) and ignores it. The model's `Kind` enum and the view carry the type of the alert, so Stage 3 can add a count without touching the message or call paths. |
+
+**Layout.** One layout for every gen3 mode, Codes included (`draw_alert_call` in `gen3_face.cpp`): the clock at the top, the 96 px icon above the caller in Montserrat 32 (the largest stock font already in the image), the status row under it. The warning lamp, or the ECU chip when engine data is lost, stays visible, as in Stage 1 (this extends the owner's lamp decision to calls). A name that does not fit one line goes on two (the second cut with "..."); no name shows the icon alone, centred. The caller is drawn in the same plain full-screen path as the Stage 1 takeover (the retained scenes are dropped and rebuilt when the call ends). The rim RPM arc and charge needle are not drawn during a call: it is full screen, unlike the Speed and RPM message layout.
+
+**Not drawn in a larger font.** A bigger caller name than Montserrat 32 would need another stock font or the gen3 font family (the Liberation Sans Bold source is not in the repository); neither was done, because the margin under the slot (below) is small.
+
+**Render cadence.** As Stage 1: the face renders once a second, so a call appears up to 1 s after it arrives and clears up to 1 s after its Removed.
+
+### Call renders
+
+Same tool as above. Names and numbers are SYNTHETIC (the number is a reserved fictional-range style number). Every scene reports `layout_conflicts=0`.
+
+| File | Shows |
+|---|---|
+| [call-telemetry-lamp-on.png](mfd-hmi-gen3/phone-alerts/call-telemetry-lamp-on.png), [call-speed-lamp-on.png](mfd-hmi-gen3/phone-alerts/call-speed-lamp-on.png), [call-hybrid-lamp-on.png](mfd-hmi-gen3/phone-alerts/call-hybrid-lamp-on.png), [call-navigation-lamp-on.png](mfd-hmi-gen3/phone-alerts/call-navigation-lamp-on.png), [call-codes-lamp-on.png](mfd-hmi-gen3/phone-alerts/call-codes-lamp-on.png) | the call in each mode, warning light on (two stored codes) |
+| [call-telemetry-ecu-lost.png](mfd-hmi-gen3/phone-alerts/call-telemetry-ecu-lost.png) | engine data lost: the ECU chip stays |
+| [call-speed-whatsapp.png](mfd-hmi-gen3/phone-alerts/call-speed-whatsapp.png) | the WhatsApp stand-in icon |
+| [call-speed-long-name.png](mfd-hmi-gen3/phone-alerts/call-speed-long-name.png) | a very long name, on two lines, the second cut with "..." (Teams icon) |
+| [call-speed-number-only.png](mfd-hmi-gen3/phone-alerts/call-speed-number-only.png) | a caller that is only a number |
+| [call-speed-no-title.png](mfd-hmi-gen3/phone-alerts/call-speed-no-title.png) | no title: the icon alone |
+| [message-after-call.png](mfd-hmi-gen3/phone-alerts/message-after-call.png), [speed-after-call.png](mfd-hmi-gen3/phone-alerts/speed-after-call.png) | the message that arrived during a call, 1 s after the call cleared; then the ordinary face 10 s later |
+
+### Stage 2 checks, run on 2026-12-11 (agent, no board)
+
+Same commands as the Stage 1 run above (host suites extracted verbatim from `host.yml` and run in `espressif/idf:v5.5.6`; the two `unittest discover` runs; `tools/render/render.sh docs/research/mfd-hmi-gen3/phone-alerts`; `firmware/build.sh live-alerts`; `firmware/build.sh live`). The tree was uncommitted when built.
+
+| Check | Result |
+|---|---|
+| C++ host suites (`-std=c++17 -Wall -Wextra -Werror -pedantic`), all of the "Build and test C++17 and SVG renderer" step | exit 0, including `phone_alert_text_test`, `phone_alert_test` |
+| `phone_alert_text.h` as C11 (`gcc -std=c11 -Wall -Wextra -Werror -pedantic`) | compiled |
+| `python -m unittest` in `firmware` and `tools/fonts` | 42 and 41 tests, OK |
+| Render | 12 new scenes, `layout_conflicts=0`; the 17 earlier renders are byte for byte unchanged |
+| Icons | `tools/icons/gen3_icons.py` regenerated: the diff of `gen3_icons.c` only adds the handset (existing 24 icons unchanged) |
+| `firmware/build.sh live-alerts` | built, exit 0; no warning from the changed files |
+| `firmware/build.sh live` | built, exit 0; the same four warnings as before; app 2,972,480 B, identical to the Stage 1 figure |
+
+What the new host tests cover: the event decision (category 1 fetched as a call, PreExisting calls, Modified, missed and voicemail ignored, Removed); the call-app rule (the three named apps, the fallback for others and for an empty identifier, WhatsApp Business excluded); the queue's call kind; the quiet window with calls (inside, at the edge, just after); and in the model: start, clear by UID (and another UID changes nothing), clear on link loss, the 90 s cap (to the millisecond, and a late Removed does nothing), call beats message (the message on show is dropped), a message during a call shown after it with a fresh 6 s whether the call ended by Removed, by the cap or by link loss, "+N more" through a call, a second call replacing the first (and the first's Removed ignored), an empty title, bounds, and the scripted source.
+
+### Image sizes, Stage 2
+
+| | `live` | `live-alerts` Stage 1 (#187 merged) | `live-alerts` Stage 2 |
+|---|---|---|---|
+| App image | 2,972,480 B | 3,111,568 B | **3,118,608 B** (+7,040 B) |
+| Free in the 3 MiB factory slot (3,145,728 B) | 173,248 B | 34,160 B | **27,120 B** |
+
+The handset is stored as a 4-bit alpha mask (`DEPTH` in `tools/icons/gen3_icons.py`; LVGL `LV_IMG_CF_ALPHA_4BIT`), which saved 4,608 B against the first Stage 2 build (3,123,216 B, margin 22,512 B). In the renders the only pixels that change are inside the handset, by at most 9 of 255 per channel, which is not visible. A 2-bit mask would save another 2,304 B but shows stepped edges (largest difference 42 of 255), so it was not used. The Stage 1 icons stay at 8 bits (their renders are byte-stable); moving the six 96 px message icons to 4 bits would save about 13.8 KB more and would change their renders slightly. **The margin is above the 20 KB stop line but small: Stage 3 and above all Stage 4 (official logos) will not fit the factory slot at this rate.** The 4 MiB `ota_2` slot has room; whether `live-alerts` features are meant to ship from the factory slot or only from `ota_2` is an owner decision before Stage 4. Section and RAM figures were not measured for Stage 2; the client adds two static words and a bool.
+
+### Stage 2 bench procedure (owner rule, 2026-12-11; replaces the Stage 0 and Stage 1 flashing procedure)
+
+Bench and dev builds go in **`ota_2`** (0xC00000, 4 MiB). The factory slot holds only a release-tagged build: never write it, and never erase `otadata` to boot it for a test. **`ota_1` (0x800000) holds the owner's v2 build: never write, erase or read-modify it.** The Wi-Fi maintenance upload is not used for this: while `ota_2` runs, it writes into `ota_1`.
+
+1. Back up `ota_2`, `otadata` and `nvs` privately (outside any repository).
+2. Flash `live-alerts` app-only to 0xC00000.
+3. Leave `otadata` as it is (the board already boots `ota_2`). Confirm the ELF of the new image in the boot log.
+4. Test (below). At the end write `ota_2` back from its backup and verify the digest. Restore `otadata` only if it changed. Confirm the board boots `ota_2` with ELF `f47add505f41…`.
+
+Tests, owner present, without a second person to call: WhatsApp Desktop on the PC linked to the WhatsApp Business account calling the regular WhatsApp account (this also exercises the Business exclusion, since the call lands in regular WhatsApp); or a PC calling service calling the iPhone's number for a regular call; or Teams on the PC calling the phone's Teams account, if set up. For each call record the bundle ID (`ALERTS call-app`), category and flags (`ALERTS ns`), and that the screen cleared when the call ended (`ALERTS call-removed`). Then the quiet-window check left from Stage 1: toggle phone Bluetooth a few times, confirm the stray old message no longer alerts and `quiet_dropped` rises, then send a message about 10 s after a reconnect and confirm it still alerts.
+
+Size against both slots: `live-alerts` is 3,118,608 B, which leaves 27,120 B under the 3 MiB factory slot (3,145,728 B) and **1,075,696 B under the 4 MiB `ota_2` slot (4,194,304 B)**. With `ota_2` as the bench slot, the 3 MiB margin no longer limits `live-alerts`; the question of where Stage 4 ships from is then one of release builds only.
+
+### Stage 2 bench test, 2026-12-11 (owner present)
+
+**Image and procedure.** `live-alerts` built from the Stage 2 tree (app 3,118,608 B, SHA-256 `df66c731…c1e5`, ELF `0e4709d4…`; the tree was committed except this record). Backed up `ota_2`, `otadata` and `nvs` (private folder, outside any repository; `ota_2` SHA-256 `7a13a87c…5b413b46`, equal to the Stage 1 backup). Flashed the app only to 0xC00000 (`ota_2`), digest verified; `otadata`, the factory slot and `ota_1` were not touched. The boot log printed `elf=0e4709d4`. At the end `ota_2` was written back from the backup and read back (SHA-256 equal), `otadata` was read back before and after and was unchanged (so not rewritten), and the board boots `ota_2` with ELF `f47add50…` (`elf=f47add50 compiled=Dec 11 2026_03:07:54`). `nvs` was not restored (it changes at run time).
+
+**Console (raw; no names, numbers or text appear in these lines).**
+
+| Call | Bundle (`ALERTS call-app`) | Category and flags (`ALERTS ns`) | Title | Cleared |
+|---|---|---|---|---|
+| Regular call, a real person calling | `com.apple.mobilephone` | 1, `0x1a` | 6 bytes, shown | Removed 19.5 s after it arrived (`ALERTS call-removed`) |
+| WhatsApp call, a real person calling | `net.whatsapp.WhatsApp` | 1, `0x1a` | 6 bytes, shown | Removed 23.3 s after it arrived (`ALERTS call-removed`) |
+
+**Owner observation:** both calls took over the screen with the caller and the right icon, and the screen cleared when each call ended. The answer-on-the-bike and decline cases were not tried. The calls were placed in whichever gen3 mode the board was in; the mode was not recorded.
+
+**Findings.**
+- A WhatsApp call raises a category 1 notification from `net.whatsapp.WhatsApp` with the same flags as the regular call, so no fallback was needed for it. The any-app fallback was not exercised.
+- After each hang-up a category 2 (MissedCall) notification was Added and ignored, as designed. The WhatsApp missed-call notification was removed and re-Added with a new UID about every 1.5 s for at least 11 s (UIDs 130 to 134 in this run), each time replacing the previous one. **Stage 3 must count missed calls by call, not by Added event.**
+- On this boot the stray old message that Stage 1 found arrived 0.12 s after the subscription and was dropped by the quiet window (`action=quiet`).
+- Memory: `min_int` stayed at 32,620 B (the start-up low) through both calls.
+
+**Not tested, by the owner's choice:** the Bluetooth-toggle quiet-window check (toggle several times, confirm `quiet_dropped` rises, then a message about 10 s after a reconnect still alerts). The one boot-time drop above is the only quiet-window evidence from this run. Teams was not tested.
+
+### Stage 2 not verified
+
+- **Board run:** see the bench test above. Link loss clearing a call was not exercised on the board.
+- **Teams calls:** bundle, category and flags still unknown (WhatsApp was observed, above).
+- Whether a call alert clears when the call is answered or declined on the phone, a call with the phone unlocked, and a call from an unknown number. A call the caller hung up was observed.
+- A call that arrives within 3 s after a reconnect is dropped by the quiet window (accepted trade-off).
+- The 90 s cap against a real ring (a regular call rang about 19 s on the bench).
+- The caller's name as drawn: accented and non-Latin names (cleaned as in Stage 1: base letters and `?`).
+
 ## Open questions for the owner
 
 - **Silent notifications.** ANCS flags a notification delivered silently (`0x01`, for example a muted chat or a Focus mode). Stage 1 shows them like any other; whether a muted chat should alert on the bike is undecided. The flag is available to the client.
 - **Group chats.** For a group the sender may be in the Subtitle and the group name in the Title; Stage 1 reads only the Title, as decided, so a group message would show the group name. Not observed.
 - **Show Previews.** The setting was not recorded on the bench; it is not known whether it changes the Title under Never or When Unlocked.
 - **Duration** (6 s) and **render cadence** (1 s) after a ride.
+- **Call fallback and cap** (`MFD_ALERT_CALL_ACCEPT_ANY_APP`, `call_max_ms` 90 s): confirm after WhatsApp and Teams calls are observed.
+- **Factory slot margin** (27,120 B): only matters if `live-alerts` is ever a release build; bench builds go in `ota_2` (1,075,696 B free).

@@ -305,8 +305,12 @@ void render() {
     // Finished alerts from the ANCS client (host task) go to the face here, in the LVGL task. The arrival time is the
     // time of this render, so an alert shows for its full duration whatever the render period.
     for (ancs_alert_event event; ancs_alerts_pop(&event);) {
-        if (event.type==ANCS_ALERT_REMOVED) gen3_face_alert_removed(event.uid);
-        else if (const auto app=alerts::app_from_code(event.app)) gen3_face_alert_message(*app,event.sender,event.uid,now_ms());
+        if (event.type==ANCS_ALERT_REMOVED) gen3_face_alert_removed(event.uid,now_ms());
+        else if (event.type==ANCS_ALERT_LINK_LOST) gen3_face_alert_link_lost(now_ms());
+        else if (const auto app=alerts::app_from_code(event.app)) {
+            if (event.type==ANCS_ALERT_CALL) gen3_face_alert_call(*app,event.sender,event.uid,now_ms());
+            else gen3_face_alert_message(*app,event.sender,event.uid,now_ms());
+        }
     }
 #endif
     gen3_face_render(make_snapshot(),now_ms(),options);

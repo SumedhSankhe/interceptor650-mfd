@@ -11,13 +11,16 @@
 extern "C" {
 #endif
 
-enum { ANCS_ALERT_MESSAGE = 1, ANCS_ALERT_REMOVED = 2 };
+// MESSAGE and CALL carry an app, a uid and the cleaned name (the caller, for a call: empty when the phone sent no title).
+// REMOVED: the notification `uid` of the message or call on show was removed. LINK_LOST: the phone link went away while a
+// call was on show (a call can no longer be tracked), so the face clears it.
+enum { ANCS_ALERT_MESSAGE = 1, ANCS_ALERT_REMOVED = 2, ANCS_ALERT_CALL = 3, ANCS_ALERT_LINK_LOST = 4 };
 
 typedef struct {
-    uint8_t type;                         // ANCS_ALERT_MESSAGE or ANCS_ALERT_REMOVED
-    uint8_t app;                          // enum mfd_alert_app (messages)
+    uint8_t type;                         // ANCS_ALERT_*
+    uint8_t app;                          // enum mfd_alert_app (messages and calls)
     uint32_t uid;                         // the ANCS notification UID
-    char sender[MFD_ALERT_SENDER_MAX];    // cleaned printable ASCII, NUL terminated (messages); never logged
+    char sender[MFD_ALERT_SENDER_MAX];    // cleaned printable ASCII, NUL terminated (messages and calls); never logged
 } ancs_alert_event;
 
 // Take the oldest finished event. Any task. False when there is none.

@@ -6,6 +6,7 @@
 #include <string>
 
 using namespace mfd::alerts;
+using T = ScriptedEvent::Type;
 
 namespace {
 void test_constants() {
@@ -62,25 +63,25 @@ void test_more_is_capped() {
 void test_removed_clears_the_one_on_show() {
     AlertModel m;
     m.on_message(App::WhatsApp, "A", 10, 0);
-    m.on_removed(99);  // another notification: nothing happens
+    m.on_removed(99, 0);  // another notification: nothing happens
     assert(m.view(100));
-    m.on_removed(10);
+    m.on_removed(10, 0);
     assert(!m.view(100));
     // A removal of an older message of the run changes nothing; the newest is the one that counts.
     m.on_message(App::WhatsApp, "A", 11, 0);
     m.on_message(App::WhatsApp, "B", 12, 500);
-    m.on_removed(11);
+    m.on_removed(11, 0);
     auto v = m.view(600);
     assert(v && v->sender == "B" && v->more == 1);
-    m.on_removed(12);
+    m.on_removed(12, 0);
     assert(!m.view(600));
     // After a clear the next message starts a new run.
     m.on_message(App::WhatsApp, "C", 13, 700);
     assert(m.view(700)->more == 0);
     // A removal after the alert ended does nothing and does not revive it.
-    m.on_removed(13);
+    m.on_removed(13, 0);
     assert(!m.view(700));
-    m.on_removed(13);
+    m.on_removed(13, 0);
     assert(!m.view(701));
 }
 
@@ -119,16 +120,17 @@ void test_app_codes() {
     assert(app_from_code(MFD_ALERT_APP_WHATSAPP) == App::WhatsApp);
     assert(app_from_code(MFD_ALERT_APP_IMESSAGE) == App::IMessage);
     assert(app_from_code(MFD_ALERT_APP_TEAMS) == App::Teams);
+    assert(app_from_code(MFD_ALERT_APP_PHONE) == App::Phone);
     assert(!app_from_code(MFD_ALERT_APP_NONE));
     assert(!app_from_code(200));
 }
 
 void test_mock_source() {
     AlertModel m;
-    MockAlertSource src({{2000, false, App::WhatsApp, "First", 1},
-                         {3000, false, App::IMessage, "Second", 2},
-                         {3500, true, App::WhatsApp, "", 2},
-                         {9000, false, App::Teams, "Third", 3}});
+    MockAlertSource src({{2000, T::Message, App::WhatsApp, "First", 1},
+                         {3000, T::Message, App::IMessage, "Second", 2},
+                         {3500, T::Removed, App::WhatsApp, "", 2},
+                         {9000, T::Message, App::Teams, "Third", 3}});
     assert(src.poll(m, 1999) == 0 && !src.done() && !m.view(1999));
     assert(src.poll(m, 2000) == 1);
     assert(m.view(2000)->sender == "First");
@@ -141,9 +143,186 @@ void test_mock_source() {
     assert(m.view(9000)->sender == "Third" && m.view(9000)->more == 0);
     // A late poll delivers everything that is due, in order, and the model ends in the state of the last one.
     AlertModel late;
-    MockAlertSource all({{0, false, App::WhatsApp, "A", 1}, {10, false, App::Teams, "B", 2}});
+    MockAlertSource all({{0, T::Message, App::WhatsApp, "A", 1}, {10, T::Message, App::Teams, "B", 2}});
     assert(all.poll(late, 20) == 2);
     assert(late.view(20)->sender == "B" && late.view(20)->more == 1);
+}
+
+// ---- Calls (stage 2) -------------------------------------------------------------------------------------------------
+
+void test_call_start_and_clear_by_uid() {
+    AlertModel m;
+    assert(call_max_ms == 90000);  // placeholder (owner brief, 2026-12-11)
+    m.on_call(App::Phone, "Alex Rider", 40, 1000);
+    auto v = m.view(1000);
+    assert(v && v->kind == Kind::Call && v->app == App::Phone && v->sender == "Alex Rider" && v->more == 0);
+    assert(v->remaining_ms == call_max_ms);
+    // No timer of its own: a call is still there far past a message's duration.
+    v = m.view(1000 + 60000);
+    assert(v && v->kind == Kind::Call && v->remaining_ms == call_max_ms - 60000);
+    m.on_removed(41, 2000);  // another notification (the missed-call one has another uid): nothing happens
+    assert(m.view(2000));
+    m.on_removed(40, 3000);
+    assert(!m.view(3000));
+    assert(!m.showing(3000));
+    m.on_removed(40, 3001);  // again: nothing is revived
+    assert(!m.view(3001));
+}
+
+void test_call_clears_on_link_loss() {
+    AlertModel m;
+    m.on_call(App::WhatsApp, "Lee", 5, 0);
+    assert(m.view(500));
+    m.on_link_lost(1000);
+    assert(!m.view(1000));
+    m.on_link_lost(1001);  // nothing to clear
+    assert(!m.view(1001));
+    // A message alert is not a call: link loss leaves it to run out.
+    m.on_message(App::IMessage, "Sam", 6, 2000);
+    m.on_link_lost(2100);
+    assert(m.view(2100) && m.view(2100)->kind == Kind::Message);
+}
+
+void test_call_safety_cap() {
+    AlertModel m;
+    m.on_call(App::Teams, "Priya", 9, 10000);
+    assert(m.view(10000 + call_max_ms - 1));
+    assert(m.view(10000 + call_max_ms - 1)->remaining_ms == 1);
+    assert(!m.view(10000 + call_max_ms));  // gone at exactly the cap
+    assert(!m.showing(10000 + call_max_ms + 5000));
+    // A removal that arrives after the cap does nothing.
+    m.on_removed(9, 10000 + call_max_ms + 100);
+    assert(!m.view(10000 + call_max_ms + 100));
+}
+
+void test_call_beats_message_and_message_after_call() {
+    AlertModel m;
+    m.on_message(App::IMessage, "Sam", 1, 0);  // on show
+    m.on_call(App::Phone, "Alex", 2, 1000);
+    auto v = m.view(1000);
+    assert(v && v->kind == Kind::Call && v->sender == "Alex");
+    // The message that was on show is dropped: it does not come back when the call ends before its 6 s.
+    m.on_removed(2, 3000);
+    assert(!m.view(3000));
+    assert(!m.view(4000));
+
+    // A message during a call waits; its fresh 6 s start when the call clears.
+    m.on_call(App::Phone, "Alex", 3, 20000);
+    m.on_message(App::WhatsApp, "Lee", 4, 25000);
+    v = m.view(25000);
+    assert(v && v->kind == Kind::Call);
+    assert(m.view(50000)->kind == Kind::Call);  // far past 6 s, still the call
+    m.on_removed(3, 60000);
+    v = m.view(60000);
+    assert(v && v->kind == Kind::Message && v->sender == "Lee" && v->app == App::WhatsApp && v->more == 0);
+    assert(v->remaining_ms == message_duration_ms);
+    v = m.view(60000 + message_duration_ms - 1);
+    assert(v && v->remaining_ms == 1);
+    assert(!m.view(60000 + message_duration_ms));
+}
+
+void test_message_after_call_ended_by_cap_and_link_loss() {
+    AlertModel m;
+    m.on_call(App::Phone, "A", 1, 0);
+    m.on_message(App::IMessage, "Sam", 2, 5000);
+    // The call was never removed: it ends at the cap and the message starts then.
+    assert(m.view(call_max_ms - 1)->kind == Kind::Call);
+    auto v = m.view(call_max_ms + 100);
+    assert(v && v->kind == Kind::Message && v->remaining_ms == message_duration_ms - 100);
+    assert(!m.view(call_max_ms + message_duration_ms));
+
+    AlertModel l;
+    l.on_call(App::Phone, "A", 1, 0);
+    l.on_message(App::IMessage, "Sam", 2, 5000);
+    l.on_link_lost(8000);
+    v = l.view(8000);
+    assert(v && v->kind == Kind::Message && v->remaining_ms == message_duration_ms);
+    assert(!l.view(8000 + message_duration_ms));
+}
+
+void test_messages_during_a_call_count_up() {
+    AlertModel m;
+    m.on_call(App::Phone, "A", 1, 0);
+    m.on_message(App::IMessage, "One", 2, 1000);
+    m.on_message(App::WhatsApp, "Two", 3, 2000);
+    m.on_removed(1, 3000);
+    auto v = m.view(3000);
+    assert(v && v->kind == Kind::Message && v->sender == "Two" && v->more == 1);
+    // Removed while waiting: nothing is shown after the call.
+    AlertModel w;
+    w.on_call(App::Phone, "A", 1, 0);
+    w.on_message(App::IMessage, "One", 2, 1000);
+    w.on_removed(2, 1500);
+    w.on_removed(1, 2000);
+    assert(!w.view(2000));
+}
+
+void test_second_call_replaces_first() {
+    AlertModel m;
+    m.on_call(App::Phone, "First", 1, 0);
+    m.on_call(App::WhatsApp, "Second", 2, 5000);
+    auto v = m.view(5000);
+    assert(v && v->kind == Kind::Call && v->sender == "Second" && v->app == App::WhatsApp);
+    assert(v->remaining_ms == call_max_ms);  // the cap restarts
+    m.on_removed(1, 6000);                   // the first call's removal: the second stays
+    assert(m.view(6000) && m.view(6000)->sender == "Second");
+    m.on_removed(2, 7000);
+    assert(!m.view(7000));
+    // A message waiting out the first call keeps waiting through the second.
+    AlertModel w;
+    w.on_call(App::Phone, "First", 1, 0);
+    w.on_message(App::IMessage, "Sam", 2, 1000);
+    w.on_call(App::Phone, "Second", 3, 2000);
+    assert(w.view(2000)->kind == Kind::Call);
+    w.on_removed(3, 9000);
+    assert(w.view(9000) && w.view(9000)->kind == Kind::Message && w.view(9000)->remaining_ms == message_duration_ms);
+}
+
+void test_call_after_message_run_ended() {
+    AlertModel m;
+    m.on_message(App::IMessage, "Sam", 1, 0);
+    m.on_message(App::IMessage, "Sam", 2, 1000);
+    m.on_call(App::Phone, "A", 3, 20000);
+    m.on_removed(3, 21000);
+    assert(!m.view(21000));
+    m.on_message(App::IMessage, "New", 4, 22000);
+    assert(m.view(22000)->more == 0);
+}
+
+void test_caller_empty_and_bounds() {
+    AlertModel m;
+    m.on_call(App::Phone, "", 1, 0);
+    auto v = m.view(0);
+    assert(v && v->kind == Kind::Call && v->sender.empty());
+    const std::string number = "+1 408 555 0100";
+    m.on_call(App::Phone, number, 2, 1);
+    assert(m.view(1)->sender == number);
+    m.on_call(App::Phone, std::string(500, 'n'), 3, 2);
+    assert(m.view(2)->sender.size() == sender_capacity - 1);
+    m.on_call(App::Phone, "Z", 4, 3);  // a shorter caller leaves nothing of the longer one
+    assert(m.view(3)->sender == "Z");
+}
+
+void test_clear_all() {
+    AlertModel m;
+    m.on_call(App::Phone, "A", 1, 0);
+    m.on_message(App::IMessage, "B", 2, 1);
+    m.clear();
+    assert(!m.view(2));
+}
+
+void test_mock_source_calls() {
+    AlertModel m;
+    MockAlertSource src({{1000, T::Call, App::Phone, "Alex", 7},
+                         {2000, T::Message, App::IMessage, "Sam", 8},
+                         {3000, T::Removed, App::Phone, "", 7},
+                         {20000, T::Call, App::Teams, "Priya", 9},
+                         {21000, T::LinkLost, App::Phone, "", 0}});
+    assert(src.poll(m, 1500) == 1 && m.view(1500)->kind == Kind::Call);
+    assert(src.poll(m, 3000) == 2);
+    assert(m.view(3000)->kind == Kind::Message && m.view(3000)->sender == "Sam");
+    assert(src.poll(m, 20500) == 1 && m.view(20500)->app == App::Teams);
+    assert(src.poll(m, 22000) == 1 && !m.view(22000) && src.done());
 }
 }  // namespace
 
@@ -159,6 +338,17 @@ int main() {
     test_time_does_not_run_backwards();
     test_app_codes();
     test_mock_source();
+    test_call_start_and_clear_by_uid();
+    test_call_clears_on_link_loss();
+    test_call_safety_cap();
+    test_call_beats_message_and_message_after_call();
+    test_message_after_call_ended_by_cap_and_link_loss();
+    test_messages_during_a_call_count_up();
+    test_second_call_replaces_first();
+    test_call_after_message_run_ended();
+    test_caller_empty_and_bounds();
+    test_clear_all();
+    test_mock_source_calls();
     std::cout << "phone_alert_test: ok\n";
     return 0;
 }

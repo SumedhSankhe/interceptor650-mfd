@@ -97,7 +97,11 @@ struct FaceSink {
     void on_message(alerts::App app, std::string_view sender, std::uint32_t uid, std::uint64_t at) {
         gen3_face_alert_message(app, sender, uid, at);
     }
-    void on_removed(std::uint32_t uid) { gen3_face_alert_removed(uid); }
+    void on_call(alerts::App app, std::string_view caller, std::uint32_t uid, std::uint64_t at) {
+        gen3_face_alert_call(app, caller, uid, at);
+    }
+    void on_removed(std::uint32_t uid, std::uint64_t at) { gen3_face_alert_removed(uid, at); }
+    void on_link_lost(std::uint64_t at) { gen3_face_alert_link_lost(at); }
 };
 } // namespace
 
@@ -154,17 +158,18 @@ int main() {
     // Phone alerts, every layout, in the order the modes come up: Navigation, then Telemetry (through Codes), Speed and
     // RPM, Hybrid. Each message arrives when its alert is meant to show; the previous alert has run out by then.
     using alerts::App;
+    using T = alerts::ScriptedEvent::Type;
     FaceSink face;
     alerts::MockAlertSource source({
-        {20000, false, App::WhatsApp, "Alex Rider", 1},
-        {22000, false, App::IMessage, "Priya Nair", 2},
-        {30000, false, App::Teams, "Christopher Montgomery-Featherstonehaugh", 3},
-        {40000, false, App::IMessage, "Sam Doe", 4},
-        {50000, false, App::WhatsApp, "Alex Rider", 5},
-        {52000, false, App::Teams, "Priya Nair", 6},
-        {61000, false, App::Teams, "Priya Nair", 7},
-        {62500, false, App::WhatsApp, "Lee", 8},
-        {80000, false, App::IMessage, "", 9},
+        {20000, T::Message, App::WhatsApp, "Alex Rider", 1},
+        {22000, T::Message, App::IMessage, "Priya Nair", 2},
+        {30000, T::Message, App::Teams, "Christopher Montgomery-Featherstonehaugh", 3},
+        {40000, T::Message, App::IMessage, "Sam Doe", 4},
+        {50000, T::Message, App::WhatsApp, "Alex Rider", 5},
+        {52000, T::Message, App::Teams, "Priya Nair", 6},
+        {61000, T::Message, App::Teams, "Priya Nair", 7},
+        {62500, T::Message, App::WhatsApp, "Lee", 8},
+        {80000, T::Message, App::IMessage, "", 9},
     });
     source.poll(face, 20000);
     shot("alert-navigation", base(20500), 20500);
@@ -194,12 +199,12 @@ int main() {
 
     // The warning lamp stays visible under an alert in every mode (owner, 2026-12-11): the light is on in these.
     alerts::MockAlertSource lamp_source({
-        {100000, false, App::WhatsApp, "Alex Rider", 11},
-        {111000, false, App::IMessage, "Sam Doe", 12},
-        {121000, false, App::Teams, "Priya Nair", 13},
-        {131000, false, App::WhatsApp, "Lee", 14},
-        {141000, false, App::IMessage, "Sam Doe", 15},
-        {151000, false, App::IMessage, "Sam Doe", 16},
+        {100000, T::Message, App::WhatsApp, "Alex Rider", 11},
+        {111000, T::Message, App::IMessage, "Sam Doe", 12},
+        {121000, T::Message, App::Teams, "Priya Nair", 13},
+        {131000, T::Message, App::WhatsApp, "Lee", 14},
+        {141000, T::Message, App::IMessage, "Sam Doe", 15},
+        {151000, T::Message, App::IMessage, "Sam Doe", 16},
     });
     lamp_source.poll(face, 100000);
     shot("alert-speed-lamp-on", light_on(100500), 100500);
@@ -220,6 +225,64 @@ int main() {
         s.ecu_connected = false;
         lamp_source.poll(face, 151000);
         shot("alert-telemetry-ecu-lost", s, 151500);
+    }
+
+    // Incoming calls (Stage 2): full screen in every mode, caller and icon, the status row (lamp or ECU chip) under it.
+    // A call stays until its removal arrives; each scene is shot while the call is on, then the removal is polled in.
+    // The mode is Telemetry here; the order of the swipes is Telemetry, Speed and RPM, Hybrid, Navigation, Codes, Telemetry.
+    alerts::MockAlertSource call_source({
+        {160000, T::Call, App::Phone, "Alex Rider", 21},
+        {162000, T::Removed, App::Phone, "", 21},
+        {171000, T::Call, App::Phone, "Alex Rider", 22},
+        {172000, T::Removed, App::Phone, "", 22},
+        {173000, T::Call, App::WhatsApp, "Priya Nair", 23},
+        {174000, T::Removed, App::Phone, "", 23},
+        {175000, T::Call, App::Teams, "Christopher Montgomery-Featherstonehaugh Wolfeschlegelstein", 24},
+        {176000, T::Removed, App::Phone, "", 24},
+        {177000, T::Call, App::Phone, "+1 408 555 0100", 25},
+        {178000, T::Removed, App::Phone, "", 25},
+        {179000, T::Call, App::Phone, "", 26},
+        {179500, T::Message, App::Teams, "Sam Doe", 27},  // arrives during the call: drawn after it clears, with a fresh 6 s
+        {180000, T::Removed, App::Phone, "", 26},
+        {201000, T::Call, App::Phone, "Alex Rider", 28},
+        {202000, T::Removed, App::Phone, "", 28},
+        {211000, T::Call, App::Phone, "Alex Rider", 29},
+        {212000, T::Removed, App::Phone, "", 29},
+        {221000, T::Call, App::Phone, "Alex Rider", 30},
+        {222000, T::Removed, App::Phone, "", 30},
+        {231000, T::Call, App::Phone, "Alex Rider", 31},
+    });
+    call_source.poll(face, 160000);
+    shot("call-telemetry-lamp-on", light_on(160500), 160500);
+    gen3_face_swipe(SwipeDirection::Up, 170000);  // Speed and RPM
+    call_source.poll(face, 171000);
+    shot("call-speed-lamp-on", light_on(171500), 171500);
+    call_source.poll(face, 173000);
+    shot("call-speed-whatsapp", base(173500), 173500);
+    call_source.poll(face, 175000);
+    shot("call-speed-long-name", base(175500), 175500);
+    call_source.poll(face, 177000);
+    shot("call-speed-number-only", base(177500), 177500);
+    call_source.poll(face, 179000);
+    shot("call-speed-no-title", base(179800), 179800);
+    call_source.poll(face, 180000);
+    shot("message-after-call", base(181000), 181000);  // the message that came during the call, 1 s after it cleared
+    shot("speed-after-call", base(190000), 190000);    // 10 s later: the ordinary face
+    gen3_face_swipe(SwipeDirection::Up, 200000);  // Hybrid
+    call_source.poll(face, 201000);
+    shot("call-hybrid-lamp-on", light_on(201500), 201500);
+    gen3_face_swipe(SwipeDirection::Up, 210000);  // Navigation
+    call_source.poll(face, 211000);
+    shot("call-navigation-lamp-on", light_on(211500), 211500);
+    gen3_face_swipe(SwipeDirection::Up, 220000);  // Codes
+    call_source.poll(face, 221000);
+    shot("call-codes-lamp-on", light_on(221500), 221500);
+    gen3_face_swipe(SwipeDirection::Up, 230000);  // Telemetry
+    {
+        auto s = light_on(231500);  // engine data lost: the ECU chip stands in for the lamp
+        s.ecu_connected = false;
+        call_source.poll(face, 231000);
+        shot("call-telemetry-ecu-lost", s, 231500);
     }
     return 0;
 }
