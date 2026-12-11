@@ -103,6 +103,7 @@ Next, owner decisions first:
 See the [ANCS record](verification-ancs.md). Build `firmware/build.sh ancs`; capture is off at boot, so send `ancs on` (and `ancs allow <bundle-id>` for a test app) after each power-on. Capture with no reset; keep raw logs private and commit only `tools/ancs/sanitize.py` output, reviewed by eye.
 - **Board state (2026-12-03).** The Tripper pod stand-in is part of `live` (ADR-018), so the ordinary restore-to-`live` rule applies again. The board last ran the PR #87 `pod` image (app SHA-256 `1c4de6d3…`), with the RE app paired to it; flash the unified `live` next.
 - **Result.** ANCS works, but native Google Maps on iOS 26.6.1 sends no turn-by-turn over it; do not re-propose ANCS-from-Google-Maps for guidance without new evidence.
+- **Phone alerts, Stage 0 (2026-12-11).** Bundle IDs, sender field, call categories and the reboot flags for WhatsApp, iMessage and the phone app were captured on the bench; Teams, groups, answer/decline and WhatsApp calls were not. See the [2026-12-11 section](verification-ancs.md#phone-alerts-stage-0-bench-capture-2026-12-11).
 - **Still open:** Stage B reboot/idle reconnection, Don't Allow behaviour, synthetic bursts; an Android (OnePlus 6) capture via `adb dumpsys notification --noredact` filtered on the phone to `com.google.android.apps.maps`; the companion-app provider decision.
 
 ## Tripper pod stand-in handoff (#7)
