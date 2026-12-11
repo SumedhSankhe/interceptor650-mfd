@@ -11,6 +11,7 @@
 #include <functional>
 #include <iostream>
 #include <map>
+#include <memory>
 #include <sstream>
 #include <utility>
 #include <string>
@@ -769,8 +770,10 @@ void test_every_advertised_pid_is_polled_and_stored() {
     assert(b.params.find(0x1C)->fields[0].label == "EOBD (Europe)" && b.params.find(0x12)->fields[0].value == 1);
     for (unsigned pid : {0x05u, 0x42u, 0x1Fu, 0x2Fu}) assert(b.params.find(pid)->quality == Quality::Unsupported);
     // Slow and once-per-link groups follow their intervals: a read at start, then every 10 s or 60 s after the last.
-    // The short-term trims and 0103 are medium (every 3 s) since #127; the long-term trims stay slow.
-    assert(b.count("0107") >= 11 && b.count("0107") <= 14 && b.count("0121") == 3 && b.count("0101") == 3);
+    // The short-term trims and 0103 are medium (every 3 s) since #127; the long-term trims stay slow. The status word
+    // 0101 has its own 5 s tier (bike status on the face).
+    assert(b.count("0107") >= 11 && b.count("0107") <= 14 && b.count("0121") == 3);
+    assert(b.count("0101") >= 25 && b.count("0101") <= 27);
     assert(b.count("0106") >= 40 && b.count("0106") <= 46 && b.count("0103") >= 40 && b.count("0103") <= 46);
     // Mode 09 is asked once per boot: the simulator-style NO DATA for 0900 ends it, so 0904 and 0906 are never sent.
     assert(b.count("0900") == 1 && b.count("0904") == 0 && b.count("0906") == 0);
@@ -881,7 +884,12 @@ CadenceResult check_priority_cadence(unsigned lo, unsigned hi) {
                      (unsigned long long)g.max_gap);
         assert(g.count >= 8 && g.count <= 14 && g.max_gap <= 20000);
     }
-    assert(b.count("0101") >= 2 && b.count("0101") <= 3 && b.count("03") >= 2 && b.count("03") <= 3);  // each 60 s
+    assert(b.count("03") >= 2 && b.count("03") <= 3);  // each 60 s
+    // The status word 0101 every 5 s (bike status), within its 15 s staleness window whatever the latency.
+    const auto status = gaps_of(times_of(b, 0x01), start);
+    std::fprintf(stderr, "latency %u-%u ms: status 01 n=%u max_gap=%llu ms\n", lo, hi, status.count,
+                 (unsigned long long)status.max_gap);
+    assert(status.count + 2 >= unsigned(span / 5) && status.max_gap < 15000);
     // #127: loop status and the short-term trims are medium (3 s) and stayed fresh like the other medium PIDs.
     for (unsigned pid : {0x03u, 0x06u, 0x08u}) assert(b.params.quality(*b.params.find(pid), b.now) == Quality::Valid);
     return r;
@@ -934,7 +942,8 @@ void test_tier_intervals_are_configurable() {
     assert(b.count("010C") >= 28 && b.count("010C") <= 32);  // the priority group is unchanged
     // The staleness rule follows the tier intervals.
     const auto pc = parameter_config(cfg);
-    assert(pc.interval_ms[0] == 1000 && pc.interval_ms[1] == 4000 && pc.interval_ms[2] == 2000 && pc.interval_ms[3] == 5000);
+    assert(pc.interval_ms[0] == 1000 && pc.interval_ms[1] == 4000 && pc.interval_ms[2] == 2000 && pc.interval_ms[3] == 5000 &&
+           pc.interval_ms[4] == 5000);
     ParameterStore store(pc);
     assert(store.stale_after_ms(*find_param(0x11)) == 12000 && store.stale_after_ms(*find_param(0x07)) == 6000 &&
            store.stale_after_ms(*find_param(0x0C)) == 3000);
@@ -1109,6 +1118,79 @@ void test_trims_and_loop_status_poll_every_3_seconds() {
     assert(b.acq.stats().timeouts == 0);
 }
 
+// --- bike status: 0101 every 5 s, code reads triggered by a change of 0101 --------------------------
+void test_status_word_every_5_seconds() {
+    Bench b(interceptor("idle-1"));
+    b.run(60000);
+    assert(b.count("0101") >= 11 && b.count("0101") <= 13);  // was once per link, then every 60 s
+    assert(b.count("0112") >= 1 && b.count("0112") <= 2);    // the info tier is unchanged
+    assert(b.count("03") >= 1 && b.count("03") <= 2);        // once per link, then every 60 s: no trigger
+    for (const char *cmd : {"010C", "015C", "010F", "ATRV"}) assert(b.count(cmd) >= 58 && b.count(cmd) <= 61);
+    assert(b.acq.stats().dtc_triggers == 0);  // the same 0101 every time
+    ParameterStore store(parameter_config(AcquisitionConfig{}));
+    assert(store.stale_after_ms(*find_param(0x01)) == 15000 && find_param(0x01)->tier == ParamTier::Status);
+    assert(parameter_config(fast_profile()).interval_ms[4] == 5000);
+}
+
+// SYNTHETIC: 0101 reports the light off and no codes for its first six reads, then the light on and two stored codes
+// (P0133, P0171), which Mode 03 then lists. Not a capture: the bike has never reported a code.
+Behaviour light_comes_on(unsigned after) {
+    auto base = interceptor("idle-1");
+    auto status_reads = std::make_shared<unsigned>(0);
+    return [base, after, status_reads](const std::string &cmd, unsigned n) -> Reply {
+        if (cmd == "0101") {
+            *status_reads = n + 1;
+            return {frame("7E8", cmd, n < after ? "00446C00" : "82446C00") + tail, 100};
+        }
+        if (cmd == "03" && *status_reads > after) return {"7E8 06 43 02 01 33 01 71" + std::string(tail), 90};
+        return base(cmd, n);
+    };
+}
+
+void test_status_change_triggers_code_reads() {
+    for (auto profile : {AcquisitionConfig{}, fast_profile()}) {
+        Bench b(light_comes_on(6), profile);
+        b.run(60000);
+        assert(b.acq.stats().dtc_triggers == 1);
+        std::uint64_t on_at = 0;
+        for (const auto &e : b.pevents)
+            if (e.pid == 0x01 && e.quality == Quality::Valid && e.raw[0] == 0x82) { on_at = e.acquired_ms; break; }
+        assert(on_at);
+        std::uint64_t stored_at = 0, pending_at = 0, permanent_at = 0;
+        for (const auto &[t, r] : b.dreads) {
+            if (r.read_ms < on_at) continue;
+            auto &slot = r.mode == DtcMode::Stored ? stored_at : r.mode == DtcMode::Pending ? pending_at : permanent_at;
+            if (!slot) slot = r.read_ms;
+        }
+        // All three are read within a few requests of the change, ahead of the medium group, and the list follows.
+        std::fprintf(stderr, "trigger (%s): 0101 on at %llu ms, 03 +%llu ms, 07 +%llu ms, 0A +%llu ms\n",
+                     profile.favour_key ? "fast" : "default", (unsigned long long)on_at,
+                     (unsigned long long)(stored_at - on_at), (unsigned long long)(pending_at - on_at),
+                     (unsigned long long)(permanent_at - on_at));
+        assert(stored_at && pending_at && permanent_at);
+        assert(stored_at - on_at <= 1500 && pending_at - on_at <= 1500 && permanent_at - on_at <= 1500);
+        const auto &stored = b.dtcs.list(DtcMode::Stored);
+        assert(stored.status == DtcStatus::Ok && stored.count == 2);
+        assert(std::string(stored.codes[0].text.data()) == "P0133" && std::string(stored.codes[1].text.data()) == "P0171");
+        // The priority group is never delayed by the triggered reads.
+        for (const char *cmd : {"010C", "015C", "010F", "ATRV"}) assert(b.count(cmd) >= 58 && b.count(cmd) <= 61);
+        const auto view = make_obd_view(&b.params, &b.dtcs, b.now);
+        assert(view.monitor.quality == Quality::Valid && view.monitor.mil && view.monitor.dtc_count == 2);
+        assert(view.codes.status == CodesStatus::Present && view.codes.total == 2);
+    }
+}
+
+void test_status_change_trigger_resets_with_the_link() {
+    // A new link starts without a remembered 0101: its first read only records the byte (the once-per-link code
+    // read covers it), so a reconnect with the light already on is not counted as a change.
+    Bench b(light_comes_on(0));
+    b.run(20000);
+    assert(b.acq.stats().dtc_triggers == 0);
+    b.lose_link();
+    b.run(20000);
+    assert(b.acq.stats().dtc_triggers == 0 && b.count("03") >= 2);
+}
+
 // --- fast profile (#127): the medium group every second ---------------------------------------------
 struct FastResult {
     double rate[16];  // per second, over the measured window, indexed like `pids`
@@ -1132,6 +1214,12 @@ FastResult measure_fast(unsigned lo, unsigned hi, bool report) {
         }
     }
     assert(b.acq.stats().timeouts == 0 && b.acq.stats().drops_requested == 0 && b.acq.stats().events_dropped == 0);
+    if (report) {  // the status word 0101 (5 s) and the code reads, for the request budget in the PR record
+        const auto g = gaps_of(times_of(b, 0x01), start);
+        std::fprintf(stderr, "fast %3u-%3u ms: 0101 rate=%.3f/s max_gap=%llu ms; 03 reads=%u in %llu s\n", lo, hi,
+                     g.count > 1 ? (g.count - 1) / (double(g.last - g.first) / 1000.0) : 0.0,
+                     (unsigned long long)g.max_gap, b.count("03"), (unsigned long long)(end / 1000));
+    }
     FastResult r{};
     for (unsigned i = 0; i < fast_pid_count; ++i) {
         const auto times = fast_pids[i] == 0xFFFF ? voltage_times(b) : times_of(b, fast_pids[i]);
@@ -1218,5 +1306,8 @@ int main() {
     test_trims_and_loop_status_poll_every_3_seconds();
     test_fast_profile_rates();
     test_fast_profile_keeps_the_long_term_trims_slow();
+    test_status_word_every_5_seconds();
+    test_status_change_triggers_code_reads();
+    test_status_change_trigger_resets_with_the_link();
     std::cout << "OBD acquisition assertions passed\n";
 }

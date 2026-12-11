@@ -39,6 +39,28 @@ class SummarizeTest(unittest.TestCase):
         self.assertIn("applied {'active': 2}", r)
         self.assertIn("board 10:00", r)
 
+    def test_bike_status(self):
+        lines = [
+            "+1.000 I (1000) obd: OBD param pid=0101 name=monitor_status q=valid link=1 t=1000 age=0 raw=00446C00 mil=0flag(off) ok=1",
+            "+2.000 I (2000) obd: OBD param pid=0103 name=fuel_system_status q=valid link=1 t=2000 age=0 raw=2100 ok=1",
+            "+3.000 I (3000) obd: OBD param pid=0103 name=fuel_system_status q=valid link=1 t=3000 age=0 raw=0200 ok=1",
+            "+4.000 I (4000) obd: OBD param pid=0101 name=monitor_status q=valid link=1 t=4000 age=0 raw=82446C00 mil=1flag(on) ok=1",
+            "+5.000 I (5000) obd: OBD param pid=0101 name=monitor_status q=error link=1 t=5000 age=0 raw=- ok=1",
+            "+6.000 I (6000) obd: OBD sum pid=0101 name=monitor_status q=valid link=1 t=4000 age=2000 raw=82446C00",
+            "+7.000 I (7000) obd: OBD bikestatus mil=on why=none count=2 mil_q=valid loop=closed codes=present total=2 list=P0133/stored",
+        ]
+        base = summarize.datetime(2000, 1, 1)
+        r = summarize.summarize([(base + summarize.timedelta(seconds=float(l[1:6])), l[7:]) for l in lines])
+        self.assertIn("0101 reads: 2 valid (1 with the warning light on), others {'error': 1}; stored-code counts {0: 1, 2: 1}", r)
+        self.assertIn("0103 fuel system 1: 02 closed loop x1; 21 UNDEFINED x1", r)
+        self.assertIn("status line changes ('OBD bikestatus'): 1", r)
+        self.assertIn("mil=on why=none count=2", r)
+
+    def test_bike_status_absent(self):
+        r = self.report()
+        self.assertIn("(no 0101 read logged)", r)
+        self.assertIn("status line changes ('OBD bikestatus'): 0", r)
+
     def test_battery_gate(self):
         r = self.report()
         self.assertIn("meter 13.30 V", r)

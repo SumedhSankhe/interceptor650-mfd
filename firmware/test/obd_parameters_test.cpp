@@ -288,11 +288,12 @@ void test_staleness_per_tier() {
     auto store = std::make_unique<ParameterStore>();
     store->begin_link(1);
     struct Case { unsigned pid; const char *payload; std::uint64_t stale_ms; };
-    // Priority: 3 s. Medium (polled every 3 s, which since #127 includes 0103, 0106 and 0108): 9 s. Slow: 30 s. Once per link and every 60 s: 180 s. The floor is 3 s.
+    // Priority: 3 s. Medium (polled every 3 s, which since #127 includes 0103, 0106 and 0108): 9 s. Slow: 30 s. Once per link and every 60 s: 180 s.
+    // Status (0101, every 5 s, bike status on the face): 15 s. The floor is 3 s.
     for (auto c : {Case{0x0C, "00 00", 3000}, Case{0x5C, "50", 3000}, Case{0x0F, "50", 3000}, Case{0x0B, "50", 9000},
                    Case{0x11, "50", 9000}, Case{0x42, "30 39", 9000}, Case{0x07, "80", 30000}, Case{0x09, "80", 30000}, Case{0x06, "80", 9000},
                    Case{0x08, "80", 9000},
-                   Case{0x1F, "00 10", 30000}, Case{0x2F, "80", 30000}, Case{0x01, "00 00 00 00", 180000},
+                   Case{0x1F, "00 10", 30000}, Case{0x2F, "80", 30000}, Case{0x01, "00 00 00 00", 15000},
                    Case{0x03, "01 00", 9000}, Case{0x12, "01", 180000}, Case{0x1C, "06", 180000},
                    Case{0x21, "00 0A", 180000}}) {
         assert(store->apply(make(c.pid, Quality::Valid, 1, 1000, c.payload), 1000));
@@ -304,12 +305,13 @@ void test_staleness_per_tier() {
     }
     // Configurable: factor, tier intervals and the floor.
     ParameterConfig cfg;
-    cfg.interval_ms = {250, 500, 20000, 120000};
+    cfg.interval_ms = {250, 500, 20000, 120000, 700};
     cfg.stale_factor = 4;
     cfg.min_stale_ms = 1000;
     auto custom = std::make_unique<ParameterStore>(cfg);
     assert(custom->stale_after_ms(*find_param(0x0C)) == 1000 && custom->stale_after_ms(*find_param(0x0B)) == 2000 &&
-           custom->stale_after_ms(*find_param(0x07)) == 80000 && custom->stale_after_ms(*find_param(0x01)) == 480000);
+           custom->stale_after_ms(*find_param(0x07)) == 80000 && custom->stale_after_ms(*find_param(0x01)) == 2800 &&
+           custom->stale_after_ms(*find_param(0x12)) == 480000);
     cfg.min_stale_ms = 3000;
     assert(ParameterStore(cfg).stale_after_ms(*find_param(0x0C)) == 3000);
 }

@@ -2,6 +2,7 @@
 #ifdef MFD_POD_LISTEN
 #include "pod_nav.hpp"
 #endif
+#include "mfd/bike_status.hpp"
 #include "mfd/gen2_format.hpp"
 #include "mfd/gen3.hpp"
 #include "mfd/gen3_retained.hpp"
@@ -33,7 +34,7 @@ LV_FONT_DECLARE(gen2_76);
 extern "C" {
 extern const lv_img_dsc_t gen3_icon_oil, gen3_icon_air, gen3_icon_battery, gen3_icon_clock, gen3_icon_ecu, gen3_icon_flag,
     gen3_icon_call, gen3_icon_lowbat, gen3_icon_nodata, gen3_icon_phoneoff, gen3_icon_phoneoff_big, gen3_icon_oil_small,
-    gen3_icon_battery_small;
+    gen3_icon_battery_small, gen3_icon_engine, gen3_icon_engine_small;
 }
 
 namespace {
@@ -69,6 +70,21 @@ constexpr int volts_top = 322, volts_lh = 24;
 // Hybrid (owner, 2026-12-05): the turn row grows into the lower band; the rule, oil and battery and the bottom line
 // sit 23 px lower than on the 2026-12-03 canvas (rule 259, headers 276, values 306, bottom line 380).
 constexpr int hybrid_turn_mid = 172, hybrid_glyph_max = 170, hybrid_rule_y = 282;
+// Bike status (mfd/bike_status.hpp), PROPOSED placement. The warning lamp sits in free space each mode already has,
+// so it never covers speed, RPM, the turn, the distance or a tile value:
+//   Telemetry   the status row under the tiles, centred (the ECU chip's slot; the chip keeps it while engine data is
+//               lost, because it already says the lamp cannot be known). The Tuning page adds the fuel system loop.
+//   Speed       left of the averaged voltage, right-aligned to x 192, clear of the meter's scale and its D letter.
+//   Navigation  under the bottom line, centred, in the ring's open bottom.
+//   Hybrid      on the thin rule above oil and battery, centred, icon only; the rule parts around it.
+// The Codes page (a fourth Telemetry page while codes are present) lists up to three codes.
+constexpr int status_row_top = 376, status_row_lh = 36;
+constexpr int speed_lamp_right = 192, speed_lamp_top = 320, speed_lamp_lh = 28;
+constexpr int nav_lamp_top = 416, nav_lamp_lh = 28;
+constexpr int hybrid_lamp_top = hybrid_rule_y - 14, hybrid_lamp_gap = 10;
+constexpr int codes_top = 96, codes_pitch = 84, codes_lh = 60, codes_service_dy = 58, codes_service_lh = 22;
+constexpr int codes_more_top = 346, codes_more_lh = 26;
+constexpr int status_gap = 6, status_group_gap = 16;
 
 // ---- State of the face -------------------------------------------------------------------------------------------
 std::optional<g3::Navigator> navigator;
@@ -309,7 +325,66 @@ const char *temperature_header(TemperatureUnit unit) {
     return unit == TemperatureUnit::Fahrenheit ? g3::text::unit_f : g3::text::unit_c;
 }
 
+// ---- Bike status ----------------------------------------------------------------------------------------------------
+unsigned lamp_colour(const status::LampView &v, const Palette &p) { return v.lamp == status::Lamp::On ? p.alert : p.secondary; }
+
+// The lamp (icon, then the count or a dash) as one group; nothing while the lamp is off. Returns the group's width.
+int lamp_width(const status::LampView &v, const lv_img_dsc_t *ic, const lv_font_t *font, bool with_text) {
+    if (v.lamp == status::Lamp::Off) return 0;
+    const auto t = with_text ? status::lamp_text(v) : std::string();
+    return int(ic->header.w) + (t.empty() ? 0 : status_gap + text_width(t, font));
+}
+void draw_lamp(const status::LampView &v, const lv_img_dsc_t *ic, const lv_font_t *font, bool with_text, int left, int top,
+               int lh, const Palette &p) {
+    if (v.lamp == status::Lamp::Off) return;
+    const unsigned color = lamp_colour(v, p);
+    icon(ic, left, top + (lh - int(ic->header.h)) / 2, color);
+    const auto t = with_text ? status::lamp_text(v) : std::string();
+    if (t.empty()) return;
+    const int w = text_width(t, font);
+    text(t, font, left + int(ic->header.w) + status_gap + w / 2, top, lh, color);
+}
+
+// Telemetry: the row under the tiles. Engine data lost: the ECU chip alone. Otherwise the lamp, and on the Tuning page
+// the fuel system loop beside it, centred as one group.
+void draw_status_row(const ApplicationSnapshot &s, const hmi::Derived &d, g3::Page page, const Palette &p) {
+    if (g3::engine_data_lost(d)) {
+        icon(&gen3_icon_ecu, centre - int(gen3_icon_ecu.header.w) / 2, ecu_icon_top, p.alert);
+        return;
+    }
+    const auto link = status::link_of(d);
+    const auto lamp = status::lamp_view(s.obd.monitor, link);
+    const int wl = lamp_width(lamp, &gen3_icon_engine, &gen3_l23, true);
+    std::string loop;
+    unsigned loop_color = p.secondary;
+    if (page == g3::Page::Tuning) {
+        const auto v = status::loop_view(s.obd.fuel, link);
+        loop = status::loop_text(v);
+        if (status::loop_fault(v.loop)) loop_color = p.alert;
+    }
+    const int wt = loop.empty() ? 0 : text_width(loop, &gen3_l23);
+    const int w = wl + (wl && wt ? status_group_gap : 0) + wt;
+    const int left = centre - w / 2;
+    draw_lamp(lamp, &gen3_icon_engine, &gen3_l23, true, left, status_row_top, status_row_lh, p);
+    if (wt) text(loop, &gen3_l23, left + w - wt / 2, status_row_top, status_row_lh, loop_color);
+}
+
+void draw_codes_page(const ApplicationSnapshot &s, const hmi::Derived &d, const Palette &p) {
+    const auto page = status::codes_page(s.obd.codes, d.codes_known);
+    for (unsigned i = 0; i < page.rows; ++i) {
+        const int top = codes_top + int(i) * codes_pitch;
+        text(page.code[i], &gen3_l56, centre, top, codes_lh, p.primary);
+        text(page.service[i], &gen3_l19, centre, top + codes_service_dy, codes_service_lh, p.secondary);
+    }
+    if (page.more) text(status::more_text(page.more), &gen3_l23, centre, codes_more_top, codes_more_lh, p.secondary);
+}
+
 void draw_telemetry(const ApplicationSnapshot &s, const hmi::Derived &d, g3::Page page, const Palette &p) {
+    if (page == g3::Page::Codes) {
+        draw_codes_page(s, d, p);
+        draw_status_row(s, d, page, p);
+        return;
+    }
     const auto &t = s.telemetry;
     const auto unit = s.preferences.temperature;
     const auto &o = s.obd;
@@ -334,11 +409,29 @@ void draw_telemetry(const ApplicationSnapshot &s, const hmi::Derived &d, g3::Pag
                  Tile{nullptr, g3::text::head_stft1, g3::param_value(o.at(ParamSlotId::ShortTermFuelTrim), ParamSlotId::ShortTermFuelTrim), p.primary},
                  Tile{nullptr, g3::text::head_stft2, g3::param_value(o.at(ParamSlotId::ShortTermFuelTrim2), ParamSlotId::ShortTermFuelTrim2), p.primary}};
         break;
+    case g3::Page::Codes:
+        break;  // drawn above
     }
     for (unsigned i = 0; i < tiles.size(); ++i) draw_tile(tiles[i], int(i % 2), int(i / 2), p);
-    // One rider-facing state for a lost adapter or a silent ECU: the ECU chip in the alert colour.
-    if (g3::engine_data_lost(d))
-        icon(&gen3_icon_ecu, centre - int(gen3_icon_ecu.header.w) / 2, ecu_icon_top, p.alert);
+    // One rider-facing state for a lost adapter or a silent ECU (the ECU chip in the alert colour), else the bike status.
+    draw_status_row(s, d, page, p);
+}
+
+// Speed and RPM, Navigation, Hybrid: the lamp alone in the mode's slot.
+void draw_speed_lamp(const status::LampView &v, const Palette &p) {
+    const int w = lamp_width(v, &gen3_icon_engine_small, &gen3_l19, true);
+    draw_lamp(v, &gen3_icon_engine_small, &gen3_l19, true, speed_lamp_right - w, speed_lamp_top, speed_lamp_lh, p);
+}
+void draw_nav_lamp(const status::LampView &v, const Palette &p) {
+    const int w = lamp_width(v, &gen3_icon_engine_small, &gen3_l23, true);
+    draw_lamp(v, &gen3_icon_engine_small, &gen3_l23, true, centre - w / 2, nav_lamp_top, nav_lamp_lh, p);
+}
+void draw_hybrid_lamp(const status::LampView &v, const Palette &p) {
+    const int w = lamp_width(v, &gen3_icon_engine_small, &gen3_l23, false);
+    draw_lamp(v, &gen3_icon_engine_small, &gen3_l23, false, centre - w / 2, hybrid_lamp_top, int(gen3_icon_engine_small.header.h), p);
+}
+status::LampView lamp_of(const ApplicationSnapshot &s, const hmi::Derived &d) {
+    return status::lamp_view(s.obd.monitor, status::link_of(d));
 }
 
 // ---- Speed and RPM mode ------------------------------------------------------------------------------------------
@@ -401,12 +494,13 @@ struct SpeedScene {
     bool miles = false;
     uint32_t child_count = 0;
     lv_obj_t *ring = nullptr, *needle = nullptr, *volts = nullptr, *speed = nullptr, *rpm = nullptr, *rpm_unit = nullptr,
-             *clock = nullptr, *footer = nullptr;
+             *clock = nullptr, *footer = nullptr, *lamp_label = nullptr;
     int w_rpm_label = 0;
     g3::RpmArc arc;
     bool has_needle = false;
     std::array<lv_point_t, 2> needle_points{};
     std::string volts_text, speed_text, rpm_text, clock_text;
+    std::string lamp_key;  // the warning lamp as drawn (state and text); a change rebuilds the scene
 };
 SpeedScene scene;
 
@@ -501,10 +595,14 @@ void place_rpm(int w_rpm) {
 void collect_texts() {
     texts = {scene.volts, scene.speed, scene.rpm, scene.rpm_unit, scene.clock};
     if (scene.footer) texts.push_back(scene.footer);
+    if (scene.lamp_label) texts.push_back(scene.lamp_label);
 }
 
 // Build the scene on a cleaned screen, in the z-order of draw_speed().
-void build_speed_scene(const ApplicationSnapshot &s, const Palette &p, const Gen2FaceOptions &options) {
+std::string lamp_key(const status::LampView &v) { return std::string(status::name(v.lamp)) + "|" + status::lamp_text(v); }
+
+void build_speed_scene(const ApplicationSnapshot &s, const status::LampView &lamp, const Palette &p,
+                       const Gen2FaceOptions &options) {
     scene = SpeedScene{};
     scene.palette = &p;
     scene.miles = s.preferences.distance == DistanceUnit::Imperial;
@@ -548,6 +646,10 @@ void build_speed_scene(const ApplicationSnapshot &s, const Palette &p, const Gen
     scene.clock_text = gen2_face_clock_text(s);
     scene.clock = text(scene.clock_text, &gen3_l30, centre, clock_top, clock_lh, p.primary);
     if (options.bench_label) scene.footer = text(options.bench_label, &gen2_14, centre, footer_top, footer_lh, p.secondary);
+    const auto before = texts.size();
+    draw_speed_lamp(lamp, p);
+    if (texts.size() > before) scene.lamp_label = texts.back();
+    scene.lamp_key = lamp_key(lamp);
     scene.child_count = lv_obj_get_child_cnt(lv_scr_act());
     scene.built = true;
     collect_texts();
@@ -561,9 +663,10 @@ void set_if_changed(lv_obj_t *label, std::string &held, const std::string &next)
 
 // Change only what differs from the built scene. False when the scene cannot be reused (not built, other palette or
 // units, or the screen's children are not the ones it built): the caller rebuilds.
-bool update_speed_scene(const ApplicationSnapshot &s, const Palette &p) {
+bool update_speed_scene(const ApplicationSnapshot &s, const status::LampView &lamp, const Palette &p) {
     auto *scr = lv_scr_act();
     if (!scene.built || scene.palette != &p || scene.miles != (s.preferences.distance == DistanceUnit::Imperial) ||
+        scene.lamp_key != lamp_key(lamp) ||
         lv_obj_get_child_cnt(scr) != scene.child_count || lv_obj_get_child(scr, 0) != scene.ring)
         return false;
     const auto next = g3::rpm_arc(s.telemetry[unsigned(Metric::Rpm)]);
@@ -799,7 +902,7 @@ void draw_navigation(const ApplicationSnapshot &s, g3::GuidanceView view, const 
 }
 
 void draw_hybrid(const ApplicationSnapshot &s, const hmi::Derived &d, g3::GuidanceView view, const NavExtras &x,
-                 const Palette &p) {
+                 const status::LampView &lamp, const Palette &p) {
     // Top: the turn, primary. Hybrid shows other app states by their headline only.
     if (view == g3::GuidanceView::Status) {
         ring(0, p.accent, p);
@@ -859,7 +962,15 @@ void draw_hybrid(const ApplicationSnapshot &s, const hmi::Derived &d, g3::Guidan
         }
     }
     // A thin rule, then oil and battery, secondary; moved down into the lower band (owner, 2026-12-05).
-    line(93, hybrid_rule_y, 373, hybrid_rule_y, 2, p.off, false);
+    // The warning lamp sits on the rule, which parts around it (bike status).
+    if (lamp.lamp == status::Lamp::Off) {
+        line(93, hybrid_rule_y, 373, hybrid_rule_y, 2, p.off, false);
+    } else {
+        const int half = int(gen3_icon_engine_small.header.w) / 2 + hybrid_lamp_gap;
+        line(93, hybrid_rule_y, centre - half, hybrid_rule_y, 2, p.off, false);
+        line(centre + half, hybrid_rule_y, 373, hybrid_rule_y, 2, p.off, false);
+        draw_hybrid_lamp(lamp, p);
+    }
     const auto unit = s.preferences.temperature;
     const auto &t = s.telemetry;
     const std::array<Tile, 2> tiles = {
@@ -896,6 +1007,7 @@ void draw_footer(const Gen2FaceOptions &options, const Palette &p) {
 
 void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const Gen2FaceOptions &options) {
     const auto d = hmi::derive(s);
+    const auto lamp = lamp_of(s, d);
     ride_timer.update(s.engine, now_ms);
     voltage_average.update(s.telemetry[unsigned(Metric::Voltage)], now_ms);
     auto &nav = nav_at(now_ms);
@@ -951,8 +1063,8 @@ void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const 
         }
         retain_active = true;
         scenes.begin();
-        if (nav.mode() == g3::Mode::Navigation) draw_navigation(s, view, extras, p);
-        else if (nav.mode() == g3::Mode::Hybrid) draw_hybrid(s, d, view, extras, p);
+        if (nav.mode() == g3::Mode::Navigation) { draw_navigation(s, view, extras, p); draw_nav_lamp(lamp, p); }
+        else if (nav.mode() == g3::Mode::Hybrid) draw_hybrid(s, d, view, extras, lamp, p);
         else draw_telemetry(s, d, nav.page(), p);
         text(gen2_face_clock_text(s), &gen3_l30, centre, clock_top, clock_lh, p.primary);
         draw_footer(options, p);
@@ -963,7 +1075,7 @@ void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const 
     scenes_valid = false;
 #endif
 #ifdef MFD_GEN3_RETAINED_SPEED
-    if (nav.mode() == g3::Mode::SpeedRpm && update_speed_scene(s, p)) return;
+    if (nav.mode() == g3::Mode::SpeedRpm && update_speed_scene(s, lamp, p)) return;
     scene.built = false;
 #endif
     auto *scr = lv_scr_act();
@@ -972,13 +1084,14 @@ void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const 
     lv_obj_set_style_bg_opa(scr, LV_OPA_COVER, 0);
     if (nav.mode() == g3::Mode::SpeedRpm) {
 #ifdef MFD_GEN3_RETAINED_SPEED
-        build_speed_scene(s, p, options);
-        return;  // the scene carries its own clock and footer
+        build_speed_scene(s, lamp, p, options);
+        return;  // the scene carries its own clock, footer and lamp
 #else
         draw_speed(s, p);
+        draw_speed_lamp(lamp, p);
 #endif
-    } else if (nav.mode() == g3::Mode::Navigation) draw_navigation(s, view, extras, p);
-    else if (nav.mode() == g3::Mode::Hybrid) draw_hybrid(s, d, view, extras, p);
+    } else if (nav.mode() == g3::Mode::Navigation) { draw_navigation(s, view, extras, p); draw_nav_lamp(lamp, p); }
+    else if (nav.mode() == g3::Mode::Hybrid) draw_hybrid(s, d, view, extras, lamp, p);
     else draw_telemetry(s, d, nav.page(), p);
     text(gen2_face_clock_text(s), &gen3_l30, centre, clock_top, clock_lh, p.primary);
     draw_footer(options, p);

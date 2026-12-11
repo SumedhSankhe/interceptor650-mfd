@@ -28,6 +28,14 @@ does. Windows cannot set the advertised name, so the board matches the service U
     python tools/obd/vgate_sim.py --derive LOG_OR_GZ        print the table derived from a ride log and exit
     python tools/obd/vgate_sim.py --uds-test-data           also answer service 0x22 with SYNTHETIC test data
 
+Bike status scenarios (SYNTHETIC; the bike has never reported a trouble code, and nothing here models an ECU):
+    --stored P0133,P0171      Mode 03 lists these codes and 0101 counts them; --pending and --permanent for 07 and 0A
+    --mil-on                  0101 reports the warning light on (with --mil-after S: only from S seconds after start,
+                              and the stored codes appear at the same moment, to exercise the firmware's re-read)
+    --no-data 0101,0A         these commands answer NO DATA (the bike's permanent-code reply on 2026-12-03 was NO DATA)
+    --fuel-status 2100        the 0103 payload; 2100 is the bike's own reply at the start of the 2026-12-10 ride
+Without them the replies are as before: light off, no codes in any service, 0103 = 0200.
+
 --uds-test-data is for the #130 identifier scanner (docs/research/did-scanner.md). The identifiers and values it
 serves (SYNTHETIC_DIDS) are made up for tests. They are NOT identifiers or values from the motorcycle, and nothing in
 them was learned from any ECU. Without the flag service 0x22 gets "?", as before.
@@ -172,10 +180,34 @@ def _ar1(rng, x, p):
     return min(max(y, p.lo), p.hi)
 
 
+def encode_dtc(code):
+    """'P0133' -> the two SAE J2012 bytes (P/C/B/U in bits 7-6, first digit 0-3 in bits 5-4, three hex digits)."""
+    if not re.fullmatch("[PCBU][0-3][0-9A-F]{3}", code):
+        raise ValueError("not a trouble code: %r" % code)
+    a = ("PCBU".index(code[0]) << 6) | (int(code[1]) << 4) | int(code[2], 16)
+    return [a, int(code[3:], 16)]
+
+
+class Status:
+    """SYNTHETIC bike status for the bench (see the module docstring). Codes per service, the warning light, the
+    moment both appear, commands that answer NO DATA and the 0103 payload."""
+
+    def __init__(self, stored=(), pending=(), permanent=(), mil=False, after_s=0, no_data=(), fuel="0200"):
+        for code in (*stored, *pending, *permanent):
+            encode_dtc(code)
+        if len(stored) > 0x7F:
+            raise ValueError("0101 counts at most 127 codes")
+        bytes.fromhex(fuel)
+        if len(fuel) != 4:
+            raise ValueError("0103 carries two bytes")
+        self.codes = {"03": list(stored), "07": list(pending), "0A": list(permanent)}
+        self.mil, self.after_s, self.no_data, self.fuel = mil, after_s, {c.upper() for c in no_data}, fuel.upper()
+
+
 class Simulator:
     """The adapter's reply logic. No BLE here, so tests can drive it directly."""
 
-    def __init__(self, seed, mode09=True, uds=False):
+    def __init__(self, seed, mode09=True, uds=False, status=None):
         self.seed = seed
         self.mode09 = mode09
         self.uds = uds            # answer service 0x22 with SYNTHETIC_DIDS
@@ -188,10 +220,13 @@ class Simulator:
         self.echo = True
         self.headers = False
         self.answerable = supported_pids()
+        self.status = status or Status()
+        self.elapsed_s = 0        # seconds of step(): the --mil-after clock
 
     def step(self):
         """Draw the next one-second sample for every value (call once per second)."""
         self.counter = (self.counter + 1) & 0xFFFF
+        self.elapsed_s += 1
         for pid, p in PARAMS.items():
             self.values[pid] = _ar1(self.rng, self.values[pid], p)
         self.volts = _ar1(self.rng, self.volts, ADAPTER_VOLTAGE)
@@ -216,10 +251,21 @@ class Simulator:
             return "NO DATA"
         if cmd not in WIRE_REQUESTS:
             return "?"
+        if cmd in self.status.no_data:
+            return "NO DATA"
         if cmd in MODE09_COMMANDS:
             return self._mode09(cmd)
         if cmd in DTC_REPLY:
-            return self._frame([DTC_REPLY[cmd], 0x00])
+            codes = self._codes(cmd)
+            data = [DTC_REPLY[cmd], len(codes)]
+            for code in codes:
+                data += encode_dtc(code)
+            return self._frame(data)
+        if cmd == "0101" and 0x01 in self.answerable:
+            first = (0x80 if self.status.mil and self._fault_now() else 0) | len(self._codes("03"))
+            return self._frame([0x41, 0x01, first] + list(bytes.fromhex(STATIC[0x01][2:])))
+        if cmd == "0103" and 0x03 in self.answerable:
+            return self._frame([0x41, 0x03] + list(bytes.fromhex(self.status.fuel)))
         if cmd in ("0100", "0120", "0140"):
             base = int(cmd[2:], 16)
             return self._frame([0x41, base] + list(bytes.fromhex(BITMAPS[base])))
@@ -231,6 +277,15 @@ class Simulator:
                 if pid in STATIC:
                     return self._frame([0x41, pid] + list(bytes.fromhex(STATIC[pid])))
         return "NO DATA"  # on the list, but this adapter has no reply for it on the bike
+
+    def _fault_now(self):
+        return self.elapsed_s >= self.status.after_s
+
+    def _codes(self, cmd):
+        """The codes a service lists now. With --mil-after the stored codes appear with the light."""
+        if cmd == "03" and not self._fault_now():
+            return []
+        return self.status.codes[cmd]
 
     def _mode09(self, cmd):
         """SYNTHETIC J1979 reply. The headers-off numbered-line format is not modelled (the firmware sets ATH1 first)."""
@@ -534,7 +589,10 @@ async def main(args):
             out.flush()
 
     seed = args.seed if args.seed is not None else random.SystemRandom().randrange(2 ** 32)
-    sim = Simulator(seed, mode09=not args.no_mode09, uds=args.uds_test_data)
+    split = lambda text: [c.strip().upper() for c in text.split(",") if c.strip()] if text else []
+    status = Status(stored=split(args.stored), pending=split(args.pending), permanent=split(args.permanent),
+                    mil=args.mil_on, after_s=args.mil_after, no_data=split(args.no_data), fuel=args.fuel_status)
+    sim = Simulator(seed, mode09=not args.no_mode09, uds=args.uds_test_data, status=status)
     log("sim start seed=%d argv=%s" % (seed, sys.argv[1:]))
     adapter = Adapter(sim, log)
     tick = asyncio.create_task(ticker(sim))
@@ -574,6 +632,15 @@ if __name__ == "__main__":
 
     p.add_argument("--uds-test-data", action="store_true",
                    help="answer service 0x22 with SYNTHETIC test data (not the bike's identifiers)")
+    p.add_argument("--stored", help="SYNTHETIC stored codes for Mode 03 and the 0101 count, e.g. P0133,P0171")
+    p.add_argument("--pending", help="SYNTHETIC pending codes for Mode 07")
+    p.add_argument("--permanent", help="SYNTHETIC permanent codes for Mode 0A")
+    p.add_argument("--mil-on", action="store_true", help="0101 reports the warning light on")
+    p.add_argument("--mil-after", type=int, default=0, metavar="S",
+                   help="the light and the stored codes appear S seconds after start (default 0: from the start)")
+    p.add_argument("--no-data", help="commands that answer NO DATA, e.g. 0101,0A")
+    p.add_argument("--fuel-status", default="0200", metavar="HEX",
+                   help="the 0103 payload, two bytes (default 0200; 2100 is the bike's 2026-12-10 reply)")
     p.add_argument("--stats", action="store_true", help="print the parameter table and exit")
     p.add_argument("--derive", metavar="LOG", help="print the parameter table derived from a ride log and exit")
     args = p.parse_args()

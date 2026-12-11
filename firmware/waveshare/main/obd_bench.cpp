@@ -6,11 +6,12 @@
 // `wire_requests` allowlist table of obd.hpp. Nothing here composes a command. Wi-Fi is never started.
 //
 // Every Mode 01 PID the bike advertises is polled, and the three read-only trouble-code services (03, 07, 0A) are
-// read once per link and then every 60 s. Their results go to the application, which owns the two portable stores
-// (obd_parameters.hpp, obd_dtc.hpp) behind `app_lock`. The snapshot carries a compact view of them (obd_view.hpp);
-// the recording is unchanged and the dashboard does not draw them yet. They are logged, read from the
-// application's stores: one compact line per value as it arrives ("OBD param ...", "OBD dtc ...") and a summary of
-// every parameter and code list in each status interval ("OBD sum ...").
+// read once per link, every 60 s and at once when 0101 changes (obd_acquisition.hpp). Their results go to the
+// application, which owns the two portable stores (obd_parameters.hpp, obd_dtc.hpp) behind `app_lock`. The snapshot
+// carries a compact view of them (obd_view.hpp); the recording is unchanged. The gen3 face draws the warning light,
+// the fuel system loop and the codes (mfd/bike_status.hpp). They are logged, read from the application's stores: one
+// compact line per value as it arrives ("OBD param ...", "OBD dtc ..."), a summary of every parameter and code list in
+// each status interval ("OBD sum ...") and the bike status as the face decides it, when it changes ("OBD bikestatus").
 //
 // Threads. One supervisor task owns the state machine and the link. The application is shared with the
 // LVGL task under `app_lock`; both read esp_timer inside the lock, so the application's clock is monotonic.
@@ -23,6 +24,7 @@
 #include <algorithm>
 #include <cinttypes>
 #include <cstdio>
+#include <cstring>
 #include <memory>
 #include "esp_app_desc.h"
 #include "esp_log.h"
@@ -30,6 +32,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
+#include "mfd/bike_status.hpp"
 #include "mfd/obd_acquisition.hpp"
 #include "mfd/record_format.hpp"
 #include "vgate_bench.h"
@@ -78,11 +81,11 @@ void status_line() {
              " drops_req=%" PRIu64 " late=%" PRIu64 " old_link=%" PRIu64 " unsolicited=%" PRIu64
              " write_fail=%" PRIu64 " ev_dropped=%" PRIu64 " internal=%" PRIu64 " failed_links=%u scans=%" PRIu32
              " connects=%" PRIu32 " ble_drops=%" PRIu32 " conn_fail=%" PRIu32 " stuck=%" PRIu32
-             " disc_fail=%" PRIu32 " ble_write_err=%" PRIu32 " stack_hwm=%u elf=%s",
+             " disc_fail=%" PRIu32 " ble_write_err=%" PRIu32 " dtc_triggers=%" PRIu64 " stack_hwm=%u elf=%s",
              now_ms() / 1000, obd::name(acq.state()).data(), acq.link(), acq.ecu_discovered() ? 1 : 0,
              s.timeouts, s.desyncs, s.drops_requested, s.late_replies, s.old_link_input, s.unsolicited_bytes,
              s.write_failures, s.events_dropped, s.internal_errors, acq.failed_links(), c[0], c[1], c[2], c[3],
-             c[4], c[5], c[6], unsigned(uxTaskGetStackHighWaterMark(nullptr)), elf);
+             c[4], c[5], c[6], s.dtc_triggers, unsigned(uxTaskGetStackHighWaterMark(nullptr)), elf);
     link_stat_log();  // LINKSTAT: both links, one line (link_log.h); logging only
     mfd_i2c_stat_log();  // I2CSTAT: the shared I2C bus counters (i2c_bus.h); a no-op without MFD_IMU
     xSemaphoreTake(app_lock, portMAX_DELAY);
@@ -93,6 +96,17 @@ void status_line() {
     for (auto m : {Metric::Rpm, Metric::Oil, Metric::Intake, Metric::Voltage})
         log_reading(metric_name(m), snap.telemetry[static_cast<unsigned>(m)]);
     log_reading("voltage_raw", snap.adapter_voltage_raw);
+    // Bike status as the face decides it (mfd/bike_status.hpp), logged when it changes: warning light, fuel system
+    // loop and the trouble-code summary, each with its quality, so "not read", "stale", "error" and "no codes" differ.
+    {
+        static char last_status[sizeof log_line];
+        const auto d = hmi::derive(snap);
+        status::format_status(snap.obd, status::link_of(d), log_line, sizeof log_line);
+        if (std::strcmp(log_line, last_status) != 0) {
+            std::strcpy(last_status, log_line);
+            ESP_LOGI(TAG, "OBD bikestatus %s", log_line);
+        }
+    }
     vgate_link_mem_line("periodic");
     // Summary of everything the stores hold. One line at a time, so the lock is never held across the logger.
     for (std::size_t i = 0; i < obd::param_count; ++i) {
@@ -128,8 +142,8 @@ void config_line() {
              unsigned(c.poll_oil_ms), unsigned(c.poll_intake_ms), unsigned(c.poll_voltage_ms),
              c.max_consecutive_timeouts, Telemetry::adapter_voltage_correction_v, unsigned(Telemetry::stale_ms));
     const auto store = obd::parameter_config(c);
-    ESP_LOGI(TAG, "OBD config tiers medium_ms=%u slow_ms=%u info_ms=%u dtc_ms=%u param_stale_factor=%u param_stale_floor_ms=%u",
-             unsigned(c.poll_medium_ms), unsigned(c.poll_slow_ms), unsigned(c.poll_info_ms), unsigned(c.dtc_ms),
+    ESP_LOGI(TAG, "OBD config tiers medium_ms=%u slow_ms=%u info_ms=%u status_ms=%u dtc_ms=%u param_stale_factor=%u param_stale_floor_ms=%u",
+             unsigned(c.poll_medium_ms), unsigned(c.poll_slow_ms), unsigned(c.poll_info_ms), unsigned(c.poll_status_ms), unsigned(c.dtc_ms),
              store.stale_factor, unsigned(store.min_stale_ms));
 }
 

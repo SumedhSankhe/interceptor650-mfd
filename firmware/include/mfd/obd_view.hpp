@@ -26,6 +26,12 @@
 // the codes a mode's read dropped for capacity (DtcRead::overflow); it saturates at 65535. `entries` holds the
 // first `display_capacity` of them. This view describes the stores only. Whether the link or the ECU is fresh
 // enough to trust it is decided in hmi.hpp.
+//
+// Status words (mfd/bike_status.hpp turns them into what the face draws):
+//   monitor  0101 byte A: the warning light (MIL, bit 7) and the stored-code count (bits 0-6), as stored with the
+//            store's quality (Stale derived at read time). mil and dtc_count are meaningful only while Valid.
+//   fuel     0103 bytes A and B: fuel system 1 and 2 status, raw. Meaningful only while Valid. The meaning of a raw
+//            value (J1979 defines 00, 01, 02, 04, 08 and 10; anything else is undefined) is decided in bike_status.hpp.
 #include "mfd/obd_dtc.hpp"
 #include "mfd/obd_parameters.hpp"
 #include <array>
@@ -88,9 +94,21 @@ struct CodesSummary {
     std::array<CodeEntry, display_capacity> entries{};
 };
 
+struct MonitorView {
+    Quality quality = Quality::Missing;
+    bool mil = false;
+    std::uint8_t dtc_count = 0;
+};
+struct FuelSystemView {
+    Quality quality = Quality::Missing;
+    std::uint8_t system1 = 0, system2 = 0;
+};
+
 struct ObdView {
     std::array<ParamView, param_slot_count> params;
     CodesSummary codes;
+    MonitorView monitor;
+    FuelSystemView fuel;
 
     ObdView() {
         for (std::size_t i = 0; i < param_slot_count; ++i) params[i].unit = param_slot_info[i].unit;
@@ -157,6 +175,24 @@ inline ObdView make_obd_view(const obd::ParameterStore *params, const obd::DtcSt
                 slot.value = entry->fields[0].value;
             else if (slot.quality == Quality::Valid)
                 slot.quality = Quality::Error;  // a decode that left no usable number is not a valid reading
+        }
+        if (const auto *e = params->find(0x01)) {
+            view.monitor.quality = params->quality(*e, now);
+            if (view.monitor.quality == Quality::Valid && e->raw_len >= 1) {
+                view.monitor.mil = (e->raw[0] & 0x80) != 0;
+                view.monitor.dtc_count = static_cast<std::uint8_t>(e->raw[0] & 0x7F);
+            } else if (view.monitor.quality == Quality::Valid) {
+                view.monitor.quality = Quality::Error;
+            }
+        }
+        if (const auto *e = params->find(0x03)) {
+            view.fuel.quality = params->quality(*e, now);
+            if (view.fuel.quality == Quality::Valid && e->raw_len >= 2) {
+                view.fuel.system1 = e->raw[0];
+                view.fuel.system2 = e->raw[1];
+            } else if (view.fuel.quality == Quality::Valid) {
+                view.fuel.quality = Quality::Error;
+            }
         }
     }
     if (dtcs) view.codes = make_codes_summary(*dtcs, now);

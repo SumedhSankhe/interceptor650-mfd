@@ -217,6 +217,19 @@ I (130000) i2c: I2CSTAT imu_n=16250 imu_err=0 imu_tmo=0 imu_lockfail=0 imu_max_u
 - **Touch cannot report `err` or `tmo`.** The touch controller is read by the vendor function `getTouch()`, which discards the driver's return code and makes one or two transfers per call with a 1000-tick timeout (the vendor source at the pinned commit; `CONFIG_FREERTOS_HZ` is 1000, so 1 s). For touch, `n` counts `getTouch()` calls, `max_us` is the whole call, and `err` and `tmo` print `-`. A `touch_max_us` near 1,000,000 would suggest a driver timeout; that is a reading of the number, not a count.
 - `int_st` is a read of the I2C port 0 interrupt status register (`I2C0.int_status` in the ESP-IDF register header, the masked status, read-only there) at the moment of the line, taken without the bus lock. The driver's own interrupt handler reads the same register; clearing needs a write to a different register, which the board never does. Bit 3 (`0x8`, END_DETECT) is set briefly during a normal transfer, so a single `0x8` proves nothing; the same non-zero value on several lines in a row is what to look at. `-` means it was not read.
 
+### `OBD bikestatus` (tag `obd`, when it changes, checked every 5 s; images with the OBD supervisor, including `live`)
+
+`OBD bikestatus mil=<on|off|unknown> why=<none|no_engine_data|not_read|stale|error|unsupported> count=<n|-> mil_q=<quality> loop=<unavailable|motor_off|open_cold|closed|open_load|open_fault|closed_fault|undefined> loop_why=<...> loop_raw=<HHHH> loop_q=<quality> codes=<present|none|unknown> total=<n> list=<code/service,...|->`
+
+```
+I (65000) obd: OBD bikestatus mil=off why=none count=0 mil_q=valid loop=undefined loop_why=none loop_raw=2100 loop_q=valid codes=unknown total=0 list=-
+```
+
+- The bike status as the gen3 face decides it (`firmware/include/mfd/bike_status.hpp`): the warning light and stored-code count from `0101`, fuel system 1 from `0103` (`loop_raw` is both bytes as last stored; meaningful only with `loop_q=valid`), and the trouble-code summary. The example's values are the bike's own `0101` and `0103` replies from the start of the 2026-12-10 ride; the line itself has not yet been seen in a ride log.
+- `why` says why the lamp or loop is unknown; a stale or failed value is never reported as `on`, `off` or a loop state.
+- `codes=none` only when stored, pending and permanent were all read and empty; a service that answered NO DATA, timed out or was not read keeps it `unknown`. The bike answered NO DATA for permanent codes on 2026-12-03, so expect `unknown` there.
+- The `OBD status` line carries `dtc_triggers=<n>`: how often a change of `0101` made the board re-read the codes at once.
+
 ## Rules (from the handoff)
 
 - Do not fetch a file that is still being written if you need it complete.

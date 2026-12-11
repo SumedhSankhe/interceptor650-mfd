@@ -21,6 +21,11 @@
 // When the pause runs out, rotation resumes with a fresh dwell on the current page, counted from the moment the
 // pause ended (not from the tick that noticed it). Leaving Telemetry ends the pause.
 //
+// Codes page. While trouble codes are present and known (Conditions::codes_present), the Telemetry rotation and the
+// horizontal paging gain a fourth page, Codes, after Tuning, so a rider sees the codes without a gesture. When the
+// codes go away while that page is shown, the next update moves to Health with a fresh dwell. Without codes the
+// pages and their order are exactly as before.
+//
 // Entering Telemetry from another mode starts on Health with a fresh dwell and rotation running. If the mode is
 // Codes and codes_present becomes false, the next update moves to Telemetry the same way. Mode and page are not
 // persisted across reboots: a new Navigator starts in Telemetry on Health.
@@ -29,9 +34,10 @@
 namespace mfd::gen3 {
 
 enum class Mode : std::uint8_t { Telemetry, SpeedRpm, Hybrid, Navigation, Codes };
-enum class Page : std::uint8_t { Health, Riding, Tuning };
+enum class Page : std::uint8_t { Health, Riding, Tuning, Codes };
 inline constexpr unsigned mode_count = 5;
-inline constexpr unsigned page_count = 3;
+inline constexpr unsigned page_count = 3;      // the pages always in the rotation
+inline constexpr unsigned max_page_count = 4;  // with the Codes page
 
 enum class SwipeDirection : std::uint8_t { Up, Down, Left, Right };
 
@@ -54,10 +60,16 @@ public:
     // True while manual paging has paused the telemetry rotation.
     bool paused() const { return mode_ == Mode::Telemetry && paused_; }
 
-    // Store the current conditions and apply them at `now`. Returns true if the mode or page changed.
+    // Store the current conditions and apply them at `now`. Time up to `now` is first run under the previous
+    // conditions (the rotation's page count depends on them), so the result does not depend on how often tick() ran.
+    // Returns true if the mode or page changed.
     bool set_conditions(const Conditions &conditions, std::uint64_t now) {
+        const auto before = state();
+        if (now > now_) now_ = now;
+        apply();
         conditions_ = conditions;
-        return tick(now);
+        apply();
+        return state() != before;
     }
 
     // Advance time. A `now` earlier than the last one is treated as equal to it. Returns true if the mode or page
@@ -83,8 +95,8 @@ public:
         case SwipeDirection::Left:
         case SwipeDirection::Right:
             if (mode_ != Mode::Telemetry) break;
-            page_ = static_cast<Page>((static_cast<unsigned>(page_) + (direction == SwipeDirection::Left ? 1 : page_count - 1)) %
-                                      page_count);
+            page_ = static_cast<Page>((static_cast<unsigned>(page_) + (direction == SwipeDirection::Left ? 1 : pages() - 1)) %
+                                      pages());
             paused_ = true;
             pause_until_ = now_ + resume_after_;
             break;
@@ -96,7 +108,8 @@ public:
     void tap(std::uint64_t now) { tick(now); }
 
 private:
-    unsigned state() const { return static_cast<unsigned>(mode_) * page_count + static_cast<unsigned>(page_); }
+    unsigned state() const { return static_cast<unsigned>(mode_) * max_page_count + static_cast<unsigned>(page_); }
+    unsigned pages() const { return conditions_.codes_present ? max_page_count : page_count; }
 
     Mode step_mode(int delta) const {
         int index = static_cast<int>(mode_);
@@ -118,15 +131,19 @@ private:
     void apply() {
         if (mode_ == Mode::Codes && !conditions_.codes_present) enter(Mode::Telemetry);
         if (mode_ != Mode::Telemetry) return;
+        if (page_ == Page::Codes && !conditions_.codes_present) {
+            page_ = Page::Health;
+            since_ = now_;
+        }
         if (paused_) {
             if (now_ < pause_until_) return;
             paused_ = false;
             since_ = pause_until_;  // a fresh dwell from the end of the pause
         }
-        const auto pages = (now_ - since_) / dwell_;
-        if (pages) {
-            page_ = static_cast<Page>((static_cast<std::uint64_t>(page_) + pages) % page_count);
-            since_ += pages * dwell_;
+        const auto steps = (now_ - since_) / dwell_;
+        if (steps) {
+            page_ = static_cast<Page>((static_cast<std::uint64_t>(page_) + steps) % pages());
+            since_ += steps * dwell_;
         }
     }
 

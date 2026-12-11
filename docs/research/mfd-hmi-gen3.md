@@ -207,6 +207,8 @@ The owner authorized implementing gen3 on 2026-12-03, in reviewed PRs on top of 
   - ride time starts when the engine is first seen running after boot, and shows `34:12` under an hour, `1h04` from an hour;
   - the needle averages displayable voltage readings over the last 10 s.
 
+- **Bike status (2026-12-10, proposed in a PR, not merged).** The warning light, the fuel system loop and the trouble codes are drawn on the gen3 face: a lamp in each mode's free space, the loop on the Tuning page and a Codes page in the Telemetry rotation while codes exist. This revisits "left out of the rotation" above at the owner's request. Placement, states and off-board renders: [verification-bike-status.md](../verification-bike-status.md) and `mfd-hmi-gen3/bike-status/`.
+
 Firmware today implements the gen2 record. Implementing gen3 is a feature change, and the hardware-validation freeze applies until the owner lifts it.
 
 ## Not established
