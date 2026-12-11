@@ -97,7 +97,7 @@ The explicit `rtc` console command remains available. It:
 
 The elapsed time between reception and release is added from the monotonic timer. The BLE read latency (half a round trip, not measured) is not compensated.
 
-**Console** (USB Serial/JTAG; replies start with `CTS `): `status`, `key NNNNNN`, `read`, `rtc`, `auto on|off`, `clock` (RTC state), `adv`, `noadv`, `solicit cts|ancs`, `forget` (disconnect and clear RAM bonds), `restart`. `tools/cts/bench.py PORT LOG` opens the port with DTR/RTS deasserted, timestamps every line with host UTC, writes a new private log, shows only `CTS` lines and board errors on screen (`--verbose` shows all), prints host − phone UTC for every result and generates the passkey for `key` without logging it.
+**Console** (USB Serial/JTAG; replies start with `CTS `): `status`, `key NNNNNN`, `read`, `rtc`, `auto on|off`, `clock` (RTC state), `adv`, `noadv`, `solicit cts|ancs`, `pair` (start pairing on the current link, one time; in `live` the only way to bond, after `key NNNNNN`), `forget` (disconnect and clear RAM bonds), `restart`. `tools/cts/bench.py PORT LOG` opens the port with DTR/RTS deasserted, timestamps every line with host UTC, writes a new private log, shows only `CTS` lines and board errors on screen (`--verbose` shows all), prints host − phone UTC for every result and generates the passkey for `key` without logging it.
 
 **Privacy.** The firmware and tool never print peer addresses, the passkey or the phone's name. The iPhone's model and name are not needed; record only the iOS version. Keep logs outside the checkout.
 
