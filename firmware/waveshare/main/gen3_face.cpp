@@ -465,7 +465,8 @@ constexpr int alert_margin = 8;  // text stays this far inside the circle it is 
 constexpr int alert_telemetry_icon_top = 124, alert_telemetry_sender_top = 244, alert_telemetry_more_top = 296;
 constexpr int alert_speed_icon_top = 100, alert_speed_sender_top = 208, alert_speed_more_top = 258;
 constexpr int alert_speed_radius = arc_r_outer - arc_width - 6;  // inside the RPM ring
-constexpr int alert_hybrid_icon_top = 282, alert_hybrid_sender_top = 352, alert_hybrid_more_top = 396;
+// The warning lamp keeps its place on the rule's row (y 268 to 296), so the stack starts below it.
+constexpr int alert_hybrid_icon_top = 302, alert_hybrid_sender_top = 368, alert_hybrid_more_top = 410;
 constexpr int alert_nav_row_top = 367, alert_nav_row_top_more = 346, alert_nav_more_top = 388, alert_nav_gap = 10;
 constexpr int alert_sender_lh = 40, alert_more_lh = 28;
 
@@ -1097,7 +1098,8 @@ void draw_hybrid(const ApplicationSnapshot &s, const hmi::Derived &d, g3::Guidan
         }
     }
 #ifdef MFD_PHONE_ALERTS
-    if (alert) {  // a phone alert covers the whole lower half: rule, warning lamp, oil and battery, bottom line
+    if (alert) {  // a phone alert covers the lower half (rule, oil and battery, bottom line); the warning lamp stays
+        draw_hybrid_lamp(lamp, p);
         draw_alert_hybrid(*alert, p);
         return;
     }
@@ -1204,7 +1206,10 @@ void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const 
             break;
         case g3::Mode::Hybrid: draw_hybrid(s, d, view, extras, lamp, p, &*alert); break;
         case g3::Mode::Telemetry:
-        case g3::Mode::Codes: draw_alert_takeover(*alert, p); break;
+        case g3::Mode::Codes:  // the status row (warning lamp, or the ECU chip) stays under the takeover
+            draw_alert_takeover(*alert, p);
+            draw_status_row(s, d, nav.mode() == g3::Mode::Telemetry ? nav.page() : g3::Page::Health, p);
+            break;
         }
         text(gen2_face_clock_text(s), &gen3_l30, centre, clock_top, clock_lh, p.primary);
         draw_footer(options, p);

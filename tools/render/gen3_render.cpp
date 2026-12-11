@@ -191,5 +191,35 @@ int main() {
     source.poll(face, 80000);
     shot("alert-speed-no-name", base(80500), 80500);
     shot("speed-after-alert", base(90000), 90000);
+
+    // The warning lamp stays visible under an alert in every mode (owner, 2026-12-11): the light is on in these.
+    alerts::MockAlertSource lamp_source({
+        {100000, false, App::WhatsApp, "Alex Rider", 11},
+        {111000, false, App::IMessage, "Sam Doe", 12},
+        {121000, false, App::Teams, "Priya Nair", 13},
+        {131000, false, App::WhatsApp, "Lee", 14},
+        {141000, false, App::IMessage, "Sam Doe", 15},
+        {151000, false, App::IMessage, "Sam Doe", 16},
+    });
+    lamp_source.poll(face, 100000);
+    shot("alert-speed-lamp-on", light_on(100500), 100500);
+    gen3_face_swipe(SwipeDirection::Up, 110000);  // Hybrid
+    lamp_source.poll(face, 111000);
+    shot("alert-hybrid-lamp-on", light_on(111500), 111500);
+    gen3_face_swipe(SwipeDirection::Up, 120000);  // Navigation
+    lamp_source.poll(face, 121000);
+    shot("alert-navigation-lamp-on", light_on(121500), 121500);
+    gen3_face_swipe(SwipeDirection::Up, 130000);  // Codes
+    lamp_source.poll(face, 131000);
+    shot("alert-codes-lamp-on", light_on(131500), 131500);
+    gen3_face_swipe(SwipeDirection::Up, 140000);  // Telemetry
+    lamp_source.poll(face, 141000);
+    shot("alert-telemetry-lamp-on", light_on(141500), 141500);
+    {
+        auto s = light_on(151000);  // the ECU chip stands in for the lamp when engine data is lost
+        s.ecu_connected = false;
+        lamp_source.poll(face, 151000);
+        shot("alert-telemetry-ecu-lost", s, 151500);
+    }
     return 0;
 }
