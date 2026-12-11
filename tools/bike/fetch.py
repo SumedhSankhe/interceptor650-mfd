@@ -3,6 +3,7 @@
     python3 tools/bike/fetch.py            # every log not yet downloaded, into ~/mfd-private/card/
     python3 tools/bike/fetch.py --latest   # only the newest log: its LOGnnnnn.TXT and LOGnnnnn.IMU, if both exist
     python3 tools/bike/fetch.py --all      # every log again, overwriting local copies of the same boot
+    python3 tools/bike/fetch.py --coredumps   # the crash dumps the board saved to /COREDUMP, into <dest>/coredump/
 
 The board is found by its USB vendor ID (Espressif 0x303A), so no port name is needed; the port is opened without
 resetting the board. Files are saved as received: there is no size or CRC check and no retry (owner, 2026-12-08). A
@@ -19,6 +20,12 @@ before ADR-019) is treated as the same boot only if the local copy is the start 
 otherwise it is saved as LOGnnnnn-x<crc32>. A file is skipped as "already downloaded" when a saved copy has the same name
 (or its collision copy) and exactly the same size; that test cannot tell two boots of equal size apart, so use --all to
 check a card you have cleared. Never run two fetches on the same port: they take bytes from each other.
+
+--coredumps downloads the board's /COREDUMP folder instead of the logs (console commands `sd cdls` and `sd cdget`,
+read-only): CDnnnnn.BIN is the raw core dump of the boot before LOGnnnnn, CDnnnnn.TXT says which build crashed (see
+"Reading a crash dump" in docs/log-download.md). Files go to <dest>/coredump/; one already saved with the same name and
+size is skipped. They are never overwritten by a different file of the same name: a differing local copy is kept and the
+new one is saved as <name>.new (a card cleared over Wi-Fi restarts the numbers).
 
 Logs contain routes and device data: keep them private, never in the repository.
 """
@@ -79,8 +86,8 @@ class Board:
         self.serial.write(command.encode() + b"\n")
         self.serial.flush()
 
-    def list(self):
-        self.send("sd ls")
+    def list(self, coredump=False):
+        self.send("sd cdls" if coredump else "sd ls")
         files = []
         for line in self.lines(5):
             if line.startswith("SD file "):
@@ -92,8 +99,8 @@ class Board:
                 sys.exit("The board has no SD card mounted (SD log=off).")
         sys.exit("No answer to 'sd ls'. Is the board running the live image with SD logging?")
 
-    def get(self, name):
-        self.send(f"sd get {name}")
+    def get(self, name, coredump=False):
+        self.send(f"sd cdget {name}" if coredump else f"sd get {name}")
         data, started = bytearray(), False
         for line in self.lines(10):
             if line.startswith("SD get begin"):
@@ -247,15 +254,49 @@ def run(board, dest, latest=False, everything=False, say=print):
     return written
 
 
+def run_coredumps(board, dest, say=print):
+    """Download the board's /COREDUMP folder into <dest>/coredump/. Returns the paths written. Files there are written
+    once and never change, so a saved file with the same name and size is skipped; a saved file with the same name and a
+    different size is kept and the card's copy is saved beside it as <name>.new."""
+    files = board.list(coredump=True)
+    if not files:
+        say("The card has no core dumps.")
+        return []
+    out = dest / "coredump"
+    out.mkdir(parents=True, exist_ok=True)
+    say(f"{len(files)} core dump file(s) on the card; saving to {out}")
+    written = []
+    for name, size, _current in sorted(files):
+        target = out / name
+        if target.is_file():
+            if target.stat().st_size == size:
+                say(f"  {name}: already downloaded")
+                continue
+            target = out / (name + ".new")
+        data = board.get(name, coredump=True)
+        target.write_bytes(data)
+        say(f"  {name}: {len(data)} B" + (f" (saved as {target.name}: a different file of that name is kept)"
+                                         if target.name != name else ""))
+        written.append(target)
+    return written
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--latest", action="store_true", help="only the newest stem (its .TXT and .IMU)")
     parser.add_argument("--all", action="store_true", help="download every log again")
+    parser.add_argument("--coredumps", action="store_true",
+                        help="download the crash dumps in /COREDUMP into <dest>/coredump/ instead of the logs")
     parser.add_argument("--dest", type=Path, default=DEST, help=f"where to save (default {DEST})")
     args = parser.parse_args(argv)
 
     port = find_port()
     print(f"Board on {port}")
+    if args.coredumps:
+        if args.latest or args.all:
+            parser.error("--coredumps cannot be combined with --latest or --all")
+        run_coredumps(Board(port), args.dest)
+        return 0
     run(Board(port), args.dest, latest=args.latest, everything=args.all)
     return 0
 
