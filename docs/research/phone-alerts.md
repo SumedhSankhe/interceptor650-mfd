@@ -308,9 +308,9 @@ The owner's suggested rule held against the log, with one change: the "same app"
 5. **Clearing.** A counted notification that is Removed and not replaced within `MFD_MISSED_SETTLE_MS` leaves the count. The observed gap in the churn is 1 ms, so 2 s cannot confuse a replacement with a removal. **Consequence: the badge lags the phone's clearing by about 2 s, plus up to 1 s for the render.** The count is in RAM only: power-off clears it.
 6. **Capacity.** 16 calls are tracked; beyond that they are still counted but can only clear at power-off. The badge shows the count up to 9 and "9+" above that (`MFD_MISSED_BADGE_CAP`, `missed_badge()`).
 
-### Link loss: the counted calls stay (decision, to confirm)
+### Link loss: the count resets (owner decision, 2026-12-11)
 
-The owner named removal and power-off as the only things that clear the count, so a lost link (or a Service Changed resubscription) keeps it. Consequences, stated plainly: after a reconnect the phone resends its notifications as PreExisting, and a new connection numbers UIDs from 0 again (the Stage 0 capture shows uid 0, 1, 2 after a reconnect), so a counted call can no longer be matched to its notification. **If the phone clears a missed call while the link is down, or after a reconnect, the badge stays until power-off.** A removal already in progress at the loss is taken as done; a ringing call and a pending miss are dropped (they can no longer be followed). The alternative, resetting on link loss, would drop real misses on every Bluetooth blip; it is one line in `mfd_missed_link_lost` if the owner prefers it. A related limit: a call that ends in the 2 s before the link drops is lost.
+**Owner decision, 2026-12-11: a lost link (or a Service Changed resubscription) resets the count to 0.** The first version of this stage kept the count; the owner chose the reset. Reason: after a reconnect the phone resends its notifications as PreExisting, and a new connection numbers UIDs from 0 again (the Stage 0 capture shows uid 0, 1, 2 after a reconnect), so a kept call could never be matched to its removal and would sit on the badge until power-off. **Trade-off the owner accepted: a dropout wipes missed calls the rider has not yet seen on the board**, even though the phone still lists them. Calls missed after the reconnect count again. A ringing call and a pending miss are dropped too. A related limit: a call that ends in the 2 s before the link drops is lost. The change is `mfd_missed_link_lost()` calling `mfd_missed_reset()`.
 
 ### Where it runs
 
@@ -349,28 +349,27 @@ Commands from the repository root in Git Bash, Docker Desktop on Windows, as for
 | `firmware/build.sh live-alerts` | built, exit 0; no warning from the changed files (the `draw_speed` unused-function warning is the one `live` also has) |
 | `firmware/build.sh live` | built, exit 0; app **2,972,480 B, identical to Stage 2**; the same four warnings |
 
-What the new host tests cover (`phone_alert_text_test.cpp`, `phone_alert_test.cpp`): one count for a regular missed call at the bench timing (30 ms); one for a WhatsApp missed call through ten 1.5 s Removed-and-re-Added swaps (120 ms first); two separate calls make two, including two churning notifications at once; PreExisting calls and misses never count, a call that rings inside the quiet window does not count, a category 2 inside the quiet window does not count, and a miss with no ringing call before it does not count; an answered call (Removed with no category 2) counts nothing, and the match window is half open (one millisecond inside counts, exactly 2 s does not); clear on removal at exactly the settle time, a double removal and an unknown UID change nothing, the count comes back for a later call; link loss keeps the count, a new connection's UID 2 does not match the old one, a removal in progress is taken as done, a ringing call and a pending end are dropped, power-off clears everything; more calls than entries are still counted; the badge text for 0, 1, 2, 9, 10 and a huge count ("9+"); and the badge is independent of the alert model.
+What the new host tests cover (`phone_alert_text_test.cpp`, `phone_alert_test.cpp`): one count for a regular missed call at the bench timing (30 ms); one for a WhatsApp missed call through ten 1.5 s Removed-and-re-Added swaps (120 ms first); two separate calls make two, including two churning notifications at once; PreExisting calls and misses never count, a call that rings inside the quiet window does not count, a category 2 inside the quiet window does not count, and a miss with no ringing call before it does not count; an answered call (Removed with no category 2) counts nothing, and the match window is half open (one millisecond inside counts, exactly 2 s does not); clear on removal at exactly the settle time, a double removal and an unknown UID change nothing, the count comes back for a later call; link loss resets the count to 0, a new connection's UID 2 changes nothing, calls missed after the reconnect count again (and a second drop wipes them), a removal in progress, a ringing call and a pending end are dropped, power-off clears everything; more calls than entries are still counted; the badge text for 0, 1, 2, 9, 10 and a huge count ("9+"); and the badge is independent of the alert model.
 
 ### Image sizes, Stage 3
 
 | | `live` | `live-alerts` Stage 2 | `live-alerts` Stage 3 |
 |---|---|---|---|
-| App image | 2,972,480 B | 3,118,608 B | **3,119,728 B** (+1,120 B) |
-| Free in the 3 MiB factory slot (3,145,728 B) | 173,248 B | 27,120 B | 26,000 B |
-| Free in the 4 MiB `ota_2` slot (4,194,304 B) | | 1,075,696 B | **1,074,576 B** |
+| App image | 2,972,480 B | 3,118,608 B | **3,119,696 B** (+1,088 B) |
+| Free in the 3 MiB factory slot (3,145,728 B) | 173,248 B | 27,120 B | 26,032 B |
+| Free in the 4 MiB `ota_2` slot (4,194,304 B) | | 1,075,696 B | **1,074,608 B** |
 
 ### Stage 3 not verified
 
 - **Board run: not done.** The bench test needs the owner present (procedure above: `ota_2`, restore at the end, boot ELF `f47add505f41…`). To run: missed calls from WhatsApp Desktop (Business account) to the regular WhatsApp account, and a regular call if possible. Check the count is right for each (one per call, not one per re-add), that it clears about 2 s after the missed call is cleared on the phone, that two calls count two, that a reboot with missed calls still on the phone does not bring the badge back, and what a call answered or declined on the phone does (expected: nothing counted).
 - Whether the phone removes a missed-call notification when the call history is viewed, and when iOS removes it by itself (the 188.4 s removal is unexplained).
 - Teams missed calls (not observed), declined calls (the notification sequence is not known), and a missed call while the phone is locked versus unlocked.
-- Link loss: kept count, and the stale badge after a reconnect, on the board.
+- Link loss: the reset, and counting again after the reconnect, on the board.
 - The badge on the panel: judged in the render only; its visibility against the real panel and in daylight is not known.
 
 ### Open questions, Stage 3
 
-- **Link loss keeps the count** (above): confirm, or reset it.
-- **The 2 s lag** between the phone clearing a missed call and the badge clearing.
+- **The 2 s lag** between the phone clearing a missed call and the badge clearing (owner has not objected).
 - **Badge size and place** after seeing it on the panel; the 12-hour clock has no place.
 
 ## Open questions for the owner

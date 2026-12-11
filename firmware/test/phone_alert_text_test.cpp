@@ -437,18 +437,25 @@ void test_missed_link_loss() {
     x.end(3500, 4);   // its end is a pending one when the link drops
     mfd_missed_link_lost(&x.m, 3600);
     x.miss(3620, 5);  // not counted: its call end was dropped
-    assert(x.n(3700) == 1);  // the earlier call stays counted (decision: only removal and power-off clear it)
-    // the new connection numbers uids from 0 again: a removal of uid 2 there is another notification and must not match
+    assert(x.n(3600) == 0 && x.n(3700) == 0);  // owner decision: link loss resets the count to 0
+    // the new connection numbers uids from 0 again: a removal of uid 2 there is another notification and changes nothing
     x.gone(8000, 2);
-    assert(x.n(20000) == 1);
-    // a miss on the new connection counts normally and clears normally
+    assert(x.n(20000) == 0);
+    // calls missed after the reconnect count again, and clear normally
     x.ring(30000, 0);
     x.end(31000, 0);
     x.miss(31030, 1);
-    assert(x.n(31030) == 2);
-    x.gone(32000, 1);
-    assert(x.n(32000 + MFD_MISSED_SETTLE_MS) == 1);
-    // a removal in progress at link loss is taken as done
+    assert(x.n(31030) == 1);
+    x.ring(40000, 2);
+    x.end(41000, 2);
+    x.miss(41030, 3);
+    assert(x.n(41030) == 2);
+    x.gone(42000, 1);
+    assert(x.n(42000 + MFD_MISSED_SETTLE_MS) == 1);
+    // a second drop wipes those too
+    mfd_missed_link_lost(&x.m, 50000);
+    assert(x.n(50000) == 0);
+    // a removal in progress at link loss is gone too
     Missed y;
     y.ring(1, 1);
     y.end(2, 1);
@@ -456,7 +463,7 @@ void test_missed_link_loss() {
     y.gone(1000, 2);
     mfd_missed_link_lost(&y.m, 1100);
     assert(y.n(1100) == 0);
-    // power-off clears everything, orphans included
+    // power-off clears everything
     mfd_missed_reset(&x.m);
     assert(x.n(100000) == 0);
 }

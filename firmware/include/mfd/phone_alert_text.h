@@ -148,10 +148,10 @@ static inline enum mfd_ancs_action mfd_ancs_event_action_quiet(struct mfd_ancs_q
 // (answered, or declined) counts nothing. The notification's app is not part of the rule: the event carries none, and the
 // log does not need it.
 //
-// Link loss (also a Service Changed resubscription): the counted calls stay, because the owner named only removal and
-// power-off as clearing. Their uids belong to the lost connection (a new connection numbers from 0 again, bench), so the
-// phone removing them later cannot be matched: they leave the count only at power-off. A removal already in progress is
-// taken as done. A ringing call or a pending end is dropped: it can no longer be followed to a miss.
+// Link loss (also a Service Changed resubscription) resets the count to 0 (owner decision, 2026-12-11). The uids belong to
+// the lost connection (a new connection numbers from 0 again, bench) and the phone's notifications come back PreExisting,
+// so a counted call could never be matched to its removal. Accepted trade-off: a dropout wipes missed calls the rider has
+// not seen on the board. Ringing calls and pending ends are dropped too. Calls missed after the reconnect count again.
 #define MFD_MISSED_MATCH_MS 2000u   // max gap from a ringing call's end to its category 2 Added (observed 30 and 120 ms)
 #define MFD_MISSED_SETTLE_MS 2000u  // a removed notification not re-added within this is gone (churn gap observed: 1 ms)
 #define MFD_MISSED_MAX 16           // tracked missed calls; more are counted but can only clear at power-off
@@ -163,7 +163,6 @@ struct mfd_missed_entry {
     uint64_t removed_ms;
     uint8_t used;
     uint8_t removed;  // the phone removed it at removed_ms; gone for good MFD_MISSED_SETTLE_MS later unless replaced
-    uint8_t orphan;   // its connection was lost: a uid can no longer be matched to it
 };
 
 struct mfd_missed {
@@ -235,7 +234,6 @@ static inline void mfd_missed_event(struct mfd_missed *m, uint64_t now_ms, uint8
                         m->entry[i].used = 1;
                         m->entry[i].uid = uid;
                         m->entry[i].removed = 0;
-                        m->entry[i].orphan = 0;
                         m->entry[i].removed_ms = 0;
                         return;
                     }
@@ -246,7 +244,7 @@ static inline void mfd_missed_event(struct mfd_missed *m, uint64_t now_ms, uint8
             // The phone replacing a counted notification (removed, then added with a new uid): the newest removal takes it.
             int best = -1;
             for (unsigned i = 0; i < MFD_MISSED_MAX; ++i)
-                if (m->entry[i].used && m->entry[i].removed && !m->entry[i].orphan &&
+                if (m->entry[i].used && m->entry[i].removed &&
                     (best < 0 || m->entry[i].removed_ms >= m->entry[best].removed_ms))
                     best = (int)i;
             if (best >= 0) {
@@ -272,7 +270,7 @@ static inline void mfd_missed_event(struct mfd_missed *m, uint64_t now_ms, uint8
             }
         } else if (category == MFD_ANCS_CAT_MISSED_CALL) {
             for (unsigned i = 0; i < MFD_MISSED_MAX; ++i)
-                if (m->entry[i].used && !m->entry[i].orphan && !m->entry[i].removed && m->entry[i].uid == uid) {
+                if (m->entry[i].used && !m->entry[i].removed && m->entry[i].uid == uid) {
                     m->entry[i].removed = 1;
                     m->entry[i].removed_ms = now_ms;
                     break;
@@ -281,19 +279,10 @@ static inline void mfd_missed_event(struct mfd_missed *m, uint64_t now_ms, uint8
     }
 }
 
-// The phone link was lost or the subscription restarted: see "Link loss" above.
+// The phone link was lost or the subscription restarted: the count resets, see "Link loss" above.
 static inline void mfd_missed_link_lost(struct mfd_missed *m, uint64_t now_ms) {
     (void)now_ms;
-    m->ringing_count = 0;
-    m->ended_count = 0;
-    for (unsigned i = 0; i < MFD_MISSED_MAX; ++i) {
-        if (!m->entry[i].used)
-            continue;
-        if (m->entry[i].removed)
-            m->entry[i].used = 0;  // the phone had removed it: done
-        else
-            m->entry[i].orphan = 1;
-    }
+    mfd_missed_reset(m);
 }
 
 // The badge text for a count: "" for none, "1" to "9", "9+" above the cap. `out` holds at least 3 bytes.
