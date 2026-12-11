@@ -51,6 +51,7 @@ jobs:
         run: |
           python3 -m unittest discover -s tools/ble -p "test_*.py"
           python3 -m unittest discover -s tools/bike -p "test_*.py"
+          python3 -m unittest discover -s tools/coredump -p "test_*.py"
       - name: Test the identifier scanner tools (#130)
         run: |
           python3 -m unittest discover -s tools/scanner -p "test_*.py"

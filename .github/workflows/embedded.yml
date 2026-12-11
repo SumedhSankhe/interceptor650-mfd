@@ -77,6 +77,7 @@ jobs:
           python3 -m unittest discover -s tools/rtc
           python3 -m unittest discover -s tools/cts
           python3 -m unittest discover -s tools/bike
+          python3 -m unittest discover -s tools/coredump
       - name: Test BLE bench protocol
         run: |
           python3 -m unittest discover -s tools/ble
