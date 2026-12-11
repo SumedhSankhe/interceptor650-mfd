@@ -6,6 +6,11 @@ One line per boot log written by tools/ribbon_board_capture.py: the animation li
 internal heap lifetime minimum / largest block / PSRAM minimum from the "mfd: step=" lines (every 0.5 s), the first
 valid OBD reading and OBD link-up (device uptime, ms), and any fault-looking line. Times are device uptime (the "I (ms)"
 prefix or *_us fields), so they are measured from reset, not from the host.
+
+Logs from the unified link lines onward (docs/log-download.md, "Link and bus lines") also give, from the "LINK src=..."
+and "LINKSTAT" lines: link_phone_connected_ms and link_obd_ready_ms (first such event, device uptime from the "I (ms)"
+prefix), link_disconnects (phone/obd counts of "ev=disconnect" events) and the last LINKSTAT counters. Older logs lack
+those lines; their keys are then left out, and everything above is read as before.
 """
 import re
 import sys
@@ -18,8 +23,8 @@ def first(rx, text, group=1, cast=int):
     return cast(m.group(group)) if m else None
 
 
-for path in sys.argv[1:]:
-    text = open(path, errors="replace").read()
+def summarize(text):
+    """The summary fields of one log text, as a dict."""
     r = {}
     m = re.search(r"startup animation: complete=(\d) frames=(\d+)/(\d+) late=(\d+) slip_us=(-?\d+) total_us=(\d+)", text)
     if m:
@@ -58,5 +63,30 @@ for path in sys.argv[1:]:
     pod = re.search(r"POD state t_us=(\d+) what=(?!adv|error)\w+", text)
     r["pod_link_ms"] = int(pod[1]) // 1000 if pod else None
     r["faults"] = [l.strip()[:120] for l in text.splitlines() if FAULT.search(l)][:3]
-    print(f"== {path}")
-    print("  " + " ".join(f"{k}={v}" for k, v in r.items()))
+    ms = lambda rx: (lambda m: int(m[1]) if m else None)(re.search(rx, text))
+    phone_up = ms(r"I \((\d+)\) link: LINK src=phone ev=connected\b")
+    obd_up = ms(r"I \((\d+)\) link: LINK src=obd ev=ready\b")
+    if phone_up is not None:
+        r["link_phone_connected_ms"] = phone_up
+    if obd_up is not None:
+        r["link_obd_ready_ms"] = obd_up
+    disc = {src: len(re.findall(rf"LINK src={src} ev=disconnect\b", text)) for src in ("phone", "obd")}
+    if any(disc.values()):
+        r["link_disconnects"] = f"phone={disc['phone']} obd={disc['obd']}"
+    stats = re.findall(r"LINKSTAT (.*)", text)
+    if stats:
+        last = dict(re.findall(r"(\w+)=(\S+)", stats[-1]))
+        r["linkstat"] = " ".join(f"{k}={last[k]}" for k in ("phone", "phone_rx", "phone_disconnects", "obd", "obd_rx",
+                                                           "obd_disconnects") if k in last)
+    return r
+
+
+def main(argv):
+    for path in argv:
+        r = summarize(open(path, errors="replace").read())
+        print(f"== {path}")
+        print("  " + " ".join(f"{k}={v}" for k, v in r.items()))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

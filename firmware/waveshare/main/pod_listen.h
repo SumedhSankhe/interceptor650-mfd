@@ -24,7 +24,8 @@ void pod_init(void);                                   // after ble_svc_gatt_ini
 const ble_uuid128_t *pod_service_uuid(void);           // for the advertisement
 void pod_on_adv(const char *detail);                   // advertising (re)started
 void pod_on_connect(uint16_t conn_handle);
-void pod_on_disconnect(void);
+#define POD_REASON_HOST_RESET (-1)                    // no BLE disconnect reason: the host was reset
+void pod_on_disconnect(int reason);                    // BLE disconnect reason (BLE_HS_HCI_ERR form), or POD_REASON_HOST_RESET
 void pod_on_service_changed(void);
 void pod_on_phone_idle(void);                          // CTS and ANCS clients have no procedure in flight
 bool pod_busy(void);                                   // phone-service discovery in flight

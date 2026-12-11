@@ -276,6 +276,10 @@ if(MFD_OBD_PHONE)
     # partition table (firmware/waveshare/partitions.csv); without the scanner slot the command refuses.
     target_sources(${COMPONENT_LIB} PRIVATE boot_switch.c)
 endif()
+# link_log.cpp: the unified LINK / LINKSTAT lines (docs/log-download.md), used by the adapter link layer and the pod listener.
+if(MFD_VGATE_BENCH OR MFD_VGATE_CTS_BENCH OR MFD_OBD_BENCH OR MFD_OBD_PHONE)
+    target_sources(${COMPONENT_LIB} PRIVATE link_log.cpp)
+endif()
 if(MFD_SCANNER AND (NOT MFD_OBD_PHONE OR NOT MFD_SD_LOG))
     message(FATAL_ERROR "MFD_SCANNER is a variant of the live image (MFD_OBD_PHONE) and needs MFD_SD_LOG")
 endif()
@@ -351,7 +355,7 @@ endif()
 #     those calls are inline no-ops and the image is unchanged.
 #   MFD_IMU_LOG=ON: write the raw samples to the SD card as LOGnnnnn.IMU (imu_log_task.cpp); needs MFD_IMU and MFD_SD_LOG.
 if(MFD_IMU)
-    target_sources(${COMPONENT_LIB} PRIVATE i2c_bus.c imu_task.cpp)
+    target_sources(${COMPONENT_LIB} PRIVATE i2c_bus.c i2c_stat.cpp imu_task.cpp)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_IMU=1)
 endif()
 if(MFD_IMU_LOG)

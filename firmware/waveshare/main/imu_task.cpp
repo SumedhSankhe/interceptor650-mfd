@@ -44,16 +44,30 @@ std::atomic<int> probe_state{ImuProbePending};
 class EspBus final : public Bus {
 public:
     bool read(std::uint8_t address, std::uint8_t reg_, std::uint8_t *out, std::size_t length) override {
-        if (!mfd_i2c_lock(bus_wait_ms)) return false;
+        const std::uint32_t t_wait = mfd_i2c_now_us();
+        if (!mfd_i2c_lock(bus_wait_ms)) {
+            mfd_i2c_stat_lock_fail(MFD_I2C_IMU, mfd_i2c_now_us() - t_wait);
+            return false;
+        }
+        const std::uint32_t t0 = mfd_i2c_now_us();
         const esp_err_t e = i2c_master_write_read_device(port, address, &reg_, 1, out, length, transfer_timeout);
+        const std::uint32_t t1 = mfd_i2c_now_us();
         mfd_i2c_unlock();
+        mfd_i2c_stat_transfer(MFD_I2C_IMU, mfd_i2c_outcome(e), t1 - t0, t0 - t_wait);  // counters only (i2c_bus.h)
         return e == ESP_OK;
     }
     bool write(std::uint8_t address, std::uint8_t reg_, std::uint8_t value) override {
         const std::uint8_t data[]{reg_, value};
-        if (!mfd_i2c_lock(bus_wait_ms)) return false;
+        const std::uint32_t t_wait = mfd_i2c_now_us();
+        if (!mfd_i2c_lock(bus_wait_ms)) {
+            mfd_i2c_stat_lock_fail(MFD_I2C_IMU, mfd_i2c_now_us() - t_wait);
+            return false;
+        }
+        const std::uint32_t t0 = mfd_i2c_now_us();
         const esp_err_t e = i2c_master_write_to_device(port, address, data, sizeof(data), transfer_timeout);
+        const std::uint32_t t1 = mfd_i2c_now_us();
         mfd_i2c_unlock();
+        mfd_i2c_stat_transfer(MFD_I2C_IMU, mfd_i2c_outcome(e), t1 - t0, t0 - t_wait);
         return e == ESP_OK;
     }
     void delay_ms(unsigned ms) override { vTaskDelay(pdMS_TO_TICKS(ms) ? pdMS_TO_TICKS(ms) : 1); }

@@ -308,9 +308,17 @@ static void example_lvgl_touch_cb(lv_indev_drv_t *drv, lv_indev_data_t *data)
 #endif
     // The shared bus (i2c_bus.h): a no-op without MFD_IMU. On a timeout this poll reports "released".
     uint8_t win = 0;
+    // Counters only (i2c_bus.h): getTouch() is vendor code that discards the driver's return code, so the outcome of
+    // its one or two transfers is not observable here (MFD_I2C_UNKNOWN); the time covers the whole call.
+    const uint32_t t_wait = mfd_i2c_now_us();
     if (mfd_i2c_lock(20)) {
+        const uint32_t t0 = mfd_i2c_now_us();
         win = getTouch(&tp_x,&tp_y);
+        const uint32_t t1 = mfd_i2c_now_us();
         mfd_i2c_unlock();
+        mfd_i2c_stat_transfer(MFD_I2C_TOUCH, MFD_I2C_UNKNOWN, t1 - t0, t0 - t_wait);
+    } else {
+        mfd_i2c_stat_lock_fail(MFD_I2C_TOUCH, mfd_i2c_now_us() - t_wait);
     }
 #ifdef MFD_BLE_DUAL
     dual_touch_sample(esp_timer_get_time() - touch_begin, win);

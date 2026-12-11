@@ -17,6 +17,8 @@
 // Link ids: the state machine uses the link layer's ready generation. The application's ECU link is
 // opened at link up (Application::set_ecu) and events are re-tagged with its generation before ingest.
 #include "obd_bench.hpp"
+#include "i2c_bus.h"
+#include "link_log.h"
 
 #include <algorithm>
 #include <cinttypes>
@@ -81,6 +83,8 @@ void status_line() {
              s.timeouts, s.desyncs, s.drops_requested, s.late_replies, s.old_link_input, s.unsolicited_bytes,
              s.write_failures, s.events_dropped, s.internal_errors, acq.failed_links(), c[0], c[1], c[2], c[3],
              c[4], c[5], c[6], unsigned(uxTaskGetStackHighWaterMark(nullptr)), elf);
+    link_stat_log();  // LINKSTAT: both links, one line (link_log.h); logging only
+    mfd_i2c_stat_log();  // I2CSTAT: the shared I2C bus counters (i2c_bus.h); a no-op without MFD_IMU
     xSemaphoreTake(app_lock, portMAX_DELAY);
     app->tick(now_ms());
     app->publish();
@@ -168,6 +172,7 @@ void supervisor(void *) {
         char text[256];
         int64_t at_us = 0;
         if (current && vgate_link_take_reply(text, sizeof text, &at_us)) {
+            link_note_aux(LINK_OBD);  // the adapter answered (whatever the text): LINKSTAT obd_adapter_age_ms
             const auto at = std::max(std::uint64_t(at_us / 1000), now);
             acq.notify(current, obd::View(text), at);
             now = at;
@@ -205,6 +210,7 @@ void supervisor(void *) {
                 locked = true;
             }
             const bool ok = app->ingest(event, std::max(now_ms(), now));
+            if (ok && event.reading.value && event.reading.source == Source::Ecu) link_note_rx(LINK_OBD);  // an ECU value the application accepted (not the adapter voltage)
             ESP_LOGI(TAG, "OBD ev m=%s q=%s src=%s v=%.3f at=%" PRIu64 " ok=%d", metric_name(event.metric),
                      mfd::name(event.reading.quality).data(),
                      mfd::name(event.reading.source).data(),
@@ -220,6 +226,7 @@ void supervisor(void *) {
             pe->link = app_ecu_link;
             xSemaphoreTake(app_lock, portMAX_DELAY);
             const bool ok = app->ingest(*pe, std::max(now_ms(), now));
+            if (ok) link_note_rx(LINK_OBD);
             const auto *params = app->parameters();
             const auto *entry = params ? params->find(pe->pid) : nullptr;
             if (entry) obd::format_parameter(*params, *entry, std::max(now_ms(), now), log_line, sizeof log_line);

@@ -857,7 +857,7 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
         ancs_on_disconnect();
 #endif
 #ifdef MFD_POD_LISTEN
-        pod_on_disconnect();
+        pod_on_disconnect(event->disconnect.reason);
 #endif
         if (advertise)
             start_advertising(true);
@@ -975,7 +975,7 @@ static void on_reset(int reason) {
     ancs_on_disconnect();
 #endif
 #ifdef MFD_POD_LISTEN
-    pod_on_disconnect();
+    pod_on_disconnect(POD_REASON_HOST_RESET);
 #endif
 #ifdef ADV_GATE
     mfd_adv_gate_reset(&adv_gate); // every link and procedure ended; advertising restarts at the next sync

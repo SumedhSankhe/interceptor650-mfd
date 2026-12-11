@@ -131,6 +131,61 @@ Procedure (owner's bench, with the owner's agreement; the board is flashed and r
 
 Record the version, the `elf=` hash, the `CDT` lines and the decoded backtrace in the verification record. Nothing here has been run on the board by the author of this section.
 
+## Link and bus lines
+
+Three line kinds were added to the ride log to find out why a link drops or the board resets, with one format each (`key=value`, one line, explicit units, lower-case names). They are logging only: they change no link, driver, lock or timeout. The examples show the format only; they are made-up values, not measurements. Each line is written through the normal log path, so on the card it starts with the logger's `+SSSSS.mmm ` stamp and the ESP-IDF `I (ms) <tag>: ` prefix. The older `POD state`, `POD rx/tx/nav`, `CTS link=` and `VGATE link ...` lines are unchanged; the new lines are additional. [`tools/bike/summarize.py`](../tools/bike/summarize.py) reads the old and the new lines; a log without the new lines gets a note instead of the section. The line formatters are portable and host-tested ([`link_stats.hpp`](../firmware/include/mfd/link_stats.hpp), [`i2c_stats.hpp`](../firmware/include/mfd/i2c_stats.hpp)).
+
+### `LINK` (tag `link`, one per event)
+
+`LINK src=<phone|obd> ev=<event> [key=value ...]`
+
+```
+I (123456) link: LINK src=obd ev=disconnect reason=0x208
+```
+
+`src=phone` is the Royal Enfield app (Tripper pod) link; `src=obd` is the adapter link. Event names are lower case; where a pod state name had a hyphen it is an underscore.
+
+| src | ev | fields | meaning |
+|---|---|---|---|
+| phone | `connected` | | the phone connected |
+| phone | `disconnect` | `reason=0x<hex>` or `reason=host_reset` | the link ended; `host_reset` is the BLE host being reset (no reason from the radio) |
+| phone | other pod states (`adv`, `phone_service`, `pin_ok`, `pin_bad`, `phone_char`, `stale_callback`, `error`) | `detail=<text>` when there is one | the same states as the `POD state what=` lines. The PIN and the phone clock (`what=pin`, `what=time`) are never repeated |
+| obd | `connecting` | `rssi_dbm=<n> rc=<n>` | the adapter was found and a connect started |
+| obd | `connected` | | connected, GATT discovery follows (LINKSTAT state `linking`) |
+| obd | `ready` | `conn=<n>` | notifications subscribed, the link is usable (state `up`) |
+| obd | `disconnect` | `reason=0x<hex>` | the link ended |
+| obd | `drop` | `why=<text>` | the board ended the link itself (`liveness`, `discover_timeout`, `acquisition`; a refused pairing or failed discovery ends the link without this line) |
+| obd | `connect_fail`, `discover_fail`, `scan_fail`, `connect_stuck`, `discover_timeout` | `status=`, `stage=`, `rc=`, `action=` | attempts that did not complete |
+
+`reason` is the NimBLE disconnect code, `0x200` plus the HCI reason: `0x208` supervision timeout (radio lost), `0x213` remote user terminated (the phone or adapter ended it), `0x216` local host terminated (the board ended it), `0x23e` connection failed to establish.
+
+### `LINKSTAT` (tag `link`, every 5 s)
+
+`LINKSTAT phone=<state> phone_age_ms=<n|-> phone_rx=<n> phone_bad=<n> phone_connects=<n> phone_disconnects=<n> phone_last_reason=<0xH|-> obd=<state> obd_age_ms=<n|-> obd_rx=<n> obd_adapter_age_ms=<n|-> obd_connects=<n> obd_disconnects=<n> obd_last_reason=<0xH|->`
+
+```
+I (130000) link: LINKSTAT phone=up phone_age_ms=900 phone_rx=412 phone_bad=0 phone_connects=2 phone_disconnects=1 phone_last_reason=0x208 obd=up obd_age_ms=80 obd_rx=9000 obd_adapter_age_ms=40 obd_connects=1 obd_disconnects=0 obd_last_reason=-
+```
+
+- `state` is `down` (no link), `linking` (connected, not yet usable; the adapter during GATT discovery) or `up`.
+- `phone_age_ms` is the time since the last pod frame the app wrote (valid or not); `obd_age_ms` the time since the last ECU value the application accepted (telemetry or parameter, not the adapter's own voltage); `obd_adapter_age_ms` the time since the adapter last answered anything, including `NO DATA`. A `-` means none since boot. State `up` with a growing age is a quiet link; state `down` is a dead one. An adapter that answers while the ECU value age grows is a silent ECU, not a dead adapter.
+- `phone_rx` counts frames received, `phone_bad` those that failed the pod frame check; `obd_rx` counts accepted OBD values. Reconnects are `connects` minus 1. Counters are 32 bit since boot; ages come from a 32-bit millisecond clock and stay right across its wrap.
+- The line is written by the OBD supervisor task (`obd_bench.cpp`), so images without it (the `scanner` image) do not write it.
+
+### `I2CSTAT` (tag `i2c`, every 5 s, images with `MFD_IMU`, including `live`)
+
+`I2CSTAT imu_n=<n> imu_err=<n> imu_tmo=<n> imu_lockfail=<n> imu_max_us=<n> imu_wait_max_us=<n> touch_n=<n> touch_err=- touch_tmo=- touch_lockfail=<n> touch_max_us=<n> touch_wait_max_us=<n> rtc_n=<n> rtc_err=<n> rtc_tmo=<n> rtc_lockfail=<n> rtc_max_us=<n> rtc_wait_max_us=<n> int_st=0x<hex>`
+
+```
+I (130000) i2c: I2CSTAT imu_n=16250 imu_err=0 imu_tmo=0 imu_lockfail=0 imu_max_us=420 imu_wait_max_us=35 touch_n=2100 touch_err=- touch_tmo=- touch_lockfail=0 touch_max_us=950 touch_wait_max_us=1800 rtc_n=3 rtc_err=0 rtc_tmo=0 rtc_lockfail=0 rtc_max_us=700 rtc_wait_max_us=5 int_st=0x0
+```
+
+- Devices share I2C port 0: `imu` (QMI8658), `touch` (FT3168), `rtc` (PCF85063A). `n`, `err`, `tmo` and `lockfail` are cumulative since boot; ok is `n - err - tmo`.
+- `n` counts transfers issued after the bus lock was held. `tmo` counts `ESP_ERR_TIMEOUT` from the driver; `err` counts every other failure (a NACK, a bus error, an invalid state): the driver's error code is not kept, so a NACK cannot be told from the rest. `lockfail` counts bounded waits for the bus lock (`mfd_i2c_lock`) that gave up; no transfer was made.
+- `max_us` is the longest single transfer and `wait_max_us` the longest wait for the bus lock (counted also for a wait that gave up), both in microseconds since the previous `I2CSTAT` line.
+- **Touch cannot report `err` or `tmo`.** The touch controller is read by the vendor function `getTouch()`, which discards the driver's return code and makes one or two transfers per call with a 1000-tick timeout (the vendor source at the pinned commit; `CONFIG_FREERTOS_HZ` is 1000, so 1 s). For touch, `n` counts `getTouch()` calls, `max_us` is the whole call, and `err` and `tmo` print `-`. A `touch_max_us` near 1,000,000 would suggest a driver timeout; that is a reading of the number, not a count.
+- `int_st` is a read of the I2C port 0 interrupt status register (`I2C0.int_status` in the ESP-IDF register header, the masked status, read-only there) at the moment of the line, taken without the bus lock. The driver's own interrupt handler reads the same register; clearing needs a write to a different register, which the board never does. Bit 3 (`0x8`, END_DETECT) is set briefly during a normal transfer, so a single `0x8` proves nothing; the same non-zero value on several lines in a row is what to look at. `-` means it was not read.
+
 ## Rules (from the handoff)
 
 - Do not fetch a file that is still being written if you need it complete.
