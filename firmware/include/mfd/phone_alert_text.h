@@ -66,6 +66,42 @@ static inline enum mfd_ancs_action mfd_ancs_event_action(uint8_t event_id, uint8
     return MFD_ANCS_FETCH;
 }
 
+// ---- Quiet window after subscribing ---------------------------------------------------------------------------------
+// After every reconnect iOS sent one stale notification of an allowlisted app without the PreExisting flag, about 1.2 s
+// after the subscription (bench, 2026-12-11). Owner decision, 2026-12-11: for a fixed window after each completed
+// subscription the client posts no alerts. Events inside it are dropped before any attribute request and counted.
+// Accepted trade-off: a real message that arrives inside the window is lost. Removed events are not affected.
+#define MFD_ANCS_QUIET_MS 3000u  // PLACEHOLDER: from the 1.2 s observed; confirm on the bench
+
+struct mfd_ancs_quiet {
+    int armed;           // a subscription has completed on this link
+    uint64_t since_ms;   // when
+    uint32_t dropped;    // events dropped inside a window, over the life of the client
+};
+
+static inline void mfd_ancs_quiet_start(struct mfd_ancs_quiet *q, uint64_t now_ms) {
+    q->armed = 1;  // a new subscription restarts the window
+    q->since_ms = now_ms;
+}
+
+static inline void mfd_ancs_quiet_stop(struct mfd_ancs_quiet *q) { q->armed = 0; }
+
+// True while events are dropped: from the subscription up to, not including, MFD_ANCS_QUIET_MS later.
+static inline int mfd_ancs_quiet_active(const struct mfd_ancs_quiet *q, uint64_t now_ms) {
+    return q->armed && now_ms >= q->since_ms && now_ms - q->since_ms < MFD_ANCS_QUIET_MS;
+}
+
+// Decide an event with the window applied: a fetch inside the window becomes IGNORE and is counted.
+static inline enum mfd_ancs_action mfd_ancs_event_action_quiet(struct mfd_ancs_quiet *q, uint64_t now_ms, uint8_t event_id,
+                                                               uint8_t flags, uint8_t category) {
+    const enum mfd_ancs_action action = mfd_ancs_event_action(event_id, flags, category);
+    if (action == MFD_ANCS_FETCH && mfd_ancs_quiet_active(q, now_ms)) {
+        ++q->dropped;
+        return MFD_ANCS_IGNORE;
+    }
+    return action;
+}
+
 // ---- Bounded request queue --------------------------------------------------------------------------------------
 // One Control Point request is in flight at a time; the rest wait here. Full: the oldest entry is dropped and counted.
 #define MFD_ANCS_QUEUE_MAX 8

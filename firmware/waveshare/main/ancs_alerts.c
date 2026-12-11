@@ -102,11 +102,12 @@ static struct mfd_ancs_queue queue;
 static uint8_t attr[ATTR_BUF];
 static uint8_t rx[RX_CHUNK];
 static uint32_t seq_counter;
+static struct mfd_ancs_quiet quiet;  // the window after each completed subscription (phone_alert_text.h)
 static uint32_t last_posted_uid;  // the newest message handed to the face: the only one a removal can clear
 static bool last_posted_valid;
 
 // Counters, for the log lines (no personal data).
-static uint32_t n_events, n_preexisting, n_ignored, n_fetch, n_posted, n_other_app, n_timeout, n_malformed, n_removed;
+static uint32_t n_events, n_preexisting, n_ignored, n_fetch, n_posted, n_other_app, n_timeout, n_malformed, n_removed, n_quiet;
 
 static struct ble_npl_callout resp_timer, resync_timer, retry_timer;
 static enum { R_NONE, R_DISCOVER, R_SUBSCRIBE } retry_action;
@@ -375,7 +376,13 @@ static void on_notification_source(struct os_mbuf *om) {
     }
     const uint32_t uid = (uint32_t)b[4] | (uint32_t)b[5] << 8 | (uint32_t)b[6] << 16 | (uint32_t)b[7] << 24;
     ++n_events;
-    switch (mfd_ancs_event_action(b[0], b[1], b[2])) {
+    const uint32_t dropped_before = quiet.dropped;
+    const enum mfd_ancs_action action = mfd_ancs_event_action_quiet(&quiet, esp_timer_get_time() / 1000, b[0], b[1], b[2]);
+    if (!(b[1] & MFD_ANCS_FLAG_PREEXISTING)) // the backlog is only counted; every other event is logged (no names or text)
+        printf("ALERTS ns t_us=%lld ev=%u flags=0x%02x cat=%u uid=%" PRIu32 " action=%s\n", (long long)esp_timer_get_time(),
+               b[0], b[1], b[2], uid,
+               quiet.dropped != dropped_before ? "quiet" : action == MFD_ANCS_FETCH ? "fetch" : action == MFD_ANCS_REMOVED ? "removed" : "ignore");
+    switch (action) {
     case MFD_ANCS_FETCH:
         ++n_fetch;
         mfd_ancs_queue_push(&queue, uid, 1, 0);
@@ -398,7 +405,9 @@ static void on_notification_source(struct os_mbuf *om) {
         break;
     }
     default:
-        if (b[0] == MFD_ANCS_EVENT_ADDED)
+        if (quiet.dropped != dropped_before)
+            ++n_quiet;
+        else if (b[0] == MFD_ANCS_EVENT_ADDED)
             ++n_preexisting; // an Added event is ignored only for PreExisting or a call category
         else
             ++n_ignored;
@@ -437,6 +446,7 @@ static void clear_session(void) {
     mfd_ancs_queue_clear(&queue);
     memset(&parser, 0, sizeof(parser));
     last_posted_valid = false;  // UIDs belong to one connection
+    mfd_ancs_quiet_stop(&quiet);
     clear_handles();
 }
 
@@ -467,6 +477,7 @@ static int on_cccd_written(uint16_t c, const struct ble_gatt_error *error, struc
     }
     subscribed = true;
     subscribing = false;
+    mfd_ancs_quiet_start(&quiet, esp_timer_get_time() / 1000);
     subscribe_tries = 0;
     cts_on_ancs_idle();
     log_state("subscribed", "ds+ns");
@@ -641,9 +652,9 @@ void ancs_on_disconnect(void) {
     clear_session();
     if (was)
         printf("ALERTS state t_us=%lld what=unavailable detail=link-lost events=%" PRIu32 " preexisting_or_call=%" PRIu32
-               " fetched=%" PRIu32 " posted=%" PRIu32 " other_app=%" PRIu32 " removed=%" PRIu32 " timeouts=%" PRIu32
+               " quiet_dropped=%" PRIu32 " fetched=%" PRIu32 " posted=%" PRIu32 " other_app=%" PRIu32 " removed=%" PRIu32 " timeouts=%" PRIu32
                " malformed=%" PRIu32 " queue_dropped=%" PRIu32 " inbox_dropped=%" PRIu32 "\n",
-               (long long)esp_timer_get_time(), n_events, n_preexisting, n_fetch, n_posted, n_other_app, n_removed,
+               (long long)esp_timer_get_time(), n_events, n_preexisting, n_quiet, n_fetch, n_posted, n_other_app, n_removed,
                n_timeout, n_malformed, queue.dropped, inbox_dropped);
 }
 

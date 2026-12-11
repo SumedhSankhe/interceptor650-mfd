@@ -72,6 +72,41 @@ void test_reconnect_burst() {
     assert(!mfd_ancs_queue_pop(&q, &e));
 }
 
+void test_quiet_window() {
+    mfd_ancs_quiet q{};
+    const uint64_t t0 = 50000;
+    // Before any subscription nothing is quiet (and nothing can arrive).
+    assert(!mfd_ancs_quiet_active(&q, t0));
+    assert(mfd_ancs_event_action_quiet(&q, t0, 0, 0x10, 4) == MFD_ANCS_FETCH);
+    mfd_ancs_quiet_start(&q, t0);
+    assert(MFD_ANCS_QUIET_MS == 3000u);
+    // Inside the window a new notification is dropped and counted, whatever its flags (the stray one on the bench came
+    // 1.2 s after subscribing).
+    assert(mfd_ancs_event_action_quiet(&q, t0, 0, 0x10, 4) == MFD_ANCS_IGNORE && q.dropped == 1);
+    assert(mfd_ancs_event_action_quiet(&q, t0 + 1200, 0, 0x10, 4) == MFD_ANCS_IGNORE && q.dropped == 2);
+    assert(mfd_ancs_event_action_quiet(&q, t0 + MFD_ANCS_QUIET_MS - 1, 0, 0x00, 0) == MFD_ANCS_IGNORE && q.dropped == 3);
+    // At the edge and just after it the event is posted.
+    assert(!mfd_ancs_quiet_active(&q, t0 + MFD_ANCS_QUIET_MS));
+    assert(mfd_ancs_event_action_quiet(&q, t0 + MFD_ANCS_QUIET_MS, 0, 0x10, 4) == MFD_ANCS_FETCH);
+    assert(mfd_ancs_event_action_quiet(&q, t0 + MFD_ANCS_QUIET_MS + 1, 0, 0x10, 4) == MFD_ANCS_FETCH && q.dropped == 3);
+    // Events that were never fetched are not counted; Removed passes inside the window.
+    mfd_ancs_quiet_start(&q, t0 + 10000);
+    assert(mfd_ancs_event_action_quiet(&q, t0 + 10001, 0, 0x15, 4) == MFD_ANCS_IGNORE && q.dropped == 3);
+    assert(mfd_ancs_event_action_quiet(&q, t0 + 10001, 1, 0x10, 4) == MFD_ANCS_IGNORE && q.dropped == 3);
+    assert(mfd_ancs_event_action_quiet(&q, t0 + 10001, 2, 0x10, 4) == MFD_ANCS_REMOVED);
+    // A new subscription restarts the window.
+    assert(mfd_ancs_event_action_quiet(&q, t0 + 12000, 0, 0x10, 4) == MFD_ANCS_IGNORE && q.dropped == 4);  // 2 s into it
+    mfd_ancs_quiet_start(&q, t0 + 12500);                                                                   // re-subscribed
+    assert(mfd_ancs_event_action_quiet(&q, t0 + 14000, 0, 0x10, 4) == MFD_ANCS_IGNORE && q.dropped == 5);  // would be past the first
+    assert(mfd_ancs_event_action_quiet(&q, t0 + 12500 + MFD_ANCS_QUIET_MS, 0, 0x10, 4) == MFD_ANCS_FETCH);
+    // Stopping (link lost) ends it; a clock that runs backwards is not quiet.
+    mfd_ancs_quiet_start(&q, t0 + 20000);
+    mfd_ancs_quiet_stop(&q);
+    assert(!mfd_ancs_quiet_active(&q, t0 + 20001));
+    mfd_ancs_quiet_start(&q, t0 + 30000);
+    assert(!mfd_ancs_quiet_active(&q, t0 + 29000));
+}
+
 void test_queue_bounds() {
     mfd_ancs_queue q{};
     // Fill past the bound: the oldest are dropped and counted, the queue never holds more than MFD_ANCS_QUEUE_MAX.
@@ -203,6 +238,7 @@ int main() {
     test_allowlist();
     test_event_decision();
     test_reconnect_burst();
+    test_quiet_window();
     test_queue_bounds();
     test_queue_remove();
     test_clean_plain_and_marks();
