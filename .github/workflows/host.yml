@@ -99,6 +99,7 @@ jobs:
           g++ "${flags[@]}" firmware/test/imu_digest_test.cpp -o simulator/build/imu_digest_test
           g++ "${flags[@]}" firmware/test/link_stats_test.cpp -o simulator/build/link_stats_test
           g++ "${flags[@]}" firmware/test/i2c_stats_test.cpp -o simulator/build/i2c_stats_test
+          g++ "${flags[@]}" firmware/test/coredump_save_test.cpp -o simulator/build/coredump_save_test
           g++ "${flags[@]}" simulator/obd_replay.cpp -o simulator/build/obd_replay
           g++ "${flags[@]}" simulator/fixture.cpp -o simulator/build/fixture
           simulator/build/telemetry_test
@@ -134,6 +135,7 @@ jobs:
           simulator/build/imu_digest_test
           simulator/build/link_stats_test
           simulator/build/i2c_stats_test
+          simulator/build/coredump_save_test
           python3 tools/obd/test_replay.py
           python3 simulator/test_render.py
       - name: Install browser dependencies
