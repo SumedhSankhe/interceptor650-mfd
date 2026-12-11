@@ -37,6 +37,7 @@
 #define DRAIN_MS 500
 #define SYNC_MS 2000
 #define LOG_DIR SD_MOUNT_POINT "/LOGS"
+#define COREDUMP_DIR SD_MOUNT_POINT "/COREDUMP" // CDnnnnn.BIN and .TXT from coredump_save.cpp; not part of /LOGS
 
 static char *ring;
 static size_t head, tail;           // head: next write; tail: next read
@@ -47,6 +48,8 @@ static bool line_start = true;
 static int console_fd = -1;
 static volatile uint32_t dropped, written_kb;
 static char file_name[32];
+static volatile unsigned file_index;  // nnnnn of file_name, set before `active`
+static volatile int log_state;        // 0 mount pending, 1 file open, -1 logging off (written by the writer task only)
 static volatile int64_t last_sync_us;
 static volatile bool flush_req;     // sd_log_flush(): the writer drains the ring and syncs at its next pass
 static volatile bool mute_console;  // while a file is sent over USB, other output stays out of the stream
@@ -168,6 +171,7 @@ static unsigned next_index(void) {
 static void stop(const char *why) {
     capture = false;
     active = false;
+    log_state = -1;
 #ifdef MFD_HEALTH_LOG
     health_state = 2;
 #endif
@@ -203,7 +207,9 @@ static void writer(void *param) {
         stop("open-failed");
         vTaskDelete(NULL);
     }
+    file_index = index;
     active = true;
+    log_state = 1;
 #ifdef MFD_HEALTH_LOG
     health_state = 1;
 #endif
@@ -289,6 +295,15 @@ void sd_log_start(void) {
 
 bool sd_log_active(void) { return active; }
 
+// 1 and the log number (nnnnn of LOGnnnnn.TXT) once this boot's file is open; 0 while the card is still being mounted;
+// -1 when logging is off. Does not touch the health counters.
+int sd_log_ready(unsigned *index) {
+    const int st = log_state;
+    if (st == 1 && index)
+        *index = file_index;
+    return st;
+}
+
 // Asks the writer to drain the ring and sync now, and waits (up to timeout_ms) until it has. Used before a deliberate
 // restart so the last console lines (for example the maintenance entry decision) reach the card: the writer otherwise
 // drains every DRAIN_MS and syncs every SYNC_MS, and a restart 100 ms later loses everything in between.
@@ -315,6 +330,7 @@ void sd_log_status(void) {
 //   SD get begin name=<n> bytes=<size>
 //   SDB <base64 of up to 1536 bytes>    (repeated)
 //   SD get end name=<n> bytes=<sent> crc32=<hex>   (CRC-32 as zlib/binascii.crc32)
+// "sd cdls" and "sd cdget <name>" are the same for the /COREDUMP folder (CDnnnnn.BIN, CDnnnnn.TXT).
 
 static void raw(const char *fmt, ...) {
     char line[2200];
@@ -326,9 +342,10 @@ static void raw(const char *fmt, ...) {
         write(console_fd, line, (size_t)(n < (int)sizeof(line) ? n : (int)sizeof(line) - 1));
 }
 
-static bool valid_name(const char *name) {
+// `prefix` is "LOG" for the ride logs and "CD" for the core dump folder.
+static bool valid_name(const char *name, const char *prefix) {
     const size_t n = strlen(name);
-    if (n < 5 || n > 12 || strncmp(name, "LOG", 3))
+    if (n < 5 || n > 12 || strncmp(name, prefix, strlen(prefix)))
         return false;
     for (size_t i = 0; i < n; ++i)
         if (!((name[i] >= '0' && name[i] <= '9') || (name[i] >= 'A' && name[i] <= 'Z') || name[i] == '.'))
@@ -336,13 +353,13 @@ static bool valid_name(const char *name) {
     return true;
 }
 
-static void list_files(void) {
-    DIR *d = opendir(LOG_DIR);
+static void list_files(const char *dir) {
+    DIR *d = opendir(dir);
     int count = 0;
     for (struct dirent *e; d && (e = readdir(d));) {
-        char path[sizeof(LOG_DIR) + 2 + sizeof(e->d_name)];
+        char path[sizeof(COREDUMP_DIR) + 2 + sizeof(e->d_name)];
         struct stat st;
-        snprintf(path, sizeof(path), LOG_DIR "/%s", e->d_name);
+        snprintf(path, sizeof(path), "%s/%s", dir, e->d_name);
         if (stat(path, &st) == 0 && S_ISREG(st.st_mode)) {
             raw("SD file name=%s bytes=%ld%s" "%s", e->d_name, (long)st.st_size,
                 !strcmp(e->d_name, file_name) && active ? " current=1" : "", "\n");
@@ -354,9 +371,9 @@ static void list_files(void) {
     raw("SD ls end count=%d\n", count);
 }
 
-static void send_file(const char *name) {
+static void send_file(const char *dir, const char *name) {
     char path[64];
-    snprintf(path, sizeof(path), LOG_DIR "/%s", name);
+    snprintf(path, sizeof(path), "%s/%s", dir, name);
     FILE *f = fopen(path, "r");
     struct stat st;
     if (!f || stat(path, &st) != 0) {
@@ -387,11 +404,14 @@ static void send_file(const char *name) {
 
 static char get_name[16];
 
+// op: 1 ls /LOGS, 2 get /LOGS, 3 ls /COREDUMP, 4 get /COREDUMP
 static void transfer_task(void *arg) {
-    if ((intptr_t)arg == 1)
-        list_files();
-    else
-        send_file(get_name);
+    switch ((intptr_t)arg) {
+    case 1: list_files(LOG_DIR); break;
+    case 2: send_file(LOG_DIR, get_name); break;
+    case 3: list_files(COREDUMP_DIR); break;
+    default: send_file(COREDUMP_DIR, get_name); break;
+    }
     sending = false;
     vTaskDelete(NULL);
 }
@@ -399,8 +419,10 @@ static void transfer_task(void *arg) {
 bool sd_log_command(const char *argument) {
     if (!argument)
         return false;
-    const bool ls = !strcmp(argument, "ls");
-    const bool get = !strncmp(argument, "get ", 4);
+    // "ls" / "get <name>" read /LOGS; "cdls" / "cdget <name>" read /COREDUMP (read-only, same stream format).
+    const bool cd = !strcmp(argument, "cdls") || !strncmp(argument, "cdget ", 6);
+    const bool ls = !strcmp(argument, "ls") || !strcmp(argument, "cdls");
+    const bool get = !strncmp(argument, "get ", 4) || !strncmp(argument, "cdget ", 6);
     if (!ls && !get)
         return false;
     if (!active) {
@@ -408,16 +430,17 @@ bool sd_log_command(const char *argument) {
         return true;
     }
     if (get) {
-        if (!valid_name(argument + 4)) {
+        const char *name = argument + (cd ? 6 : 4);
+        if (!valid_name(name, cd ? "CD" : "LOG")) {
             raw("SD get error reason=bad-name\n");
             return true;
         }
-        snprintf(get_name, sizeof(get_name), "%s", argument + 4);
+        snprintf(get_name, sizeof(get_name), "%s", name);
     }
     if (sending)
         return true;
     sending = true;
-    if (xTaskCreate(transfer_task, "sd_get", 6144, (void *)(intptr_t)(ls ? 1 : 2), 1, NULL) != pdPASS)
+    if (xTaskCreate(transfer_task, "sd_get", 6144, (void *)(intptr_t)((cd ? 2 : 0) + (ls ? 1 : 2)), 1, NULL) != pdPASS)
         sending = false;
     return true;
 }

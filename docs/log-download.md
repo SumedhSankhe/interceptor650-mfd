@@ -44,11 +44,42 @@ The `live` image writes its console to the board's microSD card, one set of file
 
 ## Reading a crash dump (core dump)
 
-`live` writes a core dump to the `coredump` partition (0x620000, 256 KiB, `partitions.csv`) when it panics, including an interrupt-watchdog (`INT_WDT`) reset, then resets as before. A dump exists only if the board runs a `live` built with `sdkconfig.coredump.defaults` and the partition table that has the `coredump` partition (one USB flash of the table, see [the waveshare README](../firmware/waveshare/README.md)). The next crash overwrites the dump. Wi-Fi updates and app-only flashes do not touch it.
+`live` writes a core dump to the `coredump` partition (0x620000, 256 KiB, `partitions.csv`) when it panics, including an interrupt-watchdog (`INT_WDT`) reset, then resets as before. A dump exists only if the board runs a `live` built with `sdkconfig.coredump.defaults` and the partition table that has the `coredump` partition (one USB flash of the table, see [the waveshare README](../firmware/waveshare/README.md)). The partition holds one dump, so the next crash overwrites it; to keep every crash, the next boot copies the dump to the SD card (below). Wi-Fi updates and app-only flashes do not touch the partition.
+
+### Dumps saved to the SD card (every crash kept)
+
+About 5 s after boot a short task (`cd_save`, `coredump_save.cpp`) looks at the partition. It runs in `live` and any image with the board health log; it is not in `live-coredump-test` (that variant's `dump info` reads the dump, so the dump stays in flash there). What it does:
+
+- **Blank partition:** nothing is printed.
+- **A dump that fails its checksum** (`esp_core_dump_image_check()`): one line, `COREDUMP found=1 valid=0 check=<error name> saved=none reason=invalid-dump`. Nothing is copied or erased. The line repeats at every boot until a new crash overwrites the partition or the partition is erased by hand.
+- **A valid dump:** it waits for this boot's ride log to be open, copies the raw dump into `/COREDUMP` on the card, reads the file back, and only if the length and the CRC-32 match the flash bytes erases the dump from flash. It then prints one `COREDUMP` line.
+
+**Files.** The folder is `/COREDUMP`, separate from `/LOGS`, so `sd ls`, `fetch.py` without `--coredumps` and the Wi-Fi page's log list do not show it. `CDnnnnn.BIN` is the raw dump (the same bytes `esptool read-flash` gives, cut to the dump's length, about 31 KB). `CDnnnnn.TXT` is a sidecar of `key=value` lines (file, dump_bytes, found_in_log, exc_cause, exc_name, task, pc, vaddr, a0..a15, bt, app_sha256, panic_reason) so the matching ELF can be found without parsing the binary. `nnnnn` is the number of the log this boot writes: **the dump is of the boot before it**. `CD00012.BIN` is the crash that ended the boot of `LOG00011`, found while `LOG00012` was being written; the `COREDUMP` line is in `LOG00012.TXT`. An existing `CD` file is never overwritten: the next free number is used.
+
+**The line** (one line in the ride log, after the logger's stamp and `I (ms) coredump: `):
+
+```
+COREDUMP found=1 valid=1 exc_cause=0x45 exc_name=InterruptWDTTimoutCPU0 task=IDLE0 pc=0x4037a1c2 vaddr=0x00000000 a0=0x8037a1c5 a1=0x3fc9a2b0 ... a15=0x00000000 bt=0x4037a1c2:0x40379f0e bt_depth=2 bt_corrupted=0 app_sha256=a1b2c3d4e dump_bytes=31204 saved=CD00012.BIN sidecar=1 erased=1
+```
+
+The example shows the format; the values are made up. `exc_cause` is what the dump records: an Xtensa EXCCAUSE below 64, or 64 plus the panic reason (`0x45` is 64 + 5, the interrupt watchdog on CPU 0). `a0..a15` are the registers of the faulting frame as the dump summary gives them, `bt` the first 8 backtrace addresses (the sidecar has up to 16). `app_sha256` is the ELF hash **as the dump records it: the first 9 hex digits** (`CONFIG_APP_RETRIEVE_LEN_ELF_SHA`), to be matched with the `elf=` hash on the `SD log=on` line of an earlier boot and the `app_elf_sha256` of the manifest. `summary=0` replaces the exception fields when the summary could not be read. Look the addresses up with `xtensa-esp32s3-elf-addr2line -pfiaC -e interceptor650_mfd.elf <address>`.
+
+**When the copy does not happen** the dump stays in flash and the line says `saved=none reason=<why>`: `no-card` (the SD log is off: no card or not FAT), `card-timeout` (no log file after 120 s), `mkdir-failed`, `no-free-name`, `open-failed`, `read-failed`, `write-failed`, `sync-failed`, `size-mismatch`, `crc-mismatch`. A file that failed verification is removed. The next boot tries again (and prints the line again). If the copy is good but the erase fails, the line says `erased=0`; the next boot copies it again under the next free number (a duplicate, nothing lost).
+
+**After a successful copy the flash partition is empty again** (`erased=1`): a read of the partition with esptool then shows no dump (all 0xFF in the first word), and the dump is on the card only. To read the card's copies:
+
+```sh
+python3 tools/bike/fetch.py --coredumps     # into ~/mfd-private/card/coredump/ (or <dest>/coredump/)
+esp-coredump --chip esp32s3 info_corefile --core ~/mfd-private/card/coredump/CD00012.BIN --core-format raw interceptor650_mfd.elf
+```
+
+`--coredumps` uses the console commands `sd cdls` and `sd cdget <name>` (read-only, same transfer format as `sd ls` and `sd get`). A file already saved with the same name and size is skipped; a different file of the same name is kept and the new one is saved as `<name>.new`. The Wi-Fi maintenance page does not list `/COREDUMP` yet.
+
+Not measured yet on the board: the time between boot and the line, how long the flash erase stalls other tasks, and the task's stack use (it logs `coredump_save stack_hwm_bytes=` after handling a dump; the task has 6,144 B). The reading of `a0..a15` and `app_sha256` from the dump summary is taken from the ESP-IDF 5.5.6 headers, not yet seen on a real dump.
 
 The dump is decoded against the ELF of the exact build that crashed. **Keep `interceptor650_mfd.elf` and `mfd-build-manifest.json` of every image you flash** (release packages include them); the version string and `elf=` hash on the boot's reset line say which build it was. A different ELF gives wrong frames.
 
-Reading the partition resets the board into the ROM loader, so ask the owner first and fetch the logs before. Nothing is written or erased; `read-flash` only reads.
+Reading the partition with esptool resets the board into the ROM loader, so ask the owner first and fetch the logs before. Nothing is written or erased; `read-flash` only reads. With the copy to the card above, this is needed only for a dump that was not copied (`saved=none` on the `COREDUMP` line, or a board with no card).
 
 1. Close every program that holds the serial port. Read the partition (0x40000 B = 262,144 B):
 

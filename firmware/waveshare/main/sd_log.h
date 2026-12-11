@@ -9,6 +9,7 @@ extern "C" {
 
 void sd_log_start(void);   // first thing in app_main: tees the console into a PSRAM ring, starts the card writer
 bool sd_log_active(void);  // the card is mounted for logging and a file is open
+int sd_log_ready(unsigned *index); // 1 (and the log number nnnnn of LOGnnnnn.TXT) when the file is open, 0 mount pending, -1 off
 void sd_log_flush(uint32_t timeout_ms); // drain the ring to the card and sync, waiting up to timeout_ms (before a restart)
 void sd_log_status(void);  // prints "SD log=..."
 #ifdef MFD_HEALTH_LOG
@@ -23,7 +24,7 @@ struct sd_log_health {
 };
 void sd_log_health(struct sd_log_health *out);
 #endif
-bool sd_log_command(const char *argument);  // "ls" | "get <name>": true when handled (tools/bike/fetch.py)
+bool sd_log_command(const char *argument);  // "ls" | "get <name>" | "cdls" | "cdget <name>": true when handled (tools/bike/fetch.py)
 
 #ifdef __cplusplus
 }

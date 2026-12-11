@@ -251,6 +251,75 @@ class GetTest(unittest.TestCase):
             board.get("LOG00001.TXT")
 
 
+class CoredumpBoard:
+    """The /COREDUMP folder of a card, as fetch.run_coredumps() sees it."""
+
+    def __init__(self, files):
+        self.files, self.gets, self.coredump_calls = dict(files), [], []
+
+    def list(self, coredump=False):
+        self.coredump_calls.append(("list", coredump))
+        return [(n, len(b), False) for n, b in self.files.items()] if coredump else []
+
+    def get(self, name, coredump=False):
+        self.coredump_calls.append(("get", coredump))
+        self.gets.append(name)
+        return self.files[name]
+
+
+class CoredumpFetchTest(FetchBase):
+    def run_cd(self, board):
+        return fetch.run_coredumps(board, self.dest, say=self.say)
+
+    def test_files_go_to_the_coredump_folder_not_beside_the_logs(self):
+        board = CoredumpBoard({"CD00012.BIN": b"\x01" * 40, "CD00012.TXT": b"mfd_coredump=1\n"})
+        written = self.run_cd(board)
+        self.assertEqual(sorted(p.name for p in written), ["CD00012.BIN", "CD00012.TXT"])
+        self.assertEqual(self.names(), ["coredump"])
+        self.assertEqual((self.dest / "coredump" / "CD00012.BIN").read_bytes(), b"\x01" * 40)
+        self.assertTrue(all(flag for _, flag in board.coredump_calls))  # only the read-only cd commands
+
+    def test_a_saved_file_of_the_same_size_is_not_fetched_again(self):
+        board = CoredumpBoard({"CD00012.BIN": b"abcd"})
+        self.run_cd(board)
+        self.run_cd(board)
+        self.assertEqual(board.gets, ["CD00012.BIN"])
+
+    def test_a_different_file_of_the_same_name_is_kept_and_the_new_one_saved_beside_it(self):
+        out = self.dest / "coredump"
+        out.mkdir()
+        (out / "CD00012.BIN").write_bytes(b"old-dump")
+        self.run_cd(CoredumpBoard({"CD00012.BIN": b"new"}))
+        self.assertEqual((out / "CD00012.BIN").read_bytes(), b"old-dump")
+        self.assertEqual((out / "CD00012.BIN.new").read_bytes(), b"new")
+
+    def test_an_empty_folder_creates_nothing(self):
+        self.assertEqual(self.run_cd(CoredumpBoard({})), [])
+        self.assertEqual(self.names(), [])
+        self.assertIn("The card has no core dumps.", self.say.lines)
+
+    def test_the_log_fetch_is_unchanged(self):
+        # run() still calls list() and get() without the coredump argument.
+        board = FakeBoard({"LOG00001.TXT": text_log("1a2b3c4d")})
+        self.run_fetch(board)
+        self.assertEqual(self.names(), ["LOG00001.TXT"])
+
+
+class CoredumpCommandTest(unittest.TestCase):
+    def test_the_board_commands_are_the_read_only_cd_ones(self):
+        sent = []
+
+        class Recording(ScriptedBoard):
+            def send(self, command):
+                sent.append(command)
+
+        Recording(["SD ls end count=0"]).list(coredump=True)
+        Recording(["SD get begin name=CD00001.BIN", "SD get end name=CD00001.BIN bytes=0 crc32=0"]).get("CD00001.BIN", coredump=True)
+        Recording(["SD ls end count=0"]).list()
+        Recording(["SD get begin name=LOG00001.TXT", "SD get end name=LOG00001.TXT bytes=0 crc32=0"]).get("LOG00001.TXT")
+        self.assertEqual(sent, ["sd cdls", "sd cdget CD00001.BIN", "sd ls", "sd get LOG00001.TXT"])
+
+
 class MainTest(unittest.TestCase):
     def test_docstring_describes_latest_by_stem(self):
         self.assertIn("LOGnnnnn.IMU", fetch.__doc__)

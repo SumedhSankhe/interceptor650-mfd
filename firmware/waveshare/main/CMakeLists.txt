@@ -346,7 +346,7 @@ if(MFD_HEALTH_LOG)
     if(NOT MFD_OBD_PHONE OR NOT MFD_SD_LOG)
         message(FATAL_ERROR "MFD_HEALTH_LOG is an addition to the live image (MFD_OBD_PHONE) and needs MFD_SD_LOG")
     endif()
-    target_sources(${COMPONENT_LIB} PRIVATE board_health.cpp)
+    target_sources(${COMPONENT_LIB} PRIVATE board_health.cpp coredump_save.cpp)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_HEALTH_LOG=1)
 endif()
 # QMI8658 motion sensor (#150, docs/verification-imu.md), both default OFF and not in `live`:
