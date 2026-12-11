@@ -181,7 +181,7 @@ static uint16_t last_local_size;
 static bool last_local_valid;
 
 static struct ble_npl_callout auth_timer, rediscover_timer;
-static struct ble_npl_event read_event, adv_event, noadv_event, forget_event, solicit_event;
+static struct ble_npl_event read_event, adv_event, noadv_event, forget_event, solicit_event, pair_event;
 #ifdef ADV_GATE
 // Advertising beside the adapter link (#126, mfd/ble_adv_gate.h). Host task only, like the rest of this file.
 static struct mfd_adv_gate adv_gate;
@@ -1068,6 +1068,19 @@ static void on_solicit_event(struct ble_npl_event *ev) {
         printf("CTS solicit=%s applies-at-next-advertising=1\n", solicit_ancs ? "1805+ancs" : "1805");
 }
 
+// Console-only pairing request, for a one-time pairing with the owner's phone at the desk (owner decision
+// 2026-12-10). request_security() never starts pairing on the pod link, so this is the only way to bond:
+// the owner types `key NNNNNN`, then `pair`, then enters the passkey on the phone. It is never called by the
+// firmware on its own.
+static void on_pair_event(struct ble_npl_event *ev) {
+    if (conn == BLE_HS_CONN_HANDLE_NONE) {
+        printf("CTS pair rc=no-link\n");
+        return;
+    }
+    const int rc = ble_gap_security_initiate(conn);
+    printf("CTS pair rc=%d passkey_set=%d us=%lld\n", rc, passkey_set ? 1 : 0, (long long)esp_timer_get_time());
+}
+
 static void on_forget_event(struct ble_npl_event *ev) {
     if (conn != BLE_HS_CONN_HANDLE_NONE)
         ble_gap_terminate(conn, BLE_ERR_REM_USER_CONN_TERM);
@@ -1199,6 +1212,10 @@ static esp_err_t command(char *line) {
         ble_npl_eventq_put(nimble_port_get_dflt_eventq(), &solicit_event);
         return ESP_OK;
     }
+    if (!strcmp(line, "pair")) {
+        ble_npl_eventq_put(nimble_port_get_dflt_eventq(), &pair_event);
+        return ESP_OK;
+    }
     if (!strcmp(line, "forget")) {
         ble_npl_eventq_put(nimble_port_get_dflt_eventq(), &forget_event);
         return ESP_OK;
@@ -1317,6 +1334,7 @@ void cts_bench_start(void) {
     ble_npl_event_init(&adv_event, on_adv_event, NULL);
     ble_npl_event_init(&noadv_event, on_noadv_event, NULL);
     ble_npl_event_init(&forget_event, on_forget_event, NULL);
+    ble_npl_event_init(&pair_event, on_pair_event, NULL);
     ble_npl_event_init(&solicit_event, on_solicit_event, NULL);
 #ifdef ADV_GATE
     ble_npl_callout_init(&adv_hold_timer, queue, on_adv_hold_timeout, NULL);
