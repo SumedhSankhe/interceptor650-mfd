@@ -126,21 +126,46 @@ What the new host tests cover: the allowlist (WhatsApp Business excluded, near-m
 
 `live-alerts` is 138,576 B larger than `live`: 44,736 B of icons (nine masks), the stock Montserrat 32 data, and the code. It fits the 3 MiB factory slot (3,145,728 B) with **34,672 B to spare** and the 4 MiB `ota_2` easily; any later growth of `live` needs this margin in mind. `live` from this branch is 64 B smaller than from `main`: the alert drawing is compiled out, and the one change in it is the split of `draw_speed` into its dials and its digits (same drawing calls).
 
-**Heap.** The only internal RAM the alerts add is +720 B of static data (measured from the ELF). The client allocates nothing at run time: queue, inbox and buffers are static, and there is no task and no log buffer. **Run-time heap use, and the internal-heap low point against the `live` bench figure of 55,400 B, could not be measured without a board.** Expected cost beyond the static bytes (NimBLE GATT client buffers while ANCS traffic flows, LVGL objects on alert frames) is not known; that is what the bench test must measure, from the `ALERTS mem` lines.
+**Heap.** The only internal RAM the alerts add is +720 B of static data (measured from the ELF). The client allocates nothing at run time: queue, inbox and buffers are static, and there is no task and no log buffer. The run-time figures from the bench are in "Bench test, 2026-12-11": the minimum free internal heap stayed at its start-up value of 32,764 B through every alert and reconnect; it cannot be compared like for like with the 55,400 B `live` figure.
 
 ### Not verified
 
-- **Nothing has run on the board.** The ANCS client is compiled and linked only. Its discovery, subscription, request, response parsing, queue and inbox logic have not run against an iPhone, and the streaming parser (adapted from the capture's, which was bench-proven) has no host test, because it sits on NimBLE.
-- That PreExisting events are skipped on a real reconnect, and that the board stays responsive through the burst.
-- Title responses for WhatsApp, iMessage and Teams on the board; the Teams bundle identifier (expected `com.microsoft.skype.teams`, never observed); group chats; WhatsApp and Teams calls (skipped by the Stage 1 code, not measured).
+- **Board run: see "Bench test, 2026-12-11" below.** The streaming parser has no host test, because it sits on NimBLE; it ran on the board for WhatsApp.
+- Title responses for Teams on the board; the Teams bundle identifier (expected `com.microsoft.skype.teams`, never observed); group chats; WhatsApp and Teams calls (skipped by the Stage 1 code, not measured).
 - GATT serialization against the Vgate link, CTS and the pod in the `live-alerts` image (the hooks are the capture's, extended to the new client; `pod_listen.c` was changed to wait for it).
-- The alerts on the panel: the renders are a mock-up. Day palette alerts were not rendered. The 1 s render cadence and the 6 s duration against a real ride.
+- The alerts on the panel were seen by the owner on the bench; the renders are a mock-up. Day palette alerts were not rendered. The 1 s render cadence and the 6 s duration against a real ride.
 - Memory at run time (above), the `live` image's behaviour with `MFD_PHONE_ALERTS` off beyond "it builds and is 64 B smaller" (nothing was flashed).
 - The icons are stand-ins and were judged only in the render.
 
-### Bench test (not done)
+### Bench test, 2026-12-11 (owner present, afternoon Pacific)
 
-The owner was not present for this work, so nothing was flashed. When the owner is present and agrees: back up as Stage 0 did (the board boots `ota_2`; keep `nvs`, `otadata`, the factory slot and `ota_2`), flash the `live-alerts` app, erase `otadata` so the factory slot boots, have the owner send messages from WhatsApp, iMessage and Teams in each of the four modes, reboot the phone link to see the PreExisting burst, and restore `otadata` and the slots at the end. Record the `ALERTS mem` lines (free and minimum internal heap, which the capture logged the same way) and the results here.
+**Image.** `live-alerts` built clean from `311c3b2` (the PR head; `dirty=false`, `v0.1.1-18-g311c3b2f0916`): app 3,111,056 B, SHA-256 `2bce175e0e02…aa95f`, ELF SHA-256 `89843ab4d53e…bca7e`. The boot log printed `ELF file SHA256: 89843ab4d…` and `elf=89843ab4`. Board on COM3 (ESP32-S3), the owner's paired iPhone, no Vgate and no simulator: **engine data was absent** (the OBD link never connected; `acq=connecting/waiting`).
+
+**Procedure.** Backed up `nvs`, `otadata`, the factory slot and `ota_2` first (private folder, outside any repository; the board booted `ota_2`, `live` from `269e61c`, ELF `f47add50…`). Flashed the app at 0x10000 (digest verified), erased `otadata` (0x310000, 0x2000) so the factory slot booted, `nvs` untouched. Console captured over USB. At the end the factory slot and `otadata` were written back and verified (digest matched), `ota_2` was read back and its SHA-256 equals its backup (`7a13a87c…5b413b46`), `nvs` was not restored (it changes at run time; the bond was kept), and the board boots `ota_2` with ELF `f47add505…` (`elf=f47add50 compiled=Dec 11 2026_03:07:54`).
+
+**Console (raw, no names or text in these lines).** Every boot: `CTS secured=1 … enc=1 auth=1 bonded=1` about 1.3 s after boot, then `ALERTS state what=discovered` at 2.56 s and `subscribed` at 2.68 s (`ALERTS mem … free_int=52479 largest_int=31744 min_int=32764`). Message lines have the form `ALERTS msg app=1 uid=… title_bytes=4|7 shown_len=4 free_int=64003..69375 min_int=32764`. Counters printed when the phone link dropped (Bluetooth switched off on the phone):
+
+| Link | events | PreExisting or call category | fetched | other app (dropped after the AppIdentifier) | posted | removed | timeouts | malformed | queue dropped | inbox dropped |
+|---|---|---|---|---|---|---|---|---|---|---|
+| first (boot at t=0, link lost at 64 s) | 118 | 117 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| second (95 s) | 237 (cumulative) | 234 | 3 | 2 | 1 | 0 | 0 | 0 | 0 | 0 |
+
+**Results (owner observations unless a log line is cited; no times were stated, so delay and duration are not measured).**
+
+| Test | Result |
+|---|---|
+| 1. Message in each mode | A WhatsApp message in Telemetry gave the full-screen takeover with icon and sender, no text: "looked right". A message in Speed and RPM, Hybrid and Navigation each showed the expected layout: "looked right". Delay from send to display and duration were **not measured** (the owner gave none). Phone to board: the first Title was parsed 1.2 s after subscribing at boot, i.e. well under the 1 s render cadence plus request time. Navigation was reported right; whether a route was running in the RE app was not recorded. |
+| 2. "+N more" | Three quick messages: the alert restarted and counted up ("both worked", with 3). |
+| 3. Removal | Dismissing or reading a message on the phone while its alert showed cleared it promptly (owner). It was done in the first boot session, whose counters were not printed (they print only when the link drops), so no `removed` count backs it; in the second session no removal was made (`removed=0`). |
+| 4. Reboot with notifications on the phone | Board rebooted by RTS with unread notifications: no alert appeared. The log shows the burst skipped before any request (117 of 118 events), no timeout, no malformed response, no queue or inbox drop. |
+| 5. Excluded apps | WhatsApp Business and one other app: no alert. |
+| 6. Lamp | **Not tested**: no Vgate simulator, so the warning light could not be set. Renders only. |
+| 7. Memory | Internal heap over the whole session: `free_int` 52,479 B right after subscribing, 64,003 to 69,375 B afterwards; `min_int` **32,764 B from boot and never lower**, through every alert, burst and reconnect. The `live` low point of 55,400 B is not the same measure (the log's `min_int` is the lowest ever, set during start-up; the `live` boot low-water was 29,604 to 31,108 B on 2026-12-09), so no like-for-like comparison with 55,400 B can be made from this session. Alerts did not lower the minimum. |
+| 8. Accented or non-Latin name | Not tested (no such contact). |
+
+**Finding.** After every reconnect iOS sent one notification of an allowlisted app (WhatsApp, 4-byte title) **without the PreExisting flag**, and the client posted it about 1.2 s after subscribing. The owner confirmed on a watched reconnect that the alert shows on the panel. So an old WhatsApp notification re-alerts after each link loss (and once at boot in the first session). It is the one the Stage 0 capture saw as "one non-PreExisting event in the burst". The client does not log the flags or category of an event, so what distinguishes it is not known. The owner decides whether this matters (a link loss mid-ride would show a stale alert).
+
+**Not observed:** delay and duration in numbers; the lamp; non-Latin names; calls; a Teams message (Teams is not set up on the phone); a route running in Navigation (not recorded).
 
 ## Open questions for the owner
 
