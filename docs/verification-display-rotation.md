@@ -1,6 +1,6 @@
 # Display rotation: verification record (ADR-021)
 
-Status: implemented behind `-DMFD_DISPLAY_ROTATION=ON` (default OFF). On in the `live-alerts` bench variant, off in `live`. Host-tested and built, 2026-12-11. **Nothing has run on the board** (the board is in the housing; no board access in this session). Decision and alternatives: [ADR-021](adr/README.md#adr-021--display-rotation-for-the-tilted-mounting-one-combined-rotation-in-the-flush-path).
+Status: implemented behind `-DMFD_DISPLAY_ROTATION=ON` (default OFF). On in the `live-alerts` bench variant, off in `live`. Host-tested and built 2026-12-11; flashed and measured on the board 2026-12-12 (below; the earlier sections describe the first version and are kept as the record). Decision and alternatives: [ADR-021](adr/README.md#adr-021--display-rotation-for-the-tilted-mounting-one-combined-rotation-in-the-flush-path).
 
 ## What was checked, and how
 
@@ -102,3 +102,47 @@ Host timing (`tools/render/rotate_bench.cpp`, x86 in the build container, so a r
 | noise (no flat areas) | 941 us | 724 us (x1.3) | 207 us | 95 us (x2.2) |
 
 On the board the first version cost about 100 ms per full frame (148 ms against about 50 ms, above). Both the ratio and the board's own cost are unmeasured for this revision: the ESP32-S3 has no 64-bit shortcut, PSRAM reads and a small cache, so the ratio there will differ. The target is a full refresh of at most about 70 ms. Splitting the rotation across both cores and nearest-during-motion are the next steps if it is not enough.
+
+## A/B verdict on the nearest filter, 2026-12-12
+
+Owner, `live-alerts-rot-nn` (`989ead7`) against bilinear (`4ffa698`), quoted from the project manager's chat: "the swipes are noticeable faster the startup animation feels slightly slower". The boot logs explain the second half: the animation runs at a nominal 60 fps and a late frame moves the rest of the schedule back instead of being dropped, so slower frames stretch the whole animation (below).
+
+## Overnight iterations, 2026-12-12 (board over USB, `ota_2` only; owner asleep)
+
+Rules kept: backups of `ota_2`, `otadata` and `nvs` taken first (private folder `rotation-overnight-2026-12-12`; `ota_2` held `live-alerts-rot-nn` `989ead7`, app SHA-256 `73ef76b8...` matched); only the app was written, at 0xC00000; `factory`, `otadata`, `ota_1` (v2) and `nvs` were not written. Raw logs are private. The Vgate was absent in every run (OBD stays `connecting`/`waiting`, as on the bench); the phone link was up (ANCS `subscribed` about 4 s after boot) in every run that was checked.
+
+Measured with a timing build (`MFD_REFRESH_TIMING`: a `refresh_big` log line per large refresh, the repeated memory figures at the first dashboard, and the console command `swipe up|down`, which runs the same step as a touch gesture on the LVGL task). "Refresh" is the time from the start of the render to the end of the flush. Swipe sequence in every run: up, up, down, down, up, down.
+
+| Iteration (ELF) | First dashboard refresh | Swipe redraws, ms | Ribbon refreshes / longest | Animation total / late / slip | internal_used / int_min |
+| --- | --- | --- | --- | --- | --- |
+| Baseline, no rotation, timing build (`1915586b`, `066b3e4f`) | 46.7, 48.2 ms | 81.5, 60.7, 80.9, 46.9, 80.2, 48.2 | 292 and 99 / 57.0 and 59.0 ms | 4.65 s / 102 / 0.82 s | 55,300 B / 32,124 B |
+| Rotation v1: copy to PSRAM, rotate after render (`20fdd0e9`) | 93.2 | 130, 109, 130, 88, 129, 94 | 12 / 105.9 | not logged | 50,276 / 40,924 |
+| Direct render into the PSRAM frame, one core (`aae0459e`) | 66.6 | 78, 62, 75, 65, 60, 47 | 14 / 93.6 | not logged | 22,624 / 41,992 |
+| + both cores split each strip (`9c2a3bac`) | 46.2 | 57, 45, 57, 45, 53, 41 | 19 / 68.6 | 8.20 s / 131 / 4.33 s | 28,816 / 44,680 |
+| + nearest during the animation (`d066cf5b`) + dirty areas from LVGL's invalid list (this row: bilinear animation `b4cbdfc0`) | 48.0 | 57, 53, 58, 44, 57, 44 | 55 / 81.9 (bilinear animation: 52 / 66.5) | 5.48 s / 111 / 1.64 s (bilinear animation: 6.21 s / 111 / 2.37 s) | 28,816 / 40,920 |
+| **Final, `live-alerts` at `7b106e4` (`7d0ddf5f`), clean tree** | **47.2** | **54, 44, 54, 44, 58, 52, 53, 44, 55, 52, 54, 43** | **56 / 62.7** | **5.48 s / 111 / 1.64 s** | **28,816 / 40,404** |
+
+Findings that drove the changes (each measured on the board with `refresh_big`, which splits the rotating flush into copy, rotation, send and wait):
+- The first rotation took about 60 ms of CPU per full frame. GCC at `-O2` had turned the equal-neighbours shortcut into a select and computed all blends for every pixel (about 74 cycles per pixel, the same with the shortcut as without; the check is a compiler barrier in `display_rotation.hpp` now): 68 to 42 ms. Tiles and the PSRAM cache were not the problem (a cache-hot run of the same arithmetic cost the same).
+- Without rotation, SPI alone is about 29.5 ms of the 46.5 ms full refresh (it is not overlapped with LVGL's render). With rotation as first built, copy (9 ms, PSRAM writes) and a 40-row draw buffer made it worse; rendering into the PSRAM frame itself removes the copy and the internal draw buffer (internal 55,300 to 28,816 B) and costs little (LVGL render about 19.5 ms into PSRAM).
+- Splitting each 12-row strip between this core and a worker on the other core: 44 to 24 ms of rotation, which hides it behind the SPI transfer.
+- In direct mode LVGL calls `flush_cb` with the whole screen for every pass, so the first dirty-tile version rotated all 585 tiles every frame; the changed areas are now read from LVGL's invalid-area list (`inv_areas`, `inv_area_joined`) at the last flush. A verification build (`MFD_DISPLAY_ROTATION_VERIFY`, variant `live-alerts-rotx`) kept a shadow of what had been sent and compared it with a full re-rotation after every refresh: 160 refreshes (startup animation, swipes, the 1 s updates) with 0 differing pixels.
+- The startup animation keeps its decoder on the second core, so the rotation runs mostly on one core there; its frames cost about 26 ms (13 render, 6 rotation, 6 send) against about 20 before the change, hence 5.5 s against 4.65 s in total. The nearest filter is used only while the animation and ribbon run (`MFD_DISPLAY_ROTATION_FAST_ANIMATION`, on in `live-alerts`), and one full bilinear redraw follows. With bilinear throughout the animation takes 6.2 s.
+
+Targets of the overnight brief, as measured on the final build:
+
+| Target | Result |
+| --- | --- |
+| Full refresh at most 55 ms (baseline 50 to 52) | **met**: 47.2 ms first dashboard refresh, 43 to 44 ms for full-screen swipes (`refresh_us`) |
+| Ribbon about as smooth as the baseline (longest at most 60 ms, refresh count of the same order) | **partly**: longest 62.7 ms (another run of the same code 62 to 82 ms; baseline 57 to 59), 56 refreshes against 99 and 292, duration 0.902 s against 0.903 s |
+| Swipes and mode changes within 10 % of rotation 0 | **met, faster**: 43 to 58 ms against 47 to 81 ms (the baseline's 81 ms redraws are heavier modes on the same sequence; compare per swipe) |
+| Internal RAM at or below the baseline | **met**: `internal_used` 28,816 B against 55,300 B; `int_min` 40,404 B against 32,124 B. The IRAM text grew by 4,024 B (`.iram0.text` 136,095 to 140,119 B), `.dram0.bss` by 712 B (45,768 to 46,480 B against `live-alerts-norot`), `.dram0.data` is unchanged |
+| Bilinear quality, never nearest in the final build | **met for everything the rider reads**; nearest is used only during the startup animation and ribbon (option, see above). Host quality: [quality.md](research/display-rotation/quality.md): the board loop is bit-identical to the old bilinear loop, 39.8 to 47.2 dB PSNR and 0.997 to 0.9997 SSIM against a 4 x 4 supersampled reference (nearest: 24 to 34 dB, 0.97 to 0.99) |
+| Stability: 10 minutes on the board, no reset, panic or watchdog, phone link up, no OBD regression | **met**: the final build ran 780 s with 14 swipes, no reset, panic, watchdog or stack overflow in the log; ANCS `subscribed` at 4.1 s; OBD `connecting`/`waiting` only (Vgate absent, as before); `int_min` constant at 40,404 B. An earlier build of the same design (`52aaf22b`) ran 700 s the same way |
+| Startup animation about as fast as the baseline | **not met**: 5.48 s against 4.65 s (late frames 111 against 102, slip 1.64 s against 0.82 s) |
+
+Not done, with the reason: pipelining the next render with the previous rotation (a second PSRAM frame): LVGL's direct-mode double buffer copies each changed area between the buffers, which costs a full-screen copy on swipes and would offset the gain; it was not tried. A first version of the `swipe` console command ran the render on the console task and overflowed its stack (caught in a log, fixed by running it on the LVGL task through `lv_async_call`).
+
+## Board state after the overnight work
+
+`ota_2` runs `live-alerts` at `7b106e4` (app SHA-256 `170a2a9c38283c5a063427697174e06a3bde19788390408898d69f6e0b84d3fd`, ELF SHA-256 `7d0ddf5f4c37217fd0e1c76f2ba6c7a889f106057590d064fe263883f6969484`, 3,121,808 B, `dirty=false`), verified by `verify-flash`. `otadata`, `factory`, `ota_1` and `nvs` were never written. The backup of the previous `ota_2` (`live-alerts-rot-nn`, `989ead7`) is in the private folder.
