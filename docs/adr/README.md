@@ -382,7 +382,7 @@ Reading it: binary is about 3 to 4 times smaller than raw-count text, and the ga
 - (d) Rotate the artwork and fonts in advance: not possible for dynamic text.
 
 **Consequences:**
-- PSRAM: +434,312 B. Internal RAM: one 58-row draw buffer (54,056 B) and two 11,184 B strips replace two 58-row draw buffers (108,112 B), so about 31.7 KB less in the normal boot (counts and builds in the record). A maintenance boot uses 4-row strips so that it does not grow either.
+- PSRAM: +434,312 B. Internal RAM: the two strips (2 x 11,184 B) are added to the one 58-row draw buffer the image already had, so **+22.6 KB** in the normal boot (boot log: `internal_used` 55,300 to 77,924 B), which breaks the rule that internal RAM must not grow; the fix is in the record. (The first draft of this ADR said -31.7 KB, from a wrong baseline of two buffers.) A maintenance boot uses 4-row strips.
 - Flash: about +2.5 KB.
 - A refresh costs more than today's: the rotated box of a partial update is two to three times the area of the update, and each pixel costs a bilinear sample. Rotation happens once per refresh over the union of the changed areas. The cost on the ESP32-S3, including the startup animation and the ribbon hand-off (up to full-screen frames), is not measured.
 - Text and thin lines are slightly softer than today's pixel-exact picture; this is judged on the renders and then on the panel.

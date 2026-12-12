@@ -27,16 +27,18 @@ The 0-degree identity is the only evidence that the quarter turn matches the old
 
 `live` was not rebuilt from `main` for comparison; its rotation code is compiled out.
 
-## Memory (arithmetic from the source, not a boot log)
+## Memory
 
-| | Before | After |
+**Correction (2026-12-12).** The first version of this record said internal RAM goes down by about 31.7 KB. That compared the new buffers with two 58-row draw buffers, but `live-alerts` already ran **one** (`MFD_REDUCED_DRAW_BUFFERS`: boot line `draw buffers: ... count=1`), so the rotation *adds* the two strips. The boot logs show it:
+
+| Boot line / health | Before (`live-alerts` boot log, 2026-12-11, `final-boot.log`) | After (rotation 60, SD log of 2026-12-12) |
 | --- | --- | --- |
-| Normal boot, internal DMA | two 58-row draw buffers, 2 x 54,056 = 108,112 B | one draw buffer 54,056 B + two strips of 12 rows 2 x 11,184 = 22,368 B: 76,424 B (**-31,688 B**) |
-| Maintenance boot, internal DMA | 16-row buffer 14,912 B + the second buffer, allocated at 58 rows, 54,056 B = 68,968 B | 14,912 B + two strips of 4 rows 2 x 3,728 = 7,456 B: 22,368 B (**-46,600 B**) |
-| PSRAM | | **+434,312 B** (466 x 466 x 2 frame); earlier records show 5.5 to 7.4 MB free |
-| LVGL rotation buffer (`CONFIG_LV_DISP_ROT_MAX_BUF` = 10,240 B) | taken by `sw_rotate` | no longer requested; where it came from (internal or PSRAM) was not checked |
+| `draw buffers ... internal_used` | 55,300 B | 77,924 B (**+22,624 B**) |
+| lowest `int_min` over the log | 32,140 B | 27,532 B (**-4,608 B**) |
 
-The internal-RAM rule (no increase against today's `live-alerts`) holds by this arithmetic. The heap low point after boot (about 32 KB before) must be read from a boot log; the new allocations happen once, at `app_main`, before the radios start.
+So the rule "internal RAM must not go up" is **not met** by this change; it needs the fix in the plan below before `live` takes it. The two logs are different boots (the new one is ~81 s long), so the `int_min` difference is indicative, not a controlled comparison.
+
+PSRAM is +434,312 B (466 x 466 x 2 frame; the log shows `psram_free` about 4.73 MB and `psram_min` 4.22 MB). `CONFIG_LV_DISP_ROT_MAX_BUF` (10,240 B) is no longer requested by `sw_rotate`; where it came from was not checked. A maintenance boot uses 4-row strips (the `maint` boot allocates its draw buffers differently; its own before/after was not measured).
 
 ## Not measured, and the risk it carries
 
@@ -64,3 +66,22 @@ Steps (`tools/maint/maint_client.py`, PC on `MFD-MAINT`):
 Never written: the factory slot, `otadata` by hand, `ota_0`. `ota_1` was booted, not written.
 
 Owner's observation, 2026-12-12 (visual check, board in the housing at the 4 o'clock mount, typed in the project manager's chat and quoted exactly): "Level, works". The picture was level and the face worked. Swipe directions and startup-animation smoothness were not separately reported, and no boot log was captured, so they remain unverified; the refresh cost and the normal-boot heap low point are still unmeasured.
+
+## Owner observations, 2026-12-12
+
+- "Level, works" (see above).
+- "slightly laggy", then, asked where: "both" (swipes and mode changes, and the startup animation). Quoted from the project manager's chat.
+
+Boot-log evidence for it (SD log `LOG00001.TXT` read over Wi-Fi maintenance into a private folder; the same build, bilinear, normal boot):
+
+| | Before (2026-12-11 boot, `sw_rotate`) | After (rotation 60, bilinear) |
+| --- | --- | --- |
+| first dashboard refresh, 217,156 px | `render_ms=50` to `52` | `render_ms=148` |
+| ribbon hand-off: refreshes in the hand-off | 455 (`refresh_us_total` 889,693, `refresh_us_max` 56,279) | 8 (`refresh_us_total` 1,059,422, `refresh_us_max` 148,386) |
+| ribbon duration | 0.903 s | 1.062 s |
+
+The ribbon is time-based, so slower refreshes drop frames: about 8 refreshes in a second instead of hundreds of small ones. A full-screen refresh costs about 100 ms more than before (148 against about 50 ms), which is the whole rotation. That is consistent with a per-pixel cost of roughly 0.55 us (about 130 cycles) over the 170,580 pixels inside the circle. This is derived from two log lines, not a profile.
+
+## A/B build for the lag: `live-alerts-rot-nn`, flashed over Wi-Fi 2026-12-12
+
+Nearest-pixel filter, commit `989ead7b91ad` (clean tree, `dirty=false`), version `v0.1.1-24-g989ead7b91ad`, app 3,115,792 B, app SHA-256 `73ef76b82a6c76c15e4227fc5b7757c41e75776b6f06146b30a0deaeea7b840f`, ELF SHA-256 `225b7dda30a801f267a61351d24ee6f0ae451b01d31661906c242e6fd5c999c6`. Same route as above: `status` (`ota_2` running, update target `ota_1`: not used), `rollback` to v2 in `ota_1`, `update` with the digest into `ota_2` (named in the response), `ota_2` valid and confirmed in maintenance, `exit`. Owner's comparison: pending.
