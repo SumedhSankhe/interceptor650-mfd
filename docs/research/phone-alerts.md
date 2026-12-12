@@ -430,6 +430,23 @@ Flash cost of the logo: masks 5,184 + 2,304 + 1,024 = 8,512 B and the 4-byte col
 - Teams and iMessage: still stand-ins; a Teams licence would come from trademarks@microsoft.com, iMessage has no route.
 - The brand-page text above is as fetched by a reading agent on 2026-12-11.
 
+## `live-alerts` flashed as the everyday image (2026-12-11)
+
+Owner decision, 2026-12-11: `live-alerts` goes into `ota_2` and stays there as the everyday image.
+
+**Image identity.** Built with `firmware/build.sh live-alerts` from `main` at `02117d6` (#190), clean tree (`dirty=false`), version `v0.1.1-18-g02117d636a35`. App 3,113,456 B, SHA-256 `2e71339ade2ef8b39f1c1e800e24632bdcb1f0be0e4d609fc31b914214ea4035`. ELF 21,531,720 B, SHA-256 `9088ad96e182dca832226f37d3de414ed30abdce959073f0ef8bd27bc1ab8891` (the boot log prints `elf=9088ad96`, compiled `Dec 12 2026_00:47:31` UTC). Keep this ELF for decoding any core dump it writes.
+
+**Procedure and results (board on USB, COM3, owner confirmed).**
+1. Read back `ota_2` (0xC00000, 4 MiB), `otadata` (0x310000, 0x2000) and `nvs` (0x9000, 0x6000) into a private folder, outside any repository. SHA-256: `ota_2` `7a13a87c4b1876b4c3414e209772072fc6f84b8a9819baba644aeef85b413b46` (equal to the earlier backups of `live` `269e61c`, ELF `f47add505f41…`; this is the way back), `otadata` `01169fe2…9b4f`, `nvs` `f5ff66ce…66b7`.
+2. Wrote the app only to 0xC00000 (esptool `write-flash`, 3,113,456 B); the write hash check passed and `verify-flash` reported "digest matched". `factory`, `otadata`, `ota_1` and `nvs` were not written.
+3. `otadata` was read back after the flash: SHA-256 equal to the backup, so unchanged.
+4. Reset over USB and captured 45 s of the boot log (private). Measured: the bootloader loaded the app from 0xc00000; `MAINT boot=normal slot=ota_2`; `elf=9088ad96`; the stored phone bond was used (`CTS identity=stored bonds=1`), the link came up encrypted and authenticated within 1.05 s, time was read over CTS; `ALERTS state what=discovered`, then `what=subscribed detail=ds+ns` at 2.45 s (ANCS subscribed). The first notification after the subscription was dropped as quiet-window (`action=quiet`), as designed. No panic or reset in the capture. OBD stayed at `acq=connecting` because the Vgate adapter was not powered, as expected on the bench.
+5. Not done: a WhatsApp message to see the logo on the panel (optional, left for the owner), and the missed-call and call bench checks listed above.
+
+**Slot state after this flash.** `factory`: release `v0.1.1`, not written. `ota_0`: `live-coredump-test` (older build; recorded 2026-12-10 and not touched here). `ota_1`: the owner's v2 build, not touched. `ota_2`: `live-alerts` from `02117d6`, ELF `9088ad96…`. `otadata` selects `ota_2` (unchanged). `nvs` holds the phone bond and was not written by the flash.
+
+**Rollback.** Write the private `ota_2` backup back to 0xC00000 and verify; `otadata` needs no change; `live` `269e61c` (ELF `f47add50…`) then boots again.
+
 ## Open questions for the owner
 
 - **Silent notifications.** ANCS flags a notification delivered silently (`0x01`, for example a muted chat or a Focus mode). Stage 1 shows them like any other; whether a muted chat should alert on the bike is undecided. The flag is available to the client.
