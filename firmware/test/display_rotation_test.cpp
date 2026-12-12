@@ -246,6 +246,51 @@ template <bool Swap, Filter F, int Deg> void fast_equals_reference() {
     }
 }
 
+// Dirty tiles: after a change in a logical area, rotating only the tiles the footprint test marks dirty (the board's flush) gives the
+// same panel image as rotating the whole frame, pixel for pixel; and the tile geometry is what the panel needs.
+template <Filter F, int Deg> void tiles_equal_full() {
+    for (int ty = 0; ty < tiles_y; ++ty)
+        for (int tx = 0; tx < tiles_x; ++tx) {
+            const Rect r = tile_rect(tx, ty);
+            CHECK(r.x1 % 2 == 0 && r.y1 % 2 == 0 && r.x2 % 2 == 1 && r.y2 % 2 == 1);
+            CHECK(r.y2 - r.y1 + 1 <= tile_h && r.x2 - r.x1 + 1 <= tile_w);
+        }
+    std::vector<std::uint16_t> frame = random_frame(), full(N * N), shown(N * N);
+    const Rect all{0, 0, N - 1, N - 1};
+    rotate_area<true, F, Deg>(frame.data(), full.data(), all);
+    shown = full;
+    int tiles_sent = 0, tiles_total = 0;
+    for (int trial = 0; trial < 60; ++trial) {
+        const int kind = trial % 3; // small, thin strip, wide
+        int x1 = static_cast<int>(rnd() % N), y1 = static_cast<int>(rnd() % N);
+        int w = kind == 0 ? 8 + static_cast<int>(rnd() % 40) : (kind == 1 ? 2 + static_cast<int>(rnd() % 6) : 100 + static_cast<int>(rnd() % 300));
+        int h = kind == 0 ? 8 + static_cast<int>(rnd() % 40) : (kind == 1 ? 100 + static_cast<int>(rnd() % 300) : 2 + static_cast<int>(rnd() % 20));
+        const Rect lr{x1 & ~1, y1 & ~1, std::min((x1 + w) | 1, N - 1), std::min((y1 + h) | 1, N - 1)};
+        for (int y = lr.y1; y <= lr.y2; ++y)
+            for (int x = lr.x1; x <= lr.x2; ++x) frame[y * N + x] = static_cast<std::uint16_t>(rnd());
+        rotate_area<true, F, Deg>(frame.data(), full.data(), all);
+        for (int ty = 0; ty < tiles_y; ++ty)
+            for (int tx = 0; tx < tiles_x; ++tx) {
+                ++tiles_total;
+                if (!tile_visible(tx, ty)) continue;
+                if (!intersects(tile_footprint<Deg>(tx, ty), lr)) continue;
+                ++tiles_sent;
+                const Rect t = tile_rect(tx, ty);
+                std::vector<std::uint16_t> buf(static_cast<std::size_t>(t.x2 - t.x1 + 1) * (t.y2 - t.y1 + 1));
+                rotate_area<true, F, Deg>(frame.data(), buf.data(), t);
+                for (int y = t.y1; y <= t.y2; ++y)
+                    for (int x = t.x1; x <= t.x2; ++x) shown[y * N + x] = buf[static_cast<std::size_t>(y - t.y1) * (t.x2 - t.x1 + 1) + (x - t.x1)];
+            }
+        int bad = 0;
+        for (int y = 0; y < N; ++y)
+            for (int x = 0; x < N; ++x)
+                if (inside_circle(x, y) && shown[y * N + x] != full[y * N + x]) ++bad;
+        CHECK(bad == 0);
+        if (bad) return;
+    }
+    CHECK(tiles_sent < tiles_total / 2); // it does save work: well under half of the tile checks led to a send
+}
+
 void colour_exact() {
     // A flat colour stays that colour through bilinear at 60 degrees, in both byte orders (no tint, no darkening).
     for (std::uint16_t c : {std::uint16_t(0x0000), std::uint16_t(0xFFFF), std::uint16_t(0xF800), std::uint16_t(0x07E0), std::uint16_t(0x001F), std::uint16_t(0xFF9A)}) {
@@ -299,6 +344,9 @@ int main() {
     fast_equals_reference<true, Filter::Bilinear, 45>();
     fast_equals_reference<true, Filter::Bilinear, 30>();
     fast_equals_reference<false, Filter::Nearest, 0>();
+    tiles_equal_full<Filter::Bilinear, 60>();
+    tiles_equal_full<Filter::Nearest, 60>();
+    tiles_equal_full<Filter::Bilinear, 0>();
     colour_exact();
     outside_circle_is_black();
     static_assert(rotation_deg >= 0 && rotation_deg < 360, "the configured angle is in range");

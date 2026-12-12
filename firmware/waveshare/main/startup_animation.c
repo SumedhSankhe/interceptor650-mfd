@@ -12,6 +12,9 @@
 // up, and the last frame is held before the dashboard is revealed. Any failure (allocation, task creation,
 // a malformed asset, a decode error) ends playback early and the dashboard appears as it would without it.
 #include "startup_animation.h"
+#ifdef MFD_DISPLAY_ROTATION
+#include "display_rotation_flush.h"
+#endif
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -398,6 +401,9 @@ void startup_animation_play(void)
     bool complete = false;
     Packet packet;
 
+#ifdef MFD_DISPLAY_ROTATION
+    mfd_rot_set_fast(true); // the rotation's cheaper filter while the animation and the ribbon move (display_rotation_flush.h)
+#endif
     stop = false;
     ready = NULL;
     credit = finished = NULL;
@@ -513,6 +519,10 @@ cleanup:
         lv_obj_del(image);
         lv_img_cache_invalidate_src(&image_data);
     }
+#ifdef MFD_DISPLAY_ROTATION
+    mfd_rot_set_fast(false);
+    lv_obj_invalidate(lv_scr_act()); // one full redraw with the normal (bilinear) filter once everything has stopped moving
+#endif
 #ifdef MFD_STARTUP_HANDOFF_LOG
     if (complete) {
         // The dashboard with nothing over it: the first full dashboard frame. Without the ribbon this refresh is
