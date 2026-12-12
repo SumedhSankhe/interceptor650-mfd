@@ -6,10 +6,18 @@ white on black at its final pixel size by headless Microsoft Edge (or any Chromi
 screenshot's luminance becomes an 8-bit alpha mask (LVGL LV_IMG_CF_ALPHA_8BIT). The face recolours a mask to the
 palette, so one mask serves night and day.
 
+Official app logos (docs/research/phone-alerts.md, Stage 4) come from the brand's own file under tools/icons/logos/ and are only
+scaled: proportionally, fitted in a square box, nothing recoloured, reshaped or cropped. The same browser renders the file once
+on black and once on white to recover colour and transparency. A logo of one flat colour (the WhatsApp glyph) is stored as one
+8-bit alpha mask per size plus ONE shared colour constant (gen3_icon_logo_<name>_rgb, the logo's own colour, exact, not
+rounded to RGB565): a third of the flash of a true-colour image, and the colour is the brand's. The script stops if a logo
+has more than one colour, because that needs a true-colour format. Sizes of one logo share the one source, so a size
+costs only its mask.
+
 Oil temperature follows the ISO oil-can-and-thermometer symbol the owner supplied (2026-12-03).
 
 Usage:
-  python tools/icons/gen3_icons.py [--browser PATH/msedge.exe]
+  python tools/icons/gen3_icons.py [--browser PATH/msedge.exe] [--logo NAME=FILE ...] [--out FILE]
 """
 import argparse
 import struct
@@ -46,23 +54,19 @@ ENGINE = ('<svg viewBox="0 0 100 100"><g fill="none" stroke="currentColor" strok
           '<path d="M36 40V30H50V40M28 30H58M26 54H12M12 44V66"/></g></svg>')
 ICONS += [("oil_small", 28, ICONS[0][2]), ("battery_small", 28, ICONS[2][2]), ("engine", 36, ENGINE),
           ("engine_small", 28, ENGINE)]
-# Phone alerts (docs/research/phone-alerts.md): STAND-IN app icons, plain line drawings made for this project, not the
-# apps' logos (the final icons are the official logos, Stage 4, each with a NOTICE entry). Three sizes of each: 40 px in
+# Phone alerts (docs/research/phone-alerts.md): STAND-IN app icons for iMessage and Teams, plain line drawings made for this
+# project, not the apps' logos (no official file exists to use; see the design record). WhatsApp has its official logo below. Three sizes of each: 40 px in
 # the Navigation bottom line, 64 px in the Hybrid lower half, 96 px on Speed and RPM and the Telemetry takeover.
 MSG_IMESSAGE = ('<svg viewBox="0 0 100 100"><path d="M50 14C26 14 8 29 8 48c0 10 5 19 13 25-1 7-4 13-8 17 9-1 17-4 23-9 '
                 '4 1 9 2 14 2 24 0 42-15 42-34S74 14 50 14Z" fill="none" stroke="currentColor" stroke-width="7" '
                 'stroke-linejoin="round"/></svg>')
-MSG_WHATSAPP = ('<svg viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-linejoin="round" '
-                'stroke-linecap="round"><path d="M50 10a38 38 0 1 1-18 71l-19 6 7-18A38 38 0 0 1 50 10Z" stroke-width="7"/>'
-                '<g transform="translate(30 27) scale(1.7)"><path d="M5 4h4l2 5l-2.5 1.5a11 11 0 0 0 5 5l1.5-2.5l5 2v4a2 2 '
-                '0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" stroke-width="2.6"/></g></g></svg>')
 MSG_TEAMS = ('<svg viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-linecap="round" '
              'stroke-linejoin="round"><rect x="12" y="14" width="76" height="72" rx="12" stroke-width="7"/>'
              '<path d="M32 38h36M50 38v32" stroke-width="9"/></g></svg>')
-for _app, _svg in (("whatsapp", MSG_WHATSAPP), ("imessage", MSG_IMESSAGE), ("teams", MSG_TEAMS)):
+for _app, _svg in (("imessage", MSG_IMESSAGE), ("teams", MSG_TEAMS)):
     ICONS += [(f"msg_{_app}_s", 40, _svg), (f"msg_{_app}_m", 64, _svg), (f"msg_{_app}_l", 96, _svg)]
 # Incoming call (Stage 2): a plain handset for the regular phone app and any app without an icon of its own, 96 px on the
-# full-screen call alert. Same drawing as the handset in the WhatsApp stand-in, scaled to fill the box.
+# full-screen call alert. Same drawing as the handset of the earlier WhatsApp stand-in, scaled to fill the box.
 CALL_HANDSET = ('<svg viewBox="0 0 100 100"><g transform="translate(8 8) scale(3.5)"><path d="M5 4h4l2 5l-2.5 1.5a11 11 0 0 0 5 5l1.5-2.5l5 2v4a2 2 '
                 '0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" fill="none" stroke="currentColor" stroke-width="1.9" '
                 'stroke-linecap="round" stroke-linejoin="round"/></g></svg>')
@@ -75,6 +79,12 @@ ICONS += [("call_handset_s", 18, CALL_HANDSET_BADGE)]
 # Alpha depth in bits per pixel for icons that are not 8. A single-colour flat glyph needs few levels; the flash saved is
 # what keeps live-alerts inside its slot. The icons of Stage 1 and earlier stay at 8 (their renders are byte-stable).
 DEPTH = {"call_handset_l": 4, "call_handset_s": 4}
+# Official logos (Stage 4): name -> source file (SVG or PNG, as the brand supplies it). Sizes (owner, 2026-12-11: the logo may be
+# small, the sender matters most): 32 px in the Navigation bottom line, 48 px in the Hybrid lower half, 72 px on Speed and RPM,
+# the Telemetry takeover and the call screen. Each sits centred in the slot the 40, 64 and 96 px stand-ins use.
+LOGO_DIR = ROOT / "tools" / "icons" / "logos"
+LOGOS = {"whatsapp": LOGO_DIR / "Digital_Glyph_Green_RGB_2026.svg"}
+LOGO_SIZES = (("s", 32), ("m", 48), ("l", 72))
 GAP = 8
 
 
@@ -86,6 +96,71 @@ def page():
         x += size + GAP
     return ('<!doctype html><html><body style="margin:0;background:#000;color:#fff;width:100vw;height:100vh">'
             + "".join(parts) + "</body></html>")
+
+
+def shoot(browser: str, html_text: str, width: int, height: int, work: Path, name: str):
+    """Screenshot of `html_text` by headless Edge/Chromium; (w, h, rows of (r, g, b))."""
+    html, png = work / f"{name}.html", work / f"{name}.png"
+    html.write_text(html_text, encoding="utf-8")
+    subprocess.run([browser, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1",
+                    f"--window-size={max(width, 500)},{max(height, 100)}", f"--screenshot={png}", html.as_uri()],
+                   check=True, capture_output=True)
+    # On Windows the Edge launcher can return before the headless instance has written the screenshot.
+    for _ in range(200):
+        if png.exists() and png.stat().st_size:
+            time.sleep(0.5)  # let the write finish
+            break
+        time.sleep(0.1)
+    return read_png(png)
+
+
+def logo_pixels(browser: str, source: Path, sizes, work: Path):
+    """For each size, rows of (r, g, b, a) of the logo fitted in a square box, from a render on black and one on white.
+
+    On black a pixel is c*a, on white c*a + 255*(1-a), so a = 1 - (white - black) / 255 and c = black / a, per channel
+    (alpha from the channel mean). Scaling is the browser's, proportional (object-fit: contain)."""
+    width, height = GAP + sum(n + GAP for n in sizes), 2 * GAP + max(sizes)
+    out = []
+    shots = {}
+    for bg in ("#000", "#fff"):
+        x, parts = GAP, []
+        for n in sizes:
+            parts.append(f'<img src="{source.resolve().as_uri()}" style="position:absolute;left:{x}px;top:{GAP}px;'
+                         f'width:{n}px;height:{n}px;object-fit:contain">')
+            x += n + GAP
+        text = f'<!doctype html><html><body style="margin:0;background:{bg};width:100vw;height:100vh">' + "".join(parts) + "</body></html>"
+        shots[bg] = shoot(browser, text, width, height, work, "logo_" + ("b" if bg == "#000" else "w"))[2]
+    x = GAP
+    for n in sizes:
+        rows = []
+        for y in range(GAP, GAP + n):
+            row = []
+            for (rb, gb, bb), (rw, gw, bw) in zip(shots["#000"][y][x:x + n], shots["#fff"][y][x:x + n]):
+                a = max(0.0, min(1.0, 1 - ((rw - rb) + (gw - gb) + (bw - bb)) / (3 * 255)))
+                if a < 1 / 255:
+                    row.append((0, 0, 0, 0))
+                else:
+                    row.append((min(255, round(rb / a)), min(255, round(gb / a)), min(255, round(bb / a)), round(a * 255)))
+            rows.append(row)
+        out.append(rows)
+        x += n + GAP
+    return out
+
+
+def logo_colour(name, per_size):
+    """The one colour of a flat logo, 0xRRGGBB, from its largest render; stops when the logo has more than one colour."""
+    from collections import Counter
+    counts = Counter((r, g, b) for row in per_size[-1] for (r, g, b, a) in row if a == 255)
+    if not counts:
+        raise SystemExit(f"logo {name}: no opaque pixel to take a colour from")
+    (r, g, b), n = counts.most_common(1)[0]
+    for rows_px in per_size:
+        for row in rows_px:
+            for (pr, pg, pb, pa) in row:
+                if pa >= 192 and max(abs(pr - r), abs(pg - g), abs(pb - b)) > 6:
+                    raise SystemExit(f"logo {name} has more than one colour ({pr},{pg},{pb} vs {r},{g},{b}); "
+                                     "this script stores flat-colour logos only")
+    return r << 16 | g << 8 | b
 
 
 def read_png(path: Path):
@@ -124,7 +199,17 @@ def read_png(path: Path):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--browser", default=EDGE)
+    parser.add_argument("--logo", action="append", default=[], metavar="NAME=FILE",
+                        help="use FILE for the logo NAME instead of the committed source (tests)")
+    parser.add_argument("--out", default=str(OUT), help="output C file (default: the firmware's gen3_icons.c)")
     args = parser.parse_args(argv)
+    logos = dict(LOGOS)
+    for item in args.logo:
+        name, _, file = item.partition("=")
+        logos[name] = Path(file)
+    for name, file in logos.items():
+        if not file.is_file():
+            parser.error(f"logo source for {name} is missing: {file}")
     width = GAP + sum(size + GAP for _, size, _ in ICONS)
     height = 2 * GAP + max(size for _, size, _ in ICONS)
     with tempfile.TemporaryDirectory() as work:
@@ -140,8 +225,17 @@ def main(argv=None):
                 break
             time.sleep(0.1)
         _, _, rows = read_png(png)
-    out = ["/* Generated by tools/icons/gen3_icons.py: gen3 face icons as alpha masks (8-bit unless noted). Do not edit. */",
-           '#include "lvgl.h"', ""]
+        logo_data = {name: logo_pixels(args.browser, file, [n for _, n in LOGO_SIZES], Path(work))
+                     for name, file in logos.items()}
+    out = ["/* Generated by tools/icons/gen3_icons.py: gen3 face icons as alpha masks (8-bit unless noted). Do not edit."]
+    for file in sorted({f.name for f in logos.values()}):
+        out.append(f" * Logo: {file}")
+    if logos:
+        out += [" * The Logo files above are third-party artwork and trademarks of their owners, used only scaled;",
+                " * they are outside this project's Apache-2.0 licence (see NOTICE). */"]
+    else:
+        out[-1] += " */"
+    out += ['#include "lvgl.h"', ""]
     x = GAP
     for name, size, _ in ICONS:
         alpha = [round(0.299 * r + 0.587 * g + 0.114 * b) for y in range(GAP, GAP + size)
@@ -165,8 +259,23 @@ def main(argv=None):
                 f"    .header = {{.cf = {cf}, .always_zero = 0, .reserved = 0, .w = {size}, .h = {size}}},",
                 f"    .data_size = {total},", f"    .data = gen3_icon_{name}_map,", "};", ""]
         x += size + GAP
-    OUT.write_text("\n".join(out), encoding="utf-8", newline="\n")
-    print(f"{OUT.relative_to(ROOT)}: {', '.join(n for n, _, _ in ICONS)}")
+    names = [n for n, _, _ in ICONS]
+    for name, per_size in logo_data.items():
+        colour = logo_colour(name, per_size)
+        out += [f"/* The logo's own colour ({logos[name].name}); the face draws the masks below in it. */",
+                f"const uint32_t gen3_icon_logo_{name}_rgb = 0x{colour:06X};", ""]
+        for (tag, size), rows_px in zip(LOGO_SIZES, per_size):
+            total = size * size
+            out.append(f"static const uint8_t gen3_icon_logo_{name}_{tag}_map[{total}] = {{")
+            for row in rows_px:
+                out.append("    " + ",".join(str(a) for (_, _, _, a) in row) + ",")
+            out += ["};", f"const lv_img_dsc_t gen3_icon_logo_{name}_{tag} = {{",
+                    f"    .header = {{.cf = LV_IMG_CF_ALPHA_8BIT, .always_zero = 0, .reserved = 0, .w = {size}, .h = {size}}},",
+                    f"    .data_size = {total},", f"    .data = gen3_icon_logo_{name}_{tag}_map,", "};", ""]
+            names.append(f"logo_{name}_{tag}")
+    out_path = Path(args.out)
+    out_path.write_text("\n".join(out), encoding="utf-8", newline="\n")
+    print(f"{out_path}: {', '.join(names)}")
     return 0
 
 

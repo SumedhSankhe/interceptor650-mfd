@@ -37,7 +37,8 @@ class Package:
 
     roots are path prefixes with {idf}, {vendor}, {project} and {build} placeholders; archives are
     archive file names for prebuilt libraries; fonts are the font files (base names) that LVGL bitmap fonts in
-    this project were converted from, as their `Opts: --font ...` header records. own=True marks this
+    this project were converted from, as their `Opts: --font ...` header records; logos are the artwork files (base
+    names) that a generated source embeds, as its `Logo: ...` header lines record. own=True marks this
     project's code, which is not listed.
     """
 
@@ -47,6 +48,7 @@ class Package:
     roots: tuple[str, ...] = ()
     archives: tuple[str, ...] = ()
     fonts: tuple[str, ...] = ()
+    logos: tuple[str, ...] = ()
     licence_files: tuple[str, ...] = ()
     version: str | None = None
     note: str = ""
@@ -63,6 +65,13 @@ PACKAGES: tuple[Package, ...] = (
     Package("orbitron", "Orbitron (Orbitron Black, converted to LVGL bitmap fonts)", "OFL-1.1",
             fonts=("Orbitron-Black.ttf",),
             licence_files=("{project}/firmware/waveshare/main/font-notices.txt",)),
+    # Official app logos embedded in gen3_icons.c (tools/icons/gen3_icons.py writes one `Logo:` header line per file). Not
+    # licensed under Apache-2.0 and not a licence this project can grant: each file has a NOTICE entry.
+    Package("logos", "Official app logos embedded in the gen3 icons (third-party artwork and trademarks)",
+            "not covered by this project's licence (see NOTICE in the source repository)",
+            logos=("Digital_Glyph_Green_RGB_2026.svg",),
+            note="The WhatsApp logo, used unmodified except proportional scaling. "
+                 "WhatsApp is a trademark of its owner. Outside the Apache-2.0 licence."),
     Package("project", "Interceptor 650 MFD", "Apache-2.0", own=True,
             roots=("{project}/firmware/waveshare/main/", "{project}/firmware/include/", "{project}/firmware/src/",
                    "{project}/simulator/", "{build}/")),
@@ -242,6 +251,7 @@ def package_for_source(path: str, roots: dict[str, str]) -> Package | None:
 
 
 FONT_OPTS = re.compile(r"^\s*\*\s*Opts:.*?--font\s+(\S+)", re.M)
+LOGO_MARK = re.compile(r"^\s*\*\s*Logo:\s*(\S+)", re.M)
 
 
 def font_package(source: Path) -> Package | None:
@@ -254,6 +264,11 @@ def font_package(source: Path) -> Package | None:
         head = source.read_text(encoding="utf-8", errors="replace")[:2000]
     except OSError:
         return None
+    for name in LOGO_MARK.findall(head):
+        for package in PACKAGES:
+            if name in package.logos:
+                return package
+        raise ValueError(f"{source} embeds the logo {name}, which no reviewed package covers")
     match = FONT_OPTS.search(head)
     if not match:
         return None

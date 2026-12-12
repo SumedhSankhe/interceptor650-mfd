@@ -43,9 +43,11 @@ extern const lv_img_dsc_t gen3_icon_oil, gen3_icon_air, gen3_icon_battery, gen3_
     gen3_icon_call, gen3_icon_lowbat, gen3_icon_nodata, gen3_icon_phoneoff, gen3_icon_phoneoff_big, gen3_icon_oil_small,
     gen3_icon_battery_small, gen3_icon_engine, gen3_icon_engine_small;
 #ifdef MFD_PHONE_ALERTS
-extern const lv_img_dsc_t gen3_icon_msg_whatsapp_s, gen3_icon_msg_whatsapp_m, gen3_icon_msg_whatsapp_l,
-    gen3_icon_msg_imessage_s, gen3_icon_msg_imessage_m, gen3_icon_msg_imessage_l, gen3_icon_msg_teams_s,
+extern const lv_img_dsc_t gen3_icon_msg_imessage_s, gen3_icon_msg_imessage_m, gen3_icon_msg_imessage_l, gen3_icon_msg_teams_s,
     gen3_icon_msg_teams_m, gen3_icon_msg_teams_l, gen3_icon_call_handset_l, gen3_icon_call_handset_s;
+// Official WhatsApp logo (Stage 4; see NOTICE): alpha masks drawn in the logo's own colour, not the palette's.
+extern const lv_img_dsc_t gen3_icon_logo_whatsapp_s, gen3_icon_logo_whatsapp_m, gen3_icon_logo_whatsapp_l;
+extern const uint32_t gen3_icon_logo_whatsapp_rgb;
 #endif
 }
 
@@ -474,11 +476,16 @@ constexpr int alert_sender_lh = 40, alert_more_lh = 28;
 
 const lv_img_dsc_t *alert_icon(alerts::App app, unsigned size) {
     const lv_img_dsc_t *const set[3][3] = {
-        {&gen3_icon_msg_whatsapp_s, &gen3_icon_msg_whatsapp_m, &gen3_icon_msg_whatsapp_l},
+        {&gen3_icon_logo_whatsapp_s, &gen3_icon_logo_whatsapp_m, &gen3_icon_logo_whatsapp_l},
         {&gen3_icon_msg_imessage_s, &gen3_icon_msg_imessage_m, &gen3_icon_msg_imessage_l},
         {&gen3_icon_msg_teams_s, &gen3_icon_msg_teams_m, &gen3_icon_msg_teams_l}};
     const unsigned row = app == alerts::App::WhatsApp ? 0 : app == alerts::App::IMessage ? 1 : 2;
     return set[row][size <= 40 ? 0 : size <= 64 ? 1 : 2];
+}
+
+// The logo is drawn in its own colour, a stand-in in the palette's accent.
+unsigned alert_icon_colour(alerts::App app, const Palette &p) {
+    return app == alerts::App::WhatsApp ? unsigned(gen3_icon_logo_whatsapp_rgb) : unsigned(p.accent);
 }
 
 std::string alert_sender_text(const alerts::AlertView &a) {
@@ -514,7 +521,8 @@ void alert_more(const alerts::AlertView &a, int top, int lh, const Palette &p) {
 // Icon, sender and count stacked and centred, for the three layouts that have room.
 void draw_alert_stack(const alerts::AlertView &a, unsigned icon_size, int icon_top, const lv_font_t *font, int sender_top,
                       int more_top, int radius, int cap, const Palette &p) {
-    icon(alert_icon(a.app, icon_size), centre - int(icon_size) / 2, icon_top, p.accent);
+    const lv_img_dsc_t *ic = alert_icon(a.app, icon_size);  // a logo may be smaller than its slot: centred in it
+    icon(ic, centre - int(ic->header.w) / 2, icon_top + (int(icon_size) - int(ic->header.h)) / 2, alert_icon_colour(a.app, p));
     const auto line = alert_fit_text(alert_sender_text(a), font, alert_fit_width(font, sender_top, alert_sender_lh, radius, cap));
     if (!line.empty()) text(line, font, centre, sender_top, alert_sender_lh, p.primary);
     alert_more(a, more_top, alert_more_lh, p);
@@ -539,12 +547,13 @@ void draw_alert_hybrid(const alerts::AlertView &a, const Palette &p) {
 void draw_alert_nav(const alerts::AlertView &a, const Palette &p) {
     const lv_font_t *font = &lv_font_montserrat_28;
     const int top = a.more ? alert_nav_row_top_more : alert_nav_row_top;
-    const int icon_w = int(gen3_icon_msg_whatsapp_s.header.w);
+    const lv_img_dsc_t *ic = alert_icon(a.app, 40);  // 40 px stand-in or a smaller logo
+    const int icon_w = int(ic->header.w);
     const auto line = alert_fit_text(alert_sender_text(a), font,
                                      alert_fit_width(font, top, alert_sender_lh, int(gen2::content_radius), 300) - icon_w - alert_nav_gap);
     const int wt = line.empty() ? 0 : text_width(line, font);
     const int w = icon_w + (wt ? alert_nav_gap + wt : 0), left = centre - w / 2;
-    icon(alert_icon(a.app, 40), left, top + (alert_sender_lh - icon_w) / 2, p.accent);
+    icon(ic, left, top + (alert_sender_lh - int(ic->header.h)) / 2, alert_icon_colour(a.app, p));
     if (wt) text(line, font, left + icon_w + alert_nav_gap + wt / 2, top, alert_sender_lh, p.primary);
     alert_more(a, alert_nav_more_top, 26, p);
 }
@@ -560,9 +569,11 @@ constexpr int call_icon_top_two = 106, call_name_top_two = 222;    // two lines:
 constexpr int call_icon_top_none = centre - 48;                    // icon alone
 constexpr int call_name_cap = 380;
 
+// The call icon centred in its 96 px slot (a logo may be smaller than the slot).
+void call_icon_at(alerts::App app, int slot_top, const Palette &p);
 const lv_img_dsc_t *call_icon(alerts::App app) {
     switch (app) {
-    case alerts::App::WhatsApp: return &gen3_icon_msg_whatsapp_l;
+    case alerts::App::WhatsApp: return &gen3_icon_logo_whatsapp_l;
     case alerts::App::Teams: return &gen3_icon_msg_teams_l;
     default: return &gen3_icon_call_handset_l;
     }
@@ -586,23 +597,28 @@ void call_lines(const std::string &name, const lv_font_t *font, int top_one, int
     two = alert_fit_text(name.substr(cut + 1), font, alert_fit_width(font, top_two, alert_sender_lh, radius, call_name_cap));
 }
 
+void call_icon_at(alerts::App app, int slot_top, const Palette &p) {
+    const lv_img_dsc_t *ic = call_icon(app);
+    icon(ic, centre - int(ic->header.w) / 2, slot_top + (96 - int(ic->header.h)) / 2, alert_icon_colour(app, p));
+}
+
 void draw_alert_call(const alerts::AlertView &a, const Palette &p) {
     const lv_font_t *font = &lv_font_montserrat_32;
     const std::string name(a.sender);
     if (name.empty()) {
-        icon(call_icon(a.app), centre - 48, call_icon_top_none, p.accent);
+        call_icon_at(a.app, call_icon_top_none, p);
         return;
     }
     std::string one, two;
     call_lines(name, font, call_name_top_one, call_name_top_two, one, two);
     if (two.empty()) {  // one line fits (or the single long word was cut)
-        icon(call_icon(a.app), centre - 48, call_icon_top_one, p.accent);
+        call_icon_at(a.app, call_icon_top_one, p);
         if (!one.empty()) text(one, font, centre, call_name_top_one, alert_sender_lh, p.primary);
         return;
     }
     // Two lines: the first was fitted at the one-line height; redo it at the two-line height.
     call_lines(name, font, call_name_top_two, call_name_top_two + alert_sender_lh, one, two);
-    icon(call_icon(a.app), centre - 48, call_icon_top_two, p.accent);
+    call_icon_at(a.app, call_icon_top_two, p);
     if (!one.empty()) text(one, font, centre, call_name_top_two, alert_sender_lh, p.primary);
     if (!two.empty()) text(two, font, centre, call_name_top_two + alert_sender_lh, alert_sender_lh, p.primary);
 }
