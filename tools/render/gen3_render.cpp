@@ -16,7 +16,8 @@ using namespace mfd;
 // The gen2 face is not part of this render: the gen3 face uses it for the clock text, the theme and the Codes mode.
 std::string shown_clock = "10:42";  // one scene uses "00:00" (the digits are tabular: every HH:MM is as wide)
 std::string gen2_face_clock_text(const ApplicationSnapshot &) { return shown_clock; }
-bool gen2_face_is_day(const ApplicationSnapshot &) { return false; }
+bool render_day = false;  // the last scenes of the run use the day palette
+bool gen2_face_is_day(const ApplicationSnapshot &) { return render_day; }
 void gen2_face_render_screen(const ApplicationSnapshot &, hmi::Screen, hmi::Mode, const Gen2FaceOptions &) {}
 unsigned gen2_face_layout_conflicts() { return 0; }
 
@@ -352,5 +353,24 @@ int main() {
     gen3_face_set_missed(0);
     badge_source.poll(face, 396000);
     shot("badge-none-after-call", base(396500), 396500);
+
+    // Day palette (Stage 4): a WhatsApp message in every mode, one swipe at a time (the file name carries the mode
+    // number the face reports), then a WhatsApp call.
+    render_day = true;
+    {
+        std::vector<alerts::ScriptedEvent> evs;
+        for (unsigned i = 0; i < 5; ++i) evs.push_back({500000 + 10000 * i, T::Message, App::WhatsApp, "Alex Rider", 900 + i});
+        evs.push_back({560000, T::Call, App::WhatsApp, "Priya Nair", 950});
+        alerts::MockAlertSource day_source(evs);
+        for (unsigned i = 0; i < 5; ++i) {
+            const std::uint64_t t = 500000 + 10000 * i;
+            gen3_face_swipe(SwipeDirection::Up, t - 500);
+            day_source.poll(face, t);
+            std::string name = "day-alert-" + std::to_string(i);
+            shot(name.c_str(), base(t + 500), t + 500);
+        }
+        day_source.poll(face, 560000);
+        shot("day-call-whatsapp", base(560500), 560500);
+    }
     return 0;
 }

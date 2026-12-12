@@ -32,6 +32,13 @@ site/assets/vendor/uplot/uPlot.iife.min.js, site/assets/vendor/uplot/uPlot.min.c
   uPlot 1.6.32, Copyright (c) 2022 Leon Sorokin, MIT License; see LICENSE in
   the same directory.
 
+tools/icons/logos/Digital_Glyph_Green_RGB_2026.svg
+  The official WhatsApp logo (green glyph, 2026 digital RGB edition). The artwork and the WhatsApp trademark belong to
+  its owner. It is third-party material outside the project's Apache-2.0 license, used here only to show which app a
+  phone alert came from, unmodified except for proportional scaling. The same artwork, scaled to 32, 48 and 72 px as
+  alpha masks (drawn in the logo's own colour), is embedded in firmware/waveshare/main/gen3_icons.c (the
+  "gen3_icon_logo_whatsapp_*" arrays); that file is otherwise project-generated.
+
 Firmware images built from this repository also contain third-party software
 that is fetched at build time and not committed here (ESP-IDF and its
 components, NimBLE, LVGL and the Waveshare board components). Their licences
