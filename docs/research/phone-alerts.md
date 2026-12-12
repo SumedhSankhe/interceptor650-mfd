@@ -447,6 +447,24 @@ Owner decision, 2026-12-11: `live-alerts` goes into `ota_2` and stays there as t
 
 **Rollback.** Write the private `ota_2` backup back to 0xC00000 and verify; `otadata` needs no change; `live` `269e61c` (ELF `f47add50…`) then boots again.
 
+## `ota_1` replaced with the final v2 (2026-12-11)
+
+Owner decision, 2026-12-11 (confirmed by the owner in the agent's session): replace v2 in `ota_1` with the final v2 and keep both update slots switchable from the maintenance page. This overrides the never-touch-`ota_1` rule for this one task. `factory`, `ota_0` and `nvs` were not written, and `ota_2` was not written (it only changed state through the switch, below).
+
+**What was in `ota_1` before.** A v2 build from the morning of 2026-12-09: SHA-256 of the 4 MiB read `d0534158a6dc32ebc5a712bae366c5bab86b1cb9df4b5ed18a8c63dc6ed231c1`, ELF `358e18c8…` (the build of the 11:5x to 12:04 bench log). It had no `otadata` entry; the maintenance status showed `other_state=no-ota-state`. The private read is in `mfd-private/ota1-check-2026-12-11/`.
+
+**What v2 needs (source check, `origin/v2/wifi-nav` at `c4ee5d0`).** A 90 s confirm deadline for a pending image (`maint_v2.c`), `CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y`, v1's `maint_server.c` (`/update`, `/rollback`) and `maint_boot.c` compiled in, the project name `interceptor650_mfd` (v1's upload checks it), and the partition file of `waveshare/partitions.csv`. The copy of that file in the v2 tree predates the `coredump` partition; the board's table is what runs, and nothing but the app was written.
+
+**Image.** Clean build in its own worktree at `c4ee5d0` (`dirty=false`), `firmware/v2/build.sh`: app 2,846,192 B, SHA-256 `9e4b40ab03d85a1eec754c264ffbdb2febc24b1516efe8e9618bb58977d2988e`, ELF SHA-256 `2705bb3451975306d1bc39914030e8fd4ee5893506896ae655ad7e0aa0cf0c4c`, `App version v2-nav`, IDF v5.5.6. The earlier final build in the `v2-public` worktree (ELF `bbd46153…`, app `8d80b814…`, built 2026-12-09) has the same size; the two app files differ in 71 bytes (the build date and time and the hash fields), so the code is the same and the ELF hash differs because of the compile time. Keep this ELF for decoding v2 dumps.
+
+**Install, by the designed path.** The board (v1 `live-alerts`, `ota_2`) was restarted into maintenance by the USB `maint` command; the PC joined `MFD-MAINT`; `maint_client.py update` sent the app with its SHA-256 to `ota_1`: `200 ok`, digest checked, 2,846,192 B in 12.6 s. v2 booted from 0x800000 pending-verify, started its maintenance server, confirmed itself (`MAINT confirmed=1`), and the status read `slot=ota_1 ota_state=valid boot=maintenance-update-confirm other_slot=ota_2 other_state=valid`.
+
+**Switch both ways.** From v2's page, `rollback` ("Boot the other image") booted `ota_2` (v1) pending-verify, which confirmed, and v1's status read `slot=ota_2 valid other_slot=ota_1 other_state=valid` (the button state the owner asked for). `exit` then returned v1 to a normal boot (`MAINT boot=normal slot=ota_2`, `elf=9088ad96`, ANCS subscribed); a further USB reset booted `ota_2` normally again. Logs are private. Not exercised: the page button in a browser (the client sends the same request), and a failed v2 (confirm timeout and rollback were not forced).
+
+**`otadata` at the end** (read over USB, 8 KiB, SHA-256 `cf2805a1…28c8`): entry 0 sequence 6 selects `ota_2` (valid, CRC valid); entry 1 sequence 5 selects `ota_1` (valid, CRC valid). Before this work it was sequence 3, `ota_2`, valid, with entry 1 empty.
+
+**Slot state now.** `factory`: `v0.1.1`. `ota_0`: `live-coredump-test`. `ota_1`: v2 `c4ee5d0` (ELF `2705bb34…`). `ota_2`: `live-alerts` `02117d6` (ELF `9088ad96…`). `otadata` selects `ota_2`. Both update slots read `valid`.
+
 ## Open questions for the owner
 
 - **Silent notifications.** ANCS flags a notification delivered silently (`0x01`, for example a muted chat or a Focus mode). Stage 1 shows them like any other; whether a muted chat should alert on the bike is undecided. The flag is available to the client.
