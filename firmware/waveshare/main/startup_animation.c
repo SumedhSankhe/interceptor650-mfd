@@ -401,7 +401,7 @@ void startup_animation_play(void)
     bool complete = false;
     Packet packet;
 
-#ifdef MFD_DISPLAY_ROTATION
+#if defined(MFD_DISPLAY_ROTATION) && defined(MFD_DISPLAY_ROTATION_FAST_ANIMATION)
     mfd_rot_set_fast(true); // the rotation's cheaper filter while the animation and the ribbon move (display_rotation_flush.h)
 #endif
     stop = false;
@@ -519,7 +519,7 @@ cleanup:
         lv_obj_del(image);
         lv_img_cache_invalidate_src(&image_data);
     }
-#ifdef MFD_DISPLAY_ROTATION
+#if defined(MFD_DISPLAY_ROTATION) && defined(MFD_DISPLAY_ROTATION_FAST_ANIMATION)
     mfd_rot_set_fast(false);
     lv_obj_invalidate(lv_scr_act()); // one full redraw with the normal (bilinear) filter once everything has stopped moving
 #endif
