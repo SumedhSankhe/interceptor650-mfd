@@ -217,6 +217,35 @@ template <Filter F, int Deg> void partial_equals_full() {
     }
 }
 
+// The board's loop (rotate_area) gives exactly the output of the plain per-pixel one (rotate_area_reference): whole panel and
+// random areas, both filters, both byte orders, random noise and blocky frames (flat regions take the equal-neighbours copy).
+template <bool Swap, Filter F, int Deg> void fast_equals_reference() {
+    std::vector<std::uint16_t> noise = random_frame(), blocks(N * N);
+    std::uint16_t colour[64];
+    for (auto &c : colour) c = static_cast<std::uint16_t>(rnd());
+    for (int y = 0; y < N; ++y)
+        for (int x = 0; x < N; ++x) blocks[y * N + x] = colour[((y / 13) * 7 + (x / 11)) % 64];
+    for (int y = 100; y < 160; ++y) // some text-like fine detail inside the flat blocks
+        for (int x = 150; x < 330; ++x) blocks[y * N + x] = static_cast<std::uint16_t>(rnd());
+    for (const std::vector<std::uint16_t> *frame : {&noise, &blocks}) {
+        std::vector<Rect> areas = {Rect{0, 0, N - 1, N - 1}};
+        for (int t = 0; t < 25; ++t) {
+            int x1 = static_cast<int>(rnd() % N), x2 = static_cast<int>(rnd() % N), y1 = static_cast<int>(rnd() % N), y2 = static_cast<int>(rnd() % N);
+            if (x1 > x2) std::swap(x1, x2);
+            if (y1 > y2) std::swap(y1, y2);
+            areas.push_back(Rect{x1, y1, x2, y2}); // arbitrary (odd) edges, not only even-aligned ones
+        }
+        for (const Rect &a : areas) {
+            std::vector<std::uint16_t> want(static_cast<std::size_t>(a.x2 - a.x1 + 1) * (a.y2 - a.y1 + 1)), got(want.size(), 0xABCD);
+            const std::size_t n1 = rotate_area_reference<Swap, F, Deg>(frame->data(), want.data(), a);
+            const std::size_t n2 = rotate_area<Swap, F, Deg>(frame->data(), got.data(), a);
+            CHECK(n1 == n2);
+            CHECK(want == got);
+            if (want != got) return;
+        }
+    }
+}
+
 void colour_exact() {
     // A flat colour stays that colour through bilinear at 60 degrees, in both byte orders (no tint, no darkening).
     for (std::uint16_t c : {std::uint16_t(0x0000), std::uint16_t(0xFFFF), std::uint16_t(0xF800), std::uint16_t(0x07E0), std::uint16_t(0x001F), std::uint16_t(0xFF9A)}) {
@@ -263,6 +292,13 @@ int main() {
     partial_equals_full<Filter::Bilinear, 60>();
     partial_equals_full<Filter::Nearest, 60>();
     partial_equals_full<Filter::Bilinear, 0>();
+    fast_equals_reference<true, Filter::Bilinear, 60>();
+    fast_equals_reference<false, Filter::Bilinear, 60>();
+    fast_equals_reference<true, Filter::Nearest, 60>();
+    fast_equals_reference<true, Filter::Bilinear, 0>();
+    fast_equals_reference<true, Filter::Bilinear, 45>();
+    fast_equals_reference<true, Filter::Bilinear, 30>();
+    fast_equals_reference<false, Filter::Nearest, 0>();
     colour_exact();
     outside_circle_is_black();
     static_assert(rotation_deg >= 0 && rotation_deg < 360, "the configured angle is in range");

@@ -172,10 +172,21 @@ template <int Deg = rotation_deg> constexpr Rect physical_bounds(Rect r, int mar
     return b;
 }
 
+// The hot loops are forced inline so that one attribute on rotate_area (MFD_ROTATE_ATTR, for example IRAM_ATTR on the
+// board) covers all of their code.
+#if defined(__GNUC__)
+#define MFD_ROT_INLINE inline __attribute__((always_inline))
+#else
+#define MFD_ROT_INLINE inline
+#endif
+#ifndef MFD_ROTATE_ATTR
+#define MFD_ROTATE_ATTR
+#endif
+
 namespace detail {
-template <bool Swap> inline std::uint16_t load(std::uint16_t v) { return Swap ? static_cast<std::uint16_t>((v >> 8) | (v << 8)) : v; }
+template <bool Swap> MFD_ROT_INLINE std::uint16_t load(std::uint16_t v) { return Swap ? static_cast<std::uint16_t>((v >> 8) | (v << 8)) : v; }
 // 5-bit alpha blend of two RGB565 pixels, channel-parallel: a = weight of p, 0..32.
-inline std::uint16_t mix(std::uint16_t p, std::uint16_t q, std::uint32_t a) {
+MFD_ROT_INLINE std::uint16_t mix(std::uint16_t p, std::uint16_t q, std::uint32_t a) {
     const std::uint32_t mask = 0x07E0F81Fu;
     const std::uint32_t pp = (p | (static_cast<std::uint32_t>(p) << 16)) & mask;
     const std::uint32_t qq = (q | (static_cast<std::uint32_t>(q) << 16)) & mask;
@@ -189,8 +200,11 @@ enum class Filter { Nearest, Bilinear };
 // Fill the physical rows y1..y2 and columns x1..x2 of area into out (row-major, width x2-x1+1, out[0] = (x1, y1)) from
 // the logical frame (row-major, panel_size per row). Pixels outside the round panel are written 0 without sampling
 // (nothing shows there). The caller sizes out for the area. Returns the number of pixels sampled (inside the circle).
+//
+// rotate_area_reference is the plain per-pixel implementation (64-bit coordinates, a circle test and clamps per pixel). It
+// is kept as the specification: rotate_area below must give exactly its output (tests).
 template <bool Swap, Filter F, int Deg = rotation_deg>
-std::size_t rotate_area(const std::uint16_t *logical, std::uint16_t *out, Rect area) {
+std::size_t rotate_area_reference(const std::uint16_t *logical, std::uint16_t *out, Rect area) {
     constexpr Inverse to_logical = display_rotation::to_logical<Deg>();
     const int w = area.x2 - area.x1 + 1;
     std::size_t sampled = 0;
@@ -229,6 +243,138 @@ std::size_t rotate_area(const std::uint16_t *logical, std::uint16_t *out, Rect a
                 dst[i] = detail::load<Swap>(v);
             }
         }
+    }
+    return sampled;
+}
+
+
+namespace detail {
+// floor(sqrt(v)) for v >= 0.
+inline std::uint32_t isqrt(std::uint32_t v) {
+    std::uint32_t r = 0, bit = 1u << 30;
+    while (bit > v) bit >>= 2;
+    while (bit) {
+        if (v >= r + bit) {
+            v -= r + bit;
+            r = (r >> 1) + bit;
+        } else {
+            r >>= 1;
+        }
+        bit >>= 2;
+    }
+    return r;
+}
+inline std::int32_t floor_div(std::int32_t a, std::int32_t b) { // b > 0
+    return a / b - ((a % b != 0) && (a < 0));
+}
+// The i in [0, count) with 0 <= f0 + d * i < limit, as a range [lo, hi]; empty when lo > hi.
+inline void safe_range(std::int32_t f0, std::int32_t d, std::int32_t limit, int count, int &lo, int &hi) {
+    lo = 0;
+    hi = count - 1;
+    if (d == 0) {
+        if (f0 < 0 || f0 >= limit) hi = -1;
+        return;
+    }
+    std::int32_t a, b; // i must satisfy a <= i <= b
+    if (d > 0) {
+        a = -floor_div(f0, d);                      // ceil(-f0 / d)
+        b = floor_div(limit - 1 - f0, d);
+    } else {
+        a = -floor_div(limit - 1 - f0, -d);          // from f0 + d i <= limit - 1
+        b = floor_div(f0, -d);                       // from f0 + d i >= 0
+    }
+    if (a > lo) lo = static_cast<int>(a);
+    if (b < hi) hi = static_cast<int>(b);
+}
+// One output pixel from a source position in Q16, every index clamped into the frame (the rim of the circle).
+template <bool Swap, Filter F>
+MFD_ROT_INLINE std::uint16_t sample_clamped(const std::uint16_t *logical, std::int32_t fx, std::int32_t fy) {
+    constexpr int last = panel_size - 1;
+    if (F == Filter::Nearest) {
+        int lx = (fx + (one / 2)) >> 16, ly = (fy + (one / 2)) >> 16;
+        lx = lx < 0 ? 0 : (lx > last ? last : lx);
+        ly = ly < 0 ? 0 : (ly > last ? last : ly);
+        return logical[static_cast<std::size_t>(ly) * panel_size + lx];
+    }
+    int x0 = fx >> 16, y0 = fy >> 16;
+    const std::uint32_t ax = static_cast<std::uint32_t>((fx & 0xFFFF) >> 11), ay = static_cast<std::uint32_t>((fy & 0xFFFF) >> 11);
+    int x1 = x0 + 1, y1 = y0 + 1;
+    x0 = x0 < 0 ? 0 : (x0 > last ? last : x0);
+    x1 = x1 < 0 ? 0 : (x1 > last ? last : x1);
+    y0 = y0 < 0 ? 0 : (y0 > last ? last : y0);
+    y1 = y1 < 0 ? 0 : (y1 > last ? last : y1);
+    const std::uint16_t *r0 = logical + static_cast<std::size_t>(y0) * panel_size;
+    const std::uint16_t *r1 = logical + static_cast<std::size_t>(y1) * panel_size;
+    const std::uint16_t top = mix(load<Swap>(r0[x1]), load<Swap>(r0[x0]), ax);
+    const std::uint16_t bot = mix(load<Swap>(r1[x1]), load<Swap>(r1[x0]), ax);
+    return load<Swap>(mix(bot, top, ay));
+}
+} // namespace detail
+
+// The same result as rotate_area_reference, made for the board: 32-bit Q16 source coordinates (they fit: every source
+// is within a few hundred pixels of the frame), the round panel's span of each row computed once (nothing outside it
+// is sampled), no index clamps where the four neighbours are known to be inside the frame (only the few pixels at the
+// rim take the clamped path), and, for the bilinear filter, a pixel whose four neighbours are equal is copied (a blend of
+// equal pixels is that pixel, exactly), which covers the flat backgrounds and fills of the face.
+template <bool Swap, Filter F, int Deg = rotation_deg>
+MFD_ROTATE_ATTR std::size_t rotate_area(const std::uint16_t *logical, std::uint16_t *out, Rect area) {
+    constexpr Inverse inv = display_rotation::to_logical<Deg>();
+    const int w = area.x2 - area.x1 + 1;
+    std::size_t sampled = 0;
+    for (int py = area.y1; py <= area.y2; ++py) {
+        std::uint16_t *dst = out + static_cast<std::size_t>(py - area.y1) * w;
+        // The circle's span in this row: |2 px - (N-1)| <= floor(sqrt(N^2 - dy2^2)).
+        const std::int32_t dy2 = 2 * py - (panel_size - 1);
+        const std::int32_t rem = static_cast<std::int32_t>(panel_size) * panel_size - dy2 * dy2;
+        int lo = area.x2 + 1, hi = area.x2; // empty
+        if (rem >= 0) {
+            const int dxmax = static_cast<int>(detail::isqrt(static_cast<std::uint32_t>(rem)));
+            lo = (panel_size - dxmax) >> 1;
+            hi = (panel_size - 1 + dxmax) >> 1;
+            if (lo < area.x1) lo = area.x1;
+            if (hi > area.x2) hi = area.x2;
+        }
+        if (lo > hi) {
+            for (int i = 0; i < w; ++i) dst[i] = 0;
+            continue;
+        }
+        for (int px = area.x1; px < lo; ++px) dst[px - area.x1] = 0;
+        for (int px = hi + 1; px <= area.x2; ++px) dst[px - area.x1] = 0;
+        const int count = hi - lo + 1;
+        sampled += static_cast<std::size_t>(count);
+        const Sample s0 = source_of(inv, lo, py); // 64-bit once per row
+        std::int32_t fx = static_cast<std::int32_t>(s0.x), fy = static_cast<std::int32_t>(s0.y);
+        const std::int32_t dfx = inv.c, dfy = -inv.s;
+        // The pixels whose neighbours x0, x0+1, y0, y0+1 are all inside the frame (and, for Nearest, the rounded index).
+        constexpr std::int32_t limit = static_cast<std::int32_t>(panel_size - 1) << 16;
+        int lx, hx, ly, hy;
+        detail::safe_range(fx, dfx, limit, count, lx, hx);
+        detail::safe_range(fy, dfy, limit, count, ly, hy);
+        int slo = lx > ly ? lx : ly, shi = hx < hy ? hx : hy;
+        if (slo > shi) {
+            slo = count;
+            shi = count - 1;
+        }
+        std::uint16_t *d = dst + (lo - area.x1);
+        int i = 0;
+        for (; i < slo; ++i, fx += dfx, fy += dfy) d[i] = detail::sample_clamped<Swap, F>(logical, fx, fy);
+        for (; i <= shi; ++i, fx += dfx, fy += dfy) {
+            if (F == Filter::Nearest) {
+                d[i] = logical[static_cast<std::size_t>((fy + (one / 2)) >> 16) * panel_size + ((fx + (one / 2)) >> 16)];
+            } else {
+                const std::uint16_t *p = logical + static_cast<std::size_t>(fy >> 16) * panel_size + (fx >> 16);
+                const std::uint16_t a = p[0], b = p[1], c = p[panel_size], e = p[panel_size + 1];
+                if (a == b && b == c && c == e) {
+                    d[i] = a;
+                } else {
+                    const std::uint32_t ax = static_cast<std::uint32_t>((fx >> 11) & 31), ay = static_cast<std::uint32_t>((fy >> 11) & 31);
+                    const std::uint16_t top = detail::mix(detail::load<Swap>(b), detail::load<Swap>(a), ax);
+                    const std::uint16_t bot = detail::mix(detail::load<Swap>(e), detail::load<Swap>(c), ax);
+                    d[i] = detail::load<Swap>(detail::mix(bot, top, ay));
+                }
+            }
+        }
+        for (; i < count; ++i, fx += dfx, fy += dfy) d[i] = detail::sample_clamped<Swap, F>(logical, fx, fy);
     }
     return sampled;
 }

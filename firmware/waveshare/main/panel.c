@@ -107,7 +107,11 @@ static uint8_t READ_LCD_ID = 0x00;
 #define EXAMPLE_LCD_V_RES              466
 
 
-#if defined(MFD_WIFI_BENCH) || defined(MFD_REDUCED_DRAW_BUFFERS)
+#if defined(MFD_DISPLAY_ROTATION)
+// Rotation (ADR-021): one draw buffer of 40 rows (37,280 B) plus two 6-row strips (11,184 B) is about 5 KB less internal
+// memory than the single 58-row buffer (54,056 B) of the image without rotation: internal RAM must not grow.
+#define EXAMPLE_LVGL_BUF_HEIGHT        40
+#elif defined(MFD_WIFI_BENCH) || defined(MFD_REDUCED_DRAW_BUFFERS)
 // Leave contiguous internal DMA memory for the radio and the display.
 #define EXAMPLE_LVGL_BUF_HEIGHT        (EXAMPLE_LCD_V_RES / 8)
 #else

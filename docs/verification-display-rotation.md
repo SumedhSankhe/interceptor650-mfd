@@ -36,7 +36,9 @@ The 0-degree identity is the only evidence that the quarter turn matches the old
 | `draw buffers ... internal_used` | 55,300 B | 77,924 B (**+22,624 B**) |
 | lowest `int_min` over the log | 32,140 B | 27,532 B (**-4,608 B**) |
 
-So the rule "internal RAM must not go up" is **not met** by this change; it needs the fix in the plan below before `live` takes it. The two logs are different boots (the new one is ~81 s long), so the `int_min` difference is indicative, not a controlled comparison.
+So the rule "internal RAM must not go up" was **not met** by the first version of this change. The fix below (2026-12-12, second revision) brings it under the baseline by arithmetic; the boot-log figure is still to be read after the next flash. The two logs are different boots (the new one is ~81 s long), so the `int_min` difference is indicative, not a controlled comparison.
+
+**Fix, second revision.** With rotation on, the draw buffer is 40 rows (37,280 B) instead of 58 (54,056 B), and the two strips are 6 rows each (2 x 5,592 = 11,184 B): 48,464 B of buffers against the baseline's 54,056 B, so the `internal_used` line should read about 49.7 KB against 55,300 B (the baseline's 1,244 B of other allocations assumed unchanged; **not yet read from a log**). The rotation loop runs from IRAM, which takes 1,808 B of internal RAM (`.iram0.text` 136,095 to 137,903 B; `mfd_rot_render` is 1,748 B), so the net is about 3.8 KB *below* the baseline's internal use. `.dram0.data` is unchanged (25,556 B) and `.dram0.bss` is +40 B (45,728 to 45,768 B). LVGL now draws a full screen in 12 passes instead of 8, which may cost render time (not measured). The v2 session's alternative (LVGL draw buffers in PSRAM, only bounce rows internal) is not used here because `live-alerts` renders into an internal buffer today and rendering into PSRAM is slower.
 
 PSRAM is +434,312 B (466 x 466 x 2 frame; the log shows `psram_free` about 4.73 MB and `psram_min` 4.22 MB). `CONFIG_LV_DISP_ROT_MAX_BUF` (10,240 B) is no longer requested by `sw_rotate`; where it came from was not checked. A maintenance boot uses 4-row strips (the `maint` boot allocates its draw buffers differently; its own before/after was not measured).
 
@@ -85,3 +87,18 @@ The ribbon is time-based, so slower refreshes drop frames: about 8 refreshes in 
 ## A/B build for the lag: `live-alerts-rot-nn`, flashed over Wi-Fi 2026-12-12
 
 Nearest-pixel filter, commit `989ead7b91ad` (clean tree, `dirty=false`), version `v0.1.1-24-g989ead7b91ad`, app 3,115,792 B, app SHA-256 `73ef76b82a6c76c15e4227fc5b7757c41e75776b6f06146b30a0deaeea7b840f`, ELF SHA-256 `225b7dda30a801f267a61351d24ee6f0ae451b01d31661906c242e6fd5c999c6`. Same route as above: `status` (`ota_2` running, update target `ota_1`: not used), `rollback` to v2 in `ota_1`, `update` with the digest into `ota_2` (named in the response), `ota_2` valid and confirmed in maintenance, `exit`. Owner's comparison: pending.
+
+## Faster rotation loop, second revision (host-checked, not run on the board)
+
+`rotate_area` in the shared header is rewritten for the board: 32-bit Q16 coordinates, each row's span inside the round panel computed once, no index clamps where the four neighbours are inside the frame (only the rim takes the clamped path), and a pixel whose four neighbours are equal is copied (a blend of equal pixels is that pixel). The previous implementation stays as `rotate_area_reference`, and the host test requires **identical output** (whole panel and 25 random odd-edged areas, both filters, both byte orders, 0, 30, 45 and 60 degrees, noise and blocky frames): it passes.
+
+Host timing (`tools/render/rotate_bench.cpp`, x86 in the build container, so a ratio and not the board's time), full panel, rendered faces (93 to 96 % of 2 x 2 neighbourhoods flat):
+
+| Frame | Bilinear, reference | Bilinear, board loop | Nearest, reference | Nearest, board loop |
+| --- | --- | --- | --- | --- |
+| speed | 919 us | 280 us (x3.3) | 216 us | 95 us (x2.3) |
+| telemetry | 924 us | 229 us (x4.0) | 210 us | 116 us (x1.8) |
+| navigation | 928 us | 232 us (x4.0) | 220 us | 103 us (x2.1) |
+| noise (no flat areas) | 941 us | 724 us (x1.3) | 207 us | 95 us (x2.2) |
+
+On the board the first version cost about 100 ms per full frame (148 ms against about 50 ms, above). Both the ratio and the board's own cost are unmeasured for this revision: the ESP32-S3 has no 64-bit shortcut, PSRAM reads and a small cache, so the ratio there will differ. The target is a full refresh of at most about 70 ms. Splitting the rotation across both cores and nearest-during-motion are the next steps if it is not enough.

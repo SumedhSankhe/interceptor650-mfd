@@ -1,6 +1,8 @@
 // Display rotation, board side (PROTOTYPE; see display_rotation_flush.h).
 #include "display_rotation_flush.h"
+#include "esp_attr.h"
 #include "esp_heap_caps.h"
+#define MFD_ROTATE_ATTR IRAM_ATTR // the rotation loop runs from internal RAM (about 2 KB; see docs/verification-display-rotation.md)
 #include "mfd/display_rotation.hpp"
 #include <cstring>
 
@@ -50,7 +52,7 @@ extern "C" bool mfd_rot_take_box(int *x1, int *y1, int *x2, int *y2)
     return true;
 }
 
-extern "C" void mfd_rot_render(int x1, int y1, int x2, int y2, uint16_t *out)
+extern "C" void IRAM_ATTR mfd_rot_render(int x1, int y1, int x2, int y2, uint16_t *out)
 {
     dr::rotate_area<true, MFD_ROT_FILTER>(logical_frame, out, dr::Rect{x1, y1, x2, y2});
 }

@@ -7,7 +7,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-#define MFD_ROT_STRIP_ROWS 12 // even; one strip is 466 x 12 x 2 = 11,184 B of internal DMA memory, two are used (a maintenance boot uses 4 rows)
+#define MFD_ROT_STRIP_ROWS 6 // even; one strip is 466 x 6 x 2 = 5,592 B of internal DMA memory, two are used (a maintenance boot uses 4 rows)
 
 // Allocate the PSRAM frame (466 x 466 x 2 = 434,312 B, cleared to black). False if PSRAM is short.
 bool mfd_rot_init(void);
