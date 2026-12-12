@@ -372,7 +372,7 @@ Reading it: binary is about 3 to 4 times smaller than raw-count text, and the ga
 - Apply **one** rotation: 150 degrees clockwise from native, which is the old quarter turn (`wiring_deg = 90`) plus `MFD_DISPLAY_ROTATION_DEG = 60`. The user-facing angle is clockwise as the rider sees the screen, measured from the old upright, so 0 is today's picture exactly and 60 is the bike.
 - LVGL's `sw_rotate` is off. LVGL draws upright into one 58-row draw buffer; every flush is copied into a 466 x 466 RGB565 frame in PSRAM; when the last flush of a refresh arrives, the covered box is rotated into two small internal DMA strips (12 rows; 4 rows in a maintenance boot) and sent. Pixels outside the round panel are not sampled.
 - The mapping is an inverse map in Q16 fixed point with bilinear sampling by default. Nearest-pixel is a compile-time option (`MFD_DISPLAY_ROTATION_NEAREST`) for timing comparison only. One filter is used for every update, so partial and full refreshes show no seams.
-- Touch is inverse-rotated in the same header, because LVGL no longer does it: a swipe keeps its meaning for the rider.
+- Touch is mapped in the same header, because LVGL no longer turns raw touch (it did, with the `ROT_270` formula): the raw panel-frame point goes through the display's own inverse, so at 0 degrees it is LVGL's formula exactly and at 60 a swipe keeps its meaning for the rider.
 - The maths is one portable header, `firmware/include/mfd/display_rotation.hpp`, shared by v1 and v2 (the same names and constant); the board glue is `display_rotation_flush.cpp` and the `MFD_DISPLAY_ROTATION` blocks of `panel.c`.
 
 **Alternatives:**

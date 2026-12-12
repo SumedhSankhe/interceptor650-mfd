@@ -372,11 +372,11 @@ static void example_lvgl_touch_cb(lv_indev_drv_t *drv, lv_indev_data_t *data)
     if (win)
     {
 #ifdef MFD_DISPLAY_ROTATION
+        // Raw touch is in the panel frame; with sw_rotate off LVGL no longer turns it, so map it here (clamped into the frame).
         int lx, ly;
-        if (mfd_rot_touch(tp_x, tp_y, &lx, &ly)) {
-            tp_x = (uint16_t)lx;
-            tp_y = (uint16_t)ly;
-        }
+        (void)mfd_rot_touch(tp_x, tp_y, &lx, &ly);
+        tp_x = (uint16_t)lx;
+        tp_y = (uint16_t)ly;
 #endif
         data->point.x = tp_x;
         data->point.y = tp_y;

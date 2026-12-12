@@ -6,7 +6,7 @@
 // shipped until now turned the picture a quarter turn so that it was upright with the port at 6 o'clock (LVGL's
 // LV_DISP_ROT_270, inherited from the vendor example): that fixed quarter turn is wiring_deg = 90. On top of it,
 // MFD_DISPLAY_ROTATION_DEG is the user-facing angle: the clockwise turn of the picture as the rider sees it, facing the
-// screen, measured from that old upright. 0 is today's image, exactly (host-tested: display and touch). 60 is the bike:
+// screen, measured from that old upright. 0 is today's image and touch mapping, exactly (host-tested). 60 is the bike:
 // the port at 4 o'clock is 60 degrees anticlockwise of 6 o'clock, so the picture is turned 60 degrees clockwise to
 // cancel it. The one rotation applied is wiring_deg + MFD_DISPLAY_ROTATION_DEG = 150 degrees clockwise from native.
 //
@@ -78,7 +78,6 @@ constexpr Inverse inverse_for(int theta_deg) {
     return {detail::q16(detail::cos_deg(theta_deg)), detail::q16(detail::sin_deg(theta_deg))};
 }
 template <int Deg = rotation_deg> constexpr Inverse to_logical() { return inverse_for(wiring_deg + Deg); } // physical -> logical
-template <int Deg = rotation_deg> constexpr Inverse touch_inverse() { return inverse_for(Deg); }          // touch -> logical
 
 // Q16 coordinate of the middle of the panel in pixel-centre units: (466 - 1) / 2 = 232.5, exact.
 constexpr std::int64_t centre_q16 = static_cast<std::int64_t>(panel_size - 1) * (one / 2);
@@ -125,19 +124,24 @@ template <int Deg = rotation_deg> constexpr Point logical_to_physical(int lx, in
     return {nearest(px), nearest(py)};
 }
 
-// Touch. The controller reports in the frame the module shows upright when it is not turned (the frame the face has
-// always used, so swipes already mean up/down/left/right there). With the module turned the other way by
-// rotation_deg, the finger's position in that frame is the picture's logical position turned by rotation_deg, so the
-// logical position is the inverse turn. valid is false when that position falls outside the 466 x 466 frame (never for
-// a touch on the round panel).
+// Touch. The controller reports in the panel's own frame, the frame the pixels are sent in. LVGL's 270-degree software
+// rotation, which this replaces, turned those raw points into logical ones (lv_indev.c: a half turn, then the quarter
+// turn swap), i.e. (x, y) -> (y, H-1-x). A touch is therefore mapped with the display's own inverse, wiring quarter turn
+// included: with rotation_deg at 0 it is exactly LVGL's formula, and with the angle it is the point the display draws
+// under the finger. The point is clamped into the frame (rounding at the rim of the circle can land one pixel outside
+// it); valid is false when the raw touch is outside the round panel.
 struct Touch {
     Point p;
     bool valid;
 };
 template <int Deg = rotation_deg> constexpr Touch touch_to_logical(int tx, int ty) {
-    const Sample s = source_of(touch_inverse<Deg>(), tx, ty);
-    const Point p{nearest(s.x), nearest(s.y)};
-    return {p, in_frame(p.x) && in_frame(p.y)};
+    const Sample s = source_of(to_logical<Deg>(), tx, ty);
+    Point p{nearest(s.x), nearest(s.y)};
+    if (p.x < 0) p.x = 0;
+    if (p.x > panel_size - 1) p.x = panel_size - 1;
+    if (p.y < 0) p.y = 0;
+    if (p.y > panel_size - 1) p.y = panel_size - 1;
+    return {p, inside_circle(tx, ty)};
 }
 
 // The physical box (inclusive, clipped to the panel) that covers a logical dirty area after rotation, grown by

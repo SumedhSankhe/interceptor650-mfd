@@ -51,7 +51,6 @@ template <int Deg> void identity_at_zero() {
     static_assert(Deg == 0, "");
     // The inverse step is the exact quarter turn: no rounding in the table.
     static_assert(to_logical<0>().c == 0 && to_logical<0>().s == one, "wiring only");
-    static_assert(touch_inverse<0>().c == one && touch_inverse<0>().s == 0, "no touch turn at 0");
     // Mapping, every pixel: physical (px, py) shows logical (py, N-1-px) (LVGL: logical (lx, ly) goes to (N-1-ly, lx)).
     for (int py = 0; py < N; ++py)
         for (int px = 0; px < N; ++px) {
@@ -86,11 +85,17 @@ template <int Deg> void identity_at_zero() {
             }
         CHECK(bad == 0);
     }
-    // Touch: the identity for every point (the controller already reports in the face's frame).
+    // Touch, against LVGL 8.3.11's own formula (lv_indev.c, indev_pointer_proc, LV_DISP_ROT_270): a half turn, then the
+    // quarter-turn swap. Every raw point of the panel.
     for (int y = 0; y < N; ++y)
         for (int x = 0; x < N; ++x) {
+            int lx = N - x - 1, ly = N - y - 1; // the ROT_180 / ROT_270 half turn
+            const int tmp = ly;                 // the ROT_90 / ROT_270 swap
+            ly = lx;
+            lx = N - tmp - 1;
             const Touch t = touch_to_logical<0>(x, y);
-            CHECK(t.p.x == x && t.p.y == y && t.valid);
+            CHECK(t.p.x == lx && t.p.y == ly);
+            CHECK(t.valid == inside_circle(x, y));
         }
 }
 
@@ -139,33 +144,44 @@ void round_trip() {
     CHECK(worst <= 1);
 }
 
+// The raw touch point for a position in the module view (x, y): the module shows physical (px, py) at view position
+// (py, N-1-px), so view (x, y) is raw (N-1-y, x).
+Touch touch_in_view(int vx, int vy) { return touch_to_logical<60>(N - 1 - vy, vx); }
+
 void touch_at_sixty() {
-    // A finger sees the picture upright; the controller reports it in the module's frame, turned 60 degrees clockwise
-    // of the picture's own frame. Swipe up in the rider's frame: from the middle to 100 px above it.
-    // Module frame position of a rider-frame offset (0, -100) is R60(0, -100) = (86.6, -50).
-    const Touch start = touch_to_logical<60>(233, 233);
-    const Touch up = touch_to_logical<60>(233 + 87, 233 - 50);
+    // A finger sees the picture upright; the module's own view is the picture turned 60 degrees clockwise. Swipe up in
+    // the rider's frame: from the middle to 100 px above it; the view position of a rider-frame offset (0, -100) is
+    // R60(0, -100) = (86.6, -50).
+    const Touch start = touch_in_view(233, 233);
+    const Touch up = touch_in_view(233 + 87, 233 - 50);
     CHECK(start.valid && up.valid);
     CHECK(std::abs(up.p.x - start.p.x) <= 1);                  // straight up in the picture
     CHECK(std::abs((start.p.y - up.p.y) - 100) <= 2);
-    // Swipe right in the rider's frame: offset (100, 0) is R60(100, 0) = (50, 86.6).
-    const Touch right = touch_to_logical<60>(233 + 50, 233 + 87);
+    // Swipe right: offset (100, 0) is R60(100, 0) = (50, 86.6).
+    const Touch right = touch_in_view(233 + 50, 233 + 87);
     CHECK(std::abs(right.p.y - start.p.y) <= 1);
     CHECK(std::abs((right.p.x - start.p.x) - 100) <= 2);
-    // Down and left likewise.
-    const Touch down = touch_to_logical<60>(233 - 87, 233 + 50);
+    const Touch down = touch_in_view(233 - 87, 233 + 50);
     CHECK(std::abs(down.p.x - start.p.x) <= 1 && std::abs((down.p.y - start.p.y) - 100) <= 2);
-    const Touch left = touch_to_logical<60>(233 - 50, 233 - 87);
+    const Touch left = touch_in_view(233 - 50, 233 - 87);
     CHECK(std::abs(left.p.y - start.p.y) <= 1 && std::abs((start.p.x - left.p.x) - 100) <= 2);
-    // The display and touch agree: the logical pixel a touch means is the one the display draws under that spot. A spot
-    // of the module frame is physical (py, N-1-px) inverted: module (mx, my) is physical (N-1-my, mx).
+    // Every raw point is clamped into the frame (rounding at the rim), and only the round panel is valid.
+    int outside_frame = 0, valid_mismatch = 0;
+    for (int y = 0; y < N; ++y)
+        for (int x = 0; x < N; ++x) {
+            const Touch t = touch_to_logical<60>(x, y);
+            if (!in_frame(t.p.x) || !in_frame(t.p.y)) ++outside_frame;
+            if (t.valid != inside_circle(x, y)) ++valid_mismatch;
+        }
+    CHECK(outside_frame == 0 && valid_mismatch == 0);
+    // The finger and the picture agree: the logical pixel a touch means is the one the display draws at that spot.
     int bad = 0;
-    for (int my = 0; my < N; my += 3)
-        for (int mx = 0; mx < N; mx += 3) {
-            if (!inside_circle(mx, my)) continue;
-            const Mapped shown = physical_to_logical<60>(N - 1 - my, mx);
-            const Touch t = touch_to_logical<60>(mx, my);
-            if (shown.valid && t.valid && (std::abs(shown.p.x - t.p.x) > 1 || std::abs(shown.p.y - t.p.y) > 1)) ++bad;
+    for (int py = 0; py < N; py += 3)
+        for (int px = 0; px < N; px += 3) {
+            if (!inside_circle(px, py)) continue;
+            const Mapped shown = physical_to_logical<60>(px, py);
+            const Touch t = touch_to_logical<60>(px, py);
+            if (std::abs(shown.p.x - t.p.x) > 1 || std::abs(shown.p.y - t.p.y) > 1) ++bad;
         }
     CHECK(bad == 0);
 }

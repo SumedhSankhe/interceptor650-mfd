@@ -17,7 +17,7 @@ void mfd_rot_store(int x1, int y1, int x2, int y2, const uint16_t *pixels);
 bool mfd_rot_take_box(int *x1, int *y1, int *x2, int *y2);
 // Rotate physical rows y1..y2 (at most MFD_ROT_STRIP_ROWS) of columns x1..x2 into out.
 void mfd_rot_render(int x1, int y1, int x2, int y2, uint16_t *out);
-// A touch in the module's upright frame, to the logical position it means. False outside the round panel.
+// A raw touch (panel frame), to the logical position it means, clamped into the frame (LVGL no longer turns it). False outside the round panel.
 bool mfd_rot_touch(int tx, int ty, int *lx, int *ly);
 #ifdef __cplusplus
 }

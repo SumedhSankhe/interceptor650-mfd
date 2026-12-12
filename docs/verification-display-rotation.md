@@ -21,7 +21,7 @@ The 0-degree identity is the only evidence that the quarter turn matches the old
 | Variant | App size | `.flash.text` | `.flash.rodata` | `.dram0.bss` |
 | --- | --- | --- | --- | --- |
 | `live-alerts` before (Phase 1 baseline, commit `9a593c9`) | 3,113,456 B | 1,206,672 | 1,743,700 | 45,728 |
-| `live-alerts` now, rotation 60 bilinear | 3,116,048 B (+2,592) | 1,209,128 | 1,743,844 | 45,768 |
+| `live-alerts` now, rotation 60 bilinear | 3,116,080 B (+2,624) | 1,209,128 | 1,743,844 | 45,768 |
 | `live-alerts-rot-nn`, nearest | 3,115,776 B (+2,320) | 1,208,844 | 1,743,844 | 45,768 |
 | `live`, rotation off | 2,972,480 B | 1,193,848 | 1,615,748 | 44,592 |
 
@@ -42,7 +42,7 @@ The internal-RAM rule (no increase against today's `live-alerts`) holds by this 
 
 - **Cost of a refresh on the ESP32-S3.** The host bench shows bilinear costs about 4 to 5 times nearest; its times are x86 and say nothing about the board. A rough estimate for a full panel is 20 to 25 ms nearest and 60 to 80 ms bilinear (not a measurement), against about 45 ms for today's full-screen frames. The rotation runs after the render, once per refresh, serially; strips are double-buffered so the next strip is computed while one is sent.
 - **Startup animation and ribbon hand-off.** They draw through LVGL, so they go through the same path (no direct panel writes were found), but their full-screen frames are the heaviest case and were not run.
-- **Touch** (the transform is tested on the host; the controller's frame is assumed to be the face's frame, as it is today).
+- **Touch.** Raw touch is in the panel frame and LVGL turns it today (`lv_indev.c`: a half turn and a swap, `(x, y) -> (y, H-1-x)` for `ROT_270`); with `sw_rotate` off the glue maps it with the display's own inverse. The host test reproduces LVGL's formula at 0 degrees for every raw point and checks the swipe directions at 60. (An earlier draft of this change assumed the controller already reported in the face's frame; v2's review found that wrong.) The controller's raw frame is assumed to be the panel frame, as LVGL assumes; not checked on the board.
 - **QR code.** The code (33 modules of 5 px) was rendered through the rotation (`docs/research/display-rotation/pattern-and-maintenance.png`). Sampling the centre of each of its 1,089 modules in the rotated render, at the forward-mapped position, gives the module's own colour every time, at full contrast (no value within 127 of the threshold). That shows the rotation keeps the code's information; it is **not** a scan, because no QR decoder was available in this session. Scanning from the panel is still to do.
 - **Sharpness.** Bilinear is smoother than nearest on small text and diagonals and softer than today's picture; judged only on renders.
 
