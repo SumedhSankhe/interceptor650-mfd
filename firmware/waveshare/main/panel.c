@@ -65,6 +65,9 @@ extern void maint_screen_create(void);
 #endif
 #include "esp_lcd_sh8601.h"
 #include "touch_bsp.h"
+#ifdef MFD_DISPLAY_ROTATION
+#include "display_rotation_flush.h"
+#endif
 #include "i2c_bus.h"
 #ifdef MFD_IMU
 #include "imu_mem.h"
@@ -104,7 +107,11 @@ static uint8_t READ_LCD_ID = 0x00;
 #define EXAMPLE_LCD_V_RES              466
 
 
-#if defined(MFD_WIFI_BENCH) || defined(MFD_REDUCED_DRAW_BUFFERS)
+#if defined(MFD_DISPLAY_ROTATION)
+// Rotation (ADR-021): one draw buffer of 40 rows (37,280 B) plus two 6-row strips (11,184 B) is about 5 KB less internal
+// memory than the single 58-row buffer (54,056 B) of the image without rotation: internal RAM must not grow.
+#define EXAMPLE_LVGL_BUF_HEIGHT        40
+#elif defined(MFD_WIFI_BENCH) || defined(MFD_REDUCED_DRAW_BUFFERS)
 // Leave contiguous internal DMA memory for the radio and the display.
 #define EXAMPLE_LVGL_BUF_HEIGHT        (EXAMPLE_LCD_V_RES / 8)
 #else
@@ -170,14 +177,43 @@ static const sh8601_lcd_init_cmd_t co5300_lcd_init_cmds[] =
     //{0x36, (uint8_t []){0x60}, 1, 0},
 };
 
+#ifdef MFD_DISPLAY_ROTATION
+// PROTOTYPE (firmware/include/mfd/display_rotation.hpp). LVGL draws upright into its draw buffer; each flush is copied into
+// a PSRAM frame, and the last flush of a refresh sends the rotated strips. The transfer-done callback then counts strips
+// instead of finishing LVGL's flush; example_lvgl_flush_cb finishes it after the last strip.
+#ifdef MFD_REFRESH_TIMING
+// Per-refresh split of the rotating flush, logged with "refresh_big": copy into the PSRAM frame, rotation (the loop), the wait for a
+// free strip and for the last transfer, and the count of strips sent.
+static int64_t rt_copy_us, rt_rot_us, rt_wait_us, rt_send_us;
+static unsigned rt_strips, rt_flushes;
+#endif
+static SemaphoreHandle_t rot_strip_done;
+static uint16_t *rot_strip[2];
+static int rot_rows = MFD_ROT_STRIP_ROWS;
+#endif
+
+#if defined(MFD_REFRESH_TIMING) && !defined(MFD_DISPLAY_ROTATION)
+// Without rotation: the time each flush spends from flush_cb to the end of its transfer, summed per refresh.
+static volatile int64_t spi_start_us, spi_total_us;
+#endif
 static bool example_notify_lvgl_flush_ready(esp_lcd_panel_io_handle_t panel_io, esp_lcd_panel_io_event_data_t *edata, void *user_ctx)
 {
+#if defined(MFD_REFRESH_TIMING) && !defined(MFD_DISPLAY_ROTATION)
+    spi_total_us += esp_timer_get_time() - spi_start_us;
+#endif
     lv_disp_drv_t *disp_driver = (lv_disp_drv_t *)user_ctx;
+#ifdef MFD_DISPLAY_ROTATION
+    BaseType_t woken = pdFALSE;
+    xSemaphoreGiveFromISR(rot_strip_done, &woken);
+    (void)disp_driver;
+    return woken == pdTRUE;
+#else
 #ifdef MFD_FLUSH_TRACE
     flush_trace_done();
 #endif
     lv_disp_flush_ready(disp_driver);
     return false;
+#endif
 }
 
 #ifdef MFD_REFRESH_LOG
@@ -235,6 +271,115 @@ static void example_lvgl_flush_cb(lv_disp_drv_t *drv, const lv_area_t *area, lv_
     return;
 #endif
     esp_lcd_panel_handle_t panel_handle = (esp_lcd_panel_handle_t) drv->user_data;
+#if defined(MFD_REFRESH_TIMING) && !defined(MFD_DISPLAY_ROTATION)
+    spi_start_us = esp_timer_get_time();
+#endif
+#ifdef MFD_DISPLAY_ROTATION
+#ifdef MFD_REFRESH_TIMING
+    const int64_t rt0 = esp_timer_get_time();
+#endif
+#ifdef MFD_DISPLAY_ROTATION_DIRECT
+    // LVGL drew into the frame itself. In direct mode it calls flush_cb with the whole screen as the area for every pass, so the
+    // changed areas are read from its invalid-area list (the areas of this refresh that were not merged into another), once,
+    // at the last flush. Each is grown by a pixel and made even-aligned like rounder_cb does.
+    if (lv_disp_flush_is_last(drv)) {
+        const lv_disp_t *refreshing = _lv_refr_get_disp_refreshing();
+        bool any = false;
+        for (int i = 0; refreshing && i < refreshing->inv_p; ++i) {
+            if (refreshing->inv_area_joined[i]) continue;
+            const lv_area_t *a = &refreshing->inv_areas[i];
+            int x1 = a->x1 - 1, y1 = a->y1 - 1, x2 = a->x2 + 1, y2 = a->y2 + 1;
+            if (x1 < 0) x1 = 0;
+            if (y1 < 0) y1 = 0;
+            if (x2 > EXAMPLE_LCD_H_RES - 1) x2 = EXAMPLE_LCD_H_RES - 1;
+            if (y2 > EXAMPLE_LCD_V_RES - 1) y2 = EXAMPLE_LCD_V_RES - 1;
+            mfd_rot_note(x1 & ~1, y1 & ~1, x2 | 1, y2 | 1);
+            any = true;
+        }
+        if (!any) mfd_rot_note(area->x1, area->y1, area->x2, area->y2); // no list to read: treat the whole area as changed
+    }
+#else
+    mfd_rot_store(area->x1, area->y1, area->x2, area->y2, (const uint16_t *)color_map);
+#endif
+#ifdef MFD_REFRESH_TIMING
+    rt_copy_us += esp_timer_get_time() - rt0;
+    ++rt_flushes;
+#endif
+#ifdef MFD_REFRESH_TIMING
+    {
+        static int area_log = 40;
+        if (area_log > 0 && (area->x2 - area->x1 + 1) * (area->y2 - area->y1 + 1) > 5000) {
+            --area_log;
+            ESP_LOGI(TAG, "flush_area %d,%d,%d,%d last=%d", area->x1, area->y1, area->x2, area->y2, (int)lv_disp_flush_is_last(drv));
+        }
+    }
+#endif
+    if (!lv_disp_flush_is_last(drv)) {
+        lv_disp_flush_ready(drv);
+        return;
+    }
+    int bx1, by1, bx2, by2;
+    {
+        const int xo = (READ_LCD_ID == SH8601_ID) ? 0 : 0x06;
+        int pending = 0, k = 0;
+        // One run per dirty row of tiles (display_rotation.hpp): only what changed is rotated and sent.
+        while (mfd_rot_runs_next(&bx1, &by1, &bx2, &by2)) {
+            const int y = by1, ye = by2;
+#ifdef MFD_REFRESH_TIMING
+            int64_t ta = esp_timer_get_time();
+#endif
+            if (pending == 2) { // both strips are in flight: wait for the older one before refilling it
+                xSemaphoreTake(rot_strip_done, portMAX_DELAY);
+                pending--;
+            }
+#ifdef MFD_REFRESH_TIMING
+            int64_t tb = esp_timer_get_time();
+            rt_wait_us += tb - ta;
+#endif
+#ifdef MFD_DISPLAY_ROTATION_PARALLEL
+            mfd_rot_render_par(bx1, y, bx2, ye, rot_strip[k]);
+#else
+            mfd_rot_render(bx1, y, bx2, ye, rot_strip[k]);
+#endif
+#ifdef MFD_REFRESH_TIMING
+            int64_t tc = esp_timer_get_time();
+            rt_rot_us += tc - tb;
+#endif
+#ifdef MFD_DISPLAY_ROTATION_VERIFY
+            mfd_rot_verify_sent(bx1, y, bx2, ye, rot_strip[k]);
+#endif
+            ESP_ERROR_CHECK(esp_lcd_panel_draw_bitmap(panel_handle, bx1 + xo, y, bx2 + xo + 1, ye + 1, rot_strip[k]));
+#ifdef MFD_REFRESH_TIMING
+            rt_send_us += esp_timer_get_time() - tc;
+            ++rt_strips;
+#endif
+            pending++;
+            k ^= 1;
+        }
+#ifdef MFD_REFRESH_TIMING
+        const int64_t td = esp_timer_get_time();
+#endif
+        while (pending-- > 0) xSemaphoreTake(rot_strip_done, portMAX_DELAY);
+#ifdef MFD_REFRESH_TIMING
+        rt_wait_us += esp_timer_get_time() - td;
+#endif
+#ifdef MFD_DISPLAY_ROTATION_VERIFY
+        {
+            static unsigned checks, bad_total, bad_checks;
+            const unsigned bad = mfd_rot_verify_check(rot_strip[0]);
+            ++checks;
+            bad_total += bad;
+            if (bad) {
+                ++bad_checks;
+                ESP_LOGW(TAG, "ROTVERIFY refresh mismatch pixels=%u", bad);
+            }
+            if (checks % 20 == 0) ESP_LOGI(TAG, "ROTVERIFY checks=%u bad_checks=%u bad_pixels=%u", checks, bad_checks, bad_total);
+        }
+#endif
+    }
+    lv_disp_flush_ready(drv);
+    return;
+#endif
     const int offsetx1 = (READ_LCD_ID == SH8601_ID) ? area->x1 : area->x1 + 0x06;
     const int offsetx2 = (READ_LCD_ID == SH8601_ID) ? area->x2 : area->x2 + 0x06;
     const int offsety1 = area->y1;
@@ -326,6 +471,13 @@ static void example_lvgl_touch_cb(lv_indev_drv_t *drv, lv_indev_data_t *data)
 #endif
     if (win)
     {
+#ifdef MFD_DISPLAY_ROTATION
+        // Raw touch is in the panel frame; with sw_rotate off LVGL no longer turns it, so map it here (clamped into the frame).
+        int lx, ly;
+        (void)mfd_rot_touch(tp_x, tp_y, &lx, &ly);
+        tp_x = (uint16_t)lx;
+        tp_y = (uint16_t)ly;
+#endif
         data->point.x = tp_x;
         data->point.y = tp_y;
         data->state = LV_INDEV_STATE_PRESSED;
@@ -430,6 +582,9 @@ static void render_started(lv_disp_drv_t *driver)
 #endif
 }
 static uint32_t first_dashboard_ms;
+#ifdef MFD_REFRESH_TIMING
+static unsigned internal_used_boot; // the draw-buffer line's figure, repeated at the first dashboard refresh
+#endif
 
 uint32_t dashboard_boot_ms(void)
 {
@@ -458,12 +613,40 @@ static void monitor_refresh(lv_disp_drv_t *driver, uint32_t elapsed_ms, uint32_t
     ESP_LOGI(TAG, "refresh_ms=%lu pixels=%lu refresh_us=%lu", (unsigned long)elapsed_ms, (unsigned long)pixels,
              (unsigned long)(esp_timer_get_time() - render_start_us));
 #endif
+#ifdef MFD_REFRESH_TIMING
+    // Every large refresh (a mode change, the first dashboard, a full-screen transition frame): pixels and the time from the
+    // start of the render to the end of the flush, in microseconds (esp_timer). Parsed by the overnight rotation analysis.
+    if (pixels >= 40000) {
+#ifdef MFD_DISPLAY_ROTATION
+        unsigned st_r, st_t, st_j0, st_j1;
+        mfd_rot_stats(&st_r, &st_t, &st_j0, &st_j1);
+        ESP_LOGI(TAG, "refresh_big pixels=%lu us=%lld flushes=%u strips=%u copy_us=%lld rot_us=%lld send_us=%lld wait_us=%lld core=%d runs=%u tiles=%u jobs0=%u jobs1=%u",
+                 (unsigned long)pixels, (long long)(esp_timer_get_time() - render_start_us), rt_flushes, rt_strips,
+                 (long long)rt_copy_us, (long long)rt_rot_us, (long long)rt_send_us, (long long)rt_wait_us, xPortGetCoreID(), st_r, st_t, st_j0, st_j1);
+#else
+        ESP_LOGI(TAG, "refresh_big pixels=%lu us=%lld spi_us=%lld", (unsigned long)pixels, (long long)(esp_timer_get_time() - render_start_us),
+                 (long long)spi_total_us);
+#endif
+    }
+#ifndef MFD_DISPLAY_ROTATION
+    spi_total_us = 0;
+#endif
+#ifdef MFD_DISPLAY_ROTATION
+    rt_copy_us = rt_rot_us = rt_wait_us = rt_send_us = 0;
+    rt_strips = rt_flushes = 0;
+#endif
+#endif
     static bool first = true;
     if (first && dashboard_ready && pixels > 0) {
         first = false;
         first_dashboard_ms = esp_log_timestamp();
         ESP_LOGI(TAG, "first dashboard refresh: uptime_us=%lld render_ms=%lu pixels=%lu",
                  (long long)esp_timer_get_time(), (unsigned long)elapsed_ms, (unsigned long)pixels);
+#ifdef MFD_REFRESH_TIMING
+        ESP_LOGI(TAG, "first dashboard refresh_us=%lld internal_used=%u int_free=%u int_min=%u",
+                 (long long)(esp_timer_get_time() - render_start_us), internal_used_boot,
+                 (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL), (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL));
+#endif
     }
 }
 
@@ -612,7 +795,15 @@ void app_main(void)
     // alloc draw buffers used by LVGL
     // it's recommended to choose the size of the draw buffer(s) to be at least 1/10 screen sized
     const size_t internal_before = heap_caps_get_free_size(MALLOC_CAP_INTERNAL);
-#ifdef MFD_MAINTENANCE
+#if defined(MFD_DISPLAY_ROTATION) && defined(MFD_DISPLAY_ROTATION_DIRECT)
+    // Direct mode: LVGL draws into the PSRAM frame itself (display_rotation_flush.cpp), so there is no internal draw buffer, no
+    // copy at flush time, and a full screen is one render pass. The rotated strips are the only internal buffers.
+    const bool rot_frame_ok = mfd_rot_init();
+    assert(rot_frame_ok);
+    (void)rot_frame_ok;
+    size_t draw_pixels = (size_t)EXAMPLE_LCD_H_RES * EXAMPLE_LCD_V_RES;
+    lv_color_t *buf1 = (lv_color_t *)mfd_rot_frame();
+#elif defined(MFD_MAINTENANCE)
     size_t draw_pixels = (size_t)EXAMPLE_LCD_H_RES * EXAMPLE_LVGL_BUF_HEIGHT;
     lv_color_t *buf1 = maint_boot ? heap_caps_malloc((size_t)EXAMPLE_LCD_H_RES * MAINT_DRAW_ROWS * sizeof(lv_color_t), MALLOC_CAP_DMA)
                                   : DRAW_BUF_ALLOC();
@@ -622,8 +813,8 @@ void app_main(void)
     lv_color_t *buf1 = DRAW_BUF_ALLOC();
 #endif
     assert(buf1);
-#ifdef MFD_SINGLE_DRAW_BUFFER
-    lv_color_t *buf2 = NULL;
+#if defined(MFD_SINGLE_DRAW_BUFFER) || defined(MFD_DISPLAY_ROTATION)
+    lv_color_t *buf2 = NULL; // with rotation the flush is a copy into PSRAM, so one buffer is enough
 #else
     lv_color_t *buf2 = DRAW_BUF_ALLOC();
     assert(buf2);
@@ -632,6 +823,24 @@ void app_main(void)
     bounce_buf = heap_caps_malloc(BOUNCE_BYTES, MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL);
     assert(bounce_buf);
 #endif
+#ifdef MFD_DISPLAY_ROTATION
+    rot_strip_done = xSemaphoreCreateCounting(2, 0);
+    rot_strip[0] = heap_caps_malloc((size_t)EXAMPLE_LCD_H_RES * rot_rows * sizeof(uint16_t), MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL);
+    rot_strip[1] = heap_caps_malloc((size_t)EXAMPLE_LCD_H_RES * rot_rows * sizeof(uint16_t), MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL);
+    assert(rot_strip_done && rot_strip[0] && rot_strip[1]);
+#ifndef MFD_DISPLAY_ROTATION_DIRECT
+    const bool rot_frame_ok = mfd_rot_init();
+    assert(rot_frame_ok);
+    (void)rot_frame_ok;
+#endif
+#ifdef MFD_DISPLAY_ROTATION_PARALLEL
+    mfd_rot_workers_start();
+#endif
+    ESP_LOGI(TAG, "display rotation: %d deg clockwise, strips 2 x %d rows, frame in psram", MFD_DISPLAY_ROTATION_DEG, rot_rows);
+#endif
+#ifdef MFD_REFRESH_TIMING
+    internal_used_boot = (unsigned)(internal_before - heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
+#endif
     ESP_LOGI(TAG, "draw buffers: rows=%d count=%d bytes=%u where=%s psram_tx=%s internal_used=%u",
              EXAMPLE_LVGL_BUF_HEIGHT, buf2 ? 2 : 1, (unsigned)DRAW_BUF_BYTES, DRAW_BUF_WHERE, PSRAM_TX_MODE,
              (unsigned)(internal_before - heap_caps_get_free_size(MALLOC_CAP_INTERNAL)));
@@ -639,7 +848,7 @@ void app_main(void)
     flush_trace_buffers(buf1, buf2, DRAW_BUF_BYTES);
 #endif
     // initialize LVGL draw buffers
-#ifdef MFD_MAINTENANCE
+#if defined(MFD_MAINTENANCE) || defined(MFD_DISPLAY_ROTATION_DIRECT)
     lv_disp_draw_buf_init(&disp_buf, buf1, buf2, draw_pixels);
 #else
     lv_disp_draw_buf_init(&disp_buf, buf1, buf2, EXAMPLE_LCD_H_RES * EXAMPLE_LVGL_BUF_HEIGHT);
@@ -655,7 +864,10 @@ void app_main(void)
     disp_drv.monitor_cb = monitor_refresh;
     disp_drv.render_start_cb = render_started;
     disp_drv.user_data = panel_handle;
-#ifdef EXAMPLE_Rotate_90
+#if defined(MFD_DISPLAY_ROTATION) && defined(MFD_DISPLAY_ROTATION_DIRECT)
+    disp_drv.direct_mode = 1; // the draw buffer is the whole frame; flush_cb gets each refreshed area
+#endif
+#if defined(EXAMPLE_Rotate_90) && !defined(MFD_DISPLAY_ROTATION)
     disp_drv.sw_rotate = 1;
     disp_drv.rotated = LV_DISP_ROT_270;
 #endif

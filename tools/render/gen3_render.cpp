@@ -10,6 +10,11 @@
 #include <cstdio>
 #include <string>
 #include <vector>
+#include <cstring>
+extern "C" void maint_screen_create(void);
+#ifdef MFD_RENDER_FILTER
+#include "mfd/display_rotation.hpp"
+#endif
 
 using namespace mfd;
 
@@ -20,6 +25,14 @@ bool render_day = false;  // the last scenes of the run use the day palette
 bool gen2_face_is_day(const ApplicationSnapshot &) { return render_day; }
 void gen2_face_render_screen(const ApplicationSnapshot &, hmi::Screen, hmi::Mode, const Gen2FaceOptions &) {}
 unsigned gen2_face_layout_conflicts() { return 0; }
+
+// The maintenance screen (firmware/waveshare/main/maint_screen.c, compiled in as it is) reads this text; the SSID and the
+// password are SYNTHETIC. On the board maint_server.c builds it.
+extern "C" void maint_status_text(char *out, size_t n) {
+    std::snprintf(out, n, "%s",
+                  "MAINTENANCE MODE\nNo bike data. Restarts in 2:58\nWi-Fi  MFD-MAINT\nPassword  k7Qp2mXa9Rt4VbNs\nhttp://192.168.4.1\nReady\n"
+                  "Card 14.9 of 15.5 GB free\nslot ota_2  0 clients");
+}
 
 namespace {
 constexpr int size = 466;
@@ -82,14 +95,36 @@ ApplicationSnapshot light_on(std::uint64_t now) {
     return s;
 }
 
+// Writes the frame the rider would see. Without MFD_RENDER_FILTER that is the logical frame as drawn. With it
+// (1 = Nearest, 2 = Bilinear, firmware/include/mfd/display_rotation.hpp) the frame goes through the board's path: rotated
+// into the panel's physical frame by MFD_DISPLAY_ROTATION_DEG, then viewed through the module's fixed quarter turn
+// (the module shows physical (H-1-y, x) at view position (x, y); see the header), so the file is what the rider sees.
+void save(const char *name) {
+    std::vector<lv_color_t> view;
+    const std::vector<lv_color_t> *out = &frame;
+#ifdef MFD_RENDER_FILTER
+    namespace dr = mfd::display_rotation;
+    std::vector<std::uint16_t> phys(size * size);
+    const dr::Rect all{0, 0, size - 1, size - 1};
+    const auto *src = reinterpret_cast<const std::uint16_t *>(frame.data());
+    if (MFD_RENDER_FILTER == 2) dr::rotate_area<false, dr::Filter::Bilinear>(src, phys.data(), all);
+    else dr::rotate_area<false, dr::Filter::Nearest>(src, phys.data(), all);
+    view.resize(size * size);
+    for (int y = 0; y < size; ++y)
+        for (int x = 0; x < size; ++x) view[y * size + x].full = phys[x * size + (size - 1 - y)];
+    out = &view;
+#endif
+    std::FILE *f = std::fopen((std::string("out/") + name + ".rgb565").c_str(), "wb");
+    std::fwrite(out->data(), sizeof(lv_color_t), out->size(), f);
+    std::fclose(f);
+}
+
 void shot(const char *name, const ApplicationSnapshot &s, std::uint64_t now) {
     gen3_face_render(s, now, Gen2FaceOptions{});
     lv_obj_invalidate(lv_scr_act());
     lv_refr_now(nullptr);
     const unsigned conflicts = gen3_face_layout_conflicts();
-    std::FILE *f = std::fopen((std::string("out/") + name + ".rgb565").c_str(), "wb");
-    std::fwrite(frame.data(), sizeof(lv_color_t), frame.size(), f);
-    std::fclose(f);
+    save(name);
     std::printf("%s mode=%u page=%u layout_conflicts=%u\n", name, unsigned(gen3_face_mode()), unsigned(gen3_face_page()),
                 conflicts);
 }
@@ -120,6 +155,57 @@ int main() {
     drv.draw_buf = &draw;
     drv.full_refresh = 1;
     lv_disp_drv_register(&drv);
+
+    // Direction and angle check (not a face): an UP arrow, a horizon line, ring marks and small text, drawn on a screen
+    // of their own so the face's screen is untouched. Upright means the rider sees UP at the top and the line level.
+    {
+        lv_obj_t *old_scr = lv_scr_act();
+        lv_obj_t *scr = lv_obj_create(nullptr);
+        lv_obj_set_style_bg_color(scr, lv_color_black(), 0);
+        lv_scr_load(scr);
+        static lv_point_t horizon[] = {{20, 233}, {446, 233}};
+        static lv_point_t shaft[] = {{233, 400}, {233, 110}};
+        static lv_point_t head[] = {{183, 160}, {233, 100}, {283, 160}};
+        static lv_point_t tick_n[] = {{233, 8}, {233, 40}};
+        auto line = [&](lv_point_t *pts, int n, int w, lv_color_t c) {
+            lv_obj_t *l = lv_line_create(scr);
+            lv_line_set_points(l, pts, n);
+            lv_obj_set_style_line_width(l, w, 0);
+            lv_obj_set_style_line_color(l, c, 0);
+            lv_obj_set_style_line_rounded(l, true, 0);
+        };
+        auto text = [&](const char *t, const lv_font_t *font, int x, int y, lv_color_t c) {
+            lv_obj_t *l = lv_label_create(scr);
+            lv_label_set_text(l, t);
+            lv_obj_set_style_text_font(l, font, 0);
+            lv_obj_set_style_text_color(l, c, 0);
+            lv_obj_align(l, LV_ALIGN_TOP_LEFT, x, y);
+        };
+        line(horizon, 2, 3, lv_color_make(255, 255, 255));
+        line(shaft, 2, 10, lv_color_make(255, 160, 0));
+        line(head, 3, 10, lv_color_make(255, 160, 0));
+        line(tick_n, 2, 4, lv_color_make(0, 200, 255));
+        lv_obj_t *ring = lv_obj_create(scr);
+        lv_obj_remove_style_all(ring);
+        lv_obj_set_size(ring, 440, 440);
+        lv_obj_align(ring, LV_ALIGN_CENTER, 0, 0);
+        lv_obj_set_style_radius(ring, LV_RADIUS_CIRCLE, 0);
+        lv_obj_set_style_border_width(ring, 2, 0);
+        lv_obj_set_style_border_color(ring, lv_color_make(0, 200, 255), 0);
+        text("UP", &lv_font_montserrat_32, 205, 52, lv_color_make(255, 160, 0));
+        text("12", &lv_font_montserrat_16, 214, 40, lv_color_make(0, 200, 255));
+        text("3", &lv_font_montserrat_16, 420, 224, lv_color_make(0, 200, 255));
+        text("6", &lv_font_montserrat_16, 227, 420, lv_color_make(0, 200, 255));
+        text("9", &lv_font_montserrat_16, 30, 224, lv_color_make(0, 200, 255));
+        text("62 km/h  Oil 96 C", &lv_font_montserrat_16, 160, 250, lv_color_make(255, 255, 255));
+        text("Alex Rider  WhatsApp", &lv_font_montserrat_16, 140, 275, lv_color_make(180, 180, 180));
+        text("88", &lv_font_montserrat_32, 205, 300, lv_color_make(255, 255, 255));
+        lv_obj_invalidate(scr);
+        lv_refr_now(nullptr);
+        save("pattern");
+        lv_scr_load(old_scr);
+        lv_obj_del(scr);
+    }
 
     using gen3::SwipeDirection;
     // Telemetry rotation: Health, Riding, Tuning, then Codes, 5 s each.
@@ -371,6 +457,15 @@ int main() {
         }
         day_source.poll(face, 560000);
         shot("day-call-whatsapp", base(560500), 560500);
+    }
+    // Maintenance mode status screen with its Wi-Fi QR code (last, so its refresh timer outlives nothing else).
+    {
+        lv_obj_t *scr = lv_obj_create(nullptr);
+        lv_scr_load(scr);
+        maint_screen_create();
+        lv_obj_invalidate(scr);
+        lv_refr_now(nullptr);
+        save("maintenance-qr");
     }
     return 0;
 }

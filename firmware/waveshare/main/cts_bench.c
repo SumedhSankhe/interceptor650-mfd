@@ -1124,6 +1124,20 @@ static esp_err_t command(char *line) {
         status();
         return ESP_OK;
     }
+#ifdef MFD_REFRESH_TIMING
+    if (!strcmp(line, "swipe")) { // see mock_dashboard.cpp
+        extern bool mfd_dashboard_swipe(const char *direction);
+        return mfd_dashboard_swipe(argument) ? ESP_OK : ESP_ERR_INVALID_ARG;
+    }
+#ifdef MFD_DISPLAY_ROTATION_EXPERIMENT
+    if (!strcmp(line, "rotx")) { // measurement only: choose the rotation loop at run time (display_rotation_flush.cpp)
+        extern void mfd_rot_experiment(int mode);
+        mfd_rot_experiment(argument ? atoi(argument) : 0);
+        printf("ROTX mode=%d\n", argument ? atoi(argument) : 0);
+        return ESP_OK;
+    }
+#endif
+#endif
 #ifdef MFD_SD_CARD
     if (!strcmp(line, "sd"))
         return sd_command(argument);
