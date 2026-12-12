@@ -162,6 +162,10 @@ There is no tearing in software, by construction: LVGL renders and flushes on on
 6. A phone alert and an incoming call over each mode, and the missed-call badge beside the clock.
 7. Maintenance mode: the QR code scans from the panel.
 
+## Accepted deviation: ribbon longest refresh (owner, 2026-12-12)
+
+Target of the overnight brief: longest refresh of the startup ribbon at most 60 ms (baseline 57 to 59 ms). Measured on the final code: 65.5 ms (production image `a0703d73...`), 68.1 ms (timing variant `5894b525...`); other runs of the same design 62 to 82 ms. It is the single full-screen frame at the end of the ribbon. The owner accepted it on 2026-12-12 ("Accept it"); it is not tuned further. The other ribbon figures (50 to 53 refreshes, duration 0.902 s) are in the tables above.
+
 ## Board state after the overnight work
 
 `ota_2` runs the **production** `live-alerts` at `8a764e9` (no timing log, no `swipe` command): app SHA-256 `5d9d438c7f501748a824328a75e66235298e52dcb656082ab1c0e481c3218c23`, ELF SHA-256 `a0703d73ba0f9e6ad2034f164e33258820b349e2a6b1038ed9a59601d7cf8521`, 3,120,400 B, `dirty=false`, verified by `verify-flash`. Stability run of this image: 780 s with no input, no reset, panic, watchdog or stack overflow in the log; ANCS `subscribed` 3.4 s after the boot line; OBD `connecting`/`waiting` only (Vgate absent); `internal_used` 28,816 B; `int_min` 41,012 B, constant; startup `total_us=4837372`, `late=75 dropped=38 slip_us=1000000`, ribbon 53 refreshes, longest 65.5 ms; first dashboard refresh `render_ms=48`. The measurement table rows come from the timing variant of the same code (`live-alerts-timing`, ELF `5894b525...`, app SHA-256 `f2458035d219786ce1cccafa251bcd3bcf5984a562ecee553b7e365427b525fa`); `live` at `8a764e9` was built too (2,972,496 B).
