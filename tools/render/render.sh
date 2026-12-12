@@ -4,6 +4,8 @@
 # image exists), and writes one PNG per scene of tools/render/gen3_render.cpp. A mock-up, not a photograph of the
 # panel. Usage, from the repository root in Git Bash or Linux:
 #   tools/render/render.sh OUT_DIR
+# Optional: MFD_RENDER_FILTER=1 (nearest) or 2 (bilinear), with MFD_RENDER_ROTATION=<deg> (default 60), runs each frame through
+# firmware/include/mfd/display_rotation.hpp, so the PNGs show what the rider sees with the rotation applied.
 set -euo pipefail
 out=${1:?usage: tools/render/render.sh OUT_DIR}
 repo=$(cd "$(dirname "$0")/../.." && pwd)
@@ -12,12 +14,12 @@ image=$(docker images --format '{{.Repository}}:{{.Tag}}' 'interceptor650-mfd-id
 mkdir -p "$out"
 mount=$repo
 command -v cygpath > /dev/null && mount=$(cygpath -w "$repo")
-MSYS_NO_PATHCONV=1 docker run --rm -v "$mount:/repo" -w /repo "$image" bash -c '
+MSYS_NO_PATHCONV=1 docker run --rm -e MFD_RENDER_ROTATION="${MFD_RENDER_ROTATION:-}" -e MFD_RENDER_FILTER="${MFD_RENDER_FILTER:-}" -v "$mount:/repo" -w /repo "$image" bash -c '
 set -e
 lv=/vendor/examples/esp-idf/07_LVGL_Test/components/lvgl
 work=$(mktemp -d)
 mkdir -p "$work/obj" "$work/out"
-flags="-O1 -DLV_CONF_INCLUDE_SIMPLE -DMFD_GEN3_RETAINED_SPEED=1 -DMFD_GEN3_RETAINED_SCENES=1 -DMFD_PHONE_ALERTS=1 -Itools/render -I$lv -I$lv/src -Ifirmware/include -Ifirmware/waveshare/main"
+flags="-O1 -DLV_CONF_INCLUDE_SIMPLE -DMFD_GEN3_RETAINED_SPEED=1 -DMFD_GEN3_RETAINED_SCENES=1 -DMFD_PHONE_ALERTS=1 -Itools/render -I$lv -I$lv/src -Ifirmware/include -Ifirmware/waveshare/main${MFD_RENDER_FILTER:+ -DMFD_RENDER_FILTER=$MFD_RENDER_FILTER -DMFD_DISPLAY_ROTATION_DEG=${MFD_RENDER_ROTATION:-60}}"
 n=0
 for f in $(find $lv/src -name "*.c") firmware/waveshare/main/gen3_l*.c firmware/waveshare/main/gen3_o*.c \
          firmware/waveshare/main/gen2_14.c firmware/waveshare/main/gen2_23.c firmware/waveshare/main/gen2_42.c \

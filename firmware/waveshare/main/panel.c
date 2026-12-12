@@ -65,6 +65,9 @@ extern void maint_screen_create(void);
 #endif
 #include "esp_lcd_sh8601.h"
 #include "touch_bsp.h"
+#ifdef MFD_DISPLAY_ROTATION
+#include "display_rotation_flush.h"
+#endif
 #include "i2c_bus.h"
 #ifdef MFD_IMU
 #include "imu_mem.h"
@@ -170,14 +173,29 @@ static const sh8601_lcd_init_cmd_t co5300_lcd_init_cmds[] =
     //{0x36, (uint8_t []){0x60}, 1, 0},
 };
 
+#ifdef MFD_DISPLAY_ROTATION
+// PROTOTYPE (firmware/include/mfd/display_rotation.hpp). LVGL draws upright into its draw buffer; each flush is copied into
+// a PSRAM frame, and the last flush of a refresh sends the rotated strips. The transfer-done callback then counts strips
+// instead of finishing LVGL's flush; example_lvgl_flush_cb finishes it after the last strip.
+static SemaphoreHandle_t rot_strip_done;
+static uint16_t *rot_strip[2];
+#endif
+
 static bool example_notify_lvgl_flush_ready(esp_lcd_panel_io_handle_t panel_io, esp_lcd_panel_io_event_data_t *edata, void *user_ctx)
 {
     lv_disp_drv_t *disp_driver = (lv_disp_drv_t *)user_ctx;
+#ifdef MFD_DISPLAY_ROTATION
+    BaseType_t woken = pdFALSE;
+    xSemaphoreGiveFromISR(rot_strip_done, &woken);
+    (void)disp_driver;
+    return woken == pdTRUE;
+#else
 #ifdef MFD_FLUSH_TRACE
     flush_trace_done();
 #endif
     lv_disp_flush_ready(disp_driver);
     return false;
+#endif
 }
 
 #ifdef MFD_REFRESH_LOG
@@ -235,6 +253,32 @@ static void example_lvgl_flush_cb(lv_disp_drv_t *drv, const lv_area_t *area, lv_
     return;
 #endif
     esp_lcd_panel_handle_t panel_handle = (esp_lcd_panel_handle_t) drv->user_data;
+#ifdef MFD_DISPLAY_ROTATION
+    mfd_rot_store(area->x1, area->y1, area->x2, area->y2, (const uint16_t *)color_map);
+    if (!lv_disp_flush_is_last(drv)) {
+        lv_disp_flush_ready(drv);
+        return;
+    }
+    int bx1, by1, bx2, by2;
+    if (mfd_rot_take_box(&bx1, &by1, &bx2, &by2)) {
+        const int xo = (READ_LCD_ID == SH8601_ID) ? 0 : 0x06;
+        int pending = 0, k = 0;
+        for (int y = by1; y <= by2; y += MFD_ROT_STRIP_ROWS) {
+            const int ye = (y + MFD_ROT_STRIP_ROWS - 1 < by2) ? y + MFD_ROT_STRIP_ROWS - 1 : by2;
+            if (pending == 2) { // both strips are in flight: wait for the older one before refilling it
+                xSemaphoreTake(rot_strip_done, portMAX_DELAY);
+                pending--;
+            }
+            mfd_rot_render(bx1, y, bx2, ye, rot_strip[k]);
+            ESP_ERROR_CHECK(esp_lcd_panel_draw_bitmap(panel_handle, bx1 + xo, y, bx2 + xo + 1, ye + 1, rot_strip[k]));
+            pending++;
+            k ^= 1;
+        }
+        while (pending-- > 0) xSemaphoreTake(rot_strip_done, portMAX_DELAY);
+    }
+    lv_disp_flush_ready(drv);
+    return;
+#endif
     const int offsetx1 = (READ_LCD_ID == SH8601_ID) ? area->x1 : area->x1 + 0x06;
     const int offsetx2 = (READ_LCD_ID == SH8601_ID) ? area->x2 : area->x2 + 0x06;
     const int offsety1 = area->y1;
@@ -326,6 +370,13 @@ static void example_lvgl_touch_cb(lv_indev_drv_t *drv, lv_indev_data_t *data)
 #endif
     if (win)
     {
+#ifdef MFD_DISPLAY_ROTATION
+        int lx, ly;
+        if (mfd_rot_touch(tp_x, tp_y, &lx, &ly)) {
+            tp_x = (uint16_t)lx;
+            tp_y = (uint16_t)ly;
+        }
+#endif
         data->point.x = tp_x;
         data->point.y = tp_y;
         data->state = LV_INDEV_STATE_PRESSED;
@@ -622,8 +673,8 @@ void app_main(void)
     lv_color_t *buf1 = DRAW_BUF_ALLOC();
 #endif
     assert(buf1);
-#ifdef MFD_SINGLE_DRAW_BUFFER
-    lv_color_t *buf2 = NULL;
+#if defined(MFD_SINGLE_DRAW_BUFFER) || defined(MFD_DISPLAY_ROTATION)
+    lv_color_t *buf2 = NULL; // with rotation the flush is a copy into PSRAM, so one buffer is enough
 #else
     lv_color_t *buf2 = DRAW_BUF_ALLOC();
     assert(buf2);
@@ -631,6 +682,16 @@ void app_main(void)
 #ifdef MFD_PSRAM_TX_BOUNCE
     bounce_buf = heap_caps_malloc(BOUNCE_BYTES, MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL);
     assert(bounce_buf);
+#endif
+#ifdef MFD_DISPLAY_ROTATION
+    rot_strip_done = xSemaphoreCreateCounting(2, 0);
+    rot_strip[0] = heap_caps_malloc((size_t)EXAMPLE_LCD_H_RES * MFD_ROT_STRIP_ROWS * sizeof(uint16_t), MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL);
+    rot_strip[1] = heap_caps_malloc((size_t)EXAMPLE_LCD_H_RES * MFD_ROT_STRIP_ROWS * sizeof(uint16_t), MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL);
+    assert(rot_strip_done && rot_strip[0] && rot_strip[1]);
+    const bool rot_frame_ok = mfd_rot_init();
+    assert(rot_frame_ok);
+    (void)rot_frame_ok;
+    ESP_LOGI(TAG, "display rotation: %d deg clockwise, strips 2 x %d rows, frame in psram", MFD_DISPLAY_ROTATION_DEG, MFD_ROT_STRIP_ROWS);
 #endif
     ESP_LOGI(TAG, "draw buffers: rows=%d count=%d bytes=%u where=%s psram_tx=%s internal_used=%u",
              EXAMPLE_LVGL_BUF_HEIGHT, buf2 ? 2 : 1, (unsigned)DRAW_BUF_BYTES, DRAW_BUF_WHERE, PSRAM_TX_MODE,
@@ -655,7 +716,7 @@ void app_main(void)
     disp_drv.monitor_cb = monitor_refresh;
     disp_drv.render_start_cb = render_started;
     disp_drv.user_data = panel_handle;
-#ifdef EXAMPLE_Rotate_90
+#if defined(EXAMPLE_Rotate_90) && !defined(MFD_DISPLAY_ROTATION)
     disp_drv.sw_rotate = 1;
     disp_drv.rotated = LV_DISP_ROT_270;
 #endif

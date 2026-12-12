@@ -385,6 +385,23 @@ if(MFD_LIVE_COREDUMP_TEST)
     target_sources(${COMPONENT_LIB} PRIVATE live_coredump_test.c)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_LIVE_COREDUMP_TEST=1)
 endif()
+# MFD_DISPLAY_ROTATION=ON (default OFF; PROTOTYPE, variants live-alerts-rot and live-alerts-rot-nn): the picture is turned by
+# MFD_DISPLAY_ROTATION_DEG (clockwise, rider's view, default 60) on its way to the panel, instead of LVGL's 270-degree
+# software rotation. See firmware/include/mfd/display_rotation.hpp. MFD_DISPLAY_ROTATION_NEAREST=ON selects the cheaper
+# nearest-pixel filter.
+if(MFD_DISPLAY_ROTATION)
+    if(MFD_VIRTUAL_PANEL)
+        message(FATAL_ERROR "MFD_DISPLAY_ROTATION is for the physical panel")
+    endif()
+    target_sources(${COMPONENT_LIB} PRIVATE display_rotation_flush.cpp)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_DISPLAY_ROTATION=1)
+    if(MFD_DISPLAY_ROTATION_DEG)
+        target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_DISPLAY_ROTATION_DEG=${MFD_DISPLAY_ROTATION_DEG})
+    endif()
+    if(MFD_DISPLAY_ROTATION_NEAREST)
+        target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_DISPLAY_ROTATION_NEAREST=1)
+    endif()
+endif()
 if(MFD_LVGL_PSRAM)
     # LVGL object memory in PSRAM, with an internal fallback
     # (docs/verification-lvgl-psram.md). The allocator macros are defined project-wide in ../CMakeLists.txt.
