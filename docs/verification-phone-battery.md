@@ -1,6 +1,6 @@
 # Phone battery logging (v1)
 
-Status 2026-12-12: what the iPhone offers is measured on the board; the logging client is built and host-tested; **it has not run on the board**. The board check waits until the board is free (the bench pause until mounting, and other sessions using the board).
+Status 2026-12-12: what the iPhone offers is measured on the board; the logging client is built, host-tested and checked once on the board ([board check](#board-check-2026-12-12)): one read and a subscription per connection, and a notification on a change. Charging, reconnects, Service Changed and navigation alongside it are not tested.
 
 ## Owner decisions (2026-12-12)
 
@@ -49,10 +49,33 @@ For the analysis, the other context is already in the log: navigation state per 
 | Header compiled as C11 (`-Wall -Wextra -Werror -pedantic`) | PASS, 2026-12-12 |
 | `firmware/build.sh live-alerts` | PASS, 2026-12-12: app 3,122,768 B against 3,120,400 B for `live-alerts` from main `208ac4f` (+2,368 B); 0x59b0 (22,960 B) left in the 3 MB app partition; no new compiler warnings |
 | Build tooling tests (`test_build_manifest`, `test_release_package`, `test_archive_build`, `test_third_party_notices`) | PASS (43 tests), 2026-12-12 |
-| On the board with the iPhone | **Not run.** |
+| On the board with the iPhone | PASS in part, 2026-12-12 ([board check](#board-check-2026-12-12)) |
+
+## Board check (2026-12-12)
+
+Run by another session at the owner's request. `live-alerts` built from `c581f08` (clean checkout, `v0.1.1-21-gc581f08dd457`; app SHA-256 `8b4fda7d71d4a99f4d471105d29ab1564f32267c0c6fd7535e82b0edf40d2059`, ELF `2f3de4bf…`), flashed to `ota_2` only, app only (`nvs` and the phone bond kept). The owner's bonded iPhone; about 14:51 Pacific; 180 s console capture from boot; Vgate not powered. Raw log kept private.
+
+Raw lines (t_us from boot):
+
+~~~text
+POD state t_us=1163918 what=connected detail=-
+CTS secured=1 itvl_us=30000 latency=0 timeout_ms=720 enc=1 auth=1 bonded=1 keysize=16 us=1167692
+ALERTS state t_us=2423068 what=discovered detail=ok
+ALERTS state t_us=2573010 what=subscribed detail=ds+ns
+POD state t_us=3263824 what=phone-service detail=found
+POD state t_us=3503120 what=phone-char detail=props=84
+PHONEBATT state t_us=4169230 what=start detail=-
+PHONEBATT level t_us=4552941 pct=24 src=read raw=18
+PHONEBATT state t_us=4612949 what=subscribed detail=notify
+PHONEBATT level t_us=46404520 pct=23 src=notify raw=17
+~~~
+
+- The battery setup started after the CTS read, the ANCS subscription and the pod's phone-service discovery had finished, and took 0.44 s (start to subscribed). The CTS read and both CTS subscriptions succeeded; no panic or reset in the capture.
+- iOS accepted the CCCD write and sent a notification when the percentage dropped from 24 to 23 % (about 42 s after the subscription). No other change happened in the 180 s.
+- Afterwards `ota_2` was restored to the everyday image from its backup and read back byte-identical; `otadata` unchanged; no other partition written.
 
 ## Not verified
 
-- The setup and notifications on the board: whether iOS accepts the CCCD write, how often it notifies, and that the setup does not delay the CTS read, ANCS setup or pod discovery noticeably.
+- Charging (the percentage rising), several changes in a row, and a long ride.
 - Behaviour across phone Bluetooth toggles, reconnects and Service Changed.
-- Board check to do once the board is free: flash `live-alerts` from this branch to `ota_2` (app only, keep `nvs`), connect the phone, and look for `PHONEBATT state what=subscribed`, a `src=read` line per connection, and `src=notify` lines as the percentage changes; confirm `ALERTS state what=subscribed` and pod navigation still come up.
+- Navigation frames from the RE app alongside the battery client: the pod found the phone service, but no route was started.
