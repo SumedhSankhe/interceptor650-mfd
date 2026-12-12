@@ -179,6 +179,7 @@ static const sh8601_lcd_init_cmd_t co5300_lcd_init_cmds[] =
 // instead of finishing LVGL's flush; example_lvgl_flush_cb finishes it after the last strip.
 static SemaphoreHandle_t rot_strip_done;
 static uint16_t *rot_strip[2];
+static int rot_rows = MFD_ROT_STRIP_ROWS; // 4 in a maintenance boot, whose draw buffer is 16 rows: internal RAM must not grow there either
 #endif
 
 static bool example_notify_lvgl_flush_ready(esp_lcd_panel_io_handle_t panel_io, esp_lcd_panel_io_event_data_t *edata, void *user_ctx)
@@ -263,8 +264,8 @@ static void example_lvgl_flush_cb(lv_disp_drv_t *drv, const lv_area_t *area, lv_
     if (mfd_rot_take_box(&bx1, &by1, &bx2, &by2)) {
         const int xo = (READ_LCD_ID == SH8601_ID) ? 0 : 0x06;
         int pending = 0, k = 0;
-        for (int y = by1; y <= by2; y += MFD_ROT_STRIP_ROWS) {
-            const int ye = (y + MFD_ROT_STRIP_ROWS - 1 < by2) ? y + MFD_ROT_STRIP_ROWS - 1 : by2;
+        for (int y = by1; y <= by2; y += rot_rows) {
+            const int ye = (y + rot_rows - 1 < by2) ? y + rot_rows - 1 : by2;
             if (pending == 2) { // both strips are in flight: wait for the older one before refilling it
                 xSemaphoreTake(rot_strip_done, portMAX_DELAY);
                 pending--;
@@ -684,14 +685,15 @@ void app_main(void)
     assert(bounce_buf);
 #endif
 #ifdef MFD_DISPLAY_ROTATION
+    rot_rows = maint_boot ? 4 : MFD_ROT_STRIP_ROWS;
     rot_strip_done = xSemaphoreCreateCounting(2, 0);
-    rot_strip[0] = heap_caps_malloc((size_t)EXAMPLE_LCD_H_RES * MFD_ROT_STRIP_ROWS * sizeof(uint16_t), MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL);
-    rot_strip[1] = heap_caps_malloc((size_t)EXAMPLE_LCD_H_RES * MFD_ROT_STRIP_ROWS * sizeof(uint16_t), MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL);
+    rot_strip[0] = heap_caps_malloc((size_t)EXAMPLE_LCD_H_RES * rot_rows * sizeof(uint16_t), MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL);
+    rot_strip[1] = heap_caps_malloc((size_t)EXAMPLE_LCD_H_RES * rot_rows * sizeof(uint16_t), MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL);
     assert(rot_strip_done && rot_strip[0] && rot_strip[1]);
     const bool rot_frame_ok = mfd_rot_init();
     assert(rot_frame_ok);
     (void)rot_frame_ok;
-    ESP_LOGI(TAG, "display rotation: %d deg clockwise, strips 2 x %d rows, frame in psram", MFD_DISPLAY_ROTATION_DEG, MFD_ROT_STRIP_ROWS);
+    ESP_LOGI(TAG, "display rotation: %d deg clockwise, strips 2 x %d rows, frame in psram", MFD_DISPLAY_ROTATION_DEG, rot_rows);
 #endif
     ESP_LOGI(TAG, "draw buffers: rows=%d count=%d bytes=%u where=%s psram_tx=%s internal_used=%u",
              EXAMPLE_LVGL_BUF_HEIGHT, buf2 ? 2 : 1, (unsigned)DRAW_BUF_BYTES, DRAW_BUF_WHERE, PSRAM_TX_MODE,

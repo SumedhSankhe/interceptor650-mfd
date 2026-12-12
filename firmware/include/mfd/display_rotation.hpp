@@ -1,15 +1,21 @@
-// Display rotation (PROTOTYPE, Phase 1 feasibility): the face is drawn upright into a 466 x 466 "logical" frame and
-// turned by MFD_DISPLAY_ROTATION_DEG on its way to the panel, so that it sits level when the housing holds the board
-// at an angle (owner, 2026-12-11: USB port at about 4 o'clock; the picture is upright with the port at 6 o'clock).
+// Display rotation (ADR-021): the face is drawn upright into a 466 x 466 "logical" frame and turned on its way to the
+// panel, so that it sits level when the housing holds the board at an angle (owner, 2026-12-11: USB port at about 4
+// o'clock; the picture was upright with the port at 6 o'clock).
 //
-// SIGN CONVENTION. MFD_DISPLAY_ROTATION_DEG is the clockwise rotation of the picture as the rider sees it, facing the
-// screen. 0 reproduces today's image exactly (LVGL's 270-degree software rotation, which this maps onto: see
-// logical_to_physical()). 60 turns the picture 60 degrees clockwise, which cancels a board that sits 60 degrees
-// anticlockwise (port moved from 6 o'clock to 4 o'clock).
+// ANGLES. The panel's native orientation (no rotation at all) is upright with the USB port at 9 o'clock. The code that
+// shipped until now turned the picture a quarter turn so that it was upright with the port at 6 o'clock (LVGL's
+// LV_DISP_ROT_270, inherited from the vendor example): that fixed quarter turn is wiring_deg = 90. On top of it,
+// MFD_DISPLAY_ROTATION_DEG is the user-facing angle: the clockwise turn of the picture as the rider sees it, facing the
+// screen, measured from that old upright. 0 is today's image, exactly (host-tested: display and touch). 60 is the bike:
+// the port at 4 o'clock is 60 degrees anticlockwise of 6 o'clock, so the picture is turned 60 degrees clockwise to
+// cancel it. The one rotation applied is wiring_deg + MFD_DISPLAY_ROTATION_DEG = 150 degrees clockwise from native.
 //
 // FRAMES. Logical: what LVGL draws, upright, origin top-left, x right, y down. Physical: the panel's own memory frame
 // (what esp_lcd_panel_draw_bitmap addresses). Without rotation the existing mapping is physical (H-1-ly, lx) for
 // logical (lx, ly): a quarter turn that is part of how the panel is wired. The extra angle is added on top of it.
+//
+// Every function below is a template on the user-facing angle, defaulting to MFD_DISPLAY_ROTATION_DEG, so a test can
+// instantiate 0 and 60 in one build.
 //
 // Portable and allocation-free: no ESP-IDF or LVGL headers, fixed-point only, so the host tests and the renderer use
 // the same code as the board. Pixels are RGB565; set Swap when the frame holds LVGL's CONFIG_LV_COLOR_16_SWAP byte
@@ -71,8 +77,8 @@ struct Inverse {
 constexpr Inverse inverse_for(int theta_deg) {
     return {detail::q16(detail::cos_deg(theta_deg)), detail::q16(detail::sin_deg(theta_deg))};
 }
-constexpr Inverse to_logical = inverse_for(wiring_deg + rotation_deg); // physical -> logical (display)
-constexpr Inverse touch_inverse = inverse_for(rotation_deg);           // touch (upright-module frame) -> logical
+template <int Deg = rotation_deg> constexpr Inverse to_logical() { return inverse_for(wiring_deg + Deg); } // physical -> logical
+template <int Deg = rotation_deg> constexpr Inverse touch_inverse() { return inverse_for(Deg); }          // touch -> logical
 
 // Q16 coordinate of the middle of the panel in pixel-centre units: (466 - 1) / 2 = 232.5, exact.
 constexpr std::int64_t centre_q16 = static_cast<std::int64_t>(panel_size - 1) * (one / 2);
@@ -103,14 +109,15 @@ struct Mapped {
     Point p;
     bool valid;
 };
-constexpr Mapped physical_to_logical(int px, int py) {
-    const Sample s = source_of(to_logical, px, py);
+template <int Deg = rotation_deg> constexpr Mapped physical_to_logical(int px, int py) {
+    const Sample s = source_of(to_logical<Deg>(), px, py);
     const Point p{nearest(s.x), nearest(s.y)};
     return {p, in_frame(p.x) && in_frame(p.y)};
 }
 
 // The forward map, for the dirty-area box and for tests: where does the logical pixel go (nearest)?
-constexpr Point logical_to_physical(int lx, int ly) {
+template <int Deg = rotation_deg> constexpr Point logical_to_physical(int lx, int ly) {
+    constexpr Inverse to_logical = display_rotation::to_logical<Deg>();
     // physical = centre + R(theta) (logical - centre), theta = wiring + rotation.
     const std::int64_t dx2 = 2LL * lx - (panel_size - 1), dy2 = 2LL * ly - (panel_size - 1);
     const std::int64_t px = centre_q16 + (static_cast<std::int64_t>(to_logical.c) * dx2 - static_cast<std::int64_t>(to_logical.s) * dy2) / 2;
@@ -121,13 +128,14 @@ constexpr Point logical_to_physical(int lx, int ly) {
 // Touch. The controller reports in the frame the module shows upright when it is not turned (the frame the face has
 // always used, so swipes already mean up/down/left/right there). With the module turned the other way by
 // rotation_deg, the finger's position in that frame is the picture's logical position turned by rotation_deg, so the
-// logical position is the inverse turn. Returns false when the touch is outside the round panel.
+// logical position is the inverse turn. valid is false when that position falls outside the 466 x 466 frame (never for
+// a touch on the round panel).
 struct Touch {
     Point p;
     bool valid;
 };
-constexpr Touch touch_to_logical(int tx, int ty) {
-    const Sample s = source_of(touch_inverse, tx, ty);
+template <int Deg = rotation_deg> constexpr Touch touch_to_logical(int tx, int ty) {
+    const Sample s = source_of(touch_inverse<Deg>(), tx, ty);
     const Point p{nearest(s.x), nearest(s.y)};
     return {p, in_frame(p.x) && in_frame(p.y)};
 }
@@ -135,9 +143,9 @@ constexpr Touch touch_to_logical(int tx, int ty) {
 // The physical box (inclusive, clipped to the panel) that covers a logical dirty area after rotation, grown by
 // margin pixels for the filter's reach and the nearest-pixel rounding. Even-aligned like the panel's rounder_cb
 // (the SH8601 takes even start and odd end coordinates).
-constexpr Rect physical_bounds(Rect r, int margin) {
-    const Point corners[4] = {logical_to_physical(r.x1, r.y1), logical_to_physical(r.x2, r.y1),
-                              logical_to_physical(r.x1, r.y2), logical_to_physical(r.x2, r.y2)};
+template <int Deg = rotation_deg> constexpr Rect physical_bounds(Rect r, int margin) {
+    const Point corners[4] = {logical_to_physical<Deg>(r.x1, r.y1), logical_to_physical<Deg>(r.x2, r.y1),
+                              logical_to_physical<Deg>(r.x1, r.y2), logical_to_physical<Deg>(r.x2, r.y2)};
     Rect b{corners[0].x, corners[0].y, corners[0].x, corners[0].y};
     for (int i = 1; i < 4; ++i) {
         if (corners[i].x < b.x1) b.x1 = corners[i].x;
@@ -177,8 +185,9 @@ enum class Filter { Nearest, Bilinear };
 // Fill the physical rows y1..y2 and columns x1..x2 of area into out (row-major, width x2-x1+1, out[0] = (x1, y1)) from
 // the logical frame (row-major, panel_size per row). Pixels outside the round panel are written 0 without sampling
 // (nothing shows there). The caller sizes out for the area. Returns the number of pixels sampled (inside the circle).
-template <bool Swap, Filter F>
+template <bool Swap, Filter F, int Deg = rotation_deg>
 std::size_t rotate_area(const std::uint16_t *logical, std::uint16_t *out, Rect area) {
+    constexpr Inverse to_logical = display_rotation::to_logical<Deg>();
     const int w = area.x2 - area.x1 + 1;
     std::size_t sampled = 0;
     for (int py = area.y1; py <= area.y2; ++py) {

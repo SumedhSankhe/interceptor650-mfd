@@ -357,3 +357,36 @@ Reading it: binary is about 3 to 4 times smaller than raw-count text, and the ga
 - The ANCS guidance parser (`tools/ancs/guidance.py`) keeps its own v1 phrase table. It is unchanged by this decision.
 
 **Gate:** owner acceptance of this ADR before any merge to `main`. Before a release that includes it: the new arrows checked on the panel, and a ride check of at least the exit, merge and roundabout codes the pod sends. Until acceptance, this change stays on `feat/167-maneuvers` with no PR merged.
+
+## ADR-021 — Display rotation for the tilted mounting: one combined rotation in the flush path
+
+**Status:** Proposed, pending owner. Not accepted: nothing here is merged or released, and nothing has run on the board. On in the `live-alerts` bench variant only; off in `live`, until the owner checks the picture on the panel in the housing. Record: [verification-display-rotation.md](../verification-display-rotation.md).
+
+**Context:**
+- In the housing the board's USB port points to about 4 o'clock (owner, 2026-12-11). Until now the picture was upright with the port at 6 o'clock.
+- The panel's native orientation, with no rotation at all, is upright with the port at 9 o'clock. The shipped code adds a quarter turn through LVGL 8.3.11's `sw_rotate` with `LV_DISP_ROT_270`, which comes from the vendor example (`EXAMPLE_Rotate_90`) and has no other recorded reason. LVGL's software rotation only does 90, 180 and 270 degrees.
+- The native orientation is derived from LVGL's rotation code and the owner's statement about 6 o'clock; it has not been checked on the board.
+- Internal RAM is tight (low point about 32 KB on `live-alerts`), and LVGL objects already live in PSRAM.
+
+**Decision:**
+- Apply **one** rotation: 150 degrees clockwise from native, which is the old quarter turn (`wiring_deg = 90`) plus `MFD_DISPLAY_ROTATION_DEG = 60`. The user-facing angle is clockwise as the rider sees the screen, measured from the old upright, so 0 is today's picture exactly and 60 is the bike.
+- LVGL's `sw_rotate` is off. LVGL draws upright into one 58-row draw buffer; every flush is copied into a 466 x 466 RGB565 frame in PSRAM; when the last flush of a refresh arrives, the covered box is rotated into two small internal DMA strips (12 rows; 4 rows in a maintenance boot) and sent. Pixels outside the round panel are not sampled.
+- The mapping is an inverse map in Q16 fixed point with bilinear sampling by default. Nearest-pixel is a compile-time option (`MFD_DISPLAY_ROTATION_NEAREST`) for timing comparison only. One filter is used for every update, so partial and full refreshes show no seams.
+- Touch is inverse-rotated in the same header, because LVGL no longer does it: a swipe keeps its meaning for the rider.
+- The maths is one portable header, `firmware/include/mfd/display_rotation.hpp`, shared by v1 and v2 (the same names and constant); the board glue is `display_rotation_flush.cpp` and the `MFD_DISPLAY_ROTATION` blocks of `panel.c`.
+
+**Alternatives:**
+- (a) LVGL `transform_angle` on a screen-sized container: draws through a full-screen layer per draw buffer and cannot fit the internal-RAM budget. Rejected.
+- (b) Stack LVGL's 270 degrees and a 60 degree rotation: two rotations, the LVGL one needing its own rotation buffer. Rejected for the combined mapping.
+- (c) LVGL rendering straight into a full PSRAM frame (direct mode), rotating from it: same PSRAM cost, slower drawing than into internal RAM. Not measured against the chosen design.
+- (d) Rotate the artwork and fonts in advance: not possible for dynamic text.
+
+**Consequences:**
+- PSRAM: +434,312 B. Internal RAM: one 58-row draw buffer (54,056 B) and two 11,184 B strips replace two 58-row draw buffers (108,112 B), so about 31.7 KB less in the normal boot (counts and builds in the record). A maintenance boot uses 4-row strips so that it does not grow either.
+- Flash: about +2.5 KB.
+- A refresh costs more than today's: the rotated box of a partial update is two to three times the area of the update, and each pixel costs a bilinear sample. Rotation happens once per refresh over the union of the changed areas. The cost on the ESP32-S3, including the startup animation and the ribbon hand-off (up to full-screen frames), is not measured.
+- Text and thin lines are slightly softer than today's pixel-exact picture; this is judged on the renders and then on the panel.
+- The round panel is an exact circle, so rotation about its middle loses no content: every visible pixel has a source pixel.
+- Not yet verified: the direction and angle on the panel, touch directions, and the QR code of the maintenance screen scanned from the panel.
+
+**Gate:** owner acceptance before any merge to `main`. Before `live` turns it on: the picture checked level in the housing, swipes checked in all four directions, the refresh cost, startup animation and ribbon checked on the board, and the internal-heap low point read from a boot log.

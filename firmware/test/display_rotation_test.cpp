@@ -1,0 +1,259 @@
+// Host tests for mfd/display_rotation.hpp (ADR-021): the coordinate maths of the display rotation and of the touch
+// inverse. No LVGL, no board. The key identities:
+//  - at 0 degrees the display mapping is exactly LVGL's LV_DISP_ROT_270 (checked against a verbatim copy of LVGL
+//    8.3.11's draw_buf_rotate_90), and the touch mapping is the identity;
+//  - at 60 degrees the picture is turned 60 degrees clockwise as the rider sees it, and a swipe keeps its meaning;
+//  - a partial update of the rotated picture equals the full rotation of the changed frame, pixel for pixel.
+#include "mfd/display_rotation.hpp"
+
+#include <algorithm>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <vector>
+
+using namespace mfd::display_rotation;
+
+namespace {
+int failures;
+#define CHECK(c) do { if (!(c)) { std::printf("FAIL %s:%d  %s\n", __FILE__, __LINE__, #c); ++failures; } } while (0)
+
+constexpr int N = panel_size;
+
+std::uint32_t rng_state = 12345;
+std::uint32_t rnd() {
+    rng_state = rng_state * 1664525u + 1013904223u;
+    return rng_state >> 8;
+}
+std::vector<std::uint16_t> random_frame() {
+    std::vector<std::uint16_t> f(N * N);
+    for (auto &v : f) v = static_cast<std::uint16_t>(rnd());
+    return f;
+}
+std::uint16_t bswap(std::uint16_t v) { return static_cast<std::uint16_t>((v >> 8) | (v << 8)); }
+
+// LVGL 8.3.11 lv_refr.c draw_buf_rotate_90, copied verbatim, with invert_i = true (LV_DISP_ROT_270). It turns an
+// area_w x area_h chunk into an area_h x area_w one in rot_buf.
+void lvgl_rotate_270(int area_w, int area_h, const std::uint16_t *orig, std::uint16_t *rot_buf) {
+    const std::uint32_t invert = static_cast<std::uint32_t>(area_w * area_h) - 1;
+    const std::uint32_t initial_i = static_cast<std::uint32_t>((area_w - 1) * area_h);
+    for (int y = 0; y < area_h; y++) {
+        std::uint32_t i = initial_i + static_cast<std::uint32_t>(y);
+        i = invert - i; // invert_i
+        for (int x = 0; x < area_w; x++) {
+            rot_buf[i] = *(orig++);
+            i += static_cast<std::uint32_t>(area_h);
+        }
+    }
+}
+
+template <int Deg> void identity_at_zero() {
+    static_assert(Deg == 0, "");
+    // The inverse step is the exact quarter turn: no rounding in the table.
+    static_assert(to_logical<0>().c == 0 && to_logical<0>().s == one, "wiring only");
+    static_assert(touch_inverse<0>().c == one && touch_inverse<0>().s == 0, "no touch turn at 0");
+    // Mapping, every pixel: physical (px, py) shows logical (py, N-1-px) (LVGL: logical (lx, ly) goes to (N-1-ly, lx)).
+    for (int py = 0; py < N; ++py)
+        for (int px = 0; px < N; ++px) {
+            const Mapped m = physical_to_logical<0>(px, py);
+            CHECK(m.valid && m.p.x == py && m.p.y == N - 1 - px);
+        }
+    for (int ly = 0; ly < N; ++ly)
+        for (int lx = 0; lx < N; ++lx) {
+            const Point p = logical_to_physical<0>(lx, ly);
+            CHECK(p.x == N - 1 - ly && p.y == lx);
+        }
+    // Pixels, against LVGL's own routine on a whole frame (inside the circle: nothing shows outside it). Both filters;
+    // bilinear has zero fractions at 0 degrees so it must be exact too. Swapped and plain byte order.
+    const std::vector<std::uint16_t> frame = random_frame();
+    std::vector<std::uint16_t> ref(N * N), out(N * N);
+    lvgl_rotate_270(N, N, frame.data(), ref.data());
+    const Rect all{0, 0, N - 1, N - 1};
+    for (int variant = 0; variant < 4; ++variant) {
+        std::fill(out.begin(), out.end(), 0xFFFF);
+        std::vector<std::uint16_t> src = frame;
+        if (variant & 2)
+            for (auto &v : src) v = bswap(v);
+        if (variant == 0) rotate_area<false, Filter::Nearest, 0>(src.data(), out.data(), all);
+        if (variant == 1) rotate_area<false, Filter::Bilinear, 0>(src.data(), out.data(), all);
+        if (variant == 2) rotate_area<true, Filter::Nearest, 0>(src.data(), out.data(), all);
+        if (variant == 3) rotate_area<true, Filter::Bilinear, 0>(src.data(), out.data(), all);
+        int bad = 0;
+        for (int py = 0; py < N; ++py)
+            for (int px = 0; px < N; ++px) {
+                const std::uint16_t want = inside_circle(px, py) ? (variant & 2 ? bswap(ref[py * N + px]) : ref[py * N + px]) : 0;
+                if (out[py * N + px] != want) ++bad;
+            }
+        CHECK(bad == 0);
+    }
+    // Touch: the identity for every point (the controller already reports in the face's frame).
+    for (int y = 0; y < N; ++y)
+        for (int x = 0; x < N; ++x) {
+            const Touch t = touch_to_logical<0>(x, y);
+            CHECK(t.p.x == x && t.p.y == y && t.valid);
+        }
+}
+
+// Where the rider sees a logical point, through the module's quarter turn (see gen3_render.cpp save()): the module shows
+// physical (px, py) at view position (py, N-1-px). View = the picture as seen with the port at 6 o'clock.
+Point rider_view_of_logical(int lx, int ly) {
+    const Point p = logical_to_physical<60>(lx, ly);
+    return {p.y, N - 1 - p.x};
+}
+
+void sign_at_sixty() {
+    // Logical top-centre goes 60 degrees clockwise about the middle: to the upper right. Radius 212.5, centre 232.5.
+    const Point top = rider_view_of_logical(232, 20);
+    CHECK(std::abs(top.x - 416) <= 2 && std::abs(top.y - 126) <= 2);
+    // Logical right-centre (3 o'clock) goes to 5 o'clock (down and right).
+    const Point right = rider_view_of_logical(445, 232);
+    CHECK(std::abs(right.x - (233 + 106)) <= 2 && std::abs(right.y - (233 + 184)) <= 2);
+    // Turning the picture 60 degrees clockwise and then the board 60 anticlockwise is level: the 12 o'clock mark of the
+    // picture and the 12 o'clock of the view are 60 degrees apart, and the view of the top is 60 degrees clockwise.
+}
+
+void circle_maps_onto_itself() {
+    for (int deg : {0, 30, 45, 60, 90, 150, 210}) {
+        int outside = 0;
+        // template over a few angles through a switch, so each is a compile-time constant
+        for (int py = 0; py < N; ++py)
+            for (int px = 0; px < N; ++px) {
+                if (!inside_circle(px, py)) continue;
+                const Sample s = source_of(inverse_for(wiring_deg + deg), px, py);
+                if (!in_frame(nearest(s.x)) || !in_frame(nearest(s.y))) ++outside;
+            }
+        CHECK(outside == 0);
+    }
+}
+
+void round_trip() {
+    int worst = 0;
+    for (int ly = 0; ly < N; ++ly)
+        for (int lx = 0; lx < N; ++lx) {
+            if (!inside_circle(lx, ly)) continue;
+            const Point p = logical_to_physical<60>(lx, ly);
+            if (!in_frame(p.x) || !in_frame(p.y)) continue; // the rounded corner of the circle
+            const Mapped m = physical_to_logical<60>(p.x, p.y);
+            worst = std::max(worst, std::max(std::abs(m.p.x - lx), std::abs(m.p.y - ly)));
+        }
+    CHECK(worst <= 1);
+}
+
+void touch_at_sixty() {
+    // A finger sees the picture upright; the controller reports it in the module's frame, turned 60 degrees clockwise
+    // of the picture's own frame. Swipe up in the rider's frame: from the middle to 100 px above it.
+    // Module frame position of a rider-frame offset (0, -100) is R60(0, -100) = (86.6, -50).
+    const Touch start = touch_to_logical<60>(233, 233);
+    const Touch up = touch_to_logical<60>(233 + 87, 233 - 50);
+    CHECK(start.valid && up.valid);
+    CHECK(std::abs(up.p.x - start.p.x) <= 1);                  // straight up in the picture
+    CHECK(std::abs((start.p.y - up.p.y) - 100) <= 2);
+    // Swipe right in the rider's frame: offset (100, 0) is R60(100, 0) = (50, 86.6).
+    const Touch right = touch_to_logical<60>(233 + 50, 233 + 87);
+    CHECK(std::abs(right.p.y - start.p.y) <= 1);
+    CHECK(std::abs((right.p.x - start.p.x) - 100) <= 2);
+    // Down and left likewise.
+    const Touch down = touch_to_logical<60>(233 - 87, 233 + 50);
+    CHECK(std::abs(down.p.x - start.p.x) <= 1 && std::abs((down.p.y - start.p.y) - 100) <= 2);
+    const Touch left = touch_to_logical<60>(233 - 50, 233 - 87);
+    CHECK(std::abs(left.p.y - start.p.y) <= 1 && std::abs((start.p.x - left.p.x) - 100) <= 2);
+    // The display and touch agree: the logical pixel a touch means is the one the display draws under that spot. A spot
+    // of the module frame is physical (py, N-1-px) inverted: module (mx, my) is physical (N-1-my, mx).
+    int bad = 0;
+    for (int my = 0; my < N; my += 3)
+        for (int mx = 0; mx < N; mx += 3) {
+            if (!inside_circle(mx, my)) continue;
+            const Mapped shown = physical_to_logical<60>(N - 1 - my, mx);
+            const Touch t = touch_to_logical<60>(mx, my);
+            if (shown.valid && t.valid && (std::abs(shown.p.x - t.p.x) > 1 || std::abs(shown.p.y - t.p.y) > 1)) ++bad;
+        }
+    CHECK(bad == 0);
+}
+
+template <Filter F, int Deg> void partial_equals_full() {
+    std::vector<std::uint16_t> frame = random_frame();
+    std::vector<std::uint16_t> full(N * N), partial(N * N);
+    const Rect all{0, 0, N - 1, N - 1};
+    rotate_area<true, F, Deg>(frame.data(), full.data(), all);
+    partial = full;
+    for (int trial = 0; trial < 40; ++trial) {
+        // A random logical rectangle, even-aligned like the panel's rounder_cb.
+        int x1 = static_cast<int>(rnd() % N), x2 = static_cast<int>(rnd() % N), y1 = static_cast<int>(rnd() % N), y2 = static_cast<int>(rnd() % N);
+        if (x1 > x2) std::swap(x1, x2);
+        if (y1 > y2) std::swap(y1, y2);
+        const Rect r{x1 & ~1, y1 & ~1, x2 | 1, y2 | 1};
+        const Rect lr{r.x1, r.y1, std::min(r.x2, N - 1), std::min(r.y2, N - 1)};
+        for (int y = lr.y1; y <= lr.y2; ++y)
+            for (int x = lr.x1; x <= lr.x2; ++x) frame[y * N + x] = static_cast<std::uint16_t>(rnd());
+        // Send only the box: rotate it into a strip and write it over the old output.
+        const Rect b = physical_bounds<Deg>(lr, 2);
+        CHECK(b.x1 % 2 == 0 && b.y1 % 2 == 0 && b.x2 % 2 == 1 && b.y2 % 2 == 1);
+        std::vector<std::uint16_t> strip(static_cast<std::size_t>(b.x2 - b.x1 + 1) * (b.y2 - b.y1 + 1));
+        rotate_area<true, F, Deg>(frame.data(), strip.data(), b);
+        for (int y = b.y1; y <= b.y2; ++y)
+            for (int x = b.x1; x <= b.x2; ++x) partial[y * N + x] = strip[static_cast<std::size_t>(y - b.y1) * (b.x2 - b.x1 + 1) + (x - b.x1)];
+        rotate_area<true, F, Deg>(frame.data(), full.data(), all);
+        int bad = 0;
+        for (int i = 0; i < N * N; ++i)
+            if (partial[i] != full[i]) ++bad;
+        CHECK(bad == 0);
+        if (bad) return;
+    }
+}
+
+void colour_exact() {
+    // A flat colour stays that colour through bilinear at 60 degrees, in both byte orders (no tint, no darkening).
+    for (std::uint16_t c : {std::uint16_t(0x0000), std::uint16_t(0xFFFF), std::uint16_t(0xF800), std::uint16_t(0x07E0), std::uint16_t(0x001F), std::uint16_t(0xFF9A)}) {
+        std::vector<std::uint16_t> flat(N * N, c), flat_swapped(N * N, bswap(c)), out(N * N);
+        rotate_area<false, Filter::Bilinear, 60>(flat.data(), out.data(), Rect{0, 0, N - 1, N - 1});
+        int bad = 0;
+        for (int y = 0; y < N; ++y)
+            for (int x = 0; x < N; ++x)
+                if (inside_circle(x, y) && out[y * N + x] != c) ++bad;
+        CHECK(bad == 0);
+        rotate_area<true, Filter::Bilinear, 60>(flat_swapped.data(), out.data(), Rect{0, 0, N - 1, N - 1});
+        bad = 0;
+        for (int y = 0; y < N; ++y)
+            for (int x = 0; x < N; ++x)
+                if (inside_circle(x, y) && out[y * N + x] != bswap(c)) ++bad;
+        CHECK(bad == 0);
+    }
+    // Swapped input gives the swapped result of the plain computation.
+    const std::vector<std::uint16_t> frame = random_frame();
+    std::vector<std::uint16_t> swapped = frame, a(N * N), b(N * N);
+    for (auto &v : swapped) v = bswap(v);
+    rotate_area<false, Filter::Bilinear, 60>(frame.data(), a.data(), Rect{0, 0, N - 1, N - 1});
+    rotate_area<true, Filter::Bilinear, 60>(swapped.data(), b.data(), Rect{0, 0, N - 1, N - 1});
+    int bad = 0;
+    for (int i = 0; i < N * N; ++i)
+        if (bswap(a[i]) != b[i]) ++bad;
+    CHECK(bad == 0);
+}
+
+void outside_circle_is_black() {
+    std::vector<std::uint16_t> frame(N * N, 0xFFFF), out(N * N, 0x1234);
+    const std::size_t sampled = rotate_area<false, Filter::Bilinear, 60>(frame.data(), out.data(), Rect{0, 0, N - 1, N - 1});
+    CHECK(out[0] == 0 && out[N * N - 1] == 0);
+    CHECK(sampled > 160000 && sampled < 175000); // pi * 233^2 = 170,550
+}
+} // namespace
+
+int main() {
+    identity_at_zero<0>();
+    sign_at_sixty();
+    circle_maps_onto_itself();
+    round_trip();
+    touch_at_sixty();
+    partial_equals_full<Filter::Bilinear, 60>();
+    partial_equals_full<Filter::Nearest, 60>();
+    partial_equals_full<Filter::Bilinear, 0>();
+    colour_exact();
+    outside_circle_is_black();
+    static_assert(rotation_deg >= 0 && rotation_deg < 360, "the configured angle is in range");
+    if (failures) {
+        std::printf("display_rotation_test: %d FAILED\n", failures);
+        return 1;
+    }
+    std::printf("display_rotation_test: ok (configured angle %d)\n", rotation_deg);
+    return 0;
+}

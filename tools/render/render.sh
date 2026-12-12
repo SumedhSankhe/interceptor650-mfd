@@ -19,11 +19,11 @@ set -e
 lv=/vendor/examples/esp-idf/07_LVGL_Test/components/lvgl
 work=$(mktemp -d)
 mkdir -p "$work/obj" "$work/out"
-flags="-O1 -DLV_CONF_INCLUDE_SIMPLE -DMFD_GEN3_RETAINED_SPEED=1 -DMFD_GEN3_RETAINED_SCENES=1 -DMFD_PHONE_ALERTS=1 -Itools/render -I$lv -I$lv/src -Ifirmware/include -Ifirmware/waveshare/main${MFD_RENDER_FILTER:+ -DMFD_RENDER_FILTER=$MFD_RENDER_FILTER -DMFD_DISPLAY_ROTATION_DEG=${MFD_RENDER_ROTATION:-60}}"
+flags="-O1 -DLV_CONF_INCLUDE_SIMPLE -DMFD_GEN3_RETAINED_SPEED=1 -DMFD_GEN3_RETAINED_SCENES=1 -DMFD_PHONE_ALERTS=1 -Itools/render -Itools/render/stub -I$lv -I$lv/src -Ifirmware/include -Ifirmware/waveshare/main${MFD_RENDER_FILTER:+ -DMFD_RENDER_FILTER=$MFD_RENDER_FILTER -DMFD_DISPLAY_ROTATION_DEG=${MFD_RENDER_ROTATION:-60}}"
 n=0
 for f in $(find $lv/src -name "*.c") firmware/waveshare/main/gen3_l*.c firmware/waveshare/main/gen3_o*.c \
          firmware/waveshare/main/gen2_14.c firmware/waveshare/main/gen2_23.c firmware/waveshare/main/gen2_42.c \
-         firmware/waveshare/main/gen2_44.c firmware/waveshare/main/gen2_76.c firmware/waveshare/main/gen3_icons.c; do
+         firmware/waveshare/main/gen2_44.c firmware/waveshare/main/maint_screen.c firmware/waveshare/main/gen2_76.c firmware/waveshare/main/gen3_icons.c; do
   gcc $flags -w -c "$f" -o "$work/obj/$n.o" & n=$((n+1)); [ $((n % 16)) -eq 0 ] && wait
 done
 wait

@@ -10,6 +10,8 @@
 #include <cstdio>
 #include <string>
 #include <vector>
+#include <cstring>
+extern "C" void maint_screen_create(void);
 #ifdef MFD_RENDER_FILTER
 #include "mfd/display_rotation.hpp"
 #endif
@@ -23,6 +25,14 @@ bool render_day = false;  // the last scenes of the run use the day palette
 bool gen2_face_is_day(const ApplicationSnapshot &) { return render_day; }
 void gen2_face_render_screen(const ApplicationSnapshot &, hmi::Screen, hmi::Mode, const Gen2FaceOptions &) {}
 unsigned gen2_face_layout_conflicts() { return 0; }
+
+// The maintenance screen (firmware/waveshare/main/maint_screen.c, compiled in as it is) reads this text; the SSID and the
+// password are SYNTHETIC. On the board maint_server.c builds it.
+extern "C" void maint_status_text(char *out, size_t n) {
+    std::snprintf(out, n, "%s",
+                  "MAINTENANCE MODE\nNo bike data. Restarts in 2:58\nWi-Fi  MFD-MAINT\nPassword  k7Qp2mXa9Rt4VbNs\nhttp://192.168.4.1\nReady\n"
+                  "Card 14.9 of 15.5 GB free\nslot ota_2  0 clients");
+}
 
 namespace {
 constexpr int size = 466;
@@ -447,6 +457,15 @@ int main() {
         }
         day_source.poll(face, 560000);
         shot("day-call-whatsapp", base(560500), 560500);
+    }
+    // Maintenance mode status screen with its Wi-Fi QR code (last, so its refresh timer outlives nothing else).
+    {
+        lv_obj_t *scr = lv_obj_create(nullptr);
+        lv_scr_load(scr);
+        maint_screen_create();
+        lv_obj_invalidate(scr);
+        lv_refr_now(nullptr);
+        save("maintenance-qr");
     }
     return 0;
 }
