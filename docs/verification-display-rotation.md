@@ -63,4 +63,4 @@ Steps (`tools/maint/maint_client.py`, PC on `MFD-MAINT`):
 
 Never written: the factory slot, `otadata` by hand, `ota_0`. `ota_1` was booted, not written.
 
-Owner's observations of the panel: pending (level as mounted, direction of any error, swipes, startup animation).
+Owner's observation, 2026-12-12 (visual check, board in the housing at the 4 o'clock mount, typed in the project manager's chat and quoted exactly): "Level, works". The picture was level and the face worked. Swipe directions and startup-animation smoothness were not separately reported, and no boot log was captured, so they remain unverified; the refresh cost and the normal-boot heap low point are still unmeasured.
