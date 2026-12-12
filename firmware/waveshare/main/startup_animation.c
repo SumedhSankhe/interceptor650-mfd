@@ -12,6 +12,9 @@
 // up, and the last frame is held before the dashboard is revealed. Any failure (allocation, task creation,
 // a malformed asset, a decode error) ends playback early and the dashboard appears as it would without it.
 #include "startup_animation.h"
+#ifdef MFD_DISPLAY_ROTATION
+#include "display_rotation_flush.h"
+#endif
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -57,6 +60,10 @@ enum {
     MAX_FRAME_BYTES = PIXELS * 6, // sanity bound: every pixel in a span of its own
     QUEUE_DEPTH = 2,      // frames decoded ahead; the measured configuration
     DECODER_CORE = 1,     // core 0 was slower in the emulator and on the board
+#ifdef MFD_DISPLAY_ROTATION
+    SLIP_CAP_US = 1000000, // the old image slipped 0.82 s in total; the cap is 1.0 s
+    LATE_SKIP_US = 4000,   // a frame that starts this late, once the cap is reached, is not drawn
+#endif
     HOLD_EXTRA_US = 350000, // with the sequence's own still frames the final image stays about 0.5 s
 };
 
@@ -393,11 +400,14 @@ void startup_animation_play(void)
     uint8_t *canvas = NULL;
     lv_obj_t *image = NULL;
     TaskHandle_t worker = NULL;
-    unsigned shown = 0, late = 0;
+    unsigned shown = 0, late = 0, dropped = 0;
     int64_t slip = 0;
     bool complete = false;
     Packet packet;
 
+#if defined(MFD_DISPLAY_ROTATION) && defined(MFD_DISPLAY_ROTATION_FAST_ANIMATION)
+    mfd_rot_set_fast(true); // the rotation's cheaper filter while the animation and the ribbon move (display_rotation_flush.h)
+#endif
     stop = false;
     ready = NULL;
     credit = finished = NULL;
@@ -471,10 +481,26 @@ void startup_animation_play(void)
                 lv_obj_invalidate_area(image, &area);
             }
         }
+#ifdef MFD_DISPLAY_ROTATION
+        // With the rotation a frame costs more than its 16.7 ms slot, and the slip would stretch the whole animation. Once the
+        // schedule has slipped by SLIP_CAP_US (what the old image slipped in total), the schedule is held and a frame that starts late
+        // is applied to the canvas without being drawn: the canvas is cumulative and the skipped frame's areas stay invalid, so the
+        // next drawn frame shows everything. The animation then follows the wall clock, at a lower frame rate.
+        if (slip >= SLIP_CAP_US && i + 1 < frame_count && esp_timer_get_time() - release > LATE_SKIP_US) {
+            dropped++;
+            shown++;
+            continue;
+        }
+#endif
         finish_refresh();
         shown++;
         const int64_t over = esp_timer_get_time() - (release + PERIOD_US);
         if (over > 0) {
+#ifdef MFD_DISPLAY_ROTATION
+            if (slip + over > SLIP_CAP_US) {
+                slip = SLIP_CAP_US;
+            } else
+#endif
             slip += over;
             late++;
         }
@@ -513,6 +539,10 @@ cleanup:
         lv_obj_del(image);
         lv_img_cache_invalidate_src(&image_data);
     }
+#if defined(MFD_DISPLAY_ROTATION) && defined(MFD_DISPLAY_ROTATION_FAST_ANIMATION)
+    mfd_rot_set_fast(false);
+    lv_obj_invalidate(lv_scr_act()); // one full redraw with the normal (bilinear) filter once everything has stopped moving
+#endif
 #ifdef MFD_STARTUP_HANDOFF_LOG
     if (complete) {
         // The dashboard with nothing over it: the first full dashboard frame. Without the ribbon this refresh is
@@ -536,6 +566,6 @@ cleanup:
         vQueueDelete(ready);
     }
     free(canvas);
-    ESP_LOGI(TAG, "startup animation: complete=%d frames=%u/%u late=%u slip_us=%lld total_us=%lld", complete ? 1 : 0,
-             shown, frame_count, late, (long long)slip, (long long)(esp_timer_get_time() - entry));
+    ESP_LOGI(TAG, "startup animation: complete=%d frames=%u/%u late=%u dropped=%u slip_us=%lld total_us=%lld", complete ? 1 : 0,
+             shown, frame_count, late, dropped, (long long)slip, (long long)(esp_timer_get_time() - entry));
 }

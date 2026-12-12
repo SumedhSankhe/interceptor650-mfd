@@ -15,6 +15,8 @@
 #include "esp_system.h"
 #include "esp_heap_caps.h"
 #ifdef MFD_VGATE_BENCH
+#include <cstdio>
+#include <cstring>
 #include <memory>
 #include "vgate_bench.h"
 #endif
@@ -434,3 +436,32 @@ extern "C" void dashboard_start(void) {
     },1000,nullptr);
 #endif
 }
+
+#ifdef MFD_REFRESH_TIMING
+// Console command `swipe up|down|left|right` (cts_bench.c): the same step as a touch gesture (the face swipe and an
+// immediate render), so that the time of a mode-change redraw can be logged without touching the panel. The redraw's
+// own time is the next "refresh_big" line (panel.c).
+extern "C" bool mfd_lvgl_lock(int timeout_ms);
+extern "C" void mfd_lvgl_unlock(void);
+static gen3::SwipeDirection pending_swipe;
+static const char *pending_name = "";
+static void swipe_on_lvgl_task(void *) {  // runs in the LVGL task, whose stack is large enough for a render
+    gen3_face_swipe(pending_swipe, now_ms());
+    render();
+    printf("SWIPE dir=%s\n", pending_name);
+}
+extern "C" bool mfd_dashboard_swipe(const char *direction) {
+    using gen3::SwipeDirection;
+    if (!direction) return false;
+    if (!strcmp(direction, "up")) pending_swipe = SwipeDirection::Up;
+    else if (!strcmp(direction, "down")) pending_swipe = SwipeDirection::Down;
+    else if (!strcmp(direction, "left")) pending_swipe = SwipeDirection::Left;
+    else if (!strcmp(direction, "right")) pending_swipe = SwipeDirection::Right;
+    else return false;
+    pending_name = direction;
+    if (!mfd_lvgl_lock(2000)) return false;
+    lv_async_call(swipe_on_lvgl_task, nullptr);
+    mfd_lvgl_unlock();
+    return true;
+}
+#endif
