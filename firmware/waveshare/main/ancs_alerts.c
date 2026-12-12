@@ -101,6 +101,9 @@ void cts_on_ancs_idle(void);  // cts_bench.c: runs a CTS read held back during A
 #ifdef MFD_POD_LISTEN
 #include "pod_listen.h"
 #endif
+#ifdef MFD_PHONE_BATTERY
+#include "phone_battery.h"
+#endif
 static uint16_t svc_start, svc_end, ns_val, ns_end, cp_val, ds_val, ds_end, ns_cccd, ds_cccd;
 static uint8_t last_chr;  // 0 none, 1 ns, 2 cp, 3 ds
 static unsigned attempts, subscribe_tries;
@@ -688,6 +691,10 @@ static void start_discovery(void) {
 #ifdef MFD_POD_LISTEN
     if (pod_busy())
         return; // the pod's own discovery ends with ancs_on_phone_idle()
+#endif
+#ifdef MFD_PHONE_BATTERY
+    if (phone_battery_busy())
+        return; // the battery setup ends with ancs_on_phone_idle()
 #endif
     clear_handles();
     ++attempts;

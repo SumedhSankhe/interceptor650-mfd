@@ -330,6 +330,18 @@ if(MFD_PHONE_ALERTS)
     target_sources(${COMPONENT_LIB} PRIVATE ancs_alerts.c)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_PHONE_ALERTS=1)
 endif()
+if(MFD_PHONE_BATTERY)
+    # Phone battery logging (owner, 2026-12-12; docs/verification-phone-battery.md): the iPhone's Battery Level over the
+    # phone link, read on every connection and then notified, one "PHONEBATT level" line each. Read plus one CCCD write.
+    if(NOT MFD_OBD_PHONE OR NOT MFD_POD_LISTEN OR NOT MFD_SD_LOG)
+        message(FATAL_ERROR "MFD_PHONE_BATTERY is an addition to the live image (MFD_OBD_PHONE and MFD_POD_LISTEN) and needs MFD_SD_LOG")
+    endif()
+    if(MFD_ANCS_CAPTURE)
+        message(FATAL_ERROR "MFD_PHONE_BATTERY does not wait for the bench ANCS capture; build it with MFD_PHONE_ALERTS")
+    endif()
+    target_sources(${COMPONENT_LIB} PRIVATE phone_battery.c)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_PHONE_BATTERY=1)
+endif()
 if(MFD_POD_LISTEN)
     # Tripper pod stand-in for the official Royal Enfield app (navigation and clock on the phone link): part of
     # the `live` image since 2026-12-03 (owner); see firmware/waveshare/README.md.

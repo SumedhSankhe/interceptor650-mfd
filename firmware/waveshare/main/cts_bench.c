@@ -61,6 +61,9 @@
 #ifdef MFD_POD_LISTEN
 #include "pod_listen.h"
 #endif
+#ifdef MFD_PHONE_BATTERY
+#include "phone_battery.h"
+#endif
 #ifdef MFD_SD_CARD
 #include "sd_card.h"
 #endif
@@ -533,6 +536,9 @@ static void start_discovery(void) {
 #ifdef MFD_POD_LISTEN
         || pod_busy() // one GATT procedure at a time on the phone link
 #endif
+#ifdef MFD_PHONE_BATTERY
+        || phone_battery_busy()
+#endif
     ) {
         ble_npl_callout_reset(&rediscover_timer, ble_npl_time_ms_to_ticks32(REDISCOVER_MS));
         return;
@@ -743,6 +749,12 @@ static void start_read(void) {
         return;
     }
 #endif
+#ifdef MFD_PHONE_BATTERY
+    if (phone_battery_busy()) { // the battery setup ends with cts_on_ancs_idle()
+        pending_read = true;
+        return;
+    }
+#endif
     busy = true;
     local_before_ok = false;
     local_before_size = 0;
@@ -760,12 +772,19 @@ static void on_notify(const struct ble_gap_event *event) {
 #ifdef MFD_POD_LISTEN
         pod_on_service_changed();
 #endif
+#ifdef MFD_PHONE_BATTERY
+        phone_battery_on_service_changed();
+#endif
         discovery_attempts = 0;
         start_discovery();
         return;
     }
 #ifdef MFD_ANCS_CLIENT
     if (ancs_on_notify(event))
+        return;
+#endif
+#ifdef MFD_PHONE_BATTERY
+    if (phone_battery_on_notify(event))
         return;
 #endif
     if (event->notify_rx.attr_handle != ct_val || !ct_val)
@@ -833,6 +852,9 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
 #ifdef MFD_POD_LISTEN
             pod_on_connect(conn);
 #endif
+#ifdef MFD_PHONE_BATTERY
+            phone_battery_on_connect(conn);
+#endif
             print_link("link=1");
             ble_npl_callout_reset(&auth_timer, ble_npl_time_ms_to_ticks32(AUTH_DEADLINE_MS));
             start_discovery();
@@ -861,6 +883,9 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
 #ifdef MFD_POD_LISTEN
         pod_on_disconnect(event->disconnect.reason);
 #endif
+#ifdef MFD_PHONE_BATTERY
+        phone_battery_on_disconnect();
+#endif
         if (advertise)
             start_advertising(true);
         break;
@@ -880,6 +905,9 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
             print_link("secured=1");
 #ifdef MFD_ANCS_CLIENT
             ancs_on_secured();
+#endif
+#ifdef MFD_PHONE_BATTERY
+            phone_battery_on_secured();
 #endif
             start_read();
         } else {
@@ -978,6 +1006,9 @@ static void on_reset(int reason) {
 #endif
 #ifdef MFD_POD_LISTEN
     pod_on_disconnect(POD_REASON_HOST_RESET);
+#endif
+#ifdef MFD_PHONE_BATTERY
+    phone_battery_on_disconnect();
 #endif
 #ifdef ADV_GATE
     mfd_adv_gate_reset(&adv_gate); // every link and procedure ended; advertising restarts at the next sync
@@ -1360,6 +1391,9 @@ void cts_bench_start(void) {
 #endif
 #ifdef MFD_POD_LISTEN
     pod_init();
+#endif
+#ifdef MFD_PHONE_BATTERY
+    phone_battery_init();
 #endif
     nimble_port_freertos_init(host_task);
     ble_ready = true;

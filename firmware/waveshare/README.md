@@ -131,6 +131,10 @@ ANCS mem t_us=<n> phase=<token> free_int=<B> largest_int=<B> min_int=<B> free_ps
 
 `firmware/build.sh live-alerts` is `live` plus `-DMFD_PHONE_ALERTS=ON`: the production ANCS client (`ancs_alerts.c`) and the gen3 face's message alerts for WhatsApp, iMessage and Teams ([design record](../../docs/research/phone-alerts.md)). It replaces the bench capture on the phone link, so the two options are not combined. The client starts by itself once the phone link is secured; there is no console command. Log lines start with `ALERTS` and never contain a sender name. The variant is local only (not in `all` or CI), and the option and the alert drawing are off in `live`. Flash the app only and keep `nvs` (the phone bond).
 
+## Phone battery logging (`MFD_PHONE_BATTERY`, `live-alerts`)
+
+`-DMFD_PHONE_BATTERY=ON` (`phone_battery.c`) logs the iPhone's battery percentage while the phone link is up: on every secured connection it finds Battery Level (0x2A19) in the phone's Battery Service, reads it once and subscribes to its notifications. Each reading is one line, `PHONEBATT level t_us=… pct=… src=read|notify raw=…`; setup steps are `PHONEBATT state …`. The phone offers no charging state (measured 2026-12-12). Nothing is shown on the display. It is on in `live-alerts` and off in `live`. Record: [verification-phone-battery.md](../../docs/verification-phone-battery.md).
+
 ## SD card ride log (development)
 
 `live` logs everything it prints on its console to the microSD card too (`-DMFD_SD_CARD=ON -DMFD_SD_LOG=ON`; `sd_card.c`, `sd_log.c`), so a ride needs no laptop. Owner decision 2026-12-03: a card for development logging only; the sealed unit still has none.
