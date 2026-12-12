@@ -21,6 +21,9 @@
 
 bool cts_client_busy(void);   // cts_bench.c
 void cts_on_ancs_idle(void);  // cts_bench.c
+#ifdef MFD_PHONE_BATTERY
+#include "phone_battery.h"
+#endif
 bool mfd_lvgl_lock(int timeout_ms);
 void mfd_lvgl_unlock(void);
 
@@ -329,6 +332,9 @@ static void try_discover(void) {
     bool busy = cts_client_busy();
 #if defined(MFD_ANCS_CAPTURE) || defined(MFD_PHONE_ALERTS)
     busy = busy || ancs_setup_busy();
+#endif
+#ifdef MFD_PHONE_BATTERY
+    busy = busy || phone_battery_busy(); // the battery setup ends with pod_on_phone_idle()
 #endif
     if (busy) {
         want_discover = true; // pod_on_phone_idle() resumes; the timer is the backstop
