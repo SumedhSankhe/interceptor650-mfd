@@ -13,9 +13,9 @@ MAIN = gen3_fonts.OUT_DIR
 class Gen3Fonts(unittest.TestCase):
     def test_sets_parse(self):
         sets = gen3_fonts.parse_header()
-        self.assertIn(("l", 56), sets)
+        self.assertIn(("l", 64), sets)
         self.assertIn(("o", 121), sets)
-        self.assertTrue({"—", "−", "+", ".", ":", "h"} <= sets[("l", 56)])
+        self.assertTrue({"—", "−", "+", ".", ":", "h"} <= sets[("l", 64)])
         self.assertTrue(set("0123456789—") <= sets[("o", 121)])
         self.assertTrue(set("STFT 12%°LOADkPa") <= sets[("l", 23)])
 

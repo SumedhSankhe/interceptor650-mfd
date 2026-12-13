@@ -6,6 +6,14 @@ Last updated: 2026-12-13: route start auto-switch, per-turn pull-back and call b
 
 Owner-agreed spec of 2026-12-13 ([gen3 record](research/mfd-hmi-gen3.md#route-start-and-per-turn-pull-back-owner-decisions-2026-12-13), [phone alerts](research/phone-alerts.md#call-banner-during-a-route-2026-12-13)): a route start moves Telemetry, Speed and RPM and Codes to Navigation; each turn pulls a rider who swiped away back to the last-used nav screen once, at the cruise-to-turn handover; with `live-alerts`, a call during a route is a banner from that handover. Logic in `mfd/gen3_route.hpp`, tests `gen3_route_test.cpp`. Verified: 41 of 41 host suites, builds, off-board renders and the swipe-driven route cases on the board (`live-alerts-rotx`), then `live-alerts` `6a945f045f4f` back in `ota_2`; one board finding fixed (a link returning inside the grace passes through `Unavailable`). **Not verified:** calls on the board, Hybrid as last-used on the board, on-bike timing, the icons on the panel. Record: [verification-route-switch-2026-12-13.md](verification-route-switch-2026-12-13.md). Not merged; the owner decides.
 
+## Telemetry glance (2026-12-13), PR open
+
+Owner decisions from a voice design session on 2026-12-13 (reading four values in 5 s was too hard on the bike); stacked on the Navigation auto-switch branch, not merged, not flashed. Spec and renders: [gen3 record](research/mfd-hmi-gen3.md) (Implementation status) and `research/mfd-hmi-gen3/telemetry-glance-2026-12-13/`.
+
+- **Rotation** 10 s a page; **page timer** as an arc on the upper rim (every Telemetry page, Codes included; paused rotation shows the track alone); **64 px tile values** (`gen3_l64`); **19 px loop text**, stacked above the lamp and count when both show (Tuning).
+- **Image size** (measured, `firmware/build.sh`, same commit with and without the change; the factory slot is 3 MiB = 3,145,728 B): `live` app 2,975,360 B to 2,983,632 B (+8,272 B, 162,096 B spare); `live-alerts` 3,127,536 B to 3,135,312 B (+7,776 B, **10,416 B spare**, 18,192 B before). Not flashed.
+- **Untested:** on the panel, in sunlight and through the display rotation (the rim arc, the 64 px values, the stacked bottom); the 10 s dwell on a ride; the cost of repainting the arc once a second (an arc's area is the whole disc).
+
 ## Night-ride build (2026-12-12), merged
 
 Owner decisions from the voice talk-through after the 69.6 min night ride (`live-alerts` from `061725c`, one boot, no reset; [ride record](verification-ride-2026-12-12.md), #195). One branch `claude/night-ride-build-8c726a`, pull request #196, merged by the owner; flashing and the board check follow in this section's record. The owner authorised the list inside the hardware-validation freeze and reviews the renders before any board work.

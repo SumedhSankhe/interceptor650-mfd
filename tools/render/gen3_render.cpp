@@ -227,23 +227,9 @@ int main() {
         gen3_face_swipe(SwipeDirection::Up, 360);  // Codes
         gen3_face_swipe(SwipeDirection::Up, 370);  // Telemetry
     }
-    // Telemetry rotation: Health, Riding, Tuning, then Codes, 5 s each.
+    // The Telemetry pages are drawn at the end of the run (telemetry-*), where the rotation can be walked through at 10 s
+    // a page. This first frame stays here so the ride timer starts at the same time as in earlier renders.
     shot("telemetry-health-light-on", light_on(1000), 1000);
-    {
-        auto s = base(6000);
-        s.obd.monitor = MonitorView{};  // 0101 not read yet on this link
-        shot("telemetry-riding-light-unknown", s, 6000);
-    }
-    // The Tuning page's fuel system loop text (0103 byte A). 21, 44 and 65 are the bike's own values; their texts are
-    // INFERRED meanings (mfd/bike_status.hpp, docs/verification-ride-2026-12-12.md), 20 stays undefined with its raw byte.
-    for (const std::uint8_t raw : {0x21, 0x44, 0x65, 0x20, 0x02}) {
-        auto s = base(11000);
-        s.obd.fuel = FuelSystemView{Quality::Valid, raw, 0x00};
-        char name[48];
-        std::snprintf(name, sizeof name, "telemetry-tuning-loop-%02x", unsigned(raw));
-        shot(name, s, 11000);
-    }
-    shot("telemetry-codes-light-on", light_on(16000), 16000);
     gen3_face_swipe(SwipeDirection::Up, 17000);
     shot("speed-light-on", light_on(17000), 17000);
     {
@@ -637,6 +623,88 @@ int main() {
         t += 100;
         shot("route-call-no-route-hybrid", idle(), t);
         end_call(id);
+    // Telemetry (owner 2026-12-13): every page with the page timer on the upper rim, the rotation at 10 s a page. Entering
+    // Telemetry starts Health with a full dwell at `t0`; the timer is drawn in whole seconds left.
+    {
+        render_day = false;
+        std::uint64_t t0 = 3000000;
+        for (int i = 0; i < 6 && gen3_face_mode() != gen3::Mode::Telemetry; ++i) gen3_face_swipe(SwipeDirection::Up, t0 += 500);
+        t0 += 500;
+        gen3_face_swipe(SwipeDirection::Down, t0);  // out and back in, so the dwell starts at t0 whatever came before
+        gen3_face_swipe(SwipeDirection::Up, t0);
+        auto fuel = [](std::uint8_t raw) { return FuelSystemView{Quality::Valid, raw, 0x00}; };
+        // Health: full, half, and the last second.
+        shot("telemetry-health-0s", light_on(t0), t0);
+        {   // The page timer changes in place: a second later the same objects are on the screen, and only the arc moved.
+            auto children = [] {
+                std::vector<lv_obj_t *> v;
+                for (uint32_t i = 0; i < lv_obj_get_child_cnt(lv_scr_act()); ++i) v.push_back(lv_obj_get_child(lv_scr_act(), i));
+                return v;
+            };
+            gen3_face_render(light_on(t0 + 3000), t0 + 3000, Gen2FaceOptions{});
+            const auto before = children();
+            gen3_face_render(light_on(t0 + 4000), t0 + 4000, Gen2FaceOptions{});
+            std::printf("telemetry-timer-in-place objects=%zu same=%d\n", before.size(), int(before == children()));
+        }
+        shot("telemetry-health-5s", light_on(t0 + 5000), t0 + 5000);
+        shot("telemetry-health-9s", base(t0 + 9000), t0 + 9000);
+        {
+            auto s = base(t0 + 10000);
+            s.obd.monitor = MonitorView{};  // 0101 not read yet on this link
+            shot("telemetry-riding-light-unknown", s, t0 + 10000);
+        }
+        shot("telemetry-riding-light-on", light_on(t0 + 15000), t0 + 15000);
+        // Tuning: the fuel system loop text beside the lamp when the lamp is off (and above it when the lamp is on). 21, 44
+        // and 65 are the bike's own values; their texts are INFERRED meanings (mfd/bike_status.hpp,
+        // docs/verification-ride-2026-12-12.md); 20 stays undefined with its raw byte; 08 and 10 are the J1979 faults.
+        {
+            const std::uint64_t tt = t0 + 20000;
+            for (const std::uint8_t raw : {0x21, 0x44, 0x65, 0x20, 0x02, 0x00, 0x01, 0x04}) {
+                auto s = base(tt);
+                s.obd.fuel = fuel(raw);
+                char name[48];
+                std::snprintf(name, sizeof name, "telemetry-tuning-loop-%02x", unsigned(raw));
+                shot(name, s, tt);
+            }
+            // The lamp and a loop fault together: the stacked bottom (the longest loop text, in the alert colour).
+            for (const std::uint8_t raw : {0x10, 0x08, 0x21, 0x02}) {
+                auto s = light_on(tt + 5000);
+                s.obd.fuel = fuel(raw);
+                char name[48];
+                std::snprintf(name, sizeof name, "telemetry-tuning-lamp-loop-%02x", unsigned(raw));
+                shot(name, s, tt + 5000);
+            }
+            auto s = base(tt + 6000);
+            s.obd.monitor = MonitorView{};  // lamp state unknown: a dash beside the lamp
+            s.obd.fuel = fuel(0x10);
+            shot("telemetry-tuning-lamp-unknown-loop-10", s, tt + 6000);
+            auto q = light_on(tt + 7000);
+            q.obd.fuel = fuel(0x20);  // undefined byte: "LOOP ? 20"
+            shot("telemetry-tuning-lamp-loop-20", q, tt + 7000);
+        }
+        shot("telemetry-codes-light-on", light_on(t0 + 30000), t0 + 30000);
+        shot("telemetry-codes-5s", light_on(t0 + 35000), t0 + 35000);
+        // Engine data lost (adapter down): the ECU chip alone on every page. The trouble codes are unknown then, so the Codes
+        // page leaves the rotation; each scene starts a fresh dwell on a live frame first, then loses the adapter.
+        for (int page = 0; page < 3; ++page) {
+            const std::uint64_t t1 = t0 + 50000 + std::uint64_t(page) * 100000;
+            gen3_face_render(base(t1), t1, Gen2FaceOptions{});  // live again: codes present
+            gen3_face_swipe(SwipeDirection::Down, t1);
+            gen3_face_swipe(SwipeDirection::Up, t1);
+            auto e = base(t1 + std::uint64_t(page) * 10000 + 1000);
+            e.ecu_connected = false;
+            const char *names[] = {"telemetry-health-ecu-lost", "telemetry-riding-ecu-lost", "telemetry-tuning-ecu-lost"};
+            shot(names[page], e, t1 + std::uint64_t(page) * 10000 + 1000);
+        }
+        // Manual paging pauses the rotation: the timer shows the track alone.
+        {
+            const std::uint64_t t2 = t0 + 400000;
+            gen3_face_render(base(t2), t2, Gen2FaceOptions{});
+            gen3_face_swipe(SwipeDirection::Down, t2);
+            gen3_face_swipe(SwipeDirection::Up, t2);
+            gen3_face_swipe(SwipeDirection::Left, t2 + 1000);
+            shot("telemetry-paused-riding", light_on(t2 + 2000), t2 + 2000);
+        }
     }
 
     // Maintenance mode status screen with its Wi-Fi QR code (last, so its refresh timer outlives nothing else).
