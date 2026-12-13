@@ -11,7 +11,7 @@ Owner-agreed spec of 2026-12-13 ([gen3 record](research/mfd-hmi-gen3.md#route-st
 Owner decisions from a voice design session on 2026-12-13 (reading four values in 5 s was too hard on the bike); stacked on the Navigation auto-switch branch, not merged, not flashed. Spec and renders: [gen3 record](research/mfd-hmi-gen3.md) (Implementation status) and `research/mfd-hmi-gen3/telemetry-glance-2026-12-13/`.
 
 - **Rotation** 10 s a page; **page timer** as an arc on the upper rim (every Telemetry page, Codes included; paused rotation shows the track alone); **64 px tile values** (`gen3_l64`); **19 px loop text**, stacked above the lamp and count when both show (Tuning).
-- **Image size** (measured, `firmware/build.sh`, same commit with and without the change; the factory slot is 3 MiB = 3,145,728 B): `live` app 2,975,360 B to 2,983,632 B (+8,272 B, 162,096 B spare); `live-alerts` 3,127,536 B to 3,135,312 B (+7,776 B, **10,416 B spare**, 18,192 B before). Not flashed.
+- **Image size** (measured, `firmware/build.sh`, same commit with and without the change; the factory slot is 3 MiB = 3,145,728 B): `live` app 2,975,360 B to 2,983,632 B (+8,272 B, 162,096 B spare); `live-alerts` 3,127,536 B to 3,135,312 B (+7,776 B, **10,416 B spare**, 18,192 B before). On the Navigation auto-switch base (`040a6bf`) with this change: `live` 2,984,944 B (160,784 B spare), `live-alerts` 3,139,040 B (**6,688 B spare**). Not flashed.
 - **Untested:** on the panel, in sunlight and through the display rotation (the rim arc, the 64 px values, the stacked bottom); the 10 s dwell on a ride; the cost of repainting the arc once a second (an arc's area is the whole disc).
 
 ## Night-ride build (2026-12-12), merged
