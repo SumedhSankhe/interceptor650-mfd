@@ -10,6 +10,7 @@
 #include "dashboard.hpp"  // the three earlier faces: source only unless the build sets MFD_LEGACY_FACES
 #endif
 #include "lvgl.h"
+LV_FONT_DECLARE(gen3_l16);  // the LVGL default font (root CMakeLists.txt)
 LV_FONT_DECLARE(gen3_l22);  // the maintenance hint (tools/fonts/gen3_fonts.py)
 #include "esp_log.h"
 #include "esp_timer.h"
@@ -373,6 +374,9 @@ extern "C" void dashboard_start(void) {
 #endif
     lv_obj_set_style_bg_color(lv_scr_act(),lv_color_hex(0x090d12),0);
     lv_obj_clear_flag(lv_scr_act(),LV_OBJ_FLAG_SCROLLABLE);
+    // gen3_l16 is LVGL's default font (LV_FONT_DEFAULT, root CMakeLists.txt). Naming it here keeps its object file in every
+    // image: liblvgl refers to it, and the link order does not let a library pull a member from libmain on its own.
+    lv_obj_set_style_text_font(lv_scr_act(),&gen3_l16,0);
 #ifndef MFD_ENDURANCE
     lv_obj_add_event_cb(lv_scr_act(),[](lv_event_t *) {
         auto direction=lv_indev_get_gesture_dir(lv_indev_get_act());
