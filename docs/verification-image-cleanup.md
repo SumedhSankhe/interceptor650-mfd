@@ -1,0 +1,80 @@
+# Image cleanup (2026-12-13): measurements and checks
+
+Owner decisions of 2026-12-13, after the auto-switch (#200) and the Telemetry glance (#201) left `live-alerts` with 6,688 B
+spare in its 3 MiB factory slot. Two review-only audits measured what could go; the owner chose from them in a voice
+session. This record keeps raw numbers apart from what they mean. Nothing here was run on the board.
+
+## What changed
+
+| Owner decision | Change |
+|---|---|
+| Drop gen2 entirely | The Codes mode draws the gen3 Codes page (`draw_codes_page`, the one the Telemetry rotation uses) with the status row under it, the clock, the missed-call badge and the bench label. `gen2_face.cpp/.hpp`, the 15 `gen2_<size>.c` fonts, `tools/fonts/gen2_fonts.py` and its test are removed. The clock text and the day/night choice are in `gen3_clock.cpp`. `Gen2FaceOptions` became `Gen3FaceOptions`; its `mock_navigation` field drew a label only in the gen2 Hybrid and Navigation screens, which gen3 replaced, so it is gone. The portable logic in `include/mfd/gen2_*.hpp` stays (gen3 uses its formatting and wording) with its host test. |
+| One font family, sizes unchanged | 76, 44, 42, 14 px and the `gen2_23` glyphs (merged into `gen3_l23`) are generated as gen3 fonts with the glyph sets the gen2 fonts had. The maintenance screen (22 and 16 px), the alert sender names (28 and 32 px) and the badge count (16 px) moved from Montserrat to Liberation Sans Bold at the same sizes, with the whole printable-ASCII range at those four sizes. No stock font is in the image; the LVGL default font is `gen3_l16`. Orbitron stays for the Speed and RPM digits. |
+| Compressed fonts | `LV_USE_FONT_COMPRESSED=y`; a font is compressed when that saves at least 1,000 B of bitmap data (table below). |
+| LVGL trimming | Off: every widget but obj, label, img, line, arc and canvas (the maintenance QR code is a canvas), the flex and grid layouts, `LV_BUILD_EXAMPLES`, and all three themes. |
+| Platform | `COMPILER_OPTIMIZATION_ASSERTIONS_SILENT`, `LWIP_IPV6=n`, `BT_NIMBLE_50_FEATURE_SUPPORT=n`, `BT_NIMBLE_DTM_MODE_TEST=n`, `BT_CTRL_DTM_ENABLE=n`, `ESP_COREDUMP_LOGS=n`, `ESP_PHY_ENABLE_VERSION_PRINT=n`, `ESP_WIFI_ENTERPRISE_SUPPORT=n`, `ESP_WIFI_MBEDTLS_TLS_CLIENT=n`, and `-Os` for bt, esp_wifi, lwip, wpa_supplicant, esp_http_server, http_parser, fatfs, sdmmc, nvs_flash, esp_netif, vfs, esp_event, espcoredump, app_update, log, mbedtls and esp_driver_sdspi (root `CMakeLists.txt`; the application and LVGL stay `-O2`). Kept, as decided: `ESP_ERR_TO_NAME_LOOKUP`, NimBLE logging and error names, the log level, full newlib printf, assertions on, the partition table. |
+
+Where the options live: `sdkconfig.defaults` (LVGL, assertions, IPv6, PHY print: every image), `sdkconfig.ble.defaults` (1M PHY, test mode; the retired `ble-dual` bench turns the BLE 5 feature set back on because it uses extended advertising), `sdkconfig.maintenance.defaults` (Wi-Fi enterprise and TLS client) and `sdkconfig.coredump.defaults` (core dump logs).
+
+**LVGL default font.** LVGL's Kconfig choice for the default font always selects one stock font (Montserrat 14 here), so a Liberation default cannot be set in sdkconfig alone. The root `CMakeLists.txt` defines `LV_FONT_DEFAULT=&gen3_l16`, `LV_FONT_CUSTOM_DECLARE` and `LV_FONT_MONTSERRAT_14=0` for every component. The generated `sdkconfig` still lists `CONFIG_LV_FONT_MONTSERRAT_14=y` and `CONFIG_LV_FONT_DEFAULT_MONTSERRAT_14=y` (the forced choice member); the symbol table of the `live` ELF has no `montserrat` symbol and one theme symbol, the core's `lv_theme_apply`.
+
+## Image sizes
+
+`firmware/build.sh`, clean builds, app `.bin` bytes; the factory slot is 3 MiB = 3,145,728 B. Baseline: `main` at `2b9b5d9`, as measured by the audit that started this.
+
+| Image | Baseline | After the firm changes | Spare in the slot |
+|---|---|---|---|
+| `live` | 2,984,944 | 2,529,616 (−455,328) | 616,112 |
+| `live-alerts` | 3,139,040 | 2,619,760 (−519,280) | 525,968 |
+
+Measured on the tree of `5b6a2a8` (committed straight after; the manifests say `dirty` because the build ran before the commit); the clean-tree rebuild at the end of this record repeats the sizes. Not attributed step by step: the audits measured the parts on the old tree (the gen2 face about 91.5 KB, the LVGL widgets, examples and default theme about 55 KB, the platform set about 119 KB, platform `-Os` about 44 KB, together more than the 519 KB above only because the stacked trials overlapped differently); this record does not claim a split.
+
+## Compressed fonts
+
+Bitmap bytes per font, measured by generating each font both ways with lv_font_conv 1.5.3 (the glyph tables, curves and descriptors do not change). Compressed where the saving is at least 1,000 B.
+
+| Font | Uncompressed B | Compressed B | Saved B | Used |
+|---|---|---|---|---|
+| `gen3_o121` (Orbitron) | 24,616 | 3,926 | 20,690 | yes |
+| `gen3_l76` | 8,497 | 3,981 | 4,516 | yes |
+| `gen3_l56` | 6,239 | 3,426 | 2,813 | yes |
+| `gen3_l32` | 9,272 | 6,650 | 2,622 | yes |
+| `gen3_l64` | 5,364 | 2,809 | 2,555 | yes |
+| `gen3_l44` | 5,346 | 3,330 | 2,016 | yes |
+| `gen3_o40` (Orbitron) | 2,879 | 1,022 | 1,857 | yes |
+| `gen3_l28` | 7,277 | 5,500 | 1,777 | yes |
+| `gen3_l42` | 3,295 | 1,835 | 1,460 | yes |
+| `gen3_l22` | 4,787 | 3,862 | 925 | no |
+| `gen3_l23` | 3,509 | 2,626 | 883 | no |
+| `gen3_l30` | 1,763 | 1,254 | 509 | no |
+| `gen3_l19` | 1,558 | 1,293 | 265 | no |
+| `gen3_l16` | 2,833 | 2,577 | 256 | no |
+| `gen3_l14` | 494 | 439 | 55 | no |
+| `gen3_o23` (Orbitron) | 182 | 71 | 111 | no |
+
+The nine compressed fonts save 38,812 B of bitmap data in all; the decoder adds code to `lv_font_fmt_txt.c` (not measured separately). The Orbitron source is the Google Fonts `Orbitron[wght].ttf` (SHA-256 `f42db2dd…`, as recorded in `font-notices.txt`), instanced at weight 900. The instance's own SHA-256 differs from the recorded one (fonttools writes a timestamp), but lv_font_conv made byte-identical `gen3_o23`, `gen3_o40` and `gen3_o121` from it (uncompressed), so the glyphs are unchanged. The extra CPU is on the LVGL task: every compressed glyph is decoded each time it is drawn (the Speed and RPM digits, the 64 px tile values, the Navigation and Hybrid distances). Not measured on the board.
+
+## Off-board renders
+
+`tools/render/render.sh docs/research/mfd-hmi-gen3/image-cleanup-2026-12-13` (LVGL 8.3.11 built with the same trimmed settings: no theme, no layouts, only the widgets the firmware creates, compressed fonts, `gen3_l16` as the default font). 133 scenes report a layout check (the face scenes by `gen3_face_layout_conflicts()`, the maintenance screen by a check added to the render harness for this record); 132 report `layout_conflicts=0`, the maintenance screen 1 (below). The 134th picture, `pattern.png`, is the harness's own test pattern.
+
+Against a render of `main` made the same day, 66 scenes differ outside the right-hand rim; every other scene (Telemetry, Speed and RPM, Navigation, Hybrid, roundabouts, cruise view) is **pixel-identical**, which is the check that the compressed fonts and the font merge change nothing drawn. The differing scenes are exactly the ones that draw the Codes mode, a phone alert or call (sender names in Liberation instead of Montserrat), the missed-call badge (digits), the maintenance screen, and the harness's Montserrat test pattern (`pattern.png`). A few Speed and RPM scenes also differ in a 4 px strip at the right edge: the old render showed LVGL's default-theme scrollbar of the (scrollable) screen there; the board clears that flag on its screen, so it never showed, and with no theme it is gone from the render too.
+
+- **Codes mode** is the gen3 page (`badge-codes-*`, `alert-codes-lamp-on`, `call-codes-lamp-on`): three codes with their service words, `+1 MORE`, the warning-lamp count, the clock and the badge.
+- **Maintenance screen** (`maintenance-qr.png`): white QR box, amber ground, black Liberation text. The `qr_box` is styled explicitly in the code that already existed (white background, no border, no radius, no padding, not scrollable) and renders the same without the default theme. The render's check of that screen reports `layout_conflicts=1`: the title's line box (x 116 to 350, y 34 to 55) has its top corners about 5 px outside the radius-226 circle (231 px from the centre). The ink is inside; the same box was outside with Montserrat 22. This is the unchanged layout of that screen, not changed here.
+- **Alerts with long senders** (`alert-navigation-long-name`, `call-speed-long-name`): cut with "..." as before, inside the circle.
+
+## Tests run (this tree, `5b6a2a8`)
+
+- All the steps of `.github/workflows/host.yml` except the browser (Chromium) steps, run in the build container from the workflow's own commands: the Python suites (tools/ble, bike, coredump, scanner, obd, maint, imu, fonts), every C++ host test with `-Wall -Wextra -Werror -pedantic`, `tools/obd/test_replay.py` and `simulator/test_render.py`: exit code 0.
+- `python -m unittest discover -s firmware -p 'test_*.py'`: 43 tests OK.
+- The font tests (`tools/fonts`, 36 tests) now also check that no source names a `gen2_<n>` font or, outside the legacy faces and the scanner, a Montserrat font, that every declared gen3 font is generated and in `CMakeLists.txt`, and that each font's Opts line carries exactly its table's glyphs and the right compression flag.
+- Build: `live` and `live-alerts` build clean.
+
+## Not tested (needs the board)
+
+Nothing was flashed. Open: the boot and the startup animation; Codes mode on the panel; the maintenance screen on a phone, including a join and a log download with IPv6 off; the BLE link to the Vgate and to the iPhone with the BLE 5 feature set off and the platform at `-Os`; Wi-Fi download speed at `-Os`; the CPU cost of the compressed fonts on the Speed and RPM screen; the icons; a core dump with the dump logs off. The platform `-Os` and the options were measured by the audits as size only.
+
+## Other variants
+
+Built after the change (`firmware/build.sh`): `dashboard` (app 771,888 B), `qemu-endurance` (741,152 B) and the retired `ble-dual` (1,084,640 B) build. `dashboard`, the endurance and emulator images and the retired benches first failed to link, because the default font was referenced only by LVGL; `dashboard_start` now names it (second commit). **`scanner` (local only) does not build any more**: `scanner.cpp` uses the bar widget and Montserrat 40 and 22, which the image no longer has. Rewriting its status page is not part of this change. **`MFD_LEGACY_FACES=ON` does not build either** (the earlier three faces draw Montserrat; no variant or CI job sets it). Not built: the other local-only and retired variants.
