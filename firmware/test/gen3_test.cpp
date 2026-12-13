@@ -8,7 +8,7 @@ using namespace mfd;
 using namespace mfd::gen3;
 
 namespace {
-constexpr std::uint64_t dwell = 5000, resume = 30000;
+constexpr std::uint64_t dwell = 10000, resume = 30000;  // dwell: owner 2026-12-13
 Conditions codes(bool present) { Conditions c; c.codes_present = present; return c; }
 bool near(double a, double b) { return std::fabs(a - b) < 1e-9; }
 Reading valid(double v, std::uint64_t at = 0) { Reading r; r.value = v; r.quality = Quality::Valid; r.acquired_ms = at; return r; }
@@ -25,6 +25,39 @@ void test_rotation() {
     assert(sparse.page() == Page::Tuning);
     assert(!sparse.tick(3 * dwell - 1) && sparse.tick(3 * dwell) && sparse.page() == Page::Health);
     assert(!sparse.tick(0) && sparse.page() == Page::Health);  // time never runs backwards
+}
+
+void test_page_time_left() {
+    static_assert(Navigator::default_dwell_ms == 10000, "owner 2026-12-13: 10 s per Telemetry page");
+    Navigator nav(1000);
+    assert(nav.dwell_ms() == dwell && nav.page_left_ms() == dwell);
+    nav.tick(1000 + 3000);
+    assert(nav.page_left_ms() == dwell - 3000);
+    nav.tick(1000 + dwell - 1);
+    assert(nav.page_left_ms() == 1 && nav.page() == Page::Health);
+    nav.tick(1000 + dwell);  // the page changed: a fresh dwell
+    assert(nav.page() == Page::Riding && nav.page_left_ms() == dwell);
+    nav.tick(1000 + dwell + 17);
+    assert(nav.page_left_ms() == dwell - 17);
+    // A late tick keeps the remainder on the dwell grid.
+    Navigator sparse(0);
+    sparse.tick(2 * dwell + 7);
+    assert(sparse.page() == Page::Tuning && sparse.page_left_ms() == dwell - 7);
+    // Paused by manual paging: 0 (the caller reads paused()); after the pause, a fresh dwell from its end.
+    Navigator paged(0);
+    paged.swipe(SwipeDirection::Left, 2000);
+    assert(paged.paused() && paged.page_left_ms() == 0);
+    paged.tick(2000 + resume + 4000);
+    assert(!paged.paused() && paged.page_left_ms() == dwell - 4000);
+    // Not in Telemetry: 0.
+    Navigator other(0);
+    other.swipe(SwipeDirection::Up, 1000);
+    assert(other.mode() == Mode::SpeedRpm && other.page_left_ms() == 0);
+    // The Codes page counts down like the others.
+    Navigator coded(0);
+    coded.set_conditions(codes(true), 0);
+    coded.tick(3 * dwell + 2500);
+    assert(coded.page() == Page::Codes && coded.page_left_ms() == dwell - 2500);
 }
 
 void test_mode_cycle() {
@@ -279,6 +312,7 @@ void test_cruise_gate() {
 
 int main() {
     test_rotation();
+    test_page_time_left();
     test_mode_cycle();
     test_manual_paging();
     test_engine_data_and_conditions();

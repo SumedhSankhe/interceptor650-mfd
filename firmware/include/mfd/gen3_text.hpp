@@ -15,7 +15,7 @@
 
 // Bike status (warning light, fuel system loop, trouble codes; mfd/bike_status.hpp): every word it can draw is the
 // loop_* and codes_* entries below. PLACEHOLDER wording: the owner will redo all labels, so change them here only.
-// The loop line is 23 px; an undefined fuel system value is drawn as loop_undefined, a space and the raw byte in hex.
+// The loop line is 19 px; an undefined fuel system value is drawn as loop_undefined, a space and the raw byte in hex.
 // The Codes page draws each code at 56 px with its service (codes_*) at 19 px under it, and "+N MORE" at 23 px.
 //
 // Static text. Tile headers are 23 px; the Speed and RPM labels 19 px; the meter letters 23 px Orbitron.
@@ -43,33 +43,35 @@
     X(speed_rpm, L, 19, "RPM") \
     X(meter_d, O, 23, "D") \
     X(meter_c, O, 23, "C") \
-    X(loop_off, L, 23, "LOOP OFF") \
-    X(loop_open_cold, L, 23, "OPEN LOOP COLD") \
-    X(loop_closed, L, 23, "CLOSED LOOP") \
-    X(loop_open_load, L, 23, "OPEN LOOP LOAD") \
-    X(loop_open_fault, L, 23, "OPEN LOOP FAULT") \
-    X(loop_closed_fault, L, 23, "CLOSED LOOP FAULT") \
-    X(loop_decel, L, 23, "LOOP DECEL") \
-    X(loop_start, L, 23, "LOOP START") \
-    X(loop_key_on, L, 23, "LOOP STOPPED") \
-    X(loop_undefined, L, 23, "LOOP ?") \
-    X(loop_unavailable, L, 23, "LOOP —") \
+    X(loop_off, L, 19, "LOOP OFF") \
+    X(loop_open_cold, L, 19, "OPEN LOOP COLD") \
+    X(loop_closed, L, 19, "CLOSED LOOP") \
+    X(loop_open_load, L, 19, "OPEN LOOP LOAD") \
+    X(loop_open_fault, L, 19, "OPEN LOOP FAULT") \
+    X(loop_closed_fault, L, 19, "CLOSED LOOP FAULT") \
+    X(loop_decel, L, 19, "LOOP DECEL") \
+    X(loop_start, L, 19, "LOOP START") \
+    X(loop_key_on, L, 19, "LOOP STOPPED") \
+    X(loop_undefined, L, 19, "LOOP ?") \
+    X(loop_unavailable, L, 19, "LOOP —") \
     X(codes_stored, L, 19, "STORED") \
     X(codes_pending, L, 19, "PENDING") \
     X(codes_permanent, L, 19, "PERMANENT") \
     X(codes_more, L, 23, "MORE")
 
 // Characters of values formatted at run time, by family and size: the clock and the navigation route distance
-// remaining (30, owner 2026-12-06: the bottom line's distance moved up from 23 px), tile values (56, including the
-// dash U+2014, the minus U+2212 of the trims, the "h" of ride time, and the letters of trouble codes P, C, B, U and
-// hex A-F), the 23 px status texts (the warning-light count, an undefined loop byte in hex, "+N" of more codes),
-// the meter voltage (19), and the Orbitron
+// remaining (30, owner 2026-12-06: the bottom line's distance moved up from 23 px), tile values (64, owner
+// 2026-12-13: digits and the dash U+2014, the minus U+2212 of the trims and the "h" of ride time; tiles never show
+// trouble-code letters, so the 56 px font had them for nothing), the trouble codes
+// on the Codes page (56: digits, P, U and hex A-F, so C and B), the 23 px status texts (the warning-light count and
+// "+N" of more codes), the 19 px loop line's undefined byte in hex (the "?" is in the static text), the meter voltage (19), and the Orbitron
 // speed (121) and RPM (40) digits.
 #define MFD_GEN3_DYNAMIC(X) \
     X(L, 30, "0123456789:-. AMPmikft") \
-    X(L, 23, "0123456789. mikft—ABCDEF?+") \
-    X(L, 56, "0123456789.:+h—−ABCDEFPU") \
-    X(L, 19, "0123456789. V—°CF") \
+    X(L, 23, "0123456789. mikft—+") \
+    X(L, 64, "0123456789.:+h—−") \
+    X(L, 56, "0123456789ABCDEFPU") \
+    X(L, 19, "0123456789. V—°CFABCDEF") \
     X(O, 121, "0123456789—") \
     X(O, 40, "0123456789—")
 

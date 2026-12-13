@@ -13,7 +13,7 @@
 //   * Taps do nothing but advance time.
 //
 // Rotation. While the mode is Telemetry and rotation is not paused, the pages advance by one every `dwell_ms`
-// (5 s), wrapping. Ticks may be sparse: the page advances by floor(elapsed / dwell) pages, so the result does not
+// (10 s, owner 2026-12-13: four values in 5 s were too hard to read on the bike), wrapping. Ticks may be sparse: the page advances by floor(elapsed / dwell) pages, so the result does not
 // depend on how often tick() is called. There are no holds: no telemetry condition stops the rotation.
 //
 // Manual paging pauses the rotation. A horizontal swipe in Telemetry moves the page and pauses rotation for
@@ -49,7 +49,7 @@ struct Conditions {
 
 class Navigator {
 public:
-    static constexpr std::uint64_t default_dwell_ms = 5000;
+    static constexpr std::uint64_t default_dwell_ms = 10000;
     static constexpr std::uint64_t default_resume_after_ms = 30000;  // placeholder (gen3 record)
 
     explicit Navigator(std::uint64_t now_ms = 0, std::uint64_t dwell_ms = default_dwell_ms,
@@ -61,6 +61,15 @@ public:
     Page page() const { return page_; }
     // True while manual paging has paused the telemetry rotation.
     bool paused() const { return mode_ == Mode::Telemetry && paused_; }
+    // Time left on the current Telemetry page, as of the last time the Navigator was given. Only meaningful while
+    // the mode is Telemetry and the rotation runs; otherwise (paused, or another mode) it returns 0 and callers
+    // use paused() / mode(). Always in 0..dwell_ms().
+    std::uint64_t page_left_ms() const {
+        if (mode_ != Mode::Telemetry || paused_ || now_ < since_) return 0;
+        const auto spent = now_ - since_;
+        return spent >= dwell_ ? 0 : dwell_ - spent;
+    }
+    std::uint64_t dwell_ms() const { return dwell_; }
 
     // Store the current conditions and apply them at `now`. Time up to `now` is first run under the previous
     // conditions (the rotation's page count depends on them), so the result does not depend on how often tick() ran.

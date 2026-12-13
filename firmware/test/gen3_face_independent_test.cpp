@@ -60,7 +60,7 @@ int main() {
     assert(gen3::temperature_value(reading(122.0), TemperatureUnit::Celsius) == "122");
     assert(gen3::temperature_value(Reading{}, TemperatureUnit::Celsius) == DASH);
     assert(gen3::temperature_value(reading(50, Quality::Stale), TemperatureUnit::Celsius) == DASH);
-    // The tile font (gen3_l56) has digits . : + h U+2014 U+2212 and no ASCII hyphen, so a hyphen draws blank.
+    // The tile font (gen3_l64) has digits . : + h U+2014 U+2212 and no ASCII hyphen, so a hyphen draws blank.
     // Found by this suite and fixed: negatives use U+2212 (the tile font has no ASCII hyphen), and -0 shows as 0.
     assert(gen3::temperature_value(reading(-5.0), TemperatureUnit::Celsius).find('-') == std::string::npos);
     assert(gen3::temperature_value(reading(-5.0), TemperatureUnit::Celsius) == "−5");

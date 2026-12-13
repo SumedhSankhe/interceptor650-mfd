@@ -13,7 +13,7 @@ using namespace mfd::gen3;
 using mfd::Quality;
 
 namespace {
-constexpr std::uint64_t dwell = 5000;
+constexpr std::uint64_t dwell = 10000;
 constexpr std::uint64_t pause = 30000;
 
 Conditions codes(bool present = true) {
@@ -107,13 +107,13 @@ void test_time_backwards() {
 
     // A swipe stamped in the past is treated as happening at the latest time seen.
     Navigator s(0);
-    s.tick(10000);  // Health -> Tuning (2 pages), since = 10000
+    s.tick(2 * dwell);  // Health -> Tuning (2 pages), since = 2 * dwell
     assert(s.page() == Page::Tuning);
-    assert(s.swipe(SwipeDirection::Left, 2000));  // stamped earlier; treated as 10000
+    assert(s.swipe(SwipeDirection::Left, 2000));  // stamped earlier; treated as 2 * dwell
     assert(s.page() == Page::Health && s.paused());
-    s.tick(10000 + pause - 1);
+    s.tick(2 * dwell + pause - 1);
     assert(s.paused());
-    s.tick(10000 + pause);
+    s.tick(2 * dwell + pause);
     assert(!s.paused());
 
     // Backwards time must not wrap the elapsed computation into a flood of pages.
@@ -276,16 +276,16 @@ void test_pause_boundaries() {
     // Resume noticed late: fresh dwell counts from the end of the pause, not from the noticing tick.
     Navigator late(0);
     late.swipe(SwipeDirection::Left, 0);  // Riding
-    late.tick(pause + 4999);              // noticed 4999 ms after pause end: < 1 dwell
+    late.tick(pause + dwell - 1);          // noticed one ms short of a dwell after the pause end
     assert(!late.paused() && late.page() == Page::Riding);
-    assert(late.tick(pause + 5000) && late.page() == Page::Tuning);
+    assert(late.tick(pause + dwell) && late.page() == Page::Tuning);
     Navigator late2(0);
     late2.swipe(SwipeDirection::Left, 0);  // Riding
-    late2.tick(100000);                     // 70000 ms after pause end = 14 dwells; 14 % 3 == 2 -> Riding+2 = Health
-    assert(late2.page() == Page::Health && !late2.paused());
-    late2.tick(100000 + 4999 - 0);  // since = 100000 (pause_until + 14*5000 = 100000)
-    assert(late2.page() == Page::Health);
-    assert(late2.tick(105000) && late2.page() == Page::Riding);
+    late2.tick(100000);                     // 70000 ms after pause end = 7 dwells; 7 % 3 == 1 -> Riding+1 = Tuning
+    assert(late2.page() == Page::Tuning && !late2.paused());
+    late2.tick(100000 + dwell - 1);  // since = 100000 (pause_until + 7 * dwell)
+    assert(late2.page() == Page::Tuning);
+    assert(late2.tick(100000 + dwell) && late2.page() == Page::Health);
 
     // Each further swipe restarts the count.
     Navigator re(0);

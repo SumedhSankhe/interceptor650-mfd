@@ -15,6 +15,7 @@ licences (SIL OFL 1.1). The converter is lv_font_conv 1.5.3, as for gen2.
 Usage:
   python tools/fonts/gen3_fonts.py --list
   python tools/fonts/gen3_fonts.py --commands
+  python tools/fonts/gen3_fonts.py --only l --liberation PATH/LiberationSans-Bold.ttf --converter PATH/lv_font_conv.js
   python tools/fonts/gen3_fonts.py --liberation PATH/LiberationSans-Bold.ttf --orbitron PATH/Orbitron-Black.ttf \
       --converter PATH/lv_font_conv.js
 """
@@ -74,6 +75,7 @@ def main(argv=None):
     parser.add_argument("--liberation")
     parser.add_argument("--orbitron")
     parser.add_argument("--converter", default="lv_font_conv")
+    parser.add_argument("--only", choices=sorted(FONT_NAMES), help="generate one family only (the other font file is then not needed)")
     parser.add_argument("--out", default=str(OUT_DIR))
     parser.add_argument("--list", action="store_true")
     parser.add_argument("--commands", action="store_true")
@@ -90,12 +92,17 @@ def main(argv=None):
         for family, size in sorted(sets):
             print(" ".join(command(family, size, "".join(sorted(sets[(family, size)])), ["lv_font_conv"])))
         return 0
-    if not args.liberation or not args.orbitron:
-        parser.error("--liberation and --orbitron are required to generate")
+    wanted = {"l": args.liberation, "o": args.orbitron}
+    families = [args.only] if args.only else sorted(wanted)
+    for family in families:
+        if not wanted[family]:
+            parser.error(f"--{'liberation' if family == 'l' else 'orbitron'} is required to generate")
     with tempfile.TemporaryDirectory() as work:
-        shutil.copyfile(args.liberation, os.path.join(work, FONT_NAMES["l"]))
-        shutil.copyfile(args.orbitron, os.path.join(work, FONT_NAMES["o"]))
+        for family in families:
+            shutil.copyfile(wanted[family], os.path.join(work, FONT_NAMES[family]))
         for family, size in sorted(sets):
+            if family not in families:
+                continue
             symbols = "".join(sorted(sets[(family, size)]))
             subprocess.run(command(family, size, symbols, converter), cwd=work, check=True)
             out = f"{name(family, size)}.c"

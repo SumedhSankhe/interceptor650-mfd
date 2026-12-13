@@ -26,6 +26,7 @@ LV_FONT_DECLARE(gen3_l19);
 LV_FONT_DECLARE(gen3_l23);
 LV_FONT_DECLARE(gen3_l30);
 LV_FONT_DECLARE(gen3_l56);
+LV_FONT_DECLARE(gen3_l64);
 LV_FONT_DECLARE(gen3_o23);
 LV_FONT_DECLARE(gen3_o40);
 LV_FONT_DECLARE(gen3_o121);
@@ -72,9 +73,8 @@ constexpr Palette day{0xF2E8D5, 0x17140F, 0x54483A, 0x8F4308, 0x2F6B1F, 0xB3261E
 constexpr int centre = 233;
 constexpr int clock_top = 40, clock_lh = 36;
 constexpr int tile_col[2] = {149, 317};       // tile centres: grid x 71..395, two columns, 12 px gap
-constexpr int tile_row[2] = {165, 306};       // grid y 100..372, two rows, 10 px gap
-constexpr int tile_header_dy = -52, tile_header_h = 40, tile_value_dy = -4, tile_value_lh = 60, tile_gap = 8;
-constexpr int ecu_icon_top = 368;
+constexpr int tile_row[2] = {168, 313};       // two rows of 64 px values (owner 2026-12-13)
+constexpr int tile_header_dy = -56, tile_header_h = 40, tile_value_dy = -4, tile_value_lh = 68, tile_gap = 8;
 constexpr int footer_top = 426, footer_lh = 18;  // below the ECU chip (368-420)
 // Speed and RPM mode
 constexpr int speed_top = 96, speed_lh = 124, speed_label_top = 222, speed_label_lh = 22;
@@ -94,13 +94,16 @@ constexpr int hybrid_turn_mid = 172, hybrid_glyph_max = 170, hybrid_rule_y = 282
 //   Navigation  under the bottom line, centred, in the ring's open bottom.
 //   Hybrid      on the thin rule above oil and battery, centred, icon only; the rule parts around it.
 // The Codes page (a fourth Telemetry page while codes are present) lists up to three codes.
-constexpr int status_row_top = 376, status_row_lh = 36;
+constexpr int status_row_top = 390, status_row_lh = 36, status_stack_dy = 26;
+constexpr int ecu_icon_top = status_row_top - 8;
+// Page timer (Telemetry, every page): the time left on the page as an arc on the upper half of the rim.
+constexpr int rim_r_outer = 229, rim_width = 5, rim_from = 180, rim_to = 360;
 constexpr int speed_lamp_right = 192, speed_lamp_top = 320, speed_lamp_lh = 28;
 constexpr int nav_lamp_top = 416, nav_lamp_lh = 28;
 constexpr int hybrid_lamp_top = hybrid_rule_y - 14, hybrid_lamp_gap = 10;
 constexpr int codes_top = 96, codes_pitch = 84, codes_lh = 60, codes_service_dy = 58, codes_service_lh = 22;
 constexpr int codes_more_top = 346, codes_more_lh = 26;
-constexpr int status_gap = 6, status_group_gap = 16;
+constexpr int status_gap = 6;
 
 // ---- State of the face -------------------------------------------------------------------------------------------
 std::optional<g3::Navigator> navigator;
@@ -136,7 +139,8 @@ struct PrimKey {
     bool updatable(const PrimKey &w) const {
         if (kind != w.kind) return false;
         if (kind == Text) return true;  // text, font, colour and position all change in place
-        if (kind == Arc) return src == w.src && std::equal(v, v + 6, w.v) && flag == w.flag;  // only the colour differs
+        // An arc keeps its centre, radius, width and start angle; its colour and end angle change in place.
+        if (kind == Arc) return src == w.src && std::equal(v, v + 5, w.v) && flag == w.flag;
         return false;
     }
 };
@@ -260,7 +264,8 @@ void arc(int cx, int cy, int r_outer, int width, double from, double to, unsigne
             drop(d.dropped);
             scenes.attach(create_arc(cx, cy, r_outer, width, from, to, color));
         } else if (d.step == g3::RetainedStep::Update) {
-            lv_obj_set_style_arc_color(d.handle, lv_color_hex(color), LV_PART_MAIN);
+            if (d.previous.color != color) lv_obj_set_style_arc_color(d.handle, lv_color_hex(color), LV_PART_MAIN);
+            if (d.previous.v[5] != k.v[5]) lv_arc_set_bg_angles(d.handle, k.v[4], k.v[5]);
         }
         return;
     }
@@ -376,7 +381,7 @@ void draw_tile(const Tile &t, int col, int row, const Palette &p) {
     if (t.icon) icon(t.icon, left, header_top, p.secondary);
     if (w_text) text(header, &gen3_l23, left + w - w_text / 2, header_top, tile_header_h, p.secondary);
     const bool dash = t.value == gen2::dash;
-    text(t.value, &gen3_l56, cx, cy + tile_value_dy, tile_value_lh, dash ? p.secondary : t.color);
+    text(t.value, &gen3_l64, cx, cy + tile_value_dy, tile_value_lh, dash ? p.secondary : t.color);
 }
 
 unsigned oil_colour(hmi::OilClass c, const Palette &p) {
@@ -440,11 +445,16 @@ void draw_status_row(const ApplicationSnapshot &s, const hmi::Derived &d, g3::Pa
         loop = status::loop_text(v);
         if (status::loop_fault(v.loop)) loop_color = p.alert;
     }
-    const int wt = loop.empty() ? 0 : text_width(loop, &gen3_l23);
-    const int w = wl + (wl && wt ? status_group_gap : 0) + wt;
+    const int wt = loop.empty() ? 0 : text_width(loop, &gen3_l19);
+    if (wl && wt) {  // lamp and loop text together (Tuning): the text on the status row, the lamp and count centred under it
+        text(loop, &gen3_l19, centre, status_row_top, status_row_lh, loop_color);
+        draw_lamp(lamp, &gen3_icon_engine, &gen3_l23, true, centre - wl / 2, status_row_top + status_stack_dy, status_row_lh, p);
+        return;
+    }
+    const int w = wl + wt;
     const int left = centre - w / 2;
     draw_lamp(lamp, &gen3_icon_engine, &gen3_l23, true, left, status_row_top, status_row_lh, p);
-    if (wt) text(loop, &gen3_l23, left + w - wt / 2, status_row_top, status_row_lh, loop_color);
+    if (wt) text(loop, &gen3_l19, left + w - wt / 2, status_row_top, status_row_lh, loop_color);
 }
 
 void draw_codes_page(const ApplicationSnapshot &s, const hmi::Derived &d, const Palette &p) {
@@ -457,7 +467,18 @@ void draw_codes_page(const ApplicationSnapshot &s, const hmi::Derived &d, const 
     if (page.more) text(status::more_text(page.more), &gen3_l23, centre, codes_more_top, codes_more_lh, p.secondary);
 }
 
-void draw_telemetry(const ApplicationSnapshot &s, const hmi::Derived &d, g3::Page page, const Palette &p) {
+// The page timer: a track on the upper half of the rim and, on it, the part of the page time still left. `left` is
+// 0..1; a negative value (rotation paused by manual paging) draws the track alone. The fill is always drawn, in the
+// track colour when there is none, so the face's primitive list keeps its length and only the end angle changes.
+void draw_rim_timer(double left, const Palette &p) {
+    arc(centre, centre, rim_r_outer, rim_width, rim_from, rim_to, p.off);
+    const bool show = left > 0;
+    const double sweep = show ? (rim_to - rim_from) * (left > 1 ? 1 : left) : 1;
+    arc(centre, centre, rim_r_outer, rim_width, rim_from, rim_from + sweep, show ? p.secondary : p.off);
+}
+
+void draw_telemetry(const ApplicationSnapshot &s, const hmi::Derived &d, g3::Page page, double rim_left, const Palette &p) {
+    draw_rim_timer(rim_left, p);
     if (page == g3::Page::Codes) {
         draw_codes_page(s, d, p);
         draw_status_row(s, d, page, p);
@@ -1347,6 +1368,15 @@ void draw_footer(const Gen2FaceOptions &options, const Palette &p) {
     if (options.bench_label) text(options.bench_label, &gen2_14, centre, footer_top, footer_lh, p.secondary);
 }
 
+// The share of the page time left, in whole seconds so the arc changes once a second (each change repaints the rim
+// object's area); negative while manual paging has paused the rotation.
+double rim_left(const g3::Navigator &nav) {
+    if (nav.paused()) return -1;
+    const auto step = std::uint64_t(1000);
+    const auto total = (nav.dwell_ms() + step - 1) / step;
+    return double((nav.page_left_ms() + step - 1) / step) / double(total);
+}
+
 } // namespace
 
 void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const Gen2FaceOptions &options) {
@@ -1474,7 +1504,7 @@ void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const 
         scenes.begin();
         if (nav.mode() == g3::Mode::Navigation) { draw_navigation(s, view, extras, p); draw_nav_lamp(lamp, p); }
         else if (nav.mode() == g3::Mode::Hybrid) draw_hybrid(s, d, view, extras, lamp, p);
-        else draw_telemetry(s, d, nav.page(), p);
+        else draw_telemetry(s, d, nav.page(), rim_left(nav), p);
         text(gen2_face_clock_text(s), &gen3_l30, centre, clock_top, clock_lh, p.primary);
 #ifdef MFD_PHONE_ALERTS
         draw_missed_badge(p);
@@ -1504,7 +1534,7 @@ void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const 
 #endif
     } else if (nav.mode() == g3::Mode::Navigation) { draw_navigation(s, view, extras, p); draw_nav_lamp(lamp, p); }
     else if (nav.mode() == g3::Mode::Hybrid) draw_hybrid(s, d, view, extras, lamp, p);
-    else draw_telemetry(s, d, nav.page(), p);
+    else draw_telemetry(s, d, nav.page(), rim_left(nav), p);
     text(gen2_face_clock_text(s), &gen3_l30, centre, clock_top, clock_lh, p.primary);
 #ifdef MFD_PHONE_ALERTS
     draw_missed_badge(p);

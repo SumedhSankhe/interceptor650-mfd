@@ -12,7 +12,7 @@ if(MFD_COREDUMP_TEST)
         PRIV_REQUIRES driver esp_driver_usb_serial_jtag espcoredump app_update esp_app_format nvs_flash esp_partition esp_system esp_timer)
     return()
 endif()
-set(MFD_FACE_SOURCES "gen3_face.cpp" "gen3_icons.c" "gen3_l19.c" "gen3_l23.c" "gen3_l30.c" "gen3_l56.c"
+set(MFD_FACE_SOURCES "gen3_face.cpp" "gen3_icons.c" "gen3_l19.c" "gen3_l23.c" "gen3_l30.c" "gen3_l56.c" "gen3_l64.c"
     "gen3_o23.c" "gen3_o40.c" "gen3_o121.c" "gen2_face.cpp" "gen2_14.c" "gen2_16.c" "gen2_17.c" "gen2_19.c" "gen2_21.c" "gen2_22.c"
     "gen2_23.c" "gen2_24.c" "gen2_30.c" "gen2_38.c" "gen2_42.c" "gen2_44.c" "gen2_62.c" "gen2_76.c" "gen2_132.c")
 if(MFD_LEGACY_FACES)

@@ -5,7 +5,7 @@ table of gen3_text.hpp, and compares them with the output alphabet of every form
 font. The alphabets below were derived by reading the formatters, not by running the converter:
 
   gen3_l30   clock: gen2_face_clock_text = display_clock text + optional " AM"/" PM" ("--:--" placeholder, ASCII '-')
-  gen3_l56   tile values: temperature_value / battery_value (display_value "%.0f" / "%.1f": digits, '.', and an ASCII
+  gen3_l64   tile values: temperature_value / battery_value (display_value "%.0f" / "%.1f": digits, '.', and an ASCII
              '-' for a negative number), rpm_value, speed_value, param_value ("%.0f", "%.1f" which is signed for
              ignition advance, signed_percent_text with U+2212 and '+'), ride_time_text ("m:ss", "1h04"), dash U+2014
   gen3_l19   meter text "%.1f V", the dash
@@ -71,25 +71,35 @@ class GlyphCoverage(unittest.TestCase):
         self.assertTrue(set("0123456789:- AMP") <= font_symbols("gen3_l30"))
 
     def test_tile_values_l56_unsigned(self):
-        self.assert_covers("gen3_l56", UNSIGNED_NUMBER, "3- and 4-digit values with a decimal point")
-        self.assert_covers("gen3_l56", DASH, "the dash for an unavailable value")
+        self.assert_covers("gen3_l64", UNSIGNED_NUMBER, "3- and 4-digit values with a decimal point")
+        self.assert_covers("gen3_l64", DASH, "the dash for an unavailable value")
 
-    def test_ride_time_l56(self):
-        self.assert_covers("gen3_l56", RIDE_TIME, "ride time under and over 10 hours")
+    def test_ride_time_l64(self):
+        self.assert_covers("gen3_l64", RIDE_TIME, "ride time under and over 10 hours")
 
-    def test_fuel_trim_l56(self):
-        self.assert_covers("gen3_l56", TRIM, "signed fuel trim (U+2212 minus, plus)")
+    def test_fuel_trim_l64(self):
+        self.assert_covers("gen3_l64", TRIM, "signed fuel trim (U+2212 minus, plus)")
 
-    def test_battery_l56(self):
-        self.assert_covers("gen3_l56", UNSIGNED_NUMBER, "battery 13.4")
+    def test_battery_l64(self):
+        self.assert_covers("gen3_l64", UNSIGNED_NUMBER, "battery 13.4")
 
     # Found by this suite and fixed: the gen3 formatters write negatives with U+2212 (gen3::tile_signed), which
-    # gen3_l56 carries; the ASCII hyphen never reaches a tile.
-    def test_negative_temperature_l56(self):
-        self.assert_covers("gen3_l56", "−", "a negative temperature in C or F (intake air below 0 C or -17.8 C)")
+    # gen3_l64 carries; the ASCII hyphen never reaches a tile.
+    def test_negative_temperature_l64(self):
+        self.assert_covers("gen3_l64", "−", "a negative temperature in C or F (intake air below 0 C or -17.8 C)")
 
-    def test_negative_ignition_advance_l56(self):
-        self.assert_covers("gen3_l56", "−", "a negative ignition advance")
+    def test_negative_ignition_advance_l64(self):
+        self.assert_covers("gen3_l64", "−", "a negative ignition advance")
+
+    def test_trouble_codes_l56(self):
+        self.assert_covers("gen3_l56", DIGITS + "ABCDEFPU", "a trouble code such as P0133 or U0100 (Codes page)")
+
+    def test_loop_line_l19(self):
+        """The fuel system loop line is 19 px (owner 2026-12-13): every wording and the hex byte of an undefined value."""
+        for text in ("LOOP OFF", "OPEN LOOP COLD", "CLOSED LOOP", "OPEN LOOP LOAD", "OPEN LOOP FAULT", "CLOSED LOOP FAULT",
+                     "LOOP DECEL", "LOOP START", "LOOP STOPPED", "LOOP ?", "LOOP \u2014"):
+            self.assert_covers("gen3_l19", text.replace(" ", ""), text)
+        self.assert_covers("gen3_l19", DIGITS + "ABCDEF", "the raw byte of an undefined loop state, as hex")
 
     def test_meter_text_l19(self):
         self.assert_covers("gen3_l19", DIGITS + ". V", "meter voltage '%.1f V'")
