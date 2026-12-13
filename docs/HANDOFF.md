@@ -38,7 +38,7 @@ To cut a release of `live`, follow the checklist in [releases](releases.md).
 ## Bench pause and log handling (owner, 2026-12-07)
 
 - **No more testing** until the unit is ready to be mounted on the bike in its enclosure. Don't start bench sessions, soaks or new board images until then. State: [PROJECT_STATE](PROJECT_STATE.md#bench-pause-and-2026-12-07-merges).
-- **Getting logs off the card.** Procedure: [log-download.md](log-download.md). Downloads are not checked (no size or CRC check, no retry; owner, 2026-12-08). Use Wi-Fi maintenance for large files; the USB fetch can come down short by a 1,536-byte line while the board is logging (#161).
+- **Getting logs off the card.** Procedure: [log-download.md](log-download.md). Downloads are not checked (no size or CRC check, no retry; owner, 2026-12-08). **Get a ride log over Wi-Fi maintenance, only the named stem** (owner, 2026-12-12: logs are cleared between sessions, so a plain USB fetch re-downloads every stem first); see [one named log](log-download.md#wi-fi-one-named-log). The USB fetch can also come down short by a 1,536-byte line while the board is logging (#161).
 - **If you fetch over USB anyway:**
   - fetch only a file that is no longer being written;
   - run exactly one fetch process, and check that nothing else holds the port first;

@@ -8,8 +8,27 @@ The `live` image writes its console to the board's microSD card, one set of file
 
 | Route | Use it for | Notes |
 |---|---|---|
-| USB, `tools/bike/fetch.py` | Everyday download at a PC | Needs the USB cable to the PC. Reads the card through the board's console with `sd ls` and `sd get`. |
-| Wi-Fi maintenance page | Large files, or when USB misbehaves | The page lists the logs and offers a download of one log or all logs as a tar. Details and entry paths: [verification-wifi-maintenance.md](verification-wifi-maintenance.md). Maintenance is not used while riding. |
+| Wi-Fi maintenance, one named log | **The default for a ride log** (owner, 2026-12-12) | Fetch only the stems you need with `tools/maint/maint_client.py get`. Steps below. |
+| USB, `tools/bike/fetch.py` | Small files, or when Wi-Fi is not available | Needs the USB cable to the PC. Reads the card through the board's console with `sd ls` and `sd get`. Downloads every stem it has not saved, not one chosen stem. |
+| Wi-Fi maintenance page | Browsing, or all logs as a tar | The page lists the logs and offers a download of one log or all logs as a tar. Details and entry paths: [verification-wifi-maintenance.md](verification-wifi-maintenance.md). Maintenance is not used while riding. |
+
+**Why one named log over Wi-Fi (owner, 2026-12-12).** The owner clears the card's logs between sessions, so stem numbers start again and differ in boot id from the saved copies. A plain USB `fetch.py` then downloads every stem on the card again under `LOGnnnnn-<boot id>` names before it reaches the one you want. On 2026-12-12 it took about 3 minutes to get through 8 of 75 stems; over Wi-Fi the 15.0 MB ride log took 13.3 s (1,106 kB/s) and its 5.9 MB `.IMU` 4.6 s.
+
+## Wi-Fi: one named log
+
+1. Find the stem. The ride is usually the boot between the last bench boot and the one running now; `maint_client.py list` gives names and sizes, and a ride is the large one.
+2. Enter maintenance: `maint` on the USB console (the board restarts into it; the access point `MFD-MAINT` is up about 1 s after boot). With no USB, the other entry paths in [verification-wifi-maintenance.md](verification-wifi-maintenance.md) apply.
+3. Join `MFD-MAINT` from the PC. On the owner's Windows PC a saved profile exists: `netsh wlan connect name="MFD-MAINT"` (on 2026-12-12 the first request did not join; the second did). The password is the stored one or the one on the board's screen; never in this repository.
+4. Download:
+
+   ```sh
+   python3 tools/maint/maint_client.py list
+   python3 tools/maint/maint_client.py get LOG00074.TXT ~/mfd-private/<folder>
+   python3 tools/maint/maint_client.py get LOG00074.IMU ~/mfd-private/<folder>
+   ```
+
+   `get` compares the size with the listing and prints the SHA-256 (a record, not a check against the card).
+5. Leave: `python3 tools/maint/maint_client.py exit` (the board restarts into normal operation), then disconnect the PC from `MFD-MAINT` (`netsh wlan disconnect`).
 
 ## USB: step by step
 
