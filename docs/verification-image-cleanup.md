@@ -73,7 +73,7 @@ Against a render of `main` made the same day, 66 scenes differ outside the right
 
 ## Not tested (needs the board)
 
-Nothing was flashed. Open: the boot and the startup animation; Codes mode on the panel; the maintenance screen on a phone, including a join and a log download with IPv6 off; the BLE link to the Vgate and to the iPhone with the BLE 5 feature set off and the platform at `-Os`; Wi-Fi download speed at `-Os`; the CPU cost of the compressed fonts on the Speed and RPM screen; the icons; a core dump with the dump logs off. The platform `-Os` and the options were measured by the audits as size only.
+See the board results at the end of this record for what was later flashed; the list below is what was still open when this PR was written, and what is still open is restated there. Open: the boot and the startup animation; Codes mode on the panel; the maintenance screen on a phone, including a join and a log download with IPv6 off; the BLE link to the Vgate and to the iPhone with the BLE 5 feature set off and the platform at `-Os`; Wi-Fi download speed at `-Os`; the CPU cost of the compressed fonts on the Speed and RPM screen; the icons; a core dump with the dump logs off. The platform `-Os` and the options were measured by the audits as size only.
 
 ## Other variants
 
@@ -81,7 +81,7 @@ Built after the change (`firmware/build.sh`): `dashboard` (app 771,888 B), `qemu
 
 ## Trial T-A: Zopfli recompression of the startup animation
 
-A separate commit at the end of the branch, kept only after the owner sees the animation on the board. Drop the commit to return to the zlib-9 asset.
+A separate commit at the end of the branch. **Kept by the owner on 2026-12-13** after seeing it on the board ("animation looks fine"; see the board results below). Drop the commit to return to the zlib-9 asset.
 
 - **What.** `startup_animation.bin` is `firmware/virtual/startup75/approved.bin` repacked by `pack.py --level 9 --xor`: 150 frames, each a 16-byte header, the dirty-rectangle bounds and one zlib stream. The same payloads are compressed with Zopfli (`zopfli` 0.4.3 from PyPI, 60 iterations, run on a development machine in a scratch virtual environment; the build container has no Zopfli) and committed as `startup_animation.zopfli.bin` (1,015,082 B, SHA-256 `0809083510f11176…`); the build copies it. Zopfli writes ordinary zlib streams, so `startup_animation.c` and its `tinfl_decompress` call are unchanged.
 - **Byte-identical decode.** `verify_zopfli.py` (standard library only) rebuilds pack.py's zlib-9 asset from `approved.bin` and, for each of the 150 frames, compares the header fields except the compressed length (raw size, area count, canvas CRC), the bounds, and the inflated payload with Python's `zlib`: all 150 are equal. The build runs it before it copies the asset, and `.github/workflows/host.yml` runs it. What this does not cover: the board's decoder is the ROM `tinfl` (miniz), which was not run on the host; both use standard deflate, but the animation on the board is the real test.
@@ -91,7 +91,7 @@ A separate commit at the end of the branch, kept only after the owner sees the a
 
 ## Trial T-B: 4-bit alpha for every gen3 icon
 
-A separate commit at the end of the branch (after T-A), kept only after the owner sees the icons on the board. Drop the commit to return to 8-bit masks.
+A separate commit at the end of the branch (after T-A). **Kept by the owner on 2026-12-13** ("the icons look good"). Drop the commit to return to 8-bit masks.
 
 - **What.** `tools/icons/gen3_icons.py` now writes every icon and logo mask as `LV_IMG_CF_ALPHA_4BIT` (16 opacity levels, two pixels a byte; level v is opacity v × 255 / 15). Before, only the four call handsets were 4-bit (the earlier stage kept the rest at 8 bits so their renders stayed byte-stable). The drawings are unchanged: the script renders the same SVGs with headless Edge at the same pixel sizes, and with the depth set back to 8 it reproduces the committed `gen3_icons.c` byte for byte (checked before the change). Only the edge shading drops from 256 to 16 levels. The WhatsApp mask keeps its one shared colour constant.
 - **Size.** Mask data 73,647 B to 40,645 B (−33,002 B; 28 icons and logo sizes).
@@ -102,3 +102,14 @@ A separate commit at the end of the branch (after T-A), kept only after the owne
 |---|---|---|---|---|---|
 | `live` | 2,984,944 | 2,529,632 | 2,465,872 | 2,452,496 | 693,232 |
 | `live-alerts` | 3,139,040 | 2,619,760 | 2,556,000 | 2,523,456 | 622,272 |
+
+## Board results (2026-12-13, owner present)
+
+Raw readings from the session that flashed the board; the owner's words are quoted.
+
+- **Image and slot.** The clean `live-alerts` build of source `5baa4e2` (identical file for file in `firmware/` and `tools/` to the PR head `a74e0b1`; app SHA-256 `f3b4ea58…678c`, 2,523,456 B) was written to **ota_2 only**: `write-flash` "Hash of data verified", `verify-flash` "digest matched". otadata read back identical before and after (`6bcdd11f…2f93`); nvs, factory, ota_0 and ota_1 were not written. Backups are in the owner's private folder.
+- **Boot log.** `elf=c2f158e6a` (matches the build manifest), `first_dashboard_ms=6442`, no W or E lines in about 45 s; `int_free` 109,763, `int_min` 58,404, `psram_free` about 5.34 MB. The MAINT boot/slot line was missed (capture started at about 13 s), so the slot is inferred from the ELF and otadata.
+- **Startup animation (T-A).** The owner restarted the board: "animation looks fine". **T-A is kept.**
+- **BLE link and Codes mode.** With `tools/obd/vgate_sim.py --stored P0133,P0171 --pending P0300 --mil-on` (synthetic codes), the board linked over BLE (1M PHY, Bluetooth 5 off, platform `-Os`) and polled normally (`0101`/`03`/`07` and the PID cycle, replies in about 50 ms). Owner: Codes mode on the gen3 page and the lamp "look good".
+- **Icons (T-B).** "the icons look good". **T-B is kept.**
+- **Still untested:** maintenance mode with an iPhone join and a download (IPv6 off); the iPhone BLE link on this image; Wi-Fi speed at `-Os`; the compressed-font draw cost on Speed/RPM.

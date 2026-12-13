@@ -8,7 +8,7 @@ Owner decisions of 2026-12-13 after #200 and #201 left `live-alerts` with 6,688 
 
 - **Decided and implemented:** gen2 face dropped (the Codes mode draws the gen3 Codes page); one font family (Liberation Sans Bold from `gen3_fonts.py`, Orbitron kept for the Speed and RPM digits), sizes unchanged, no stock Montserrat, the LVGL default font is `gen3_l16`; fonts that save at least 1,000 B are RLE-compressed (Orbitron included); LVGL: no theme, no unused widget, no examples; platform: silent assertions, no IPv6, no BLE 5 feature set, `-Os` for platform components. Kept as decided: `ESP_ERR_TO_NAME_LOOKUP`, NimBLE logging, the log level, full printf, assertions on, the partition table.
 - **Image size** (clean builds): `live` 2,984,944 B to 2,529,632 B; `live-alerts` 3,139,040 B to 2,619,760 B (525,968 B spare in the slot).
-- **Trials, kept only after the owner sees them on the board:** T-A (Zopfli recompression of the startup animation) and T-B (4-bit alpha for every gen3 icon), each in its own commit at the end of the branch.
+- **Trials:** T-A (Zopfli startup animation) and T-B (4-bit icons) each have their own commit at the end of the branch; the owner saw both on the board on 2026-12-13 and **kept both** (record: board results).
 - **Not verified:** everything on the board (boot and startup animation, Codes mode, maintenance screen and a download with IPv6 off, BLE to the Vgate and the iPhone on the 1M PHY, Wi-Fi speed at `-Os`, the CPU cost of the compressed fonts). The `scanner` local-only variant no longer builds (it uses the bar widget and stock fonts); `MFD_LEGACY_FACES` does not build either (stock fonts).
 
 ## Route switch and call banner (2026-12-13), PR open
