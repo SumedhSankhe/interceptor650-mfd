@@ -15,7 +15,7 @@ Three states, chosen from the engine and the RE app. Decision logic: `firmware/i
 |---|---|---|---|
 | Fast | engine running AND guidance frames arriving | interval 30 to 45 ms, latency 0, timeout 6 s | the ride's fast setting. Apple needs max >= min + 15 ms, so 30 ms cannot be pinned; iOS picks inside the range. |
 | Slow | engine running, no navigation | 285 to 300 ms, latency 0, timeout 6 s | an alert is a notification plus the board's two-step fetch, about 3 intervals worst case: 0.9 s at 300 ms ("within about 1 s") |
-| Slowest | engine not running, after a 45 s hold | 1980 to 1995 ms, latency 2, timeout 18 s; if refused, the same interval with latency 0 and timeout 6 s | the slowest Apple allows: 1995 x 3 = 5985 ms <= 6 s, and 18 s > 3 x 5985 ms = 17.955 s |
+| Slowest | engine not running, after a 45 s hold | 990 to 1005 ms, latency 4, timeout 18 s; if refused, the same interval with latency 0 and timeout 6 s | owner, 2026-12-12 night: about 1 s instead of the slowest allowed (1995 ms), because waking from 1995 ms took 21 s on the bench. 1005 x 5 = 5025 ms <= 6 s, and 18 s > 3 x 5025 ms |
 
 Definitions (decisions, not measurements):
 - **Engine running**: the application's engine state is Running: ECU linked and RPM > 0 and fresh. RPM 0, OBD not linked, or RPM stale all count as not running. The OBD supervisor notes it every 5 s; a note older than 20 s counts as not running.
@@ -24,6 +24,15 @@ Definitions (decisions, not measurements):
 - **First request**: not before the link has been up 10 s (pairing, discovery and ANCS setup run first); no request sooner than 10 s after the previous accepted one; one request outstanding; no answer in 8 s counts as refused; after every candidate of a state is refused, that state is retried after 30 s.
 
 Apple *Accessory Design Guidelines* R32 Update 1, section 57.6, as the owner summarised it (the PDF is private and not in the repository): latency <= 30; supervision timeout 6 to 18 s; interval min >= 15 ms and max <= 2 s, both multiples of 15 ms; max >= min + 15 ms (or both 15 ms); max x (latency + 1) <= 6 s; timeout > max x (latency + 1) x 3. `apple_valid()` encodes these and the test runs every table entry through it. iOS may reject a request and ignores the Peripheral Preferred Connection Parameters characteristic, so the board sends connection parameter update requests (`ble_gap_update_params`).
+
+## Waking from Slowest (bench 2026-12-12 night, then changed)
+
+Measured with the owner's iPhone on `083b224`: from Slowest at 1995 ms, latency 2, a request for Slow took 21.0 s to apply (about ten connection events). The 8 s request timeout had already called it refused, so the change was logged as the phone's own (`speed_phone`), Slow was backed off for 30 s and asked for again, and one retry collided (HCI 0x2A, status 554). Changes:
+
+- **Slowest is about 1 s** (990 to 1005 ms, latency 4), owner's choice, so a wake takes about 10 s instead of about 21 s.
+- **The request timeout scales with the link:** 8 s plus 14 intervals of the link as it is now (22 s from Slowest, 8.4 s from Fast).
+- **Late and phone-started updates are credited:** an update whose values match a state's candidate counts as that state, so the board does not ask again for what the link already has (`speed_phone ... credited=<state>`).
+- **Key on starts the wake:** the ECU starting to answer counts as the engine starting, so the request goes out before the first RPM; with no RPM, the 45 s hold returns the link to Slowest.
 
 ## Item 5: supervision timeout
 
@@ -50,7 +59,7 @@ A request counts as accepted only when the link then sits inside it (interval in
 ## Not verified (everything on the board and on a ride)
 
 - Whether the iPhone accepts each request, and with which values. This is the main risk: Fast asks for a range, Slow and Slowest ask for values iOS has not been seen to grant. The first ride should be read from the `speed_req` and `speed_res` lines.
-- Whether Slowest with latency 2 and an 18 s timeout leaves the link stable in a pocket, and how long the RE app and ANCS take to recover when the engine starts again (up to one 1995 ms interval before the board's request is sent, then the iPhone's decision).
+- Whether Slowest with latency 4 and an 18 s timeout leaves the link stable in a pocket, and how long the RE app and ANCS take to recover when the engine starts again (up to one 1995 ms interval before the board's request is sent, then the iPhone's decision).
 - That alerts really arrive within about 1 s at 285 to 300 ms, and that the RE app's frames (every 1.3 s) survive a 300 ms interval.
 - That the change lowers the RE app's share of the phone's battery: nothing here measures it.
 - Behaviour with Wi-Fi maintenance and the ANCS reconnect paths; a phone that connects while the board is in Slowest.

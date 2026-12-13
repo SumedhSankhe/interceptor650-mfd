@@ -24,8 +24,9 @@
 //            iOS picks within the range (the ride showed 30 ms). Timeout 6 s is Apple's minimum (was 720 ms).
 //   Slow     285 to 300 ms, latency 0, timeout 6 s. A phone alert is a notification (at most one interval), then the
 //            board's fetch is two more exchanges: about 3 intervals worst case, 0.9 s at 300 ms.
-//   Slowest  1980 to 1995 ms, latency 2, timeout 18 s: 1995 x 3 = 5985 ms <= 6 s, and 18 s > 3 x 5985 ms = 17.955 s.
-//            If iOS refuses latency 2, a second candidate keeps latency 0 with a 6 s timeout.
+//   Slowest  990 to 1005 ms, latency 4, timeout 18 s: 1005 x 5 = 5025 ms <= 6 s, and 18 s > 3 x 5025 ms = 15.075 s.
+//            If iOS refuses latency 4, a second candidate keeps latency 0 with a 6 s timeout. Owner, 2026-12-12 night:
+//            about 1 s instead of the slowest allowed (1995 ms), because waking from 1995 ms took 21 s on the bench.
 //
 // Waking from Slowest (bench, 2026-12-12 night, owner's iPhone): an update from 1995 ms took 21 s to apply, about ten
 // connection events (the phone answers, then sets the change at least six events ahead). Three rules follow from it:
@@ -85,7 +86,7 @@ constexpr bool matches(const Params &req, const Actual &a) {
 // Candidates per state, tried in order after a refusal.
 inline constexpr Params fast_candidates[] = {{30, 45, 0, 6000}};
 inline constexpr Params slow_candidates[] = {{285, 300, 0, 6000}};
-inline constexpr Params slowest_candidates[] = {{1980, 1995, 2, 18000}, {1980, 1995, 0, 6000}};
+inline constexpr Params slowest_candidates[] = {{990, 1005, 4, 18000}, {990, 1005, 0, 6000}};
 
 constexpr const Params *candidates(Speed s, std::size_t &count) {
     switch (s) {

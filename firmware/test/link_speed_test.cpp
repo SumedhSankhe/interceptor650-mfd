@@ -31,6 +31,9 @@ void check_apple_rules() {
     // NimBLE units convert exactly: 285 ms = 228 x 1.25 ms, 1995 ms = 1596 x 1.25 ms, 18 s = 1800 x 10 ms.
     assert(Params({285, 300, 0, 6000}).itvl_min_units() == 228 && Params({285, 300, 0, 6000}).itvl_max_units() == 240);
     assert(Params({1980, 1995, 2, 18000}).itvl_max_units() == 1596 && Params({1980, 1995, 2, 18000}).timeout_units() == 1800);
+    assert(Params({990, 1005, 4, 18000}).itvl_min_units() == 792 && Params({990, 1005, 4, 18000}).itvl_max_units() == 804);
+    assert(apple_valid({990, 1005, 4, 18000}) && !apple_valid({990, 1005, 5, 18000}));  // 1005 x 6 = 6030 > 6 s
+    assert(slowest_candidates[0].itvl_max_ms <= 1005);  // owner: about 1 s, so waking takes about 10 s, not 21 s
     for (const auto &p : {fast_candidates[0], slow_candidates[0], slowest_candidates[0], slowest_candidates[1]})
         assert(p.itvl_min_units() * 5u == p.itvl_min_ms * 4u && p.itvl_max_units() * 5u == p.itvl_max_ms * 4u);
     // The slow state keeps an alert within about 1 s (3 intervals worst case).
@@ -118,9 +121,9 @@ void check_engine_off_from_boot() {
 void check_refusals() {
     LinkSpeed l;
     assert(!l.tick(0, in(true, false)));
-    // Slowest: the first candidate (latency 2, 18 s) is refused, the second (latency 0, 6 s) is tried at once.
+    // Slowest: the first candidate (latency 4, 18 s) is refused, the second (latency 0, 6 s) is tried at once.
     auto r = l.tick(45 * s, in(true, false));
-    assert(r && r->speed == Speed::Slowest && r->attempt == 0 && r->params.latency == 2 && r->params.timeout_ms == 18000);
+    assert(r && r->speed == Speed::Slowest && r->attempt == 0 && r->params.latency == 4 && r->params.timeout_ms == 18000);
     assert(!l.on_result(46 * s, false, actual_of(slow_candidates[0])));
     r = l.tick(47 * s, in(true, false));
     assert(r && r->attempt == 1 && r->params.latency == 0 && r->params.timeout_ms == 6000);
