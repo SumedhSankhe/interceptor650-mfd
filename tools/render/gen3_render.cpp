@@ -215,6 +215,18 @@ int main() {
     }
 
     using gen3::SwipeDirection;
+    // The route in base() is already running. A route that starts while the face is on Telemetry jumps to Navigation (route
+    // switch, docs/research/mfd-hmi-gen3.md), so the start is staged where it changes nothing: with no route first, then Navigation,
+    // then the route (a start on Navigation stays), then back to Telemetry. The scenes below are as they were before the switch.
+    {
+        auto idle = base(0);
+        idle.navigation.state = NavState::Idle;
+        gen3_face_render(idle, 0, Gen2FaceOptions{});
+        for (std::uint64_t t = 100; t <= 300; t += 100) gen3_face_swipe(SwipeDirection::Up, t);  // Speed and RPM, Hybrid, Navigation
+        gen3_face_render(base(350), 350, Gen2FaceOptions{});
+        gen3_face_swipe(SwipeDirection::Up, 360);  // Codes
+        gen3_face_swipe(SwipeDirection::Up, 370);  // Telemetry
+    }
     // Telemetry rotation: Health, Riding, Tuning, then Codes, 5 s each.
     shot("telemetry-health-light-on", light_on(1000), 1000);
     {
@@ -513,6 +525,119 @@ int main() {
         g_extras = PodNavExtras{};
     }
 #endif
+
+    // Route switch and the call banner (2026-12-13). Rider state is SYNTHETIC. A route is a Right turn at the given distance;
+    // the cruise view shows while it is far (5000 m), the turn arrow from 1609 m. Calls here are full screen while the turn is
+    // far and a banner on Navigation and Hybrid once its arrow shows; with no route they are full screen.
+    {
+        render_day = false;
+        std::uint64_t t = 2000000;
+        auto route = [&](std::uint32_t dist_m, Maneuver m = Maneuver::Right) {
+            auto s = base(t);
+            s.navigation.maneuver = m;
+            s.navigation.distance_m = dist_m;
+            return s;
+        };
+        auto idle = [&]() {
+            auto s = base(t);
+            s.navigation.state = NavState::Idle;
+            return s;
+        };
+        auto go_to = [&](gen3::Mode want) {
+            for (int i = 0; i < 6 && gen3_face_mode() != want; ++i) gen3_face_swipe(SwipeDirection::Up, t += 100);
+        };
+        std::uint32_t uid = 5000;
+        auto call = [&](alerts::App app, const char *who) {
+            gen3_face_alert_call(app, who, ++uid, t);
+            return uid;
+        };
+        auto end_call = [&](std::uint32_t id) { gen3_face_alert_removed(id, t += 100); };
+
+        // Route start from Telemetry: no route, then the route far away.
+        go_to(gen3::Mode::Telemetry);
+        t += 1000;
+        shot("route-before-start-telemetry", idle(), t);
+        t += 1000;
+        shot("route-start-lands-on-navigation", route(5000), t);  // mode=3 (Navigation), cruise view
+        // Calls while the turn is far: full screen.
+        t += 1000;
+        auto id = call(alerts::App::Phone, "Alex Rider");
+        t += 100;
+        shot("route-call-cruise-navigation", route(5000), t);
+        end_call(id);
+        go_to(gen3::Mode::Hybrid);
+        t += 1000;
+        id = call(alerts::App::Phone, "Alex Rider");
+        t += 100;
+        shot("route-call-cruise-hybrid", route(5000), t);
+        end_call(id);
+        // The same calls with the turn arrow showing: the banner.
+        t += 1000;
+        id = call(alerts::App::Phone, "Alex Rider");
+        t += 100;
+        shot("route-call-turn-hybrid", route(1500), t);
+        end_call(id);
+        t += 1000;
+        id = call(alerts::App::WhatsApp, "Priya Nair");
+        t += 100;
+        shot("route-call-turn-hybrid-whatsapp", route(1500), t);
+        end_call(id);
+        t += 1000;
+        id = call(alerts::App::Phone, "");
+        t += 100;
+        shot("route-call-turn-hybrid-no-name", route(1500), t);
+        end_call(id);
+        go_to(gen3::Mode::Navigation);
+        t += 1000;
+        id = call(alerts::App::Phone, "Alex Rider");
+        t += 100;
+        shot("route-call-turn-navigation", route(1500), t);
+        end_call(id);
+        t += 1000;
+        id = call(alerts::App::WhatsApp, "Priya Nair");
+        t += 100;
+        shot("route-call-turn-navigation-whatsapp", route(1500), t);
+        end_call(id);
+        t += 1000;
+        id = call(alerts::App::Teams, "Christopher Montgomery-Featherstonehaugh Wolfeschlegelstein");
+        t += 100;
+        shot("route-call-turn-navigation-long-name", route(1500), t);
+        end_call(id);
+        t += 1000;
+        id = call(alerts::App::Phone, "");
+        t += 100;
+        shot("route-call-turn-navigation-no-name", route(1500), t);
+        end_call(id);
+        t += 1000;
+        id = call(alerts::App::Phone, "+1 408 555 0100");
+        t += 100;
+        shot("route-call-turn-navigation-number", light_on(t), t);  // light_on keeps the 400 m route
+        end_call(id);
+        // A call on Telemetry while the turn is far; the handover comes due during the call: the screen underneath goes to
+        // Navigation and the call becomes a banner there.
+        go_to(gen3::Mode::Telemetry);
+        t += 1000;
+        shot("route-rider-away-far", route(3000, Maneuver::Left), t);  // another step, far: stays on Telemetry
+        id = call(alerts::App::Phone, "Alex Rider");
+        t += 100;
+        shot("route-call-far-telemetry", route(2500, Maneuver::Left), t);  // full screen
+        t += 1000;
+        shot("route-call-handover-pulls-to-navigation", route(1500, Maneuver::Left), t);  // banner on Navigation
+        end_call(id);
+        // No route: a call is full screen on Navigation and Hybrid.
+        t += 1000;
+        shot("route-ended", idle(), t);
+        id = call(alerts::App::Phone, "Alex Rider");
+        t += 100;
+        shot("route-call-no-route-navigation", idle(), t);
+        end_call(id);
+        go_to(gen3::Mode::Hybrid);
+        t += 1000;
+        id = call(alerts::App::Phone, "Alex Rider");
+        t += 100;
+        shot("route-call-no-route-hybrid", idle(), t);
+        end_call(id);
+    }
 
     // Maintenance mode status screen with its Wi-Fi QR code (last, so its refresh timer outlives nothing else).
     {

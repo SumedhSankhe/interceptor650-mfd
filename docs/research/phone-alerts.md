@@ -447,6 +447,19 @@ Owner decision, 2026-12-11: `live-alerts` goes into `ota_2` and stays there as t
 
 **Rollback.** Write the private `ota_2` backup back to 0xC00000 and verify; `otadata` needs no change; `live` `269e61c` (ELF `f47add50…`) then boots again.
 
+## Call banner during a route (2026-12-13)
+
+**Owner decision, 2026-12-13 (voice discussion), changing the 2026-12-11 brief.** The brief said a call is full screen in every mode. With a route running, a call is full screen only while the next turn is far away (the cruise view). At the handover to the turn arrow (`CruiseGate::turn_shown`, about 1 mi or 60 s, placeholders) it becomes a compact banner that reuses the message layouts: on Navigation the bottom line (icon 40 plus caller), on Hybrid the lower half under the turn row (icon 64 plus caller, no oil and battery tiles). The turn arrow and the distance stay visible. With no route, calls stay full screen in every mode. Message alerts are unchanged.
+
+Decisions the implementation took where the spec was silent (to confirm):
+- The banner exists on Navigation and Hybrid only. A rider who has swiped to Telemetry, Speed and RPM or Codes inside a turn step sees the full-screen call there (no banner layout, and the per-turn pull-back has already been used for that step).
+- A straight instruction is not a turn: no banner, the call stays full screen.
+- The banner stays for the rest of the step once the arrow shows, including the greyed Reconnecting screen; it ends with the route.
+- If the pull-back comes due during a call, the screen underneath switches to the nav screen and the banner is drawn there.
+- Call icons: the handset at 40 and 64 px (new `call_handset_nav`, `call_handset_hyb`; 4-bit alpha), the WhatsApp logo at its 32 and 48 px sizes, the Teams stand-in at 40 and 64 px. A call with no name shows the icon alone.
+
+Renders: `docs/research/mfd-hmi-gen3/route-switch-2026-12-13/` (`route-call-*`, and the two earlier `call-hybrid-lamp-on` and `call-navigation-lamp-on` scenes, which now show the banner because the render's default route is at 400 m). Logic: `firmware/include/mfd/gen3_route.hpp` (`RouteSwitch::call_banner`).
+
 ## Open questions for the owner
 
 - **Silent notifications.** ANCS flags a notification delivered silently (`0x01`, for example a muted chat or a Focus mode). Stage 1 shows them like any other; whether a muted chat should alert on the bike is undecided. The flag is available to the client.
