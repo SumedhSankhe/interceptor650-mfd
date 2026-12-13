@@ -24,10 +24,10 @@ Where the options live: `sdkconfig.defaults` (LVGL, assertions, IPv6, PHY print:
 
 | Image | Baseline | After the firm changes | Spare in the slot |
 |---|---|---|---|
-| `live` | 2,984,944 | 2,529,616 (−455,328) | 616,112 |
+| `live` | 2,984,944 | 2,529,632 (−455,312) | 616,096 |
 | `live-alerts` | 3,139,040 | 2,619,760 (−519,280) | 525,968 |
 
-Measured on the tree of `5b6a2a8` (committed straight after; the manifests say `dirty` because the build ran before the commit); the clean-tree rebuild at the end of this record repeats the sizes. Not attributed step by step: the audits measured the parts on the old tree (the gen2 face about 91.5 KB, the LVGL widgets, examples and default theme about 55 KB, the platform set about 119 KB, platform `-Os` about 44 KB, together more than the 519 KB above only because the stacked trials overlapped differently); this record does not claim a split.
+Clean builds of `89cd79e` (app version `v0.1.1-32-g89cd79e745b7`, not dirty): `live` app SHA-256 `aa3e356f…`, `live-alerts` `e9335437…`. An earlier build of the same firmware on the uncommitted tree gave 2,529,616 B and 2,619,760 B. Not attributed step by step: the audits measured the parts on the old tree (the gen2 face about 91.5 KB, the LVGL widgets, examples and default theme about 55 KB, the platform set about 119 KB, platform `-Os` about 44 KB), stacked trials that overlap; this record does not claim a split.
 
 ## Compressed fonts
 
