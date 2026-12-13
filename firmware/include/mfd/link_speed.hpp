@@ -44,7 +44,8 @@
 //     second time on the wake from Slowest, where counting it as a refusal added the 30 s back-off. The retry goes
 //     through L2CAP (connection parameter update request on the signalling channel) instead of the link-layer
 //     procedure: with the 9917b2b build every link-layer request from 1005 ms to Slow collided, nine in a row, while
-//     requests to slower settings went through.
+//     requests to slower settings went through. A wake from Slowest goes over L2CAP from the first request (58a2a91 on
+//     the bench: link-layer wake collided, the L2CAP retry was accepted in 1.3 s and applied 9.6 s after it was sent).
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -199,7 +200,8 @@ public:
         target_ = want;
         pending_ = true;
         sent_ms_ = now_ms;
-        return Request{want, list[attempt_], attempt_, collisions_ > 0};
+        const bool wake = applied_ == Speed::Slowest && want != Speed::Slowest;
+        return Request{want, list[attempt_], attempt_, collisions_ > 0 || wake};
     }
 
     // The host's answer for the outstanding request: the status of the connection update event and the parameters in use

@@ -36,6 +36,9 @@
 #include "services/gatt/ble_svc_gatt.h"
 #include "vgate_bench.h"
 #include "link_log.h"
+#ifdef MFD_LINK_SPEED
+#include "link_speed.h"
+#endif
 #ifdef MFD_HEALTH_LOG
 #include "board_health.h"
 #endif
@@ -230,6 +233,9 @@ static int on_cccd(uint16_t c, const struct ble_gatt_error *error, struct ble_ga
     LOG("link state=ready conn=%u", c);
     link_note_ready(LINK_OBD);
     LINK_EV("ready", "conn=%u", c);
+#ifdef MFD_LINK_SPEED
+    link_speed_note_key_on();  // wake the phone link now, not at the next 5 s OBD status (mfd/link_speed.hpp)
+#endif
     mem_line("ready");
     return 0;
 }

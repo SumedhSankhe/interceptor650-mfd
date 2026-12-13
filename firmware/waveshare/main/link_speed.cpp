@@ -130,4 +130,9 @@ extern "C" void link_speed_note_engine(bool running, bool ecu) {
     engine_note_ms.store(std::int64_t(now_ms()), std::memory_order_relaxed);
 }
 
+extern "C" void link_speed_note_key_on(void) {  // the adapter link is ready: it is powered, so the ignition is on
+    ecu_answering.store(true, std::memory_order_relaxed);
+    engine_note_ms.store(std::int64_t(now_ms()), std::memory_order_relaxed);
+}
+
 extern "C" void link_speed_note_guidance(void) { guidance_ms.store(std::int64_t(now_ms()), std::memory_order_relaxed); }

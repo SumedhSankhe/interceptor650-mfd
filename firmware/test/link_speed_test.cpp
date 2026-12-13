@@ -205,9 +205,9 @@ void check_key_on_wakes() {
     LinkSpeed l;
     assert(!l.tick(0, in_at(false, false, 30)));
     assert(settle(l, 45 * s, in_at(false, false, 30)) == Speed::Slowest);
-    // Key on: the ECU answers, RPM still 0. Slow is asked for at once, before the engine starts.
+    // Key on: the ECU answers, RPM still 0. Slow is asked for at once, before the engine starts, over L2CAP.
     auto r = l.tick(300 * s, in_at(false, true, 1995));
-    assert(r && r->speed == Speed::Slow);
+    assert(r && r->speed == Speed::Slow && r->via_l2cap);
     assert(l.on_result(320 * s, true, actual_of(slow_candidates[0])));
     // The engine never starts: back to Slowest when the hold runs out (45 s after key on), not before.
     assert(!l.tick(340 * s, in_at(false, true, 300)));
@@ -224,7 +224,7 @@ void check_collision_retried() {
     assert(!l.tick(0, in_at(false, false, 30)));
     assert(settle(l, 45 * s, in_at(false, false, 30)) == Speed::Slowest);
     auto r = l.tick(100 * s, in_at(true, true, 1005));
-    assert(r && r->speed == Speed::Slow && r->attempt == 0 && !r->via_l2cap);
+    assert(r && r->speed == Speed::Slow && r->attempt == 0 && r->via_l2cap);  // a wake from Slowest goes over L2CAP
     l.on_collision(107 * s);
     assert(!l.pending());
     assert(!l.tick(108 * s, in_at(true, true, 1005)));  // waiting 2 s
