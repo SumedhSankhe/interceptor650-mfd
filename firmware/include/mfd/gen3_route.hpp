@@ -6,8 +6,9 @@
 //
 // Route start. Guidance goes Live when no route was running: after Status or Offline, at boot with a route already running,
 // or when the link comes back after the Reconnecting grace has run out. NOT a start: the link returning inside the grace
-// (Reconnecting, then Live), the app moving to its next step, or a reroute (the app's Rerouting state sits between two Live
-// spells and does not end the route). On a start Telemetry, SpeedRpm and Codes go to Navigation; Navigation and Hybrid stay.
+// (Reconnecting, then Live; including the render or two in which the link is back and the app has sent no frame yet, which
+// the Navigation model reports as Unavailable), the app moving to its next step, or a reroute (the app's Rerouting state sits
+// between two Live spells and does not end the route). On a start Telemetry, SpeedRpm and Codes go to Navigation; Navigation and Hybrid stay.
 //
 // Route end. Nothing switches.
 //
@@ -31,17 +32,37 @@ namespace mfd::gen3 {
 
 class RouteSwitch {
 public:
-    // Call after GuidanceHold::update and CruiseGate::update on every render. `state` is the app's navigation state (only
-    // Rerouting matters here). Returns the mode to switch to, if any.
-    std::optional<Mode> update(GuidanceView view, NavState state, const CruiseGate &gate, Mode mode) {
+    static constexpr std::uint64_t default_grace_ms = GuidanceHold::default_grace_ms;
+
+    explicit RouteSwitch(std::uint64_t grace_ms = default_grace_ms) : grace_(grace_ms) {}
+
+    // True when a route that is running survives this render: the guidance is live, or held greyed inside its grace, or the
+    // app is rerouting, or the link has come back and the app has sent no frame yet (the Navigation model reports
+    // Unavailable until the first frame of the new link; measured on the board, 2026-12-13) and the grace since the drop has
+    // not run out. The face keeps its CruiseGate step across such renders, so a step is the same step after a short drop.
+    bool holds_route(GuidanceView view, NavState state, std::uint64_t now_ms) const {
+        if (view == GuidanceView::Live || view == GuidanceView::Reconnecting) return true;
+        if (!in_route_ || view != GuidanceView::Status) return false;
+        if (state == NavState::Rerouting) return true;
+        return state == NavState::Unavailable && lost_at_ && now_ms - *lost_at_ < grace_;
+    }
+
+    // Call after GuidanceHold::update and CruiseGate::update on every render. `state` is the app's navigation state. Returns
+    // the mode to switch to, if any.
+    std::optional<Mode> update(GuidanceView view, NavState state, const CruiseGate &gate, Mode mode, std::uint64_t now_ms) {
+        if (now_ms < now_) now_ms = now_;  // an earlier time counts as the latest seen
+        else now_ = now_ms;
+        const bool held = holds_route(view, state, now_ms);
         bool start = false;
         if (view == GuidanceView::Live) {
             start = !in_route_;
             in_route_ = true;
-        } else if (view == GuidanceView::Reconnecting || (view == GuidanceView::Status && state == NavState::Rerouting && in_route_)) {
-            // the route is still running: a short drop inside the grace, or a reroute
+            lost_at_.reset();
+        } else if (held) {
+            if (view == GuidanceView::Reconnecting && !lost_at_) lost_at_ = now_ms;
         } else {
             in_route_ = false;
+            lost_at_.reset();
         }
         if (!in_route_) return std::nullopt;
 
@@ -76,6 +97,8 @@ private:
     bool in_route_ = false;
     Mode last_nav_ = Mode::Navigation;
     std::uint32_t handled_ = 0;  // the step serial that has had its pull-back
+    std::optional<std::uint64_t> lost_at_;  // when the guidance was first held greyed in this drop
+    std::uint64_t now_ = 0, grace_;
 };
 
 }  // namespace mfd::gen3

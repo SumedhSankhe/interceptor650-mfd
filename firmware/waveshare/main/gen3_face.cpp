@@ -1372,14 +1372,14 @@ void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const 
         const auto speed = s.obd.at(ParamSlotId::VehicleSpeed);
         const std::optional<double> kmh = g3::param_available(speed) ? std::optional<double>(*speed.value) : std::nullopt;
         cruise_held = cruise_gate.update(*guidance_hold.last(), extras.fresh && extras.e.distance_missing, kmh);
-    } else if (view != g3::GuidanceView::Reconnecting) {
-        cruise_gate.reset();
+    } else if (view != g3::GuidanceView::Reconnecting && !route_switch.holds_route(view, s.navigation.state, now_ms)) {
+        cruise_gate.reset();  // a route kept through a short drop or a reroute keeps its step (gen3_route.hpp)
         cruise_held = false;
     }
     extras.cruise = cruise_held;
     // Route start and per-turn pull-back (gen3_route.hpp): decided from the guidance and the cruise gate just updated, and
     // applied before anything is drawn, so the first frame of the new mode is the one the rider sees.
-    if (const auto go = route_switch.update(view, s.navigation.state, cruise_gate, nav.mode())) {
+    if (const auto go = route_switch.update(view, s.navigation.state, cruise_gate, nav.mode(), now_ms)) {
         std::printf("ROUTE jump from=%u to=%u step=%u turn_shown=%d t_ms=%llu\n", unsigned(nav.mode()), unsigned(*go),
                     unsigned(cruise_gate.step_serial()), int(cruise_gate.turn_shown()), (unsigned long long)now_ms);
         nav.jump_to(*go, now_ms);

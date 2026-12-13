@@ -36,8 +36,8 @@ struct Face {
         nav.tick(t);
         view = hold.update(n, t);
         if (view == GuidanceView::Live && hold.last()) gate.update(*hold.last(), false, kmh);
-        else if (view != GuidanceView::Reconnecting) gate.reset();
-        if (const auto go = sw.update(view, n.state, gate, nav.mode())) nav.jump_to(*go, t);
+        else if (view != GuidanceView::Reconnecting && !sw.holds_route(view, n.state, t)) gate.reset();
+        if (const auto go = sw.update(view, n.state, gate, nav.mode(), t)) nav.jump_to(*go, t);
         banner = sw.call_banner(view, gate, nav.mode());
     }
     void at(std::uint64_t ms, const NavigationSnapshot &n, std::optional<double> kmh = std::nullopt) {
@@ -169,6 +169,57 @@ void test_grace_reconnect_is_not_a_start() {
     g.at(1000, in_state(NavState::Stale));
     g.at(6000, active(Maneuver::Right, far_m));
     assert(g.nav.mode() == Mode::Telemetry);
+}
+
+// Measured on the board, 2026-12-13: when the link comes back the Navigation model reports Unavailable until the app's first
+// frame, so a return inside the grace passes through a Status render. It is still the same route and the same step.
+void test_return_through_unavailable_inside_the_grace_is_not_a_start() {
+    Face f;
+    f.at(0, active(Maneuver::Right, far_m));
+    f.swipe_to_telemetry();
+    f.at(1000, in_state(NavState::Disconnected));  // Reconnecting from here
+    f.at(4000, in_state(NavState::Unavailable));   // link back, no frame yet
+    assert(f.view == GuidanceView::Status && f.sw.in_route() && f.nav.mode() == Mode::Telemetry);
+    f.at(5000, active(Maneuver::Right, far_m - 100));
+    assert(f.view == GuidanceView::Live && f.nav.mode() == Mode::Telemetry);  // no start
+    // The step is the same step: a pull used before the drop is not given again after it.
+    f.at(6000, active(Maneuver::Right, near_m));
+    assert(f.nav.mode() == Mode::Navigation);  // the handover, once
+    f.swipe_to_telemetry();
+    f.at(7000, in_state(NavState::Disconnected));
+    f.at(8000, in_state(NavState::Unavailable));
+    f.at(9000, active(Maneuver::Right, 600));
+    assert(f.nav.mode() == Mode::Telemetry);  // same step, already used
+    // The silent-app variant (Stale) returns the same way.
+    Face g;
+    g.at(0, active(Maneuver::Right, far_m));
+    g.swipe_to_telemetry();
+    g.at(4000, in_state(NavState::Stale));
+    g.at(6000, in_state(NavState::Unavailable));
+    g.at(7000, active(Maneuver::Right, far_m));
+    assert(g.nav.mode() == Mode::Telemetry);
+}
+
+void test_unavailable_after_the_grace_or_without_a_drop_ends_the_route() {
+    Face f;  // Unavailable once the grace since the drop has run out: the route is over, the next Live is a start
+    f.at(0, active(Maneuver::Right, far_m));
+    f.swipe_to_telemetry();
+    f.at(1000, in_state(NavState::Disconnected));
+    f.at(1000 + GuidanceHold::default_grace_ms - 1, in_state(NavState::Disconnected));
+    f.at(1000 + GuidanceHold::default_grace_ms, in_state(NavState::Unavailable));
+    assert(!f.sw.in_route());
+    f.at(30000, active(Maneuver::Right, far_m));
+    assert(f.nav.mode() == Mode::Navigation);
+    Face g;  // Unavailable with no drop before it (the app reports it mid-route): the route ends
+    g.at(0, active(Maneuver::Right, far_m));
+    g.swipe_to_telemetry();
+    g.at(1000, in_state(NavState::Unavailable));
+    assert(!g.sw.in_route());
+    g.at(2000, active(Maneuver::Right, far_m));
+    assert(g.nav.mode() == Mode::Navigation);
+    Face h;  // Unavailable at boot is not a route
+    h.at(0, in_state(NavState::Unavailable));
+    assert(!h.sw.in_route());
 }
 
 void test_return_after_grace_is_a_start() {
@@ -402,6 +453,8 @@ int main() {
     test_boot_mid_route();
     test_start_after_offline_status_and_end();
     test_grace_reconnect_is_not_a_start();
+    test_return_through_unavailable_inside_the_grace_is_not_a_start();
+    test_unavailable_after_the_grace_or_without_a_drop_ends_the_route();
     test_return_after_grace_is_a_start();
     test_reroute_is_not_a_start();
     test_next_step_is_not_a_start();

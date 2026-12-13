@@ -148,6 +148,16 @@ Owner decisions:
 
 Drawn, not discussed: the "then" hint beside the distance, with the turn shrinking to make room; at a roundabout the exit number takes that space and the "then" hint moves to the bottom line; with the phone offline the turn area shows the crossed-out phone and a dash while the tiles stay live; temperatures in °F.
 
+## Route start and per-turn pull-back (owner decisions, 2026-12-13)
+
+Agreed in a voice discussion on 2026-12-13 and implemented as written (`firmware/include/mfd/gen3_route.hpp`; tests `firmware/test/gen3_route_test.cpp`; verification [verification-route-switch-2026-12-13.md](../verification-route-switch-2026-12-13.md)). Placeholder values stay placeholders: the 1 mi / 60 s handover of the cruise view and the 20 s grace.
+
+- **Route start.** Guidance goes `Live` after `Status` or `Offline`: a route already running at boot, or the link returning after the 20 s `Reconnecting` grace has run out. Not a start: the link returning inside the grace, the app moving to its next step, or a reroute (the `Rerouting` state between two `Live` spells does not end the route; this is how the implementation reads "a reroute").
+- **On start** Telemetry, Speed and RPM and Codes switch to Navigation. Navigation and Hybrid stay.
+- **Route end.** Nothing switches.
+- **Per turn.** During a route, a rider on Telemetry, Speed and RPM or Codes is pulled back once per step to the last-used nav screen (Navigation or Hybrid; per route; Navigation unless the rider was on Hybrid at the start), at the cruise-to-turn-arrow handover. A step already inside that range when it arrives is pulled at once. A rider who swipes away again during the same step stays there until the next step. Navigation and Hybrid are never pulled off. Steps are told apart as `CruiseGate` does (maneuver or exit change, or a distance that grew by more than 400 m), so a distance that drops out and returns counts as a new step.
+- **Calls during a route** (phone alerts build only): see [phone-alerts.md](phone-alerts.md#call-banner-during-a-route-2026-12-13).
+
 ## Renders
 
 Each tile is the 466 × 466 panel at actual pixel size; the thin ring marks the panel edge in the gallery only. All values are illustrative, chosen from the ranges of the 2026-12-03 ride. Text is Arial; the Speed and RPM digits use Arial Black in place of the canvas's stand-in blocky font.
