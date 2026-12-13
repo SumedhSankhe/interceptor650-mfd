@@ -494,10 +494,17 @@ if(MFD_STARTUP_ANIMATION)
     idf_build_get_property(python PYTHON)
     set(startup_source_dir "${CMAKE_CURRENT_LIST_DIR}/../../virtual/startup75")
     set(startup_asset "${CMAKE_CURRENT_BINARY_DIR}/startup_animation.bin")
+    # Trial T-A (2026-12-13): the asset is the Zopfli recompression of the same frames (startup_animation.zopfli.bin, made by
+    # `pack.py approved.bin --level 9 --xor --zopfli 60`; the container has no Zopfli, so the result is committed). Each
+    # frame is an ordinary zlib stream, so the decoder is unchanged. Every build first checks, frame by frame, that the
+    # committed asset inflates to exactly what pack.py's own zlib-9 asset does (verify_zopfli.py), so a changed approved.bin
+    # fails the build until the Zopfli asset is regenerated.
+    set(startup_zopfli "${startup_source_dir}/startup_animation.zopfli.bin")
     add_custom_command(OUTPUT "${startup_asset}"
-        COMMAND ${python} "${startup_source_dir}/pack.py" "${startup_source_dir}/approved.bin" --level 9 --xor
-                --output "${startup_asset}"
-        DEPENDS "${startup_source_dir}/pack.py" "${startup_source_dir}/approved.bin"
+        COMMAND ${python} "${startup_source_dir}/verify_zopfli.py"
+        COMMAND ${CMAKE_COMMAND} -E copy "${startup_zopfli}" "${startup_asset}"
+        DEPENDS "${startup_source_dir}/pack.py" "${startup_source_dir}/verify_zopfli.py" "${startup_source_dir}/approved.bin"
+                "${startup_zopfli}"
         VERBATIM)
     add_custom_target(startup_animation_asset DEPENDS "${startup_asset}")
     target_add_binary_data(${COMPONENT_LIB} "${startup_asset}" BINARY DEPENDS startup_animation_asset)

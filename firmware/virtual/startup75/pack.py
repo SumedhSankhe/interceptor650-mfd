@@ -7,7 +7,16 @@ import zlib
 
 HEADER = struct.Struct("<4I")
 
-def repack(source, level, xor=False):
+def deflate(data, level, zopfli_iterations=None):
+    """One zlib stream. With `zopfli_iterations` the Zopfli compressor makes it (the `zopfli` package, which the build
+    container does not have, so the Zopfli asset is made on a development machine and committed); the stream is an
+    ordinary zlib stream either way, so the firmware's decoder is unchanged."""
+    if zopfli_iterations:
+        import zopfli.zlib
+        return zopfli.zlib.compress(data, numiterations=zopfli_iterations)
+    return zlib.compress(data, level)
+
+def repack(source, level, xor=False, zopfli_iterations=None):
     canvas = bytearray(466 * 466 * 2)
     at = 0
     out = bytearray()
@@ -35,7 +44,7 @@ def repack(source, level, xor=False):
             off += count
         assert zlib.crc32(canvas) == crc
         data = bytes(encoded)
-        block = zlib.compress(data, level)
+        block = deflate(data, level, zopfli_iterations)
         assert zlib.decompress(block) == data
         out.extend(HEADER.pack(len(block), raw, areas, crc) + bounds + block)
         sizes.append(raw)
@@ -48,8 +57,9 @@ if __name__ == "__main__":
     parser.add_argument("--level", type=int, default=9)
     parser.add_argument("--output", type=Path)
     parser.add_argument('--xor', action='store_true')
+    parser.add_argument('--zopfli', type=int, metavar='ITERATIONS', help='compress with Zopfli (needs the zopfli package)')
     args = parser.parse_args()
-    data, sizes = repack(args.source.read_bytes(), args.level, args.xor)
+    data, sizes = repack(args.source.read_bytes(), args.level, args.xor, args.zopfli)
     if args.output:
         args.output.write_bytes(data)
     print(len(data), hashlib.sha256(data).hexdigest(), sum(sizes), max(sizes))
