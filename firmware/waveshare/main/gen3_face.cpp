@@ -1379,7 +1379,11 @@ void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const 
     extras.cruise = cruise_held;
     // Route start and per-turn pull-back (gen3_route.hpp): decided from the guidance and the cruise gate just updated, and
     // applied before anything is drawn, so the first frame of the new mode is the one the rider sees.
-    if (const auto go = route_switch.update(view, s.navigation.state, cruise_gate, nav.mode())) nav.jump_to(*go, now_ms);
+    if (const auto go = route_switch.update(view, s.navigation.state, cruise_gate, nav.mode())) {
+        std::printf("ROUTE jump from=%u to=%u step=%u turn_shown=%d t_ms=%llu\n", unsigned(nav.mode()), unsigned(*go),
+                    unsigned(cruise_gate.step_serial()), int(cruise_gate.turn_shown()), (unsigned long long)now_ms);
+        nav.jump_to(*go, now_ms);
+    }
     const Palette &p = gen2_face_is_day(s) ? day : night;
 
     // A phone alert on show draws the whole screen by the plain path (the retained scenes are dropped and rebuilt when
