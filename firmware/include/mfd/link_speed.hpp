@@ -41,7 +41,10 @@
 //     the wake to Slow starts at key on instead of at the first RPM; with no RPM the hold returns the link to Slowest;
 //   - a collision (HCI 0x2A different transaction collision, 0x23 LMP/LL collision: the phone had another link procedure
 //     running) is not a refusal: the same request is sent again after collision_retry_ms. Seen twice on the bench, the
-//     second time on the wake from Slowest, where counting it as a refusal added the 30 s back-off.
+//     second time on the wake from Slowest, where counting it as a refusal added the 30 s back-off. The retry goes
+//     through L2CAP (connection parameter update request on the signalling channel) instead of the link-layer
+//     procedure: with the 9917b2b build every link-layer request from 1005 ms to Slow collided, nine in a row, while
+//     requests to slower settings went through.
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -129,6 +132,7 @@ struct Request {
     Speed speed = Speed::None;
     Params params;
     unsigned attempt = 0;  // 0 for the first candidate of the state
+    bool via_l2cap = false;  // send as an L2CAP connection parameter update request (after a collision)
 };
 
 class LinkSpeed {
@@ -195,7 +199,7 @@ public:
         target_ = want;
         pending_ = true;
         sent_ms_ = now_ms;
-        return Request{want, list[attempt_], attempt_};
+        return Request{want, list[attempt_], attempt_, collisions_ > 0};
     }
 
     // The host's answer for the outstanding request: the status of the connection update event and the parameters in use

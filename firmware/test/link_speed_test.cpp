@@ -224,12 +224,12 @@ void check_collision_retried() {
     assert(!l.tick(0, in_at(false, false, 30)));
     assert(settle(l, 45 * s, in_at(false, false, 30)) == Speed::Slowest);
     auto r = l.tick(100 * s, in_at(true, true, 1005));
-    assert(r && r->speed == Speed::Slow && r->attempt == 0);
+    assert(r && r->speed == Speed::Slow && r->attempt == 0 && !r->via_l2cap);
     l.on_collision(107 * s);
     assert(!l.pending());
     assert(!l.tick(108 * s, in_at(true, true, 1005)));  // waiting 2 s
     r = l.tick(109 * s, in_at(true, true, 1005));
-    assert(r && r->speed == Speed::Slow && r->attempt == 0);  // same candidate, no 30 s back-off
+    assert(r && r->speed == Speed::Slow && r->attempt == 0 && r->via_l2cap);  // same candidate over L2CAP, no back-off
     assert(l.on_result(115 * s, true, actual_of(slow_candidates[0])) && l.applied() == Speed::Slow);
     // Collisions without end count as one refusal in the end.
     LinkSpeed m;
