@@ -10,6 +10,7 @@
 #include "dashboard.hpp"  // the three earlier faces: source only unless the build sets MFD_LEGACY_FACES
 #endif
 #include "lvgl.h"
+LV_FONT_DECLARE(gen3_l22);  // the maintenance hint (tools/fonts/gen3_fonts.py)
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "esp_system.h"
@@ -44,7 +45,7 @@ Settings settings;
 [[maybe_unused]] std::uint64_t now_ms() { return std::uint64_t(esp_timer_get_time() / 1000); }
 
 #ifndef MFD_LEGACY_FACES
-// Bench labels come from the gen2 text table, so every glyph they need is in the embedded fonts.
+// Bench labels come from the gen2 text table; gen3_l14 (tools/fonts/gen3_fonts.py) carries every glyph they need.
 #ifdef MFD_VGATE_CTS_BENCH
 constexpr const char *bench_label = mfd::gen2::text::bench_vgate_cts;
 #elif defined(MFD_VGATE_BENCH)
@@ -55,12 +56,6 @@ constexpr const char *bench_label = mfd::gen2::text::bench_vgate;
 constexpr const char *bench_label = mfd::gen2::text::bench_obd;
 #else
 constexpr const char *bench_label = nullptr;
-#endif
-// Live bench images show real navigation (none) and name themselves; every other image draws fixture navigation.
-#if defined(MFD_VGATE_BENCH) || defined(MFD_OBD_BENCH)
-constexpr bool fixture_navigation = false;
-#else
-constexpr bool fixture_navigation = true;
 #endif
 #endif
 // Bench presentation: US Pacific rules. Stored RTC time is UTC; no zone persistence yet.
@@ -190,7 +185,7 @@ void maint_hint_hide() {
 void maint_hint_show(const char *text, bool for_a_while) {
     if (!maint_hint) {
         maint_hint = lv_label_create(lv_layer_top());
-        lv_obj_set_style_text_font(maint_hint, &lv_font_montserrat_22, 0);
+        lv_obj_set_style_text_font(maint_hint, &gen3_l22, 0);
         lv_obj_set_style_text_color(maint_hint, lv_color_black(), 0);
         lv_obj_set_style_bg_color(maint_hint, lv_color_hex(0xff9500), 0);
         lv_obj_set_style_bg_opa(maint_hint, LV_OPA_COVER, 0);
@@ -298,11 +293,9 @@ void render() {
     render_dashboard(make_snapshot(),design);
 #endif
 #else
-    // Live bench images carry their label on every screen. The fixture images (dashboard, endurance and the radio
-    // benches) draw mock navigation, so they label it.
-    Gen2FaceOptions options;
+    // Live bench images carry their label on every screen.
+    Gen3FaceOptions options;
     options.bench_label=bench_label;
-    options.mock_navigation=fixture_navigation;
 #ifdef MFD_PHONE_ALERTS
     // Finished alerts from the ANCS client (host task) go to the face here, in the LVGL task. The arrival time is the
     // time of this render, so an alert shows for its full duration whatever the render period.

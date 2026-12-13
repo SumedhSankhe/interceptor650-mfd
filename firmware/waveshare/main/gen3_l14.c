@@ -1,7 +1,7 @@
 /*******************************************************************************
  * Size: 14 px
  * Bpp: 4
- * Opts: --font LiberationSans-Bold.ttf --size 14 --bpp 4 --format lvgl --symbols= +ABCDEGHKMNOSTV --no-compress --lv-include lvgl.h -o gen2_14.c
+ * Opts: --font LiberationSans-Bold.ttf --size 14 --bpp 4 --format lvgl --symbols= +ABCDEGHKMNOSTV --no-compress --lv-include lvgl.h -o gen3_l14.c
  ******************************************************************************/
 
 #ifdef LV_LVGL_H_INCLUDE_SIMPLE
@@ -10,11 +10,11 @@
 #include "lvgl.h"
 #endif
 
-#ifndef GEN2_14
-#define GEN2_14 1
+#ifndef GEN3_L14
+#define GEN3_L14 1
 #endif
 
-#if GEN2_14
+#if GEN3_L14
 
 /*-----------------
  *    BITMAPS
@@ -235,9 +235,9 @@ static lv_font_fmt_txt_dsc_t font_dsc = {
 
 /*Initialize a public general font descriptor*/
 #if LVGL_VERSION_MAJOR >= 8
-const lv_font_t gen2_14 = {
+const lv_font_t gen3_l14 = {
 #else
-lv_font_t gen2_14 = {
+lv_font_t gen3_l14 = {
 #endif
     .get_glyph_dsc = lv_font_get_glyph_dsc_fmt_txt,    /*Function pointer to get glyph's data*/
     .get_glyph_bitmap = lv_font_get_bitmap_fmt_txt,    /*Function pointer to get glyph's bitmap*/
@@ -259,5 +259,5 @@ lv_font_t gen2_14 = {
 
 
 
-#endif /*#if GEN2_14*/
+#endif /*#if GEN3_L14*/
 

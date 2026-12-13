@@ -1,12 +1,17 @@
 #!/usr/bin/env python3
 """Regenerate the gen3 face fonts (firmware/waveshare/main/gen3_<family><size>.c).
 
-One font per family and pixel size, 4 bits per pixel, LVGL format, uncompressed, with the smallest glyph set that
-covers everything the gen3 face can draw at that size. The glyph sets come from firmware/include/mfd/gen3_text.hpp
-(MFD_GEN3_TEXT and MFD_GEN3_DYNAMIC), so changing a label there and rerunning this script keeps the fonts in step.
+One font per family and pixel size, 4 bits per pixel, LVGL format, with the smallest glyph set that covers everything
+the firmware can draw at that size. The glyph sets come from firmware/include/mfd/gen3_text.hpp (MFD_GEN3_TEXT,
+MFD_GEN3_DYNAMIC, and MFD_GEN3_ASCII for the sizes that draw printable ASCII whole), so changing a label there and
+rerunning this script keeps the fonts in step. Every screen uses these fonts: no stock LVGL font is in the image.
+
+Compression (LV_USE_FONT_COMPRESSED, owner 2026-12-13): only the sizes in COMPRESSED below are generated with
+lv_font_conv's RLE compression, because only they measurably save flash (docs/verification-image-cleanup.md has the
+per-font bytes); the others are uncompressed. The Opts line of each file records which (--no-compress or not).
 
 Families (owner decisions, 2026-12-03):
-  l  Liberation Sans Bold, as gen2 (--liberation: LiberationSans-Bold.ttf from liberation-fonts-ttf-2.1.5.tar.gz)
+  l  Liberation Sans Bold (--liberation: LiberationSans-Bold.ttf from liberation-fonts-ttf-2.1.5.tar.gz)
   o  Orbitron Black, the Speed and RPM digits (--orbitron: a static weight-900 instance of the Google Fonts
      Orbitron[wght].ttf, made with `fonttools varLib.instancer Orbitron[wght].ttf wght=900`)
 Neither font file is in the repository; firmware/waveshare/main/font-notices.txt records their sources, SHA-256s and
@@ -33,6 +38,10 @@ HEADER = ROOT / "firmware" / "include" / "mfd" / "gen3_text.hpp"
 OUT_DIR = ROOT / "firmware" / "waveshare" / "main"
 FONT_NAMES = {"l": "LiberationSans-Bold.ttf", "o": "Orbitron-Black.ttf"}
 _STRING = r'"((?:[^"\\]|\\.)*)"'
+# Sizes generated compressed: each saves at least 1,000 bytes of bitmap data (measured per font by generating it both
+# ways, docs/verification-image-cleanup.md); smaller savings are not worth the extra decode work on the LVGL task.
+COMPRESSED = frozenset({("l", 28), ("l", 32), ("l", 42), ("l", 44), ("l", 56), ("l", 64), ("l", 76), ("o", 40), ("o", 121)})
+ASCII = "".join(chr(c) for c in range(0x20, 0x7F))
 
 
 def _macro_body(source: str, name: str) -> str:
@@ -58,6 +67,8 @@ def parse_header(path: Path = HEADER):
     for family, size, text in re.findall(r"X\(([LO]),\s*(\d+),\s*" + _STRING + r"\)",
                                          _macro_body(source, "MFD_GEN3_DYNAMIC")):
         sets.setdefault((family.lower(), int(size)), set()).update(_plain(text))
+    for family, size in re.findall(r"X\(([LO]),\s*(\d+)\)", _macro_body(source, "MFD_GEN3_ASCII")):
+        sets.setdefault((family.lower(), int(size)), set()).update(ASCII)
     return sets
 
 
@@ -65,9 +76,12 @@ def name(family: str, size: int) -> str:
     return f"gen3_{family}{size}"
 
 
-def command(family: str, size: int, symbols: str, converter):
+def command(family: str, size: int, symbols: str, converter, compressed=None):
+    if compressed is None:
+        compressed = (family, size) in COMPRESSED
     return [*converter, "--font", FONT_NAMES[family], "--size", str(size), "--bpp", "4", "--format", "lvgl",
-            f"--symbols={symbols}", "--no-compress", "--lv-include", "lvgl.h", "-o", f"{name(family, size)}.c"]
+            f"--symbols={symbols}", *([] if compressed else ["--no-compress"]), "--lv-include", "lvgl.h", "-o",
+            f"{name(family, size)}.c"]
 
 
 def main(argv=None):

@@ -11,3 +11,9 @@ CONFIG_BT_NIMBLE_MEM_ALLOC_MODE_EXTERNAL=y
 CONFIG_BT_NIMBLE_HOST_TASK_STACK_SIZE=5120
 CONFIG_BT_NIMBLE_LOG_LEVEL_WARNING=y
 CONFIG_BT_CTRL_BLE_MAX_ACT=3
+# Size (2026-12-13, docs/verification-image-cleanup.md): BLE 4.2 features only (1M PHY; no extended advertising, no
+# 2M or coded PHY), and no direct test mode. The Vgate adapter and the iPhone connect on the 1M PHY. The retired
+# ble-dual bench needs extended advertising and turns this back on (sdkconfig.ble-dual.defaults).
+CONFIG_BT_NIMBLE_50_FEATURE_SUPPORT=n
+CONFIG_BT_NIMBLE_DTM_MODE_TEST=n
+CONFIG_BT_CTRL_DTM_ENABLE=n
