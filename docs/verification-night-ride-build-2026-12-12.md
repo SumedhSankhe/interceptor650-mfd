@@ -68,6 +68,31 @@ Tests: `bike_status_test.cpp` (the three values, the two that stay undefined, th
 
 Builds were from a tree with uncommitted changes (`-dirty` in the version string). One existing warning (`draw_speed` unused) is unchanged.
 
+## Board check, 2026-12-12 (night, agent, owner's iPhone nearby)
+
+**Image.** `live-alerts` built with `firmware/build.sh live-alerts` from `main` at `083b224` (#196), clean tree, `v0.1.1-24-g083b2246f07d`. App 3,126,432 B, SHA-256 `6b04f717b86f986dcfcbdd40f1e6d742b20087d4a2c916ba93fc22dcc92c7ca8`; ELF 21,659,668 B, SHA-256 `ca11bbab05dcd535c70af85f175a9baef3bd123d66a9fceaed27a9c765198b62` (the board printed `elf=ca11bbab0`). Before flashing, `ota_2`, `otadata` and `nvs` were read back into a private folder (SHA-256 `ota_2` `86013fe6…5bb1`, the previous `live-alerts` `061725c`; `otadata` `6bcdd11f…2f93`; `nvs` `e8362691…8a00`). App written only to `ota_2` (0xC00000), `verify-flash` "digest matched"; `otadata` read back unchanged. `factory`, `ota_0`, `ota_1` and `nvs` not written. Serial log 05:20 to 05:31 UTC kept private.
+
+**Link speed with the owner's iPhone (bonded, `enc=1 auth=1`; no OBD adapter except the PC simulator, no RE app route).**
+
+| Time (board s) | Request | Result |
+|---|---|---|
+| 12.7 | Slow 285–300 ms, latency 0, timeout 6 s (engine counted as running in the first 45 s) | granted 0.5 s later: 300 ms, 0, 6000 ms, `ok=1` |
+| 47.7 | Slowest 1980–1995 ms, latency 2, timeout 18 s (no engine) | granted 3.8 s later: 1995 ms, 2, 18000 ms, `ok=1` |
+| 62.7 | Slow (PC Vgate simulator connected, engine running) | applied 21.0 s later, logged as a phone-started update (`speed_phone`), not as `speed_res` |
+| 100.7 | Slow again (the board had not credited the update above) | `ok=0 status=554` (HCI 0x2A, different transaction collision); the link already sat at 300 ms |
+| 132.7 | Slow again | `ok=1` at 300 ms |
+| 147.7 | Slowest (simulator gone) | granted 3.6 s later, `ok=1` |
+
+Findings: the iPhone grants both Slow and Slowest. **Waking from Slowest takes about 21 s** (one request at a 1995 ms interval with latency 2), and the board then does not recognise the change as the answer to its own request: it logs `speed_phone`, retries 38 s later, collides (554) and needs a third request. Fast was not requested of the iPhone (no RE app route on the bench).
+
+**`0103` wording.** PC Vgate simulator (`tools/obd/vgate_sim.py --fuel-status`): `4400` gave `OBD bikestatus loop=decel loop_raw=4400`, `2100` gave `loop=start loop_raw=2100`. `6500` not checked: after two simulator restarts the PC's GATT server stopped answering (the board connected, the simulator received no command), so the board dropped and re-tried the adapter link; this is the bench PC, not the firmware. What the panel drew was not seen by the agent.
+
+**Navigation replay from the 2026-12-12 ride.** A PC script (scratch, not committed) connected as the RE app and wrote the ride's raw frames (`POD rx ... hex=` lines of `LOG00074.TXT`, ride time 2340–2510 s) at their original spacing: **169 of 169 frames received (`phone_bad=0`) and applied**, including exit 2 (`0x33`) from 0.1 mi through 492 ft to 32 ft, the unit switch from miles to feet, and exit 1 (`0x32`, 8 frames). With guidance arriving the board asked for Fast (30–45 ms) and the PC granted 45 ms; 45 s later, with no engine data, it asked for Slowest and the PC granted 1995 ms; frames still arrived at that interval. The board takes one phone link: the replay's PC connection replaced the iPhone's (the board ended the iPhone link, `0x216`), and the iPhone did not reconnect on its own within 3 minutes afterwards (one tap in iOS Bluetooth settings reconnects it, as after a power-on).
+
+**No panic, reset or error lines** in the 10.7 min capture.
+
+**Not verified here.** The panel itself (icons, distances, `LOOP` texts as drawn): to be looked at by the owner. Fast with the iPhone and the RE app. `65`. A ride.
+
 ## Not verified (everything on the board and on a ride)
 
 - No board test of any of this: nothing was flashed. The owner reviews the renders first and flashes.
