@@ -129,24 +129,26 @@ License: GPL-2+
  On Debian systems, the complete text of the GNU General
  Public License version 2 can be found in "/usr/share/common-licenses/GPL-2".
 
-Provenance of the gen2 face fonts (gen2_<size>.c)
--------------------------------------------------
-These files were generated on 2026-12-02 from Liberation Sans Bold, version 2.1.5 (SIL Open Font License 1.1, the
-license above). Only LiberationSans-Bold.ttf was used.
+Provenance of the Liberation Sans Bold fonts (gen3_l<size>.c)
+------------------------------------------------------------
+These files were generated from Liberation Sans Bold, version 2.1.5 (SIL Open Font License 1.1, the license above).
+Only LiberationSans-Bold.ttf was used. The sizes that were gen2_<size>.c until 2026-12-13 (generated 2026-12-02 from the
+same file) are regenerated as gen3_l<size>.c at the same pixel sizes, and the stock Montserrat fonts the image used for
+the maintenance screen, the phone alert names and the missed-call badge are replaced by Liberation Sans Bold at the
+same sizes.
 
  Source release:   https://github.com/liberationfonts/liberation-fonts/releases/tag/2.1.5
  Tarball used:     https://github.com/liberationfonts/liberation-fonts/files/7261482/liberation-fonts-ttf-2.1.5.tar.gz
                    (the link in that release's notes; the releases/download/2.1.5/ path of the same name returned 404)
  Tarball SHA-256:  7191c669bf38899f73a2094ed00f7b800553364f90e2637010a69c0e268f25d0   (2385008 bytes)
  LiberationSans-Bold.ttf SHA-256 (as extracted): 788abee4c806d660e8aee46689dd8540cd4bb98da03dcc9d171ce3efd99a9173
+                   (checked again on 2026-12-13 against the copy used for the regeneration)
  Converter:        lv_font_conv 1.5.3 (npm package lv_font_conv@1.5.3, installed outside the repository)
 
-Each file is one pixel size, 4 bits per pixel, uncompressed, LVGL format, with only the glyphs the face can draw at
-that size. The exact command and symbol set of every file is its "Opts:" comment, and
-tools/fonts/gen2_fonts.py regenerates them from the label table in firmware/include/mfd/gen2_text.hpp.
-
-The gen3 fonts gen3_l<size>.c are generated from the same LiberationSans-Bold.ttf by tools/fonts/gen3_fonts.py from the
-tables in firmware/include/mfd/gen3_text.hpp.
+Each file is one pixel size, 4 bits per pixel, LVGL format, with only the glyphs the firmware can draw at that size
+(sizes 16, 22, 28 and 32 carry printable ASCII whole). The large sizes are RLE-compressed by lv_font_conv, the rest are
+uncompressed. The exact command and symbol set of every file is its "Opts:" comment, and tools/fonts/gen3_fonts.py
+regenerates them from the tables in firmware/include/mfd/gen3_text.hpp.
 
 ------------------------------------------------------------------------------------------------------------
 
@@ -158,6 +160,9 @@ Source: https://github.com/google/fonts/tree/main/ofl/orbitron (upstream https:/
  Instance:         static wght=900 (Orbitron Black) made with fonttools 4.55.3
                    `fonttools varLib.instancer Orbitron[wght].ttf wght=900 --update-name-table`,
                    SHA-256 10f8871b5af23b86ecb77a3f54a01509a5de6cfaee91eda2463614b0a1be9b8a
+                   (on 2026-12-13 the same command, with fonttools 4.55.3, on a freshly downloaded copy of the variable
+                   font above, made a file with another SHA-256, ac8f8868d6a08d78b26dce1e8713bc15dd9c342e1ec81fcfdf52bb017b5e55b5,
+                   and lv_font_conv produced byte-identical gen3_o23, gen3_o40 and gen3_o121 from it, uncompressed)
  Converter:        lv_font_conv 1.5.3, by tools/fonts/gen3_fonts.py (owner chose Orbitron for the Speed and RPM
                    digits, 2026-12-03)
 License: SIL-OFL-1.1 (full text below)

@@ -6,8 +6,9 @@
 // one line). A glyph missing from a font draws as a blank with no error, so after editing a string rerun that
 // script and its test (tools/fonts/test_gen3_fonts.py).
 //
-// Families: L = Liberation Sans Bold (as gen2), O = Orbitron Black (the Speed and RPM digits, owner 2026-12-03).
-// Fonts are named gen3_<family><size>, e.g. gen3_l56, gen3_o121.
+// Families: L = Liberation Sans Bold, O = Orbitron Black (the Speed and RPM digits, owner 2026-12-03). Every screen
+// uses these two families and no stock LVGL font is in the image (owner, 2026-12-13). Fonts are named
+// gen3_<family><size>, e.g. gen3_l56, gen3_o121.
 //
 // Table formats:
 //   MFD_GEN3_TEXT(X)     X(identifier, family, size in px, "text")     static text
@@ -19,8 +20,8 @@
 // The Codes page draws each code at 56 px with its service (codes_*) at 19 px under it, and "+N MORE" at 23 px.
 //
 // Static text. Tile headers are 23 px; the Speed and RPM labels 19 px; the meter letters 23 px Orbitron.
-// Navigation and Hybrid: EXIT, THEN and NEXT (the cruise view's corner label) 19 px, the bottom line's route distance 30 px (its phone states are icons only, owner 2026-12-06). Their distance numbers use gen2_76, the units
-// 30 px, and the Hybrid tile values gen2_44 (gen2 fonts already in the image).
+// Navigation and Hybrid: EXIT, THEN and NEXT (the cruise view's corner label) 19 px, the bottom line's route distance 30 px (its phone states are icons only, owner 2026-12-06). Their distance numbers use the 76 px font (the units
+// 30 px) and the Hybrid tile values the 44 px font, both below.
 #define MFD_GEN3_TEXT(X) \
     X(nav_exit, L, 19, "EXIT") \
     X(nav_then, L, 19, "THEN") \
@@ -66,14 +67,36 @@
 // on the Codes page (56: digits, P, U and hex A-F, so C and B), the 23 px status texts (the warning-light count and
 // "+N" of more codes), the 19 px loop line's undefined byte in hex (the "?" is in the static text), the meter voltage (19), and the Orbitron
 // speed (121) and RPM (40) digits.
+//
+// Sizes that were gen2 fonts before gen2 was dropped (2026-12-13), at the same pixel sizes and with the glyph sets they
+// had: 76 (the Navigation and Hybrid distance, the roundabout exit number), 44 (the Hybrid oil and battery values and the
+// Hybrid roundabout exit), 42 (the no-route headline), 14 (the bench label) and, merged into 23 below, the no-route
+// reason text (the letters of nav_reason in gen2_text.hpp, a space included).
 #define MFD_GEN3_DYNAMIC(X) \
+    X(L, 14, " +ABCDEGHKMNOSTV") \
     X(L, 30, "0123456789:-. AMPmikft") \
+    X(L, 42, " ANPRacdefghilnortuv") \
+    X(L, 44, " %+-.0123456789ABCDEFPUVak°—−") \
+    X(L, 76, " .0123456789fikmt—") \
+    X(L, 23, " ACDEFGILNOPRSTUWabcdefghilnoprstuvwx") \
     X(L, 23, "0123456789. mikft—+") \
     X(L, 64, "0123456789.:+h—−") \
     X(L, 56, "0123456789ABCDEFPU") \
     X(L, 19, "0123456789. V—°CFABCDEF") \
     X(O, 121, "0123456789—") \
     X(O, 40, "0123456789—")
+
+// Sizes that draw printable ASCII (U+0020..U+007E) whole: the maintenance screen and its hint (22 and 16 px; its text is
+// built at run time and is ASCII), the phone alert sender names (28 and 32 px; the ANCS client cleans them to printable
+// ASCII, phone_alert_text.h) and, at 16 px, the missed-call badge count. The 16 px font is also the LVGL default font.
+//
+// 40 px is the identifier scanner's banner (scanner.cpp, local-only `scanner` variant): gen3_l40.c is compiled only into that image.
+#define MFD_GEN3_ASCII(X) \
+    X(L, 16) \
+    X(L, 22) \
+    X(L, 28) \
+    X(L, 32) \
+    X(L, 40)
 
 namespace mfd::gen3::text {
 #define MFD_GEN3_DEFINE_TEXT(id, family, size, s) inline constexpr char id[] = s;

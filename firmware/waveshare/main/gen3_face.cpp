@@ -2,6 +2,7 @@
 #ifdef MFD_POD_LISTEN
 #include "pod_nav.hpp"
 #endif
+#include "gen3_clock.hpp"
 #include "mfd/bike_status.hpp"
 #include "mfd/gen2_format.hpp"
 #include "mfd/gen3.hpp"
@@ -22,24 +23,21 @@
 #include <utility>
 #include <vector>
 
+LV_FONT_DECLARE(gen3_l14);
+LV_FONT_DECLARE(gen3_l16);  // the missed-call badge count (digits and "+")
 LV_FONT_DECLARE(gen3_l19);
 LV_FONT_DECLARE(gen3_l23);
+LV_FONT_DECLARE(gen3_l28);  // phone alert sender names: printable ASCII, no custom glyph set needed
 LV_FONT_DECLARE(gen3_l30);
+LV_FONT_DECLARE(gen3_l32);
+LV_FONT_DECLARE(gen3_l42);
+LV_FONT_DECLARE(gen3_l44);
 LV_FONT_DECLARE(gen3_l56);
 LV_FONT_DECLARE(gen3_l64);
+LV_FONT_DECLARE(gen3_l76);
 LV_FONT_DECLARE(gen3_o23);
 LV_FONT_DECLARE(gen3_o40);
 LV_FONT_DECLARE(gen3_o121);
-LV_FONT_DECLARE(gen2_14);
-LV_FONT_DECLARE(gen2_23);
-LV_FONT_DECLARE(gen2_42);
-LV_FONT_DECLARE(gen2_44);
-LV_FONT_DECLARE(gen2_76);
-#ifdef MFD_PHONE_ALERTS
-LV_FONT_DECLARE(lv_font_montserrat_28);  // phone alert sender names: printable ASCII, no custom glyph set needed
-LV_FONT_DECLARE(lv_font_montserrat_32);
-LV_FONT_DECLARE(lv_font_montserrat_16);  // the missed-call badge count: digits and "+" (enabled in sdkconfig.defaults)
-#endif
 extern "C" {
 extern const lv_img_dsc_t gen3_icon_oil, gen3_icon_air, gen3_icon_battery, gen3_icon_clock, gen3_icon_ecu, gen3_icon_flag,
     gen3_icon_call, gen3_icon_lowbat, gen3_icon_nodata, gen3_icon_phoneoff, gen3_icon_phoneoff_big, gen3_icon_oil_small,
@@ -621,23 +619,23 @@ void draw_alert_stack(const alerts::AlertView &a, unsigned icon_size, int icon_t
 }
 
 void draw_alert_takeover(const alerts::AlertView &a, const Palette &p) {
-    draw_alert_stack(a, 96, alert_telemetry_icon_top, &lv_font_montserrat_32, alert_telemetry_sender_top,
+    draw_alert_stack(a, 96, alert_telemetry_icon_top, &gen3_l32, alert_telemetry_sender_top,
                      alert_telemetry_more_top, int(gen2::content_radius), 380, p);
 }
 
 void draw_alert_speed(const alerts::AlertView &a, const Palette &p) {
-    draw_alert_stack(a, 96, alert_speed_icon_top, &lv_font_montserrat_32, alert_speed_sender_top, alert_speed_more_top,
+    draw_alert_stack(a, 96, alert_speed_icon_top, &gen3_l32, alert_speed_sender_top, alert_speed_more_top,
                      alert_speed_radius, 360, p);
 }
 
 void draw_alert_hybrid(const alerts::AlertView &a, const Palette &p) {
-    draw_alert_stack(a, 64, alert_hybrid_icon_top, &lv_font_montserrat_28, alert_hybrid_sender_top, alert_hybrid_more_top,
+    draw_alert_stack(a, 64, alert_hybrid_icon_top, &gen3_l28, alert_hybrid_sender_top, alert_hybrid_more_top,
                      int(gen2::content_radius), 340, p);
 }
 
 // Navigation: icon and sender in the bottom line's place; the count under them.
 void draw_alert_nav(const alerts::AlertView &a, const Palette &p) {
-    const lv_font_t *font = &lv_font_montserrat_28;
+    const lv_font_t *font = &gen3_l28;
     const int top = a.more ? alert_nav_row_top_more : alert_nav_row_top;
     const lv_img_dsc_t *ic = a.kind == alerts::Kind::Call ? call_banner_icon(a.app, 40) : alert_icon(a.app, 40);  // 40 px stand-in or a smaller logo
     const int icon_w = int(ic->header.w);
@@ -695,7 +693,7 @@ void call_icon_at(alerts::App app, int slot_top, const Palette &p) {
 }
 
 void draw_alert_call(const alerts::AlertView &a, const Palette &p) {
-    const lv_font_t *font = &lv_font_montserrat_32;
+    const lv_font_t *font = &gen3_l32;
     const std::string name(a.sender);
     if (name.empty()) {
         call_icon_at(a.app, call_icon_top_none, p);
@@ -734,7 +732,7 @@ void draw_missed_badge(const Palette &p) {
     const auto badge = alerts::missed_badge(missed_calls);
     if (!badge.shown) return;
     icon(&gen3_icon_call_handset_s, badge_icon_left, badge_top, p.accent);
-    const auto font = &lv_font_montserrat_16;
+    const auto font = &gen3_l16;
     const auto count = badge.text();
     const int w = text_width(count, font);
     text(count, font, badge_icon_left + badge_icon_size + badge_gap + w / 2, badge_top, badge_lh, p.accent);
@@ -917,7 +915,7 @@ void collect_texts() {
 std::string lamp_key(const status::LampView &v) { return std::string(status::name(v.lamp)) + "|" + status::lamp_text(v); }
 
 void build_speed_scene(const ApplicationSnapshot &s, const status::LampView &lamp, const Palette &p,
-                       const Gen2FaceOptions &options) {
+                       const Gen3FaceOptions &options) {
     scene = SpeedScene{};
     scene.palette = &p;
     scene.miles = s.preferences.distance == DistanceUnit::Imperial;
@@ -958,7 +956,7 @@ void build_speed_scene(const ApplicationSnapshot &s, const status::LampView &lam
     scene.rpm = text(scene.rpm_text, &gen3_o40, centre, rpm_top, rpm_lh, p.primary);
     scene.rpm_unit = text(g3::text::speed_rpm, &gen3_l19, centre, rpm_top + 14, rpm_lh - 14, p.secondary);
     place_rpm(text_width(scene.rpm_text, &gen3_o40));
-    scene.clock_text = gen2_face_clock_text(s);
+    scene.clock_text = gen3_clock_text(s);
     scene.clock = text(scene.clock_text, &gen3_l30, centre, clock_top, clock_lh, p.primary);
 #ifdef MFD_PHONE_ALERTS
     scene.missed = missed_calls;
@@ -966,7 +964,7 @@ void build_speed_scene(const ApplicationSnapshot &s, const status::LampView &lam
     draw_missed_badge(p);
     if (texts.size() > before_badge) scene.badge_label = texts.back();
 #endif
-    if (options.bench_label) scene.footer = text(options.bench_label, &gen2_14, centre, footer_top, footer_lh, p.secondary);
+    if (options.bench_label) scene.footer = text(options.bench_label, &gen3_l14, centre, footer_top, footer_lh, p.secondary);
     const auto before = texts.size();
     draw_speed_lamp(lamp, p);
     if (texts.size() > before) scene.lamp_label = texts.back();
@@ -1025,7 +1023,7 @@ bool update_speed_scene(const ApplicationSnapshot &s, const status::LampView &la
         set_if_changed(scene.rpm, scene.rpm_text, rpm_text);
         place_rpm(text_width(scene.rpm_text, &gen3_o40));
     }
-    set_if_changed(scene.clock, scene.clock_text, gen2_face_clock_text(s));
+    set_if_changed(scene.clock, scene.clock_text, gen3_clock_text(s));
     collect_texts();
     return true;
 }
@@ -1202,15 +1200,15 @@ void draw_navigation(const ApplicationSnapshot &s, g3::GuidanceView view, const 
                      const alerts::AlertView *alert = nullptr) {
     if (view == g3::GuidanceView::Status) {
         ring(0, p.accent, p);
-        text(gen2::nav_headline(s.navigation.state), &gen2_42, centre, 166, 50, p.primary);
-        text(gen2::nav_reason(s.navigation.state), &gen2_23, centre, 226, 30, p.secondary);
+        text(gen2::nav_headline(s.navigation.state), &gen3_l42, centre, 166, 50, p.primary);
+        text(gen2::nav_reason(s.navigation.state), &gen3_l23, centre, 226, 30, p.secondary);
         nav_bottom(s, x, view, 372, p, alert);
         return;
     }
     if (view == g3::GuidanceView::Offline) {
         ring(0, p.accent, p);
         icon(&gen3_icon_phoneoff_big, centre - 52, 118, p.secondary);
-        text(gen2::dash, &gen2_76, centre, 246, 84, p.secondary);
+        text(gen2::dash, &gen3_l76, centre, 246, 84, p.secondary);
         nav_bottom(s, x, view, 372, p, alert);
         return;
     }
@@ -1228,7 +1226,7 @@ void draw_navigation(const ApplicationSnapshot &s, g3::GuidanceView view, const 
         text(g3::text::nav_next, &gen3_l19, 342, 184, 22, sub);
     } else if (rb) {
         maneuver_icon(nav.maneuver, nav.exit_number.value_or(0), 112, 93, 143, arrow, grey ? p.off : p.dim, 0);
-        text(exit_text(nav), &gen2_76, 300, 100, 84, num);
+        text(exit_text(nav), &gen3_l76, 300, 100, 84, num);
         text(g3::text::nav_exit, &gen3_l19, 300, 186, 22, sub);
     } else {
         maneuver_icon(nav.maneuver, 0, 163, 96, 140, arrow, p.off, 0);
@@ -1238,9 +1236,9 @@ void draw_navigation(const ApplicationSnapshot &s, g3::GuidanceView view, const 
         }
     }
     const auto d = nav_distance(s, nav, x);
-    const int wn = text_width(d.first, &gen2_76), wu = d.second.empty() ? 0 : text_width(d.second, &gen3_l30);
+    const int wn = text_width(d.first, &gen3_l76), wu = d.second.empty() ? 0 : text_width(d.second, &gen3_l30);
     const int left = centre - (wn + (wu ? 6 + wu : 0)) / 2;
-    text(d.first, &gen2_76, left + wn / 2, 246, 84, num);
+    text(d.first, &gen3_l76, left + wn / 2, 246, 84, num);
     if (wu) text(d.second, &gen3_l30, left + wn + 6 + wu / 2, 286, 36, sub);
     int bottom_top = 372;
     if (rb && then && !alert) {
@@ -1258,11 +1256,11 @@ void draw_hybrid(const ApplicationSnapshot &s, const hmi::Derived &d, g3::Guidan
     // Top: the turn, primary. Hybrid shows other app states by their headline only.
     if (view == g3::GuidanceView::Status) {
         ring(0, p.accent, p);
-        text(gen2::nav_headline(s.navigation.state), &gen2_42, centre, 136, 50, p.primary);
+        text(gen2::nav_headline(s.navigation.state), &gen3_l42, centre, 136, 50, p.primary);
     } else if (view == g3::GuidanceView::Offline) {
         ring(0, p.accent, p);
         icon(&gen3_icon_phoneoff_big, centre - 52 - 60, 108, p.secondary);
-        text(gen2::dash, &gen2_76, centre + 60, 118, 84, p.secondary);
+        text(gen2::dash, &gen3_l76, centre + 60, 118, 84, p.secondary);
     } else {
         const bool grey = view == g3::GuidanceView::Reconnecting;
         const auto &nav = *guidance_hold.last();
@@ -1272,7 +1270,7 @@ void draw_hybrid(const ApplicationSnapshot &s, const hmi::Derived &d, g3::Guidan
         std::optional<Maneuver> then;
         if (x.fresh && !grey && !x.cruise) then = x.e.then;
         const auto dist = nav_distance(s, nav, x);
-        const int w_num = text_width(dist.first, &gen2_76);
+        const int w_num = text_width(dist.first, &gen3_l76);
         const int w_unit = dist.second.empty() ? 0 : text_width(dist.second, &gen3_l30);
         const int w_dist = w_num + (w_unit ? 6 + w_unit : 0);
         const int gap = 14, row_max = 360;  // the ring's inner edge is about 398 px wide at the row's centre
@@ -1287,14 +1285,14 @@ void draw_hybrid(const ApplicationSnapshot &s, const hmi::Derived &d, g3::Guidan
             const int left = centre - (size + rb_gap + w_dist) / 2;
             maneuver_icon(nav.maneuver, nav.exit_number.value_or(0), left, rb_top, unsigned(size), arrow, grey ? p.off : p.dim, 0);
             const int dist_left = left + size + rb_gap, row_mid = rb_top + int(std::lround(0.42 * size));  // the ring's centre height
-            text(dist.first, &gen2_76, dist_left + w_num / 2, row_mid - 42, 84, num);
+            text(dist.first, &gen3_l76, dist_left + w_num / 2, row_mid - 42, 84, num);
             if (w_unit) text(dist.second, &gen3_l30, dist_left + w_num + 6 + w_unit / 2, row_mid - 2, 36, sub);
             // The pocket: between the proximity arc (inner radius 199 from the centre), the stem and the rule.
             const std::string exit = exit_text(nav);
             const int stem_left = left + size / 2 - std::max(3, int(std::lround(size * 0.085))) / 2;
             const int pocket_left = 46, pocket_right = stem_left - 6, pocket_mid = (pocket_left + pocket_right) / 2;
             const int number_top = rb_top + int(std::lround(0.62 * size)) + 4;  // below the ring's bottom
-            text(exit, &gen2_44, pocket_mid, number_top, 50, num);
+            text(exit, &gen3_l44, pocket_mid, number_top, 50, num);
             text(g3::text::nav_exit, &gen3_l19, pocket_mid, number_top + 50, 22, sub);
         } else {
             // The glyph (turn arrow, or the road ahead in cruise) takes the row's width; the hint (THEN, or the coming
@@ -1306,7 +1304,7 @@ void draw_hybrid(const ApplicationSnapshot &s, const hmi::Derived &d, g3::Guidan
             else maneuver_icon(nav.maneuver, 0, left, mid - int(a) / 2, a, arrow, p.off, 0);
             left += int(a) + gap;
             const int num_top = mid - (hint ? 70 : 42);
-            text(dist.first, &gen2_76, left + w_num / 2, num_top, 84, num);
+            text(dist.first, &gen3_l76, left + w_num / 2, num_top, 84, num);
             if (w_unit) text(dist.second, &gen3_l30, left + w_num + 6 + w_unit / 2, num_top + 40, 36, sub);
             if (hint) {
                 const char *label = x.cruise ? g3::text::nav_next : g3::text::nav_then;
@@ -1347,7 +1345,7 @@ void draw_hybrid(const ApplicationSnapshot &s, const hmi::Derived &d, g3::Guidan
         icon(tiles[i].icon, left, header_top, p.secondary);
         text(tiles[i].header, &gen3_l19, left + 28 + 6 + w_text / 2, header_top, 28, p.secondary);
         const bool dash = tiles[i].value == gen2::dash;
-        text(tiles[i].value, &gen2_44, cx, hybrid_rule_y + 47, 50, dash ? p.secondary : tiles[i].color);
+        text(tiles[i].value, &gen3_l44, cx, hybrid_rule_y + 47, 50, dash ? p.secondary : tiles[i].color);
     }
     // Bottom line; at a roundabout with a following maneuver, the "then" hint takes it (owner-reviewed canvas).
     const bool rb_then = view == g3::GuidanceView::Live && guidance_hold.last() && !x.cruise &&
@@ -1364,8 +1362,8 @@ void draw_hybrid(const ApplicationSnapshot &s, const hmi::Derived &d, g3::Guidan
     }
 }
 
-void draw_footer(const Gen2FaceOptions &options, const Palette &p) {
-    if (options.bench_label) text(options.bench_label, &gen2_14, centre, footer_top, footer_lh, p.secondary);
+void draw_footer(const Gen3FaceOptions &options, const Palette &p) {
+    if (options.bench_label) text(options.bench_label, &gen3_l14, centre, footer_top, footer_lh, p.secondary);
 }
 
 // The share of the page time left, in whole seconds so the arc changes once a second (each change repaints the rim
@@ -1379,7 +1377,7 @@ double rim_left(const g3::Navigator &nav) {
 
 } // namespace
 
-void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const Gen2FaceOptions &options) {
+void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const Gen3FaceOptions &options) {
     const auto d = hmi::derive(s);
     const auto lamp = lamp_of(s, d);
     ride_timer.update(s.engine, now_ms);
@@ -1414,7 +1412,7 @@ void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const 
                     unsigned(cruise_gate.step_serial()), int(cruise_gate.turn_shown()), (unsigned long long)now_ms);
         nav.jump_to(*go, now_ms);
     }
-    const Palette &p = gen2_face_is_day(s) ? day : night;
+    const Palette &p = gen3_is_day(s) ? day : night;
 
     // A phone alert on show draws the whole screen by the plain path (the retained scenes are dropped and rebuilt when
     // it ends): it changes the layout of every mode, lasts a few seconds and is redrawn once a render.
@@ -1437,7 +1435,7 @@ void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const 
         if (call && !banner) {  // a call takes the whole screen in every mode; the status row (lamp or ECU chip) stays under it
             draw_alert_call(*alert, p);
             draw_status_row(s, d, nav.mode() == g3::Mode::Telemetry ? nav.page() : g3::Page::Health, p);
-            text(gen2_face_clock_text(s), &gen3_l30, centre, clock_top, clock_lh, p.primary);
+            text(gen3_clock_text(s), &gen3_l30, centre, clock_top, clock_lh, p.primary);
 #ifdef MFD_PHONE_ALERTS
             draw_missed_badge(p);
 #endif
@@ -1461,7 +1459,7 @@ void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const 
             draw_status_row(s, d, nav.mode() == g3::Mode::Telemetry ? nav.page() : g3::Page::Health, p);
             break;
         }
-        text(gen2_face_clock_text(s), &gen3_l30, centre, clock_top, clock_lh, p.primary);
+        text(gen3_clock_text(s), &gen3_l30, centre, clock_top, clock_lh, p.primary);
 #ifdef MFD_PHONE_ALERTS
         draw_missed_badge(p);
 #endif
@@ -1470,17 +1468,24 @@ void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const 
     }
 #endif
 
-    if (nav.mode() == g3::Mode::Codes) {
+    if (nav.mode() == g3::Mode::Codes) {  // the Codes page of the Telemetry rotation, held as a mode of its own (no page timer)
 #ifdef MFD_GEN3_RETAINED_SPEED
         scene.built = false;
 #endif
 #ifdef MFD_GEN3_RETAINED_SCENES
         scenes_valid = false;
 #endif
-        gen2_face_render_screen(s, hmi::Screen::Codes, hmi::Mode::Codes, options);
+        auto *scr = lv_scr_act();
+        lv_obj_clean(scr);
+        lv_obj_set_style_bg_color(scr, lv_color_hex(p.ground), 0);
+        lv_obj_set_style_bg_opa(scr, LV_OPA_COVER, 0);
+        draw_codes_page(s, d, p);
+        draw_status_row(s, d, g3::Page::Codes, p);
+        text(gen3_clock_text(s), &gen3_l30, centre, clock_top, clock_lh, p.primary);
 #ifdef MFD_PHONE_ALERTS
-        draw_missed_badge(p);  // the gen2 face draws the clock; the badge goes beside it on top
+        draw_missed_badge(p);
 #endif
+        draw_footer(options, p);
         return;
     }
 
@@ -1505,7 +1510,7 @@ void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const 
         if (nav.mode() == g3::Mode::Navigation) { draw_navigation(s, view, extras, p); draw_nav_lamp(lamp, p); }
         else if (nav.mode() == g3::Mode::Hybrid) draw_hybrid(s, d, view, extras, lamp, p);
         else draw_telemetry(s, d, nav.page(), rim_left(nav), p);
-        text(gen2_face_clock_text(s), &gen3_l30, centre, clock_top, clock_lh, p.primary);
+        text(gen3_clock_text(s), &gen3_l30, centre, clock_top, clock_lh, p.primary);
 #ifdef MFD_PHONE_ALERTS
         draw_missed_badge(p);
 #endif
@@ -1535,7 +1540,7 @@ void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const 
     } else if (nav.mode() == g3::Mode::Navigation) { draw_navigation(s, view, extras, p); draw_nav_lamp(lamp, p); }
     else if (nav.mode() == g3::Mode::Hybrid) draw_hybrid(s, d, view, extras, lamp, p);
     else draw_telemetry(s, d, nav.page(), rim_left(nav), p);
-    text(gen2_face_clock_text(s), &gen3_l30, centre, clock_top, clock_lh, p.primary);
+    text(gen3_clock_text(s), &gen3_l30, centre, clock_top, clock_lh, p.primary);
 #ifdef MFD_PHONE_ALERTS
     draw_missed_badge(p);
 #endif
@@ -1573,7 +1578,6 @@ extern "C" unsigned mfd_gen3_page(void) { return static_cast<unsigned>(gen3_face
 #endif
 
 unsigned gen3_face_layout_conflicts() {
-    if (gen3_face_mode() == g3::Mode::Codes) return gen2_face_layout_conflicts();
     lv_obj_update_layout(lv_scr_act());
     unsigned conflicts = 0;
     for (std::size_t i = 0; i < texts.size(); ++i) {

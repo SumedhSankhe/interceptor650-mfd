@@ -1,10 +1,10 @@
 # The face is the gen3 design (docs/research/mfd-hmi-gen3.md): gen3_face.cpp, its fonts gen3_<family><size>.c
-# (tools/fonts/gen3_fonts.py) and icons gen3_icons.c (tools/icons/gen3_icons.py). Until gen3 draws Hybrid, Navigation
-# and Codes, gen3_face.cpp draws them through the gen2 face, gen2_face.cpp and its fonts gen2_<size>.c
-# (tools/fonts/gen2_fonts.py). The three earlier faces (Cool minimalist, Warm minimalist,
-# Instrument-inspired) stay in the tree as source only: dashboard.cpp and their fonts (mfd_*.c, dial_*.c) are
-# compiled only with -DMFD_LEGACY_FACES=ON, which is OFF by default and which no firmware/build.sh variant and no
-# CI job sets. With it on, the mock dashboard is the earlier three-face gallery again.
+# (tools/fonts/gen3_fonts.py) and icons gen3_icons.c (tools/icons/gen3_icons.py). The gen2 face and its fonts were dropped
+# (owner, 2026-12-13); every screen, the maintenance screen included, draws these fonts. The three earlier faces (Cool
+# minimalist, Warm minimalist, Instrument-inspired) stay in the tree as source only: dashboard.cpp and their fonts
+# (mfd_*.c, dial_*.c) are compiled only with -DMFD_LEGACY_FACES=ON, which is OFF by default and which no
+# firmware/build.sh variant and no CI job sets. They draw stock Montserrat fonts, which the image no longer carries, so
+# that option does not build.
 # MFD_COREDUMP_TEST: the bench-only core dump test image (variant `coredump-test`, local only, never distributed; see
 # coredump_test.c and docs/log-download.md). A component of one source file: no panel, LVGL, radios or SD card.
 if(MFD_COREDUMP_TEST)
@@ -12,9 +12,9 @@ if(MFD_COREDUMP_TEST)
         PRIV_REQUIRES driver esp_driver_usb_serial_jtag espcoredump app_update esp_app_format nvs_flash esp_partition esp_system esp_timer)
     return()
 endif()
-set(MFD_FACE_SOURCES "gen3_face.cpp" "gen3_icons.c" "gen3_l19.c" "gen3_l23.c" "gen3_l30.c" "gen3_l56.c" "gen3_l64.c"
-    "gen3_o23.c" "gen3_o40.c" "gen3_o121.c" "gen2_face.cpp" "gen2_14.c" "gen2_16.c" "gen2_17.c" "gen2_19.c" "gen2_21.c" "gen2_22.c"
-    "gen2_23.c" "gen2_24.c" "gen2_30.c" "gen2_38.c" "gen2_42.c" "gen2_44.c" "gen2_62.c" "gen2_76.c" "gen2_132.c")
+set(MFD_FACE_SOURCES "gen3_face.cpp" "gen3_clock.cpp" "gen3_icons.c" "gen3_l14.c" "gen3_l16.c" "gen3_l19.c" "gen3_l22.c"
+    "gen3_l23.c" "gen3_l28.c" "gen3_l30.c" "gen3_l32.c" "gen3_l42.c" "gen3_l44.c" "gen3_l56.c" "gen3_l64.c" "gen3_l76.c"
+    "gen3_o23.c" "gen3_o40.c" "gen3_o121.c")
 if(MFD_LEGACY_FACES)
     list(APPEND MFD_FACE_SOURCES "dashboard.cpp" "mfd_132.c" "mfd_76.c" "mfd_67.c" "mfd_43.c" "dial_101.c" "dial_66.c"
          "dial_59.c" "dial_40.c")
@@ -266,6 +266,8 @@ if(MFD_OBD_PHONE)
     # Local-only variant `scanner`, flashed to the ota_0 slot; never a release image.
     if(MFD_SCANNER)
         set(mfd_obd_glue scanner.cpp)
+        # The status page's 40 px banner font: in this image only (the bike images do not link it).
+        target_sources(${COMPONENT_LIB} PRIVATE "gen3_l40.c")
         target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_SCANNER=1)
     else()
         set(mfd_obd_glue obd_bench.cpp)
@@ -494,10 +496,17 @@ if(MFD_STARTUP_ANIMATION)
     idf_build_get_property(python PYTHON)
     set(startup_source_dir "${CMAKE_CURRENT_LIST_DIR}/../../virtual/startup75")
     set(startup_asset "${CMAKE_CURRENT_BINARY_DIR}/startup_animation.bin")
+    # Trial T-A (2026-12-13): the asset is the Zopfli recompression of the same frames (startup_animation.zopfli.bin, made by
+    # `pack.py approved.bin --level 9 --xor --zopfli 60`; the container has no Zopfli, so the result is committed). Each
+    # frame is an ordinary zlib stream, so the decoder is unchanged. Every build first checks, frame by frame, that the
+    # committed asset inflates to exactly what pack.py's own zlib-9 asset does (verify_zopfli.py), so a changed approved.bin
+    # fails the build until the Zopfli asset is regenerated.
+    set(startup_zopfli "${startup_source_dir}/startup_animation.zopfli.bin")
     add_custom_command(OUTPUT "${startup_asset}"
-        COMMAND ${python} "${startup_source_dir}/pack.py" "${startup_source_dir}/approved.bin" --level 9 --xor
-                --output "${startup_asset}"
-        DEPENDS "${startup_source_dir}/pack.py" "${startup_source_dir}/approved.bin"
+        COMMAND ${python} "${startup_source_dir}/verify_zopfli.py"
+        COMMAND ${CMAKE_COMMAND} -E copy "${startup_zopfli}" "${startup_asset}"
+        DEPENDS "${startup_source_dir}/pack.py" "${startup_source_dir}/verify_zopfli.py" "${startup_source_dir}/approved.bin"
+                "${startup_zopfli}"
         VERBATIM)
     add_custom_target(startup_animation_asset DEPENDS "${startup_asset}")
     target_add_binary_data(${COMPONENT_LIB} "${startup_asset}" BINARY DEPENDS startup_animation_asset)

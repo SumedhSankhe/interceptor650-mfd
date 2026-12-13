@@ -166,7 +166,7 @@ ANCS mem t_us=<n> phase=<token> free_int=<B> largest_int=<B> min_int=<B> free_ps
 
 ## Identifier scanner (#130, local only)
 
-`firmware/build.sh scanner` is `live` plus `-DMFD_SCANNER=ON`: the adapter link is owned by a read-only UDS service 0x22 identifier scan (`scanner.cpp`) instead of the OBD acquisition. It is not in `all` or CI. It lives in the `ota_0` slot of the OTA partition table (`partitions.csv`: `live` stays at 0x10000, `nvs` unchanged); the console commands `scanner` (in `live`) and `live` (in the scanner) switch the boot slot. Design, flash steps and log format: [docs/research/did-scanner.md](../../docs/research/did-scanner.md). The partition table needs one full USB flash to adopt.
+`firmware/build.sh scanner` is `live` plus `-DMFD_SCANNER=ON`: the adapter link is owned by a read-only UDS service 0x22 identifier scan (`scanner.cpp`) instead of the OBD acquisition. It is not in `all` or CI. It lives in the `ota_0` slot of the OTA partition table (`partitions.csv`: `live` stays at 0x10000, `nvs` unchanged); the console commands `scanner` (in `live`) and `live` (in the scanner) switch the boot slot. Design, flash steps and log format: [docs/research/did-scanner.md](../../docs/research/did-scanner.md). The partition table needs one full USB flash to adopt. Since the 2026-12-13 image cleanup it builds with its own layer `sdkconfig.scanner.defaults` (the bar widget, which the bike images keep off) and its own 40 px font `gen3_l40` (linked only here). Owner, 2026-12-13: it stays off the board and is built only when the owner wants to scan all the codes.
 
 ## Motion sensor capture (#150, local only)
 
@@ -255,7 +255,8 @@ view's road-ahead glyph, in the same format.
 
 Source: `main/gen3_face.cpp` draws Telemetry, Speed and RPM, Navigation and Hybrid from what the portable logic
 derives (`include/mfd/gen3.hpp`, `gen3_navigator.hpp`, and the value classes and theme schedule in `hmi.hpp`). It
-owns the gen3 navigator, the ride timer and the voltage average, and passes the Codes mode to the gen2 face. The
+owns the gen3 navigator, the ride timer and the voltage average. The Codes mode draws the Codes page of the Telemetry
+rotation, held as a mode of its own (no page timer; the clock, the missed-call badge and the status row stay). The
 design, the owner decisions and the items still marked as placeholders are in the
 [design record](../../docs/research/mfd-hmi-gen3.md).
 
@@ -277,39 +278,30 @@ design, the owner decisions and the items still marked as placeholders are in th
   ([record](../../docs/verification-speedrpm-redraw.md)).
 - **Wording, fonts and icons.** Strings are in `include/mfd/gen3_text.hpp`. `tools/fonts/gen3_fonts.py` generates
   `main/gen3_l<size>.c` (Liberation Sans Bold) and `main/gen3_o<size>.c` (Orbitron Black, the Speed and RPM
-  digits) with exactly the glyphs those strings need; sources, hashes and licences are in
-  `main/font-notices.txt`. `tools/icons/gen3_icons.py` generates `main/gen3_icons.c`. A label that needs a glyph
+  digits) with exactly the glyphs those strings need (the printable-ASCII sizes, 16, 22, 28 and 32 px, carry all of
+  ASCII: the maintenance screen, the phone alert names and the missed-call badge). These are the only fonts in the
+  image: no stock Montserrat, and the LVGL default font is `gen3_l16`. The large sizes are RLE-compressed
+  (`COMPRESSED` in the script; per-font bytes in [the image cleanup record](../../docs/verification-image-cleanup.md));
+  sources, hashes and licences are in `main/font-notices.txt`. `tools/icons/gen3_icons.py` generates `main/gen3_icons.c`. A label that needs a glyph
   its font lacks draws blank, so after editing wording run
   `python -m unittest discover -s tools/fonts -p "test_*.py"`.
 
-## Gen2 face
+## Fixture data and the endurance image
 
-In flashed images the gen2 face now draws only the Codes screen; the gen3 face calls it for that mode. Its Telemetry, Hybrid and Navigation screens remain in the source, and the paragraphs below describe the face as built for all four.
+The gen2 face was removed on 2026-12-13 (owner decision; the Codes mode now draws the gen3 page). Its portable logic stays:
+`include/mfd/gen2_text.hpp` and `gen2_format.hpp` (the wording, value formatting and layout arithmetic gen3 reuses) and
+their tests.
 
-Source: `main/gen2_face.cpp` draws what the portable logic derives (`include/mfd/hmi.hpp`, `hmi_navigator.hpp`) at the
-design record's coordinates. The face rebuilds every LVGL object per render, as the earlier faces did, and the render
-timer feeds the navigator, which also takes the gesture handler's vertical swipes.
-
-- **Theme.** Night and Day (paper ground `#F2E8D5`) with the record's tokens. The theme follows the rider clock
-  (day 07:00 to 17:00 local, night otherwise and whenever the clock would show `--:--`). There is no manual switch.
 - **Fixture data.** The ordinary and endurance images take oil, intake, battery and navigation from the mock timeline.
-  The Engine and Fuel and ignition pages show the recorded idle reading of 2026-12-02 UTC 17:57:11Z, and the Codes
+  The Engine and Fuel and ignition values show the recorded idle reading of 2026-12-02 UTC 17:57:11Z, and the Codes
   mode shows illustrative generic codes (two, then five) in timeline steps 8 to 12. That data is fixture data, not
   readings; it is in `simulator/gen2_fixture.hpp` and goes through the real `Application` ingest on the fixture's ECU
-  link. The `obd` bench image draws live data through the same face. Hybrid and Navigation carry a `MOCK NAV` label
-  in the fixture images; a live bench image carries its own label on every screen.
-- **Placeholders.** Every label is placeholder wording in one table, `include/mfd/gen2_text.hpp`. The oil colour edges
-  (60 and 120 C) are the provisional ones in `hmi.hpp`.
-- **Fonts.** One Liberation Sans Bold font per size in the layout table, `main/gen2_<size>.c`, 4 bits per pixel,
-  uncompressed, each carrying only the glyphs the face can draw at that size. Letter spacing is LVGL's. They were
-  generated with lv_font_conv 1.5.3 from Liberation Sans 2.1.5 (SIL OFL 1.1; source, tarball SHA-256 and
-  converter are in `main/font-notices.txt`) by `tools/fonts/gen2_fonts.py`, which derives the glyph sets from
-  the label table. A label that needs a glyph its font lacks draws blank, so after editing wording run
-  `python -m unittest discover -s tools/fonts -p "test_*.py"`.
+  link. The `obd` bench image draws live data through the same face. A live bench image carries its own label on
+  every screen (`gen3_l14`).
 - **Endurance.** There is no touch input, so the image steps modes with synthetic vertical swipes (up at the start of
   each 22-step block, and down from Telemetry at scene 10, inside the codes window). The serial log keeps its
   fields and the `labels=` read-back of the real LVGL labels. `tools/verify_endurance.py` still expects the earlier
-  faces' design labels and the nine face and mode combinations, and needs updating before it can verify a gen2 log.
+  faces' design labels and the nine face and mode combinations, and needs updating before it can verify a gen3 log.
 
 ## Earlier faces (source only)
 
@@ -319,7 +311,7 @@ The three earlier faces (Cool minimalist, Warm minimalist, Instrument-inspired) 
 swipe up and down to select a face, left and right for the three application modes. The face geometry is shared
 by the two minimalist views and the instrument view uses serif figures and dial marks. Their large numeric glyphs
 were generated with lv_font_conv 1.5.3, four-bit coverage and Liberation Sans Bold / Liberation Serif Bold, and
-their secondary labels use LVGL Montserrat.
+their secondary labels use LVGL Montserrat, which the image no longer carries, so `-DMFD_LEGACY_FACES=ON` does not build.
 
 ## Rider clock and RTC bench
 
@@ -327,7 +319,7 @@ The dashboard reads the PCF85063A RTC once at boot on the shared I²C bus. It th
 advances that reading with the monotonic timer and shows hours and minutes in the
 top-center header. Unknown, unverified or unzoned time shows `--:--`. Bench builds
 use US Pacific rules and 24-hour time; the endurance build alternates 12- and
-24-hour blocks. The gen2 face draws no storage warning and no link footer.
+24-hour blocks. The gen3 face draws no storage warning and no link footer.
 The shared I²C clock is set to 400 kHz, the RTC data sheet maximum.
 
 The RTC qualification build adds a USB Serial/JTAG console for setting and

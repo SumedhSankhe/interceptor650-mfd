@@ -439,6 +439,9 @@ void task(void *) {
 }
 } // namespace
 
+LV_FONT_DECLARE(gen3_l22);  // Liberation Sans Bold, printable ASCII (tools/fonts/gen3_fonts.py); gen3_l40 is linked in this image only
+LV_FONT_DECLARE(gen3_l40);
+
 // Called from dashboard_start with the LVGL lock held: a full-screen status page on the top layer.
 extern "C" void scanner_screen_init(void) {
     lv_obj_t *page = lv_obj_create(lv_layer_top());
@@ -447,12 +450,12 @@ extern "C" void scanner_screen_init(void) {
     lv_obj_set_style_bg_color(page, lv_color_black(), 0);
     lv_obj_set_style_bg_opa(page, LV_OPA_COVER, 0);
     ui_banner = lv_label_create(page);
-    lv_obj_set_style_text_font(ui_banner, &lv_font_montserrat_40, 0);
+    lv_obj_set_style_text_font(ui_banner, &gen3_l40, 0);
     lv_obj_set_width(ui_banner, 360);
     lv_obj_set_style_text_align(ui_banner, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_align(ui_banner, LV_ALIGN_TOP_MID, 0, 70);
     ui_detail = lv_label_create(page);
-    lv_obj_set_style_text_font(ui_detail, &lv_font_montserrat_22, 0);
+    lv_obj_set_style_text_font(ui_detail, &gen3_l22, 0);
     lv_obj_set_style_text_color(ui_detail, lv_color_hex(0xd0d0d0), 0);
     lv_obj_set_width(ui_detail, 340);
     lv_obj_set_style_text_align(ui_detail, LV_TEXT_ALIGN_CENTER, 0);
@@ -461,8 +464,13 @@ extern "C" void scanner_screen_init(void) {
     lv_bar_set_range(ui_bar, 0, 1000);
     lv_obj_set_size(ui_bar, 300, 18);
     lv_obj_align(ui_bar, LV_ALIGN_TOP_MID, 0, 130);
+    // No theme in the image (image cleanup 2026-12-13): the track and the indicator are styled here, round as the default theme drew them.
     lv_obj_set_style_bg_color(ui_bar, lv_color_hex(0x303030), LV_PART_MAIN);
+    lv_obj_set_style_bg_opa(ui_bar, LV_OPA_COVER, LV_PART_MAIN);
+    lv_obj_set_style_radius(ui_bar, LV_RADIUS_CIRCLE, LV_PART_MAIN);
     lv_obj_set_style_bg_color(ui_bar, lv_color_hex(0x40a0ff), LV_PART_INDICATOR);
+    lv_obj_set_style_bg_opa(ui_bar, LV_OPA_COVER, LV_PART_INDICATOR);
+    lv_obj_set_style_radius(ui_bar, LV_RADIUS_CIRCLE, LV_PART_INDICATOR);
     lv_obj_add_flag(ui_bar, LV_OBJ_FLAG_HIDDEN);
     draw_ui(nullptr);
     lv_timer_create(draw_ui, 500, nullptr);

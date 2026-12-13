@@ -33,3 +33,6 @@ CONFIG_LWIP_TCP_WND_DEFAULT=11680
 CONFIG_LWIP_MAX_SOCKETS=6
 # The QR code on the maintenance screen (maint_screen.c) joins the Wi-Fi in one tap. The widget is created only in a maintenance boot.
 CONFIG_LV_USE_QRCODE=y
+# No enterprise (EAP) authentication and no TLS client in the Wi-Fi stack: the access point is WPA2-PSK only (size, 2026-12-13).
+CONFIG_ESP_WIFI_ENTERPRISE_SUPPORT=n
+CONFIG_ESP_WIFI_MBEDTLS_TLS_CLIENT=n

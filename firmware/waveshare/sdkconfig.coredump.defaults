@@ -14,3 +14,5 @@ CONFIG_ESP_COREDUMP_MAX_TASKS_NUM=64
 # dump. IDF's minimum with this option is 1792 B. Costs 2 KiB of internal RAM.
 CONFIG_ESP_COREDUMP_USE_STACK_SIZE=y
 CONFIG_ESP_COREDUMP_STACK_SIZE=2048
+# The dump is read back over USB afterwards; the crash-time progress text is not stored (size, 2026-12-13).
+CONFIG_ESP_COREDUMP_LOGS=n

@@ -6,9 +6,9 @@ gen2_text.hpp, and compares them with what gen3_face.cpp draws in each font:
   gen3_l19   EXIT, THEN; Hybrid tile headers (unit_c / unit_f / unit_v drawn at 19 px)
   gen3_l23   bottom line: route distance remaining (display_distance, number and unit), the warning and reconnect words
   gen3_l30   the distance unit next to the big number (split off display_distance's text at the last space)
-  gen2_76    the big distance number (digits and '.'), the roundabout exit number (digits), the dash
-  gen2_44    Hybrid tile values: temperature_value (U+2212 minus), battery_value, the dash
-  gen2_42    Status headlines (nav_headline), gen2_23 reasons (nav_reason)
+  gen3_l76    the big distance number (digits and '.'), the roundabout exit number (digits), the dash
+  gen3_l44    Hybrid tile values: temperature_value (U+2212 minus), battery_value, the dash
+  gen3_l42    Status headlines (nav_headline), gen3_l23 reasons (nav_reason)
 
 display_distance (display_format.hpp) is re-implemented below and its format strings are checked against the header,
 so a changed format fails this test instead of silently drifting.
@@ -28,7 +28,7 @@ DIGITS = "0123456789"
 
 def font_symbols(name):
     text = (MAIN / f"{name}.c").read_text(encoding="utf-8")
-    match = re.search(r"Opts:.*?--symbols=(.*?) --no-compress", text)
+    match = re.search(r"Opts:.*?--symbols=(.*?)(?: --no-compress)? --lv-include", text)
     assert match, f"{name}.c has no --symbols= option"
     return set(match.group(1))
 
@@ -99,14 +99,14 @@ class FormatterMirror(unittest.TestCase):
 
 
 class DistanceGlyphs(Base):
-    def test_big_distance_numbers_gen2_76(self):
+    def test_big_distance_numbers_gen3_l76(self):
         needed = set()
         for m in distance_samples():
             for imperial in (False, True):
                 number, _unit = split_distance(display_distance(m, imperial))
                 needed |= set(number)
         self.assertTrue(needed <= set(DIGITS + "."), needed)
-        self.assert_covers("gen2_76", needed | set(DASH), "the big distance number and the dash for none")
+        self.assert_covers("gen3_l76", needed | set(DASH), "the big distance number and the dash for none")
 
     def test_distance_units_gen3_l30(self):
         units = set()
@@ -127,20 +127,20 @@ class DistanceGlyphs(Base):
         for text in ("0.4 mi", "250 ft", "1.2 km", "950 m", "100 mi", "99.9 mi", "999 km", "5280 ft"):
             number, unit = split_distance(text)
             with self.subTest(text=text):
-                self.assert_covers("gen2_76", number, text)
+                self.assert_covers("gen3_l76", number, text)
                 self.assert_covers("gen3_l30", unit, text)
                 self.assert_covers("gen3_l23", text, text)
 
     def test_distance_not_known_dash(self):
-        self.assert_covers("gen2_76", DASH, "0xFFF6 / no distance")
+        self.assert_covers("gen3_l76", DASH, "0xFFF6 / no distance")
         self.assert_covers("gen3_l23", DASH, "dash glyph at 23 px")
 
-    def test_exit_number_gen2_76(self):
-        self.assert_covers("gen2_76", DIGITS, "roundabout exit 1-9 (and any digit the app sends)")
+    def test_exit_number_gen3_l76(self):
+        self.assert_covers("gen3_l76", DIGITS, "roundabout exit 1-9 (and any digit the app sends)")
 
-    def test_letters_of_the_old_gen2_76_unit_are_not_required(self):
-        # The unit is drawn at 30 px, so gen2_76 needs no letters (documents the split).
-        self.assertTrue(set(DIGITS + ".") <= font_symbols("gen2_76"))
+    def test_letters_of_the_old_gen3_l76_unit_are_not_required(self):
+        # The unit is drawn at 30 px, so gen3_l76 needs no letters (documents the split).
+        self.assertTrue(set(DIGITS + ".") <= font_symbols("gen3_l76"))
 
 
 class Labels(Base):
@@ -183,14 +183,14 @@ class Labels(Base):
 
 
 class HybridTileValues(Base):
-    def test_tile_values_gen2_44(self):
+    def test_tile_values_gen3_l44(self):
         # temperature_value: "%.0f" of C or F, U+2212 for negatives; battery_value "%.1f"; the dash.
         for text in ("100", "212", "-40", MINUS + "17", MINUS + "40", "0", "14.4", "9.9", "10.0", DASH):
             with self.subTest(text=text):
-                self.assert_covers("gen2_44", text, f"hybrid tile value {text!r}")
+                self.assert_covers("gen3_l44", text, f"hybrid tile value {text!r}")
 
     def test_negative_temperature_minus(self):
-        self.assert_covers("gen2_44", MINUS, "negative oil temperature in Hybrid (tile_signed writes U+2212)")
+        self.assert_covers("gen3_l44", MINUS, "negative oil temperature in Hybrid (tile_signed writes U+2212)")
 
     def test_tile_signed_still_uses_u2212(self):
         gen3 = (INC / "gen3.hpp").read_text(encoding="utf-8")
@@ -198,15 +198,15 @@ class HybridTileValues(Base):
 
 
 class Headlines(Base):
-    def test_headlines_gen2_42(self):
+    def test_headlines_gen3_l42(self):
         for ident, headline, _reason in gen2_nav_states():
             with self.subTest(ident=ident):
-                self.assert_covers("gen2_42", headline, f"headline {headline!r}")
+                self.assert_covers("gen3_l42", headline, f"headline {headline!r}")
 
-    def test_reasons_gen2_23(self):
+    def test_reasons_gen3_l23(self):
         for ident, _headline, reason in gen2_nav_states():
             with self.subTest(ident=ident):
-                self.assert_covers("gen2_23", reason, f"reason {reason!r}")
+                self.assert_covers("gen3_l23", reason, f"reason {reason!r}")
 
     def test_statuses_drawn_by_the_face_are_covered(self):
         # The Status view shows Idle, Rerouting, Arrived, Unavailable (the Navigation screen also draws the reason).

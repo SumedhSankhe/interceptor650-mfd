@@ -19,3 +19,5 @@ CONFIG_BT_NIMBLE_EXT_ADV_MAX_SIZE=31
 # Diagnostic instrumentation for per-core CPU use (idle-task run time).
 CONFIG_FREERTOS_USE_TRACE_FACILITY=y
 CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS=y
+# BLE 5 extended advertising (sdkconfig.ble.defaults turns the BLE 5 feature set off for the everyday images).
+CONFIG_BT_NIMBLE_50_FEATURE_SUPPORT=y

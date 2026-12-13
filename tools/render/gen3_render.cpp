@@ -4,8 +4,12 @@
 // Every value in the scenes below is SYNTHETIC (illustrative), except the 0101 and 0103 payloads 00446C00 and 2100,
 // which are the bike's own replies at the start of the 2026-12-10 ride. The phone alert scenes use a scripted mock source
 // (mfd/phone_alert.hpp) with SYNTHETIC names. Build and run: tools/render/render.sh.
+#include "gen3_clock.hpp"
 #include "gen3_face.hpp"
+#include "mfd/gen2_format.hpp"
 #include "lvgl.h"
+LV_FONT_DECLARE(gen3_l16);
+LV_FONT_DECLARE(gen3_l32);
 #include "mfd/phone_alert.hpp"
 #include <cstdio>
 #include <string>
@@ -25,13 +29,12 @@ PodNavExtras g_extras;
 PodNavExtras pod_nav_extras() { return g_extras; }
 #endif
 
-// The gen2 face is not part of this render: the gen3 face uses it for the clock text, the theme and the Codes mode.
+// gen3_clock.cpp (the clock text and the day/night choice, which on the board can follow the Royal Enfield app's time) is not
+// part of this render: the scenes set both.
 std::string shown_clock = "10:42";  // one scene uses "00:00" (the digits are tabular: every HH:MM is as wide)
-std::string gen2_face_clock_text(const ApplicationSnapshot &) { return shown_clock; }
+std::string gen3_clock_text(const ApplicationSnapshot &) { return shown_clock; }
 bool render_day = false;  // the last scenes of the run use the day palette
-bool gen2_face_is_day(const ApplicationSnapshot &) { return render_day; }
-void gen2_face_render_screen(const ApplicationSnapshot &, hmi::Screen, hmi::Mode, const Gen2FaceOptions &) {}
-unsigned gen2_face_layout_conflicts() { return 0; }
+bool gen3_is_day(const ApplicationSnapshot &) { return render_day; }
 
 // The maintenance screen (firmware/waveshare/main/maint_screen.c, compiled in as it is) reads this text; the SSID and the
 // password are SYNTHETIC. On the board maint_server.c builds it.
@@ -127,7 +130,7 @@ void save(const char *name) {
 }
 
 void shot(const char *name, const ApplicationSnapshot &s, std::uint64_t now) {
-    gen3_face_render(s, now, Gen2FaceOptions{});
+    gen3_face_render(s, now, Gen3FaceOptions{});
     lv_obj_invalidate(lv_scr_act());
     lv_refr_now(nullptr);
     const unsigned conflicts = gen3_face_layout_conflicts();
@@ -199,14 +202,14 @@ int main() {
         lv_obj_set_style_radius(ring, LV_RADIUS_CIRCLE, 0);
         lv_obj_set_style_border_width(ring, 2, 0);
         lv_obj_set_style_border_color(ring, lv_color_make(0, 200, 255), 0);
-        text("UP", &lv_font_montserrat_32, 205, 52, lv_color_make(255, 160, 0));
-        text("12", &lv_font_montserrat_16, 214, 40, lv_color_make(0, 200, 255));
-        text("3", &lv_font_montserrat_16, 420, 224, lv_color_make(0, 200, 255));
-        text("6", &lv_font_montserrat_16, 227, 420, lv_color_make(0, 200, 255));
-        text("9", &lv_font_montserrat_16, 30, 224, lv_color_make(0, 200, 255));
-        text("62 km/h  Oil 96 C", &lv_font_montserrat_16, 160, 250, lv_color_make(255, 255, 255));
-        text("Alex Rider  WhatsApp", &lv_font_montserrat_16, 140, 275, lv_color_make(180, 180, 180));
-        text("88", &lv_font_montserrat_32, 205, 300, lv_color_make(255, 255, 255));
+        text("UP", &gen3_l32, 205, 52, lv_color_make(255, 160, 0));
+        text("12", &gen3_l16, 214, 40, lv_color_make(0, 200, 255));
+        text("3", &gen3_l16, 420, 224, lv_color_make(0, 200, 255));
+        text("6", &gen3_l16, 227, 420, lv_color_make(0, 200, 255));
+        text("9", &gen3_l16, 30, 224, lv_color_make(0, 200, 255));
+        text("62 km/h  Oil 96 C", &gen3_l16, 160, 250, lv_color_make(255, 255, 255));
+        text("Alex Rider  WhatsApp", &gen3_l16, 140, 275, lv_color_make(180, 180, 180));
+        text("88", &gen3_l32, 205, 300, lv_color_make(255, 255, 255));
         lv_obj_invalidate(scr);
         lv_refr_now(nullptr);
         save("pattern");
@@ -221,9 +224,9 @@ int main() {
     {
         auto idle = base(0);
         idle.navigation.state = NavState::Idle;
-        gen3_face_render(idle, 0, Gen2FaceOptions{});
+        gen3_face_render(idle, 0, Gen3FaceOptions{});
         for (std::uint64_t t = 100; t <= 300; t += 100) gen3_face_swipe(SwipeDirection::Up, t);  // Speed and RPM, Hybrid, Navigation
-        gen3_face_render(base(350), 350, Gen2FaceOptions{});
+        gen3_face_render(base(350), 350, Gen3FaceOptions{});
         gen3_face_swipe(SwipeDirection::Up, 360);  // Codes
         gen3_face_swipe(SwipeDirection::Up, 370);  // Telemetry
     }
@@ -412,7 +415,7 @@ int main() {
     shot("badge-navigation-2", light_on(331000), 331000);
     gen3_face_set_missed(10);
     shot("badge-navigation-9plus", base(331500), 331500);
-    gen3_face_swipe(SwipeDirection::Up, 340000);  // Codes (drawn by the gen2 face on the board; here only the badge shows)
+    gen3_face_swipe(SwipeDirection::Up, 340000);  // Codes (the gen3 Codes page, as in the Telemetry rotation)
     gen3_face_set_missed(1);
     shot("badge-codes-1", light_on(340500), 340500);
     gen3_face_set_missed(2);
@@ -633,9 +636,9 @@ int main() {
         {   // The route in base() must already be running: a route that starts on Telemetry would jump to Navigation.
             auto idle = base(t0);
             idle.navigation.state = NavState::Idle;
-            gen3_face_render(idle, t0, Gen2FaceOptions{});
+            gen3_face_render(idle, t0, Gen3FaceOptions{});
             for (int i = 0; i < 6 && gen3_face_mode() != gen3::Mode::Navigation; ++i) gen3_face_swipe(SwipeDirection::Up, t0 += 100);
-            gen3_face_render(base(t0 += 100), t0, Gen2FaceOptions{});  // the start, on Navigation: it stays
+            gen3_face_render(base(t0 += 100), t0, Gen3FaceOptions{});  // the start, on Navigation: it stays
         }
         for (int i = 0; i < 6 && gen3_face_mode() != gen3::Mode::Telemetry; ++i) gen3_face_swipe(SwipeDirection::Up, t0 += 500);
         t0 += 500;
@@ -650,9 +653,9 @@ int main() {
                 for (uint32_t i = 0; i < lv_obj_get_child_cnt(lv_scr_act()); ++i) v.push_back(lv_obj_get_child(lv_scr_act(), i));
                 return v;
             };
-            gen3_face_render(light_on(t0 + 3000), t0 + 3000, Gen2FaceOptions{});
+            gen3_face_render(light_on(t0 + 3000), t0 + 3000, Gen3FaceOptions{});
             const auto before = children();
-            gen3_face_render(light_on(t0 + 4000), t0 + 4000, Gen2FaceOptions{});
+            gen3_face_render(light_on(t0 + 4000), t0 + 4000, Gen3FaceOptions{});
             std::printf("telemetry-timer-in-place objects=%zu same=%d\n", before.size(), int(before == children()));
         }
         shot("telemetry-health-5s", light_on(t0 + 5000), t0 + 5000);
@@ -697,7 +700,7 @@ int main() {
         // page leaves the rotation; each scene starts a fresh dwell on a live frame first, then loses the adapter.
         for (int page = 0; page < 3; ++page) {
             const std::uint64_t t1 = t0 + 50000 + std::uint64_t(page) * 100000;
-            gen3_face_render(base(t1), t1, Gen2FaceOptions{});  // live again: codes present
+            gen3_face_render(base(t1), t1, Gen3FaceOptions{});  // live again: codes present
             gen3_face_swipe(SwipeDirection::Down, t1);
             gen3_face_swipe(SwipeDirection::Up, t1);
             auto e = base(t1 + std::uint64_t(page) * 10000 + 1000);
@@ -708,7 +711,7 @@ int main() {
         // Manual paging pauses the rotation: the timer shows the track alone.
         {
             const std::uint64_t t2 = t0 + 400000;
-            gen3_face_render(base(t2), t2, Gen2FaceOptions{});
+            gen3_face_render(base(t2), t2, Gen3FaceOptions{});
             gen3_face_swipe(SwipeDirection::Down, t2);
             gen3_face_swipe(SwipeDirection::Up, t2);
             gen3_face_swipe(SwipeDirection::Left, t2 + 1000);
@@ -723,6 +726,41 @@ int main() {
         maint_screen_create();
         lv_obj_invalidate(scr);
         lv_refr_now(nullptr);
+        lv_obj_update_layout(scr);
+        // The same check the face scenes get, over the screen's own objects: the QR box, the title and the info text. A label
+        // is measured by its text (the info label is a 300 px wide box with centred lines), not by its box.
+        auto bounds = [](lv_obj_t *obj) {
+            lv_area_t area;
+            lv_obj_get_coords(obj, &area);
+            if (lv_obj_check_type(obj, &lv_label_class)) {
+                lv_point_t text_size;
+                lv_txt_get_size(&text_size, lv_label_get_text(obj), lv_obj_get_style_text_font(obj, 0), 0, 0, lv_obj_get_width(obj),
+                                LV_TEXT_FLAG_NONE);
+                const int mid = (area.x1 + area.x2) / 2;
+                area.x1 = lv_coord_t(mid - text_size.x / 2);
+                area.x2 = lv_coord_t(mid + (text_size.x + 1) / 2 - 1);
+                area.y2 = lv_coord_t(area.y1 + text_size.y - 1);
+            }
+            return area;
+        };
+        unsigned conflicts = 0;
+        for (uint32_t i = 0; i < lv_obj_get_child_cnt(scr); ++i) {
+            lv_obj_t *a = lv_obj_get_child(scr, i);
+            if (lv_obj_has_flag(a, LV_OBJ_FLAG_HIDDEN)) continue;
+            const lv_area_t ar = bounds(a);
+            if (!gen2::inside_content_circle({ar.x1, ar.y1, ar.x2, ar.y2})) {
+                std::printf("  maintenance object %u outside the circle: x %d..%d y %d..%d\n", unsigned(i), int(ar.x1), int(ar.x2),
+                            int(ar.y1), int(ar.y2));
+                ++conflicts;
+            }
+            for (uint32_t j = i + 1; j < lv_obj_get_child_cnt(scr); ++j) {
+                lv_obj_t *b = lv_obj_get_child(scr, j);
+                if (lv_obj_has_flag(b, LV_OBJ_FLAG_HIDDEN)) continue;
+                const lv_area_t br = bounds(b);
+                conflicts += gen2::overlap({ar.x1, ar.y1, ar.x2, ar.y2}, {br.x1, br.y1, br.x2, br.y2});
+            }
+        }
+        std::printf("maintenance-qr layout_conflicts=%u\n", conflicts);
         save("maintenance-qr");
     }
     return 0;

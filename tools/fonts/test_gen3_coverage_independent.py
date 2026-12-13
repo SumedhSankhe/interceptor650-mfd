@@ -4,7 +4,7 @@ Reads only the committed generated fonts (the lv_font_conv "Opts: --symbols=" li
 table of gen3_text.hpp, and compares them with the output alphabet of every formatter gen3_face.cpp feeds to each
 font. The alphabets below were derived by reading the formatters, not by running the converter:
 
-  gen3_l30   clock: gen2_face_clock_text = display_clock text + optional " AM"/" PM" ("--:--" placeholder, ASCII '-')
+  gen3_l30   clock: gen3_clock_text = display_clock text + optional " AM"/" PM" ("--:--" placeholder, ASCII '-')
   gen3_l64   tile values: temperature_value / battery_value (display_value "%.0f" / "%.1f": digits, '.', and an ASCII
              '-' for a negative number), rpm_value, speed_value, param_value ("%.0f", "%.1f" which is signed for
              ignition advance, signed_percent_text with U+2212 and '+'), ride_time_text ("m:ss", "1h04"), dash U+2014
@@ -27,7 +27,7 @@ DIGITS = "0123456789"
 
 def font_symbols(name):
     text = (MAIN / f"{name}.c").read_text(encoding="utf-8")
-    match = re.search(r"Opts:.*?--symbols=(.*?) --no-compress", text)
+    match = re.search(r"Opts:.*?--symbols=(.*?)(?: --no-compress)? --lv-include", text)
     assert match, f"{name}.c has no --symbols= option"
     return set(match.group(1))
 
@@ -67,7 +67,7 @@ class GlyphCoverage(unittest.TestCase):
         self.assert_covers("gen3_l30", PLACEHOLDER_CLOCK, "the --:-- placeholder")
 
     def test_clock_has_no_dash_or_other_glyph(self):
-        # gen2_face_clock_text never returns the em dash, but record it: a zone/offset suffix would need more.
+        # gen3_clock_text never returns the em dash, but record it: a zone/offset suffix would need more.
         self.assertTrue(set("0123456789:- AMP") <= font_symbols("gen3_l30"))
 
     def test_tile_values_l56_unsigned(self):
