@@ -35,6 +35,20 @@ Measured with the owner's iPhone on `083b224`: from Slowest at 1995 ms, latency 
 - **Late and phone-started updates are credited:** an update whose values match a state's candidate counts as that state, so the board does not ask again for what the link already has (`speed_phone ... credited=<state>`).
 - **Key on starts the wake:** the ECU starting to answer counts as the engine starting, so the request goes out before the first RPM; with no RPM, the 45 s hold returns the link to Slowest.
 
+### Bench results of the fix (2026-12-12 night, agent, owner's iPhone, PC Vgate simulator as key on)
+
+All builds `live-alerts` from branch `claude/link-speed-wake`, flashed app-only to `ota_2`, digest verified, `otadata` unchanged. Serial logs private.
+
+| Build | What changed | Wake to Slow (request to applied) |
+|---|---|---|
+| `083b224` (main) | as merged | 21.0 s, counted as refused, then retries and one collision |
+| `15938ae` | Slowest 990-1005 ms, latency 4 | 21.4 s; four of five requests collided (554) |
+| `9917b2b` | latency 0, collision retried after 2 s | every link-layer request collided, nine in a row, no wake |
+| `58a2a91` | retry over L2CAP | collision, then L2CAP accepted in 1.3 s, applied 9.6 s after it was sent; 19.5 s from key on |
+| `41b7c7c` | any request for a shorter interval goes over L2CAP; key on noted when the adapter link is ready | **9.0 s**, first request |
+
+Requests to a slower setting mostly went through over the link layer in 0.4 to 3.6 s; one (300 to 1005 ms on `41b7c7c`) collided and the L2CAP retry applied in 3.9 s. In the last run the request went out 4.9 s after key on only because Slowest had been accepted 5.1 s earlier (the 10 s dwell); on a bike parked longer than that it goes out at key on. After a restart the iPhone once rejoined at the old 1005 ms, which is why the rule is "shorter than now" rather than "from Slowest". No panic or reset in any run. Not verified: a ride; how iOS handles L2CAP requests over hours; the engine-on wake while the RE app is navigating (Fast).
+
 ## Item 5: supervision timeout
 
 The 720 ms timeout is outside Apple's 6 to 18 s. Every state above requests 6 s or 18 s, so the timeout is in range in all three. Cost: the controller notices a vanished phone after 6 s instead of 0.72 s. The face does not depend on that: navigation goes stale 3 s after the last frame.
