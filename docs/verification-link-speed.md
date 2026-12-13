@@ -45,7 +45,7 @@ A request counts as accepted only when the link then sits inside it (interval in
 |---|---|
 | `firmware/test/link_speed_test.cpp` (Apple rules, table entries, NimBLE unit conversion, the three states and their timing, the hold, a stop at a light, refusals and the fallback, a "success" with other values, no answer, send error, reconnect) | PASS, 2026-12-12, g++ 13 in the build image, `-std=c++17 -Wall -Wextra -Werror -pedantic` |
 | `firmware/build.sh live-alerts` | PASS, builds with `MFD_LINK_SPEED`; sizes in [verification-night-ride-build-2026-12-12.md](verification-night-ride-build-2026-12-12.md) |
-| On the board, with an iPhone | **Not run** |
+| On the board, with an iPhone | PASS in part, 2026-12-12 night: Slow and Slowest granted by the owner's iPhone; waking from Slowest took about 21 s and was not credited as the board's own answer (retry, one HCI 0x2A collision); Fast not tried with the iPhone ([board check](verification-night-ride-build-2026-12-12.md#board-check-2026-12-12-night-agent-owners-iphone-nearby)) |
 
 ## Not verified (everything on the board and on a ride)
 
