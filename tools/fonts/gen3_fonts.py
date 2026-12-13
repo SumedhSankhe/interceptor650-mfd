@@ -40,7 +40,7 @@ FONT_NAMES = {"l": "LiberationSans-Bold.ttf", "o": "Orbitron-Black.ttf"}
 _STRING = r'"((?:[^"\\]|\\.)*)"'
 # Sizes generated compressed: each saves at least 1,000 bytes of bitmap data (measured per font by generating it both
 # ways, docs/verification-image-cleanup.md); smaller savings are not worth the extra decode work on the LVGL task.
-COMPRESSED = frozenset({("l", 28), ("l", 32), ("l", 42), ("l", 44), ("l", 56), ("l", 64), ("l", 76), ("o", 40), ("o", 121)})
+COMPRESSED = frozenset({("l", 28), ("l", 32), ("l", 40), ("l", 42), ("l", 44), ("l", 56), ("l", 64), ("l", 76), ("o", 40), ("o", 121)})
 ASCII = "".join(chr(c) for c in range(0x20, 0x7F))
 
 

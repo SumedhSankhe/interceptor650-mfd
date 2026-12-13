@@ -38,7 +38,7 @@ class Gen3Fonts(unittest.TestCase):
             source = path.read_text(encoding="utf-8")
             declared |= set(re.findall(r"LV_FONT_DECLARE\((gen3_[lo]\d+)\)", source))
             self.assertNotRegex(source, r"\bgen2_\d+\b", path.name)
-            if path.name not in {"dashboard.cpp", "scanner.cpp"}:  # the earlier faces and the scanner bench: source only
+            if path.name != "dashboard.cpp":  # the earlier faces: source only
                 self.assertNotIn("lv_font_montserrat", source, path.name)
         self.assertTrue(declared <= generated, declared - generated)
         cmake = (MAIN / "CMakeLists.txt").read_text(encoding="utf-8")

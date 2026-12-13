@@ -166,7 +166,7 @@ ANCS mem t_us=<n> phase=<token> free_int=<B> largest_int=<B> min_int=<B> free_ps
 
 ## Identifier scanner (#130, local only)
 
-`firmware/build.sh scanner` is `live` plus `-DMFD_SCANNER=ON`: the adapter link is owned by a read-only UDS service 0x22 identifier scan (`scanner.cpp`) instead of the OBD acquisition. It is not in `all` or CI. It lives in the `ota_0` slot of the OTA partition table (`partitions.csv`: `live` stays at 0x10000, `nvs` unchanged); the console commands `scanner` (in `live`) and `live` (in the scanner) switch the boot slot. Design, flash steps and log format: [docs/research/did-scanner.md](../../docs/research/did-scanner.md). The partition table needs one full USB flash to adopt.
+`firmware/build.sh scanner` is `live` plus `-DMFD_SCANNER=ON`: the adapter link is owned by a read-only UDS service 0x22 identifier scan (`scanner.cpp`) instead of the OBD acquisition. It is not in `all` or CI. It lives in the `ota_0` slot of the OTA partition table (`partitions.csv`: `live` stays at 0x10000, `nvs` unchanged); the console commands `scanner` (in `live`) and `live` (in the scanner) switch the boot slot. Design, flash steps and log format: [docs/research/did-scanner.md](../../docs/research/did-scanner.md). The partition table needs one full USB flash to adopt. Since the 2026-12-13 image cleanup it builds with its own layer `sdkconfig.scanner.defaults` (the bar widget, which the bike images keep off) and its own 40 px font `gen3_l40` (linked only here). Owner, 2026-12-13: it stays off the board and is built only when the owner wants to scan all the codes.
 
 ## Motion sensor capture (#150, local only)
 

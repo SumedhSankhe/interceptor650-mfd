@@ -1,0 +1,3 @@
+# The #130 identifier scanner image only (local only, never on the board unless the owner wants to scan all the codes):
+# its status page draws a progress bar. The bike images keep the widget off (sdkconfig.defaults, image cleanup 2026-12-13).
+CONFIG_LV_USE_BAR=y

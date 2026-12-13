@@ -266,6 +266,8 @@ if(MFD_OBD_PHONE)
     # Local-only variant `scanner`, flashed to the ota_0 slot; never a release image.
     if(MFD_SCANNER)
         set(mfd_obd_glue scanner.cpp)
+        # The status page's 40 px banner font: in this image only (the bike images do not link it).
+        target_sources(${COMPONENT_LIB} PRIVATE "gen3_l40.c")
         target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_SCANNER=1)
     else()
         set(mfd_obd_glue obd_bench.cpp)

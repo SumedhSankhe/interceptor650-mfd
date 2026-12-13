@@ -89,11 +89,14 @@
 // Sizes that draw printable ASCII (U+0020..U+007E) whole: the maintenance screen and its hint (22 and 16 px; its text is
 // built at run time and is ASCII), the phone alert sender names (28 and 32 px; the ANCS client cleans them to printable
 // ASCII, phone_alert_text.h) and, at 16 px, the missed-call badge count. The 16 px font is also the LVGL default font.
+//
+// 40 px is the identifier scanner's banner (scanner.cpp, local-only `scanner` variant): gen3_l40.c is compiled only into that image.
 #define MFD_GEN3_ASCII(X) \
     X(L, 16) \
     X(L, 22) \
     X(L, 28) \
-    X(L, 32)
+    X(L, 32) \
+    X(L, 40)
 
 namespace mfd::gen3::text {
 #define MFD_GEN3_DEFINE_TEXT(id, family, size, s) inline constexpr char id[] = s;
