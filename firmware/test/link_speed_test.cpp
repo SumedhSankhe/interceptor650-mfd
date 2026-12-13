@@ -208,6 +208,16 @@ void check_key_on_wakes() {
     // Key on: the ECU answers, RPM still 0. Slow is asked for at once, before the engine starts, over L2CAP.
     auto r = l.tick(300 * s, in_at(false, true, 1995));
     assert(r && r->speed == Speed::Slow && r->via_l2cap);
+    // A slower setting than now goes over the link layer (it went through on the bench), the same from an unknown interval.
+    LinkSpeed f;
+    assert(!f.tick(0, in_at(true, true, 30)));
+    const auto rs = f.tick(10 * s, in_at(true, true, 30));
+    assert(rs && rs->speed == Speed::Slow && !rs->via_l2cap);
+    // A new link that comes back at 1005 ms (the iPhone kept the old value after a restart): the first request is a wake.
+    LinkSpeed g;
+    assert(!g.tick(0, in_at(true, true, 1005)));
+    const auto rw = g.tick(10 * s, in_at(true, true, 1005));
+    assert(rw && rw->speed == Speed::Slow && rw->via_l2cap);
     assert(l.on_result(320 * s, true, actual_of(slow_candidates[0])));
     // The engine never starts: back to Slowest when the hold runs out (45 s after key on), not before.
     assert(!l.tick(340 * s, in_at(false, true, 300)));
@@ -224,7 +234,7 @@ void check_collision_retried() {
     assert(!l.tick(0, in_at(false, false, 30)));
     assert(settle(l, 45 * s, in_at(false, false, 30)) == Speed::Slowest);
     auto r = l.tick(100 * s, in_at(true, true, 1005));
-    assert(r && r->speed == Speed::Slow && r->attempt == 0 && r->via_l2cap);  // a wake from Slowest goes over L2CAP
+    assert(r && r->speed == Speed::Slow && r->attempt == 0 && r->via_l2cap);  // faster than now (1005 ms): L2CAP
     l.on_collision(107 * s);
     assert(!l.pending());
     assert(!l.tick(108 * s, in_at(true, true, 1005)));  // waiting 2 s
