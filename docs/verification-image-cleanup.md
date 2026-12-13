@@ -88,3 +88,17 @@ A separate commit at the end of the branch, kept only after the owner sees the a
 - **Size.** Asset 1,078,842 B to 1,015,082 B (−63,760 B, 5.9 %). Clean-tree builds with the trial: `live` 2,465,872 B (−63,760; 679,856 B spare), `live-alerts` 2,556,000 B (−63,760; 589,728 B spare).
 - **Other iteration counts** (same frames): 5 iterations 1,016,310 B, 15 iterations 1,015,560 B, 60 iterations 1,015,082 B. Per-frame xz and whole-stream xz were measured offline by the audit (935,932 B and 803,008 B) but need a decoder that is not built.
 - **Decode time.** Host `zlib` inflates both versions of all 150 frames in about the same time (9 ms a pass, indicative only). Not measured on the board: the animation's frame pacing and hand-off.
+
+## Trial T-B: 4-bit alpha for every gen3 icon
+
+A separate commit at the end of the branch (after T-A), kept only after the owner sees the icons on the board. Drop the commit to return to 8-bit masks.
+
+- **What.** `tools/icons/gen3_icons.py` now writes every icon and logo mask as `LV_IMG_CF_ALPHA_4BIT` (16 opacity levels, two pixels a byte; level v is opacity v × 255 / 15). Before, only the four call handsets were 4-bit (the earlier stage kept the rest at 8 bits so their renders stayed byte-stable). The drawings are unchanged: the script renders the same SVGs with headless Edge at the same pixel sizes, and with the depth set back to 8 it reproduces the committed `gen3_icons.c` byte for byte (checked before the change). Only the edge shading drops from 256 to 16 levels. The WhatsApp mask keeps its one shared colour constant.
+- **Size.** Mask data 73,647 B to 40,645 B (−33,002 B; 28 icons and logo sizes).
+- **Look.** The same renders as above, redone with the 4-bit icons (not committed): 101 of the 134 pictures differ from the 8-bit ones, by at most 9 of 255 in any colour channel, around icon edges only; every layout check is unchanged.
+- **Image size** (clean-tree build on top of T-A): `live` 2,452,496 B (−13,376 against T-A; 693,232 B spare), `live-alerts` 2,523,456 B (−32,544; 622,272 B spare). Less in `live` because it carries fewer icons than `live-alerts` (the alert and call icons are linked only there).
+
+| Image | Baseline | Firm changes | + T-A | + T-B | Spare after T-B |
+|---|---|---|---|---|---|
+| `live` | 2,984,944 | 2,529,632 | 2,465,872 | 2,452,496 | 693,232 |
+| `live-alerts` | 3,139,040 | 2,619,760 | 2,556,000 | 2,523,456 | 622,272 |
