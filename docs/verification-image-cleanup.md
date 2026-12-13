@@ -112,4 +112,5 @@ Raw readings from the session that flashed the board; the owner's words are quot
 - **Startup animation (T-A).** The owner restarted the board: "animation looks fine". **T-A is kept.**
 - **BLE link and Codes mode.** With `tools/obd/vgate_sim.py --stored P0133,P0171 --pending P0300 --mil-on` (synthetic codes), the board linked over BLE (1M PHY, Bluetooth 5 off, platform `-Os`) and polled normally (`0101`/`03`/`07` and the PID cycle, replies in about 50 ms). Owner: Codes mode on the gen3 page and the lamp "look good".
 - **Icons (T-B).** "the icons look good". **T-B is kept.**
-- **Still untested:** maintenance mode with an iPhone join and a download (IPv6 off); the iPhone BLE link on this image; Wi-Fi speed at `-Os`; the compressed-font draw cost on Speed/RPM.
+- **Maintenance mode.** Owner, same ota_2 image: "maintenance works, download completed". The iPhone joined `MFD-MAINT` with IPv6 off, the page loaded and a download completed. No speed was measured. The owner did not comment on the maintenance title's position (its line box has the 5 px rim overshoot noted above).
+- **Still untested:** the iPhone BLE link on this image; Wi-Fi download speed at `-Os`; the compressed-font draw cost on Speed/RPM.
