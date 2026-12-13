@@ -23,7 +23,7 @@ The warning light (MIL) and stored-code count (`0101`), the fuel system loop (`0
 | Hybrid | On the rule above oil and battery, icon only; the rule parts around it. | — |
 
 - **Lamp states.** On: engine icon in the alert colour, then the count (none when the count is 0). Off: nothing drawn. Unknown (not read on this link, stale, failed poll, unsupported, or no engine data): the icon in the secondary colour with a dash. A stale value is never shown as on or off.
-- **Loop.** Single-bit J1979 values have their own text; the two fault values use the alert colour. Any other value shows `LOOP ?` and the raw byte (the bike's `21` shows `LOOP ? 21`). Not read or stale: `LOOP —`.
+- **Loop.** Single-bit J1979 values have their own text; the two fault values use the alert colour. Three values the bike sends have their own text as **inferences** from the 2026-12-12 ride (2026-12-12, [night-ride build](verification-night-ride-build-2026-12-12.md#3-fuel-system-0103-wording), wording proposed, the owner's call): `44` `LOOP DECEL`, `21` `LOOP START`, `65` `LOOP STOPPED`. Any other value shows `LOOP ?` and the raw byte (`20` shows `LOOP ? 20`). Not read or stale: `LOOP —`.
 - **Codes.** Shown only while the summary is Present and the ECU data is trusted. Up to three, each with its service (STORED, PENDING, PERMANENT), then `+N MORE`. "No codes" (all three services read and empty) shows nothing, like not read; the log line tells them apart.
 - **Labels.** Every new word is in `firmware/include/mfd/gen3_text.hpp` (`loop_*`, `codes_*`). All are placeholders.
 - **Gestures.** None added. The Codes page reaches the rider through the rotation, so no swipe is needed.

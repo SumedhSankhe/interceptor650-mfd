@@ -209,6 +209,8 @@ The owner authorized implementing gen3 on 2026-12-03, in reviewed PRs on top of 
 
 - **Bike status (2026-12-10, proposed in a PR, not merged).** The warning light, the fuel system loop and the trouble codes are drawn on the gen3 face: a lamp in each mode's free space, the loop on the Tuning page and a Codes page in the Telemetry rotation while codes exist. This revisits "left out of the rotation" above at the owner's request. Placement, states and off-board renders: [verification-bike-status.md](../verification-bike-status.md) and `mfd-hmi-gen3/bike-status/`.
 
+- **Night-ride changes (owner, 2026-12-12, in a pull request, not merged).** After the 69.6 min night ride: (1) the main distance and the bottom line show the unit the RE app sends (`0.4 mi`, feet rounded to 10 ft) instead of the board's conversion of metres; (2) roundabouts get a new icon ("option B": ring, entry stem and a short exit arrow, drawn from arcs and lines, exit direction guessed from the exit number until proper exit numbering exists) and Hybrid is relaid out: the icon fills the left area from under the clock to the rule, the exit number sits in the pocket left of the stem with a small EXIT label, the distance stays in a fixed place; Navigation keeps its layout with the new icon; (3) the bike's `0103` values `44`, `21` and `65` get their own short loop texts as inferences. Details, renders and the unverified list: [verification-night-ride-build-2026-12-12.md](../verification-night-ride-build-2026-12-12.md) and `mfd-hmi-gen3/night-ride-2026-12-12/`.
+
 Firmware today implements the gen2 record. Implementing gen3 is a feature change, and the hardware-validation freeze applies until the owner lifts it.
 
 ## Not established

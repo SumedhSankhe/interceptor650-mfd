@@ -352,7 +352,45 @@ void check_extras() {
     assert(t.translate(near.data(), near.size()) && t.sequence() == 2);
 }
 
+// Distances in the app's own unit (owner decision 2026-12-12). Frames are those of the 2026-12-12 night ride (LOG00074):
+// roundabout exit 2 at 262 ft, bottom 00 05 03 = 0.5 mi remaining; exit 1 at 196 ft, bottom 00 04 03; exit 2 at 295 ft,
+// bottom 00 2A 03 = 4.2 mi.
+void check_app_units() {
+    auto extras_of = [](std::uint8_t icon, std::uint16_t distance, std::uint8_t unit, std::uint8_t b6, std::uint8_t next,
+                        std::uint8_t b11, std::uint8_t b12, std::uint8_t b13) {
+        const auto f = with_crc({0x10, 0x45, icon, std::uint8_t(distance >> 8), std::uint8_t(distance & 0xFF), unit, b6, next,
+                                 0x00, 0x00, 0x12, b11, b12, b13});
+        return pod::extras_from(*pod::split_navigation(f.data(), f.size()));
+    };
+    const auto a = extras_of(0x33, 262, 0x04, 0x01, 0x15, 0x00, 0x05, 0x03);
+    assert(a.distance.unit == pod::AppUnit::Feet && a.distance.count == 262 && pod::app_distance_text(a.distance) == "260 ft");
+    assert(a.remaining.unit == pod::AppUnit::MilesTenths && pod::app_distance_text(a.remaining) == "0.5 mi");
+    const auto b = extras_of(0x32, 196, 0x04, 0x11, 0x15, 0x00, 0x04, 0x03);
+    assert(pod::app_distance_text(b.distance) == "200 ft" && pod::app_distance_text(b.remaining) == "0.4 mi");
+    const auto c = extras_of(0x33, 295, 0x04, 0x01, 0x14, 0x00, 0x2A, 0x03);
+    assert(pod::app_distance_text(c.distance) == "300 ft" && pod::app_distance_text(c.remaining) == "4.2 mi");
+    // Miles as tenths: 0.4 mi is "0.4 mi", never 2110 ft; the larger counts keep one decimal below 100 mi.
+    assert(pod::app_distance_text({4, pod::AppUnit::MilesTenths}) == "0.4 mi");
+    assert(pod::app_distance_text({1, pod::AppUnit::MilesTenths}) == "0.1 mi");
+    assert(pod::app_distance_text({124, pod::AppUnit::MilesTenths}) == "12.4 mi");
+    assert(pod::app_distance_text({1000, pod::AppUnit::MilesTenths}) == "100 mi");
+    // Feet: the measured steps 492, 459, 426 ... 33 and 0 round to 10 ft; below 10 ft exact.
+    const std::pair<unsigned, const char *> feet[] = {{492, "490 ft"}, {459, "460 ft"}, {426, "430 ft"}, {393, "390 ft"},
+                                                      {33, "30 ft"}, {10, "10 ft"}, {9, "9 ft"}, {0, "0 ft"}, {495, "500 ft"}};
+    for (const auto &[count, text] : feet) assert(pod::app_distance_text({std::uint16_t(count), pod::AppUnit::Feet}) == text);
+    // Metric units follow the same rule: metres as counted, km as tenths.
+    assert(pod::app_distance_text({950, pod::AppUnit::Metres}) == "950 m");
+    assert(pod::app_distance_text({12, pod::AppUnit::KmTenths}) == "1.2 km");
+    assert(pod::app_distance_text({1200, pod::AppUnit::KmTenths}) == "120 km");
+    // An unknown unit gives no text, so the caller keeps the board's own formatting.
+    assert(pod::app_distance_text({5, pod::AppUnit::Unknown}).empty());
+    assert(pod::app_unit_of(0x00) == pod::AppUnit::Unknown && pod::app_unit_of(0x05) == pod::AppUnit::Unknown);
+    // Every unit the translator accepts is one the formatter knows (no drift between the two tables).
+    for (const auto &u : pod::community_units) assert(pod::app_unit_of(u.unit) != pod::AppUnit::Unknown);
+}
+
 int main() {
+    check_app_units();
     check_crc();
     check_split();
     check_community_table();

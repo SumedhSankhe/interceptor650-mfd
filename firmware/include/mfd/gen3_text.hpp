@@ -49,6 +49,9 @@
     X(loop_open_load, L, 23, "OPEN LOOP LOAD") \
     X(loop_open_fault, L, 23, "OPEN LOOP FAULT") \
     X(loop_closed_fault, L, 23, "CLOSED LOOP FAULT") \
+    X(loop_decel, L, 23, "LOOP DECEL") \
+    X(loop_start, L, 23, "LOOP START") \
+    X(loop_key_on, L, 23, "LOOP STOPPED") \
     X(loop_undefined, L, 23, "LOOP ?") \
     X(loop_unavailable, L, 23, "LOOP —") \
     X(codes_stored, L, 19, "STORED") \

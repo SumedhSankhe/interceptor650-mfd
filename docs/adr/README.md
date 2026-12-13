@@ -390,3 +390,20 @@ Reading it: binary is about 3 to 4 times smaller than raw-count text, and the ga
 - Not yet verified: the direction and angle on the panel, touch directions, and the QR code of the maintenance screen scanned from the panel.
 
 **Gate:** owner acceptance before any merge to `main`. Before `live` turns it on: the picture checked level in the housing, swipes checked in all four directions, the refresh cost, startup animation and ribbon checked on the board, and the internal-heap low point read from a boot log.
+
+## ADR-022 — Phone link speed in three states, asked of the iPhone within Apple's rules
+
+**Status:** Proposed, pending owner. Option `MFD_LINK_SPEED`, on in `live-alerts` only; nothing has run on the board. Record: [verification-link-speed.md](../verification-link-speed.md).
+
+**Context:**
+- On the 2026-12-12 night ride the link stayed at 30 ms, latency 0, timeout 720 ms for 69.6 min, and iOS reported the Royal Enfield app at 20 % of the day's battery. The board is the peripheral and never requested anything else.
+- Apple's *Accessory Design Guidelines* R32 Update 1, section 57.6 limits what an accessory may ask (supervision timeout 6 to 18 s, interval and latency rules). iOS may reject a request and ignores the Peripheral Preferred Connection Parameters characteristic.
+
+**Decision (owner, 2026-12-12):** three states: Fast (engine running and the app navigating), Slow (engine running; alerts within about 1 s), Slowest (engine off for 45 s; the slowest Apple allows). The board sends connection parameter update requests, checks that the link then sits inside the request, falls back to a second candidate for Slowest, retries a refused state after 30 s, and logs every request and result. The supervision timeout is in Apple's range in every state (it was 720 ms).
+
+**Alternatives:** (a) one slower setting for the whole ride: cheaper to build, slower alerts and navigation when navigating. (b) Using the Peripheral Preferred Connection Parameters characteristic: ignored by iOS. (c) A companion app deciding: not available.
+
+**Consequences:** a 6 s detection time for a vanished phone instead of 0.72 s; navigation staleness (3 s) does not depend on it. The first ride must be read from the `speed_req` and `speed_res` lines to learn what iOS grants. The decision logic is portable and host-tested; the NimBLE side is a 1 s timer on the host task.
+
+**Gate:** owner acceptance, then one ride with the lines read back; until then `live` does not carry it.
+

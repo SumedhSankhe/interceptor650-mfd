@@ -342,6 +342,15 @@ if(MFD_PHONE_BATTERY)
     target_sources(${COMPONENT_LIB} PRIVATE phone_battery.c)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_PHONE_BATTERY=1)
 endif()
+if(MFD_LINK_SPEED)
+    # Phone link speed (owner, 2026-12-12; docs/verification-link-speed.md): connection parameter update requests to the
+    # iPhone in three states (engine running and navigating, engine running, engine off), within Apple's rules.
+    if(NOT MFD_OBD_PHONE OR NOT MFD_POD_LISTEN)
+        message(FATAL_ERROR "MFD_LINK_SPEED is an addition to the live image (MFD_OBD_PHONE and MFD_POD_LISTEN)")
+    endif()
+    target_sources(${COMPONENT_LIB} PRIVATE link_speed.cpp)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_LINK_SPEED=1)
+endif()
 if(MFD_POD_LISTEN)
     # Tripper pod stand-in for the official Royal Enfield app (navigation and clock on the phone link): part of
     # the `live` image since 2026-12-03 (owner); see firmware/waveshare/README.md.

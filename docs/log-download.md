@@ -199,6 +199,9 @@ I (123456) link: LINK src=obd ev=disconnect reason=0x208
 |---|---|---|---|
 | phone | `connected` | | the phone connected |
 | phone | `disconnect` | `reason=0x<hex>` or `reason=host_reset` | the link ended; `host_reset` is the BLE host being reset (no reason from the radio) |
+| phone | `speed_req` | `to=<fast|slow|slowest> attempt=<n> itvl_ms=<min>-<max> latency=<n> timeout_ms=<n> rc=<n>` | `live-alerts` (`MFD_LINK_SPEED`): the board asked the phone for new link timing ([record](verification-link-speed.md)); `rc` is the host's return code, 0 when sent |
+| phone | `speed_res` | `to=<state> ok=<0|1> status=<n> itvl_ms=<n> latency=<n> timeout_ms=<n>` | the result: `ok=1` only when the link now sits inside the request; the three numbers are what the link uses now |
+| phone | `speed_phone`, `speed_peer_req` | the same parameters | the phone changed the link on its own, or asked to (accepted) |
 | phone | other pod states (`adv`, `phone_service`, `pin_ok`, `pin_bad`, `phone_char`, `stale_callback`, `error`) | `detail=<text>` when there is one | the same states as the `POD state what=` lines. The PIN and the phone clock (`what=pin`, `what=time`) are never repeated |
 | obd | `connecting` | `rssi_dbm=<n> rc=<n>` | the adapter was found and a connect started |
 | obd | `connected` | | connected, GATT discovery follows (LINKSTAT state `linking`) |

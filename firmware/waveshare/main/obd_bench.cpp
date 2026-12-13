@@ -20,6 +20,9 @@
 #include "obd_bench.hpp"
 #include "i2c_bus.h"
 #include "link_log.h"
+#ifdef MFD_LINK_SPEED
+#include "link_speed.h"
+#endif
 
 #include <algorithm>
 #include <cinttypes>
@@ -93,6 +96,9 @@ void status_line() {
     app->publish();
     const auto snap = app->latest();
     xSemaphoreGive(app_lock);
+#ifdef MFD_LINK_SPEED
+    link_speed_note_engine(snap.engine == EngineState::Running);  // RPM > 0, fresh, ECU linked (engine_state)
+#endif
     for (auto m : {Metric::Rpm, Metric::Oil, Metric::Intake, Metric::Voltage})
         log_reading(metric_name(m), snap.telemetry[static_cast<unsigned>(m)]);
     log_reading("voltage_raw", snap.adapter_voltage_raw);

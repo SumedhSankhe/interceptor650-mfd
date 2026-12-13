@@ -76,16 +76,31 @@ void test_loop_values() {
     assert(classify_fuel_system(0x08) == Loop::OpenFault);
     assert(classify_fuel_system(0x10) == Loop::ClosedFault);
     // Every value with more than one bit, or a bit above 10, is undefined: never the nearest meaning.
+    // The three bike values seen on the rides (44, 21, 65) are inferred meanings with their own text.
     for (unsigned raw = 0; raw < 256; ++raw) {
         const bool defined = raw == 0 || raw == 1 || raw == 2 || raw == 4 || raw == 8 || raw == 16;
-        assert((classify_fuel_system(std::uint8_t(raw)) == Loop::Undefined) == !defined);
+        const bool inferred = raw == 0x44 || raw == 0x21 || raw == 0x65;
+        assert((classify_fuel_system(std::uint8_t(raw)) == Loop::Undefined) == !(defined || inferred));
     }
+    assert(classify_fuel_system(0x44) == Loop::Decel && classify_fuel_system(0x21) == Loop::Start &&
+           classify_fuel_system(0x65) == Loop::KeyOn);
     Stores s;
     assert(loop_text(loop_view(s.view(100).fuel, linked)) == "LOOP —");  // not read
-    // The bike's reply at the start of the 2026-12-10 ride: 21 00. Undefined, shown with its raw byte.
+    // The bike's reply at the start of the 2026-12-10 ride: 21 00. Inferred "start" (2026-12-12 ride), raw byte kept.
     assert(s.params.apply(event(0x03, {0x21, 0x00}, 1000), 1000));
     auto v = loop_view(s.view(1000).fuel, linked);
-    assert(v.loop == Loop::Undefined && v.raw == 0x21 && loop_text(v) == "LOOP ? 21" && !loop_fault(v.loop));
+    assert(v.loop == Loop::Start && v.raw == 0x21 && loop_text(v) == "LOOP START" && !loop_fault(v.loop));
+    // 44 (engine braking) and 65 (key on, engine off), inferred; 20 and 40 stay undefined with the raw byte.
+    assert(s.params.apply(event(0x03, {0x44, 0x00}, 1500), 1500));
+    v = loop_view(s.view(1500).fuel, linked);
+    assert(v.loop == Loop::Decel && loop_text(v) == "LOOP DECEL" && !loop_fault(v.loop));
+    assert(s.params.apply(event(0x03, {0x65, 0x00}, 1600), 1600));
+    v = loop_view(s.view(1600).fuel, linked);
+    assert(v.loop == Loop::KeyOn && loop_text(v) == "LOOP STOPPED" && !loop_fault(v.loop));
+    assert(s.params.apply(event(0x03, {0x20, 0x00}, 1700), 1700));
+    assert(loop_text(loop_view(s.view(1700).fuel, linked)) == "LOOP ? 20");
+    assert(s.params.apply(event(0x03, {0x40, 0x00}, 1800), 1800));
+    assert(loop_text(loop_view(s.view(1800).fuel, linked)) == "LOOP ? 40");
     assert(s.params.apply(event(0x03, {0x02, 0x00}, 2000), 2000));
     assert(loop_text(loop_view(s.view(2000).fuel, linked)) == "CLOSED LOOP");
     assert(s.params.apply(event(0x03, {0x08, 0x00}, 3000), 3000));
@@ -151,7 +166,7 @@ void test_log_line() {
     assert(s.params.apply(event(0x03, {0x21, 0x00}, 1000), 1000));
     assert(s.dtcs.apply(read(obd::DtcMode::Stored, obd::DtcStatus::Ok, 1000, {"P0133", "P0171"}), 1000));
     format_status(s.view(1000), linked, line, sizeof line);
-    assert(std::string(line) == "mil=on why=none count=2 mil_q=valid loop=undefined loop_why=none loop_raw=2100 "
+    assert(std::string(line) == "mil=on why=none count=2 mil_q=valid loop=start loop_why=none loop_raw=2100 "
                                 "loop_q=valid codes=present total=2 list=P0133/stored,P0171/stored");
     // A short buffer is cut, never overrun.
     char small[24];

@@ -7,6 +7,9 @@
 #include "pod_nav.hpp"
 #include "mfd/pod_navigation.hpp"
 #include "esp_timer.h"
+#ifdef MFD_LINK_SPEED
+#include "link_speed.h"
+#endif
 #include <mutex>
 
 namespace {
@@ -38,6 +41,9 @@ extern "C" int pod_nav_frame(const uint8_t *frame, size_t size) {
             latest.valid = true;
             latest.extras = extras;
             latest.received_ms = now;
+#ifdef MFD_LINK_SPEED
+            link_speed_note_guidance();  // navigation is active while guidance frames arrive (mfd/link_speed.hpp)
+#endif
         }
     }
     const auto v1 = translator.translate(frame, size);

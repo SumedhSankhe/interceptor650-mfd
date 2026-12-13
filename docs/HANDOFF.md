@@ -46,6 +46,10 @@ To cut a release of `live`, follow the checklist in [releases](releases.md).
 - **USB fetch, 2026-12-08.** A failed transfer had a stray `MAINT healthy=1` line in place of one `SDB` line. A retry of the same file passed the CRC check; the check has since been dropped from `fetch.py`. See the [ride record](verification-ride-2026-12-08.md#usb-fetch-161-measured).
 - **One boot, one stem (ADR-019).** `LOGnnnnn.TXT` and any `LOGnnnnn.IMU` share the `boot_id` on the reset line. Time IMU samples at the measured rate (about 110.8 sets/s), not the header's `odr_hz=125` (owner, 2026-12-07: 110 is fine).
 
+## Night-ride build handoff (2026-12-12)
+
+State and the unverified list: [PROJECT_STATE](PROJECT_STATE.md#night-ride-build-2026-12-12-pr-open). The owner reviews the renders in `docs/research/mfd-hmi-gen3/night-ride-2026-12-12/` before any board work, approves the `0103` wording and the roundabout fallback, and flashes `live-alerts` into `ota_2` (never `ota_1`; factory holds release-tagged images only). After a ride with it, read the `LINK src=phone ev=speed_req` and `speed_res` lines to see what the iPhone granted ([record](verification-link-speed.md)). Do not merge without the owner.
+
 ## Wi-Fi maintenance handoff (#116)
 
 Merged as #149 (`c28155c`). The board now runs `live` from `5eba8c4` (#158), which includes it. State, decisions and the untested list: [PROJECT_STATE.md](PROJECT_STATE.md#wi-fi-maintenance-mode-116-merged-2026-12-06-pacific); full record: [verification-wifi-maintenance.md](verification-wifi-maintenance.md).
