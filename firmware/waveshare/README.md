@@ -131,6 +131,10 @@ ANCS mem t_us=<n> phase=<token> free_int=<B> largest_int=<B> min_int=<B> free_ps
 
 `firmware/build.sh live-alerts` is `live` plus `-DMFD_PHONE_ALERTS=ON`: the production ANCS client (`ancs_alerts.c`) and the gen3 face's message alerts for WhatsApp, iMessage and Teams ([design record](../../docs/research/phone-alerts.md)). It replaces the bench capture on the phone link, so the two options are not combined. The client starts by itself once the phone link is secured; there is no console command. Log lines start with `ALERTS` and never contain a sender name. The variant is local only (not in `all` or CI), and the option and the alert drawing are off in `live`. Flash the app only and keep `nvs` (the phone bond).
 
+## Phone link speed (`MFD_LINK_SPEED`, `live-alerts`)
+
+`-DMFD_LINK_SPEED=ON` (`link_speed.cpp`) asks the iPhone for slower connection parameters when the engine is not running or the RE app is not navigating, in three states within Apple's accessory rules, and logs every request and result as `LINK src=phone ev=speed_req|speed_res`. The decision logic is `firmware/include/mfd/link_speed.hpp` (host-tested). On in `live-alerts`, off in `live`; not run on the board. Record: [verification-link-speed.md](../../docs/verification-link-speed.md), [ADR-022](../../docs/adr/README.md).
+
 ## Phone battery logging (`MFD_PHONE_BATTERY`, `live-alerts`)
 
 `-DMFD_PHONE_BATTERY=ON` (`phone_battery.c`) logs the iPhone's battery percentage while the phone link is up: on every secured connection it finds Battery Level (0x2A19) in the phone's Battery Service, reads it once and subscribes to its notifications. Each reading is one line, `PHONEBATT level t_us=… pct=… src=read|notify raw=…`; setup steps are `PHONEBATT state …`. The phone offers no charging state (measured 2026-12-12). Nothing is shown on the display. It is on in `live-alerts` and off in `live`. Record: [verification-phone-battery.md](../../docs/verification-phone-battery.md).

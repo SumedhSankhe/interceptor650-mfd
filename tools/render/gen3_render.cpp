@@ -18,6 +18,13 @@ extern "C" void maint_screen_create(void);
 
 using namespace mfd;
 
+// The Royal Enfield app's extras (pod_nav.cpp on the board) are set by the roundabout scenes below.
+#ifdef MFD_POD_LISTEN
+#include "pod_nav.hpp"
+PodNavExtras g_extras;
+PodNavExtras pod_nav_extras() { return g_extras; }
+#endif
+
 // The gen2 face is not part of this render: the gen3 face uses it for the clock text, the theme and the Codes mode.
 std::string shown_clock = "10:42";  // one scene uses "00:00" (the digits are tabular: every HH:MM is as wide)
 std::string gen2_face_clock_text(const ApplicationSnapshot &) { return shown_clock; }
@@ -215,10 +222,14 @@ int main() {
         s.obd.monitor = MonitorView{};  // 0101 not read yet on this link
         shot("telemetry-riding-light-unknown", s, 6000);
     }
-    {
+    // The Tuning page's fuel system loop text (0103 byte A). 21, 44 and 65 are the bike's own values; their texts are
+    // INFERRED meanings (mfd/bike_status.hpp, docs/verification-ride-2026-12-12.md), 20 stays undefined with its raw byte.
+    for (const std::uint8_t raw : {0x21, 0x44, 0x65, 0x20, 0x02}) {
         auto s = base(11000);
-        s.obd.fuel = FuelSystemView{Quality::Valid, 0x21, 0x00};  // the bike's 2026-12-10 reply
-        shot("telemetry-tuning-loop-undefined", s, 11000);
+        s.obd.fuel = FuelSystemView{Quality::Valid, raw, 0x00};
+        char name[48];
+        std::snprintf(name, sizeof name, "telemetry-tuning-loop-%02x", unsigned(raw));
+        shot(name, s, 11000);
     }
     shot("telemetry-codes-light-on", light_on(16000), 16000);
     gen3_face_swipe(SwipeDirection::Up, 17000);
@@ -458,6 +469,51 @@ int main() {
         day_source.poll(face, 560000);
         shot("day-call-whatsapp", base(560500), 560500);
     }
+#ifdef MFD_POD_LISTEN
+    // The roundabout frames of the 2026-12-12 night ride (LOG00074, unit 4 = feet, remaining distance in tenths of a mile,
+    // bottom bytes 11-13), in Hybrid and then Navigation, as the face draws them. Rider state is SYNTHETIC (RPM 1800, oil
+    // 96, battery 13.9). `a` is exit 2 at 262 ft then right; `b` exit 2 at 32 ft; `c` exit 1 at 196 ft then right; `d` exit 1
+    // at 32 ft; `e` exit 2 at 295 ft then left; `f` exit 2 at 32 ft then left. Names: round-<mode>-<frame>.
+    {
+        struct F { const char *name; std::uint8_t icon; std::uint16_t dist; std::uint8_t b6, next; std::array<std::uint8_t, 3> bottom; };
+        const F frames[] = {
+            {"a-exit2-262ft", 0x33, 262, 0x01, 0x15, {0x00, 0x05, 0x03}}, {"b-exit2-32ft", 0x33, 32, 0x41, 0x15, {0x00, 0x04, 0x03}},
+            {"c-exit1-196ft", 0x32, 196, 0x11, 0x15, {0x00, 0x04, 0x03}}, {"d-exit1-32ft", 0x32, 32, 0x41, 0x15, {0x00, 0x04, 0x03}},
+            {"e-exit2-295ft", 0x33, 295, 0x01, 0x14, {0x00, 0x2a, 0x03}}, {"f-exit2-32ft", 0x33, 32, 0x41, 0x14, {0x00, 0x29, 0x03}},
+            // Not seen on the ride: exit 3, an exit with no number (the base icon) and exit 4, and the clockwise (left-hand
+            // traffic) icons, to check the guessed directions and the fallback.
+            {"g-exit3-262ft", 0x34, 262, 0x01, 0x15, {0x00, 0x05, 0x03}}, {"h-noexit-262ft", 0x31, 262, 0x01, 0x15, {0x00, 0x05, 0x03}},
+            {"i-exit4-262ft", 0x35, 262, 0x01, 0x15, {0x00, 0x05, 0x03}}, {"j-cw-exit1-262ft", 0x0B, 262, 0x01, 0x15, {0x00, 0x05, 0x03}},
+            {"k-cw-exit2-262ft", 0x0C, 262, 0x01, 0x15, {0x00, 0x05, 0x03}}, {"l-cw-exit3-262ft", 0x0D, 262, 0x01, 0x15, {0x00, 0x05, 0x03}},
+            // Wide distances (the longest text the roundabout row has to hold).
+            {"m-exit1-0.4mi", 0x32, 4, 0x01, 0x15, {0x00, 0x2a, 0x03}},
+        };
+        render_day = false;  // after the day palette scenes
+        std::uint64_t t = 1000000;  // later than every alert above, so none is on show
+        for (int pass = 0; pass < 2; ++pass) {
+            const gen3::Mode want = pass == 0 ? gen3::Mode::Hybrid : gen3::Mode::Navigation;
+            for (int i = 0; i < 6 && gen3_face_mode() != want; ++i) gen3_face_swipe(SwipeDirection::Up, t += 500);
+            for (const auto &f : frames) {
+                t += 2000;
+                pod::PodNavFields pf;
+                pf.b1 = 0x45, pf.icon = f.icon, pf.distance = f.dist, pf.unit = f.name[0] == 'm' ? 3 : 4, pf.b6 = f.b6,
+                pf.next_icon = f.next, pf.bottom = f.bottom;
+                g_extras.valid = true, g_extras.extras = pod::extras_from(pf), g_extras.received_ms = t;
+                auto s = base(t);
+                const auto *ic = pod::community_interpretation.icon(f.icon);
+                s.navigation.maneuver = ic->maneuver;
+                s.navigation.exit_number = ic->exit_number ? std::optional<std::uint8_t>(ic->exit_number) : std::nullopt;
+                const auto *unit = pod::community_interpretation.unit(pf.unit);
+                s.navigation.distance_m = std::uint32_t((std::uint64_t(f.dist) * unit->millimetres_num / unit->millimetres_den + 500) / 1000);
+                s.telemetry[unsigned(Metric::Rpm)] = reading(1800, t);
+                const std::string name = std::string("round-") + (pass == 0 ? "hybrid-" : "navigation-") + f.name;
+                shot(name.c_str(), s, t);
+            }
+        }
+        g_extras = PodNavExtras{};
+    }
+#endif
+
     // Maintenance mode status screen with its Wi-Fi QR code (last, so its refresh timer outlives nothing else).
     {
         lv_obj_t *scr = lv_obj_create(nullptr);

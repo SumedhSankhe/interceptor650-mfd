@@ -1,0 +1,227 @@
+#pragma once
+// Phone link speed (owner decision 2026-12-12, from the night ride): the board is the peripheral, so the iPhone picks the
+// connection parameters and the board can only ask for others. Measured on the ride (LOG00074): the link stayed at a
+// 30 ms interval, latency 0, supervision timeout 720 ms for 69.6 min, and iOS reported the Royal Enfield app at 20 % of the
+// day's battery. This header decides which parameters to ask for, in three states, and tracks each request. Portable:
+// no NimBLE, no clock of its own (the caller passes monotonic milliseconds). Read-only: it asks the phone's controller
+// for link timing, nothing on the bike.
+//
+// States (owner):
+//   Fast     engine running AND the RE app is navigating (guidance frames arriving): the current fast setting.
+//   Slow     engine running, no active navigation: slower, but a phone alert still reaches the board within about 1 s.
+//   Slowest  engine not running (RPM 0, no OBD link, or RPM stale): the slowest Apple allows. Entered only after the
+//            engine has been off for hold_ms (45 s, inside the owner's 30 to 60 s), so a stop at a light never flips it.
+//
+// Apple Accessory Design Guidelines R32 Update 1, section 57.6 (private copy, not in the repository), as summarised by the
+// owner: latency <= 30; supervision timeout 6 to 18 s; interval min >= 15 ms, max <= 2 s, both multiples of 15 ms; interval
+// max >= min + 15 ms (or both 15 ms); max x (latency + 1) <= 6 s; timeout > max x (latency + 1) x 3. iOS may reject a
+// request, and it ignores the Peripheral Preferred Connection Parameters characteristic, so the board sends connection
+// parameter update requests and checks the result. apple_valid() encodes those rules; the tests run every table entry
+// through it.
+//
+// Chosen values (decisions, not measurements; each is untested on an iPhone until the owner rides it):
+//   Fast     30 to 45 ms, latency 0, timeout 6 s. Apple needs max >= min + 15, so the request cannot pin exactly 30 ms;
+//            iOS picks within the range (the ride showed 30 ms). Timeout 6 s is Apple's minimum (was 720 ms).
+//   Slow     285 to 300 ms, latency 0, timeout 6 s. A phone alert is a notification (at most one interval), then the
+//            board's fetch is two more exchanges: about 3 intervals worst case, 0.9 s at 300 ms.
+//   Slowest  1980 to 1995 ms, latency 2, timeout 18 s: 1995 x 3 = 5985 ms <= 6 s, and 18 s > 3 x 5985 ms = 17.955 s.
+//            If iOS refuses latency 2, a second candidate keeps latency 0 with a 6 s timeout.
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+
+namespace mfd::link {
+enum class Speed : std::uint8_t { None, Fast, Slow, Slowest };
+
+inline const char *name(Speed s) {
+    constexpr const char *names[] = {"none", "fast", "slow", "slowest"};
+    return names[static_cast<unsigned>(s)];
+}
+
+// Connection parameters in milliseconds (NimBLE takes 1.25 ms and 10 ms units; every value here converts exactly).
+struct Params {
+    std::uint16_t itvl_min_ms = 0;
+    std::uint16_t itvl_max_ms = 0;
+    std::uint16_t latency = 0;
+    std::uint16_t timeout_ms = 0;
+    constexpr std::uint16_t itvl_min_units() const { return static_cast<std::uint16_t>(itvl_min_ms * 4u / 5u); }  // 1.25 ms
+    constexpr std::uint16_t itvl_max_units() const { return static_cast<std::uint16_t>(itvl_max_ms * 4u / 5u); }
+    constexpr std::uint16_t timeout_units() const { return static_cast<std::uint16_t>(timeout_ms / 10u); }       // 10 ms
+};
+
+// Apple ADG R32u1, section 57.6 (see above).
+constexpr bool apple_valid(const Params &p) {
+    const std::uint32_t worst = std::uint32_t{p.itvl_max_ms} * (p.latency + 1u);
+    return p.latency <= 30 && p.timeout_ms >= 6000 && p.timeout_ms <= 18000 && p.itvl_min_ms >= 15 &&
+           p.itvl_max_ms <= 2000 && p.itvl_min_ms % 15 == 0 && p.itvl_max_ms % 15 == 0 &&
+           (p.itvl_max_ms >= p.itvl_min_ms + 15u || (p.itvl_min_ms == 15 && p.itvl_max_ms == 15)) && worst <= 6000 &&
+           p.timeout_ms > worst * 3u;
+}
+
+// What the link actually uses, as the host reports it (interval in ms, from the 1.25 ms units).
+struct Actual {
+    std::uint32_t itvl_ms = 0;
+    std::uint16_t latency = 0;
+    std::uint32_t timeout_ms = 0;
+};
+
+// The phone accepted a request when the link now sits inside it: interval within the requested range, the requested
+// latency and the requested timeout. A "success" status with other values (iOS keeping its own) is a refusal.
+constexpr bool matches(const Params &req, const Actual &a) {
+    return a.itvl_ms >= req.itvl_min_ms && a.itvl_ms <= req.itvl_max_ms && a.latency == req.latency &&
+           a.timeout_ms == req.timeout_ms;
+}
+
+// Candidates per state, tried in order after a refusal.
+inline constexpr Params fast_candidates[] = {{30, 45, 0, 6000}};
+inline constexpr Params slow_candidates[] = {{285, 300, 0, 6000}};
+inline constexpr Params slowest_candidates[] = {{1980, 1995, 2, 18000}, {1980, 1995, 0, 6000}};
+
+constexpr const Params *candidates(Speed s, std::size_t &count) {
+    switch (s) {
+    case Speed::Fast: count = sizeof fast_candidates / sizeof fast_candidates[0]; return fast_candidates;
+    case Speed::Slow: count = sizeof slow_candidates / sizeof slow_candidates[0]; return slow_candidates;
+    case Speed::Slowest: count = sizeof slowest_candidates / sizeof slowest_candidates[0]; return slowest_candidates;
+    case Speed::None: break;
+    }
+    count = 0;
+    return nullptr;
+}
+
+struct Config {
+    std::uint64_t hold_ms = 45000;          // engine off this long before Slowest (owner: 30 to 60 s)
+    std::uint64_t nav_hold_ms = 15000;      // navigation counts as active until this long after the last guidance frame
+    std::uint64_t settle_ms = 10000;        // no request until the link has been up this long (pairing, discovery, ANCS setup)
+    std::uint64_t dwell_ms = 10000;         // no request sooner than this after the previous accepted one
+    std::uint64_t request_timeout_ms = 8000;// a request with no result by then counts as refused
+    std::uint64_t retry_ms = 30000;         // after every candidate of a state was refused, wait this long
+};
+
+struct Inputs {
+    bool connected = false;                         // the phone link is up
+    bool engine_running = false;                    // OBD RPM > 0 and fresh (EngineState::Running); anything else is false
+    std::optional<std::uint64_t> last_guidance_ms;  // the RE app's last guidance frame (not a phone-warning frame)
+};
+
+struct Request {
+    Speed speed = Speed::None;
+    Params params;
+    unsigned attempt = 0;  // 0 for the first candidate of the state
+};
+
+class LinkSpeed {
+public:
+    explicit LinkSpeed(Config config = {}) : cfg_(config) {}
+
+    // A phone link came up: the phone's own parameters are in use until a request is accepted.
+    void on_connect(std::uint64_t now_ms) {
+        connected_ = true;
+        connected_ms_ = now_ms;
+        engine_seen_ms_ = now_ms;  // the engine counts as on for the first hold_ms of a link, whatever the data say
+        applied_ = Speed::None;
+        pending_ = false;
+        attempt_ = 0;
+        failed_ = Speed::None;
+        accepted_ms_.reset();
+    }
+    void on_disconnect() {
+        connected_ = false;
+        applied_ = Speed::None;
+        pending_ = false;
+    }
+
+    // Engine on for link purposes: running now, or running within the last hold_ms.
+    bool engine_on(std::uint64_t now_ms, bool running) {
+        if (running) engine_seen_ms_ = now_ms;
+        return now_ms - engine_seen_ms_ < cfg_.hold_ms;
+    }
+    bool nav_active(std::uint64_t now_ms, const std::optional<std::uint64_t> &last) const {
+        return last && now_ms >= *last && now_ms - *last < cfg_.nav_hold_ms;
+    }
+    Speed desired(std::uint64_t now_ms, const Inputs &in) {
+        if (!engine_on(now_ms, in.engine_running)) return Speed::Slowest;
+        return nav_active(now_ms, in.last_guidance_ms) ? Speed::Fast : Speed::Slow;
+    }
+
+    // Called about once a second. Returns a request to send now, if any. Only one request is outstanding.
+    std::optional<Request> tick(std::uint64_t now_ms, const Inputs &in) {
+        if (!in.connected) {
+            if (connected_) on_disconnect();
+            return std::nullopt;
+        }
+        if (!connected_) on_connect(now_ms);
+        const Speed want = desired(now_ms, in);  // also advances the engine-off hold
+        if (pending_) {
+            if (now_ms - sent_ms_ < cfg_.request_timeout_ms) return std::nullopt;
+            fail(now_ms);  // no answer in time
+        }
+        if (now_ms - connected_ms_ < cfg_.settle_ms) return std::nullopt;
+        if (want == applied_) return std::nullopt;
+        if (want == failed_ && now_ms < retry_ms_) return std::nullopt;
+        if (accepted_ms_ && now_ms - *accepted_ms_ < cfg_.dwell_ms) return std::nullopt;
+        if (want != target_) attempt_ = 0;
+        std::size_t count = 0;
+        const Params *list = candidates(want, count);
+        if (!list || attempt_ >= count) return std::nullopt;
+        target_ = want;
+        pending_ = true;
+        sent_ms_ = now_ms;
+        return Request{want, list[attempt_], attempt_};
+    }
+
+    // The host's answer for the outstanding request: the status of the connection update event and the parameters in use
+    // now. Returns true when the request was accepted (the link sits inside it).
+    bool on_result(std::uint64_t now_ms, bool status_ok, const Actual &actual) {
+        if (!pending_) return false;
+        std::size_t count = 0;
+        const Params *list = candidates(target_, count);
+        const bool ok = status_ok && list && attempt_ < count && matches(list[attempt_], actual);
+        if (ok) {
+            pending_ = false;
+            applied_ = target_;
+            attempt_ = 0;
+            failed_ = Speed::None;
+            accepted_ms_ = now_ms;
+            return true;
+        }
+        fail(now_ms);
+        return false;
+    }
+    // The controller refused the request outright (the call returned an error).
+    void on_send_failed(std::uint64_t now_ms) {
+        if (pending_) fail(now_ms);
+    }
+
+    Speed applied() const { return applied_; }
+    Speed target() const { return target_; }
+    bool pending() const { return pending_; }
+    unsigned attempt() const { return attempt_; }
+    const Config &config() const { return cfg_; }
+
+private:
+    void fail(std::uint64_t now_ms) {
+        pending_ = false;
+        std::size_t count = 0;
+        candidates(target_, count);
+        if (++attempt_ >= count) {  // every candidate of this state was refused: wait before trying the state again
+            attempt_ = 0;
+            failed_ = target_;
+            retry_ms_ = now_ms + cfg_.retry_ms;
+        }
+    }
+
+    Config cfg_;
+    bool connected_ = false;
+    std::uint64_t connected_ms_ = 0;
+    std::uint64_t engine_seen_ms_ = 0;
+    Speed applied_ = Speed::None;
+    Speed target_ = Speed::None;
+    Speed failed_ = Speed::None;
+    bool pending_ = false;
+    unsigned attempt_ = 0;
+    std::uint64_t sent_ms_ = 0;
+    std::uint64_t retry_ms_ = 0;
+    std::optional<std::uint64_t> accepted_ms_;
+};
+} // namespace mfd::link

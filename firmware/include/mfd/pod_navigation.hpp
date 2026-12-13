@@ -22,6 +22,8 @@
 #include <cstdint>
 #include <limits>
 #include <optional>
+#include <string>
+#include <cstdio>
 
 namespace mfd::pod {
 inline constexpr std::size_t frame_size = 20;
@@ -196,6 +198,49 @@ inline constexpr std::uint8_t icon_no_mobile_data = 0x42, icon_phone_battery_low
 
 enum class PhoneWarning : std::uint8_t { None, NoMobileData, PhoneBatteryLow };
 
+// The unit the app sent a distance in (owner decision 2026-12-12: the face shows the app's own unit). Unit codes 1-4
+// are the community table above; Unknown is any other code, and then the board's own formatting applies.
+enum class AppUnit : std::uint8_t { Unknown, Metres, KmTenths, MilesTenths, Feet };
+inline constexpr AppUnit app_unit_of(std::uint8_t code) {
+    switch (code) {
+    case 0x01: return AppUnit::Metres;
+    case 0x02: return AppUnit::KmTenths;
+    case 0x03: return AppUnit::MilesTenths;
+    case 0x04: return AppUnit::Feet;
+    default: return AppUnit::Unknown;
+    }
+}
+
+// A distance as the app sent it: the raw count with its unit.
+struct AppDistance {
+    std::uint16_t count = 0;
+    AppUnit unit = AppUnit::Unknown;
+};
+
+// Text for an app distance, in the app's own unit. Measured on the 2026-12-12 night ride (LOG00074): miles come as
+// tenths ("0.4 mi") down to 0.1 mi, then feet from 492 ft in steps of about 33 ft (10 m). Feet are rounded to 10 ft
+// (492 -> "490 ft", 459 -> "460 ft") and shown exactly below 10 ft. Metres and tenths of km follow the same
+// pattern ("950 m", "1.2 km"). Returns an empty string for an unknown unit, so the caller keeps the board's formatting.
+inline std::string app_distance_text(const AppDistance &d) {
+    char text[24];
+    switch (d.unit) {
+    case AppUnit::Metres: std::snprintf(text, sizeof text, "%u m", unsigned(d.count)); break;
+    case AppUnit::KmTenths:
+        if (d.count < 1000) std::snprintf(text, sizeof text, "%u.%u km", unsigned(d.count / 10), unsigned(d.count % 10));
+        else std::snprintf(text, sizeof text, "%u km", unsigned(d.count / 10));
+        break;
+    case AppUnit::MilesTenths:
+        if (d.count < 1000) std::snprintf(text, sizeof text, "%u.%u mi", unsigned(d.count / 10), unsigned(d.count % 10));
+        else std::snprintf(text, sizeof text, "%u mi", unsigned(d.count / 10));
+        break;
+    case AppUnit::Feet:
+        std::snprintf(text, sizeof text, "%u ft", d.count < 10 ? unsigned(d.count) : unsigned((d.count + 5u) / 10u * 10u));
+        break;
+    case AppUnit::Unknown: return {};
+    }
+    return text;
+}
+
 struct Extras {
     std::optional<Maneuver> then;                 // byte 7: the maneuver after this one, when the app sends one
     std::uint8_t then_exit = 0;                   // its roundabout exit, 0 when none
@@ -203,6 +248,8 @@ struct Extras {
     std::optional<std::uint32_t> remaining_m;     // bytes 11-13: route distance remaining (ride record), in metres
     bool distance_missing = false;                // the main distance is a "none" marker (0xFF00 and up): draw a dash
     bool imperial = false;                        // the app sends miles or feet (units 3 and 4)
+    AppDistance distance;                         // bytes 3-5: the main distance as the app sent it (not a "none" marker)
+    AppDistance remaining;                        // bytes 11-13: the route distance remaining as the app sent it
     PhoneWarning warning = PhoneWarning::None;    // the frame is a phone warning, not guidance (hypothesis)
 };
 
@@ -230,6 +277,8 @@ inline Extras extras_from(const PodNavFields &f, const Interpretation &meaning =
     e.remaining_m = detail::to_metres(remaining, meaning.unit(f.bottom[2]));
     e.distance_missing = distance_is_none(f.distance);
     e.imperial = f.unit == 3 || f.unit == 4;
+    e.distance = {f.distance, app_unit_of(f.unit)};
+    e.remaining = {remaining, app_unit_of(f.bottom[2])};
     return e;
 }
 

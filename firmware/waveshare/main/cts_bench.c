@@ -64,6 +64,9 @@
 #ifdef MFD_PHONE_BATTERY
 #include "phone_battery.h"
 #endif
+#ifdef MFD_LINK_SPEED
+#include "link_speed.h"
+#endif
 #ifdef MFD_SD_CARD
 #include "sd_card.h"
 #endif
@@ -855,6 +858,9 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
 #ifdef MFD_PHONE_BATTERY
             phone_battery_on_connect(conn);
 #endif
+#ifdef MFD_LINK_SPEED
+            link_speed_on_connect(conn);
+#endif
             print_link("link=1");
             ble_npl_callout_reset(&auth_timer, ble_npl_time_ms_to_ticks32(AUTH_DEADLINE_MS));
             start_discovery();
@@ -885,6 +891,9 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
 #endif
 #ifdef MFD_PHONE_BATTERY
         phone_battery_on_disconnect();
+#endif
+#ifdef MFD_LINK_SPEED
+        link_speed_on_disconnect();
 #endif
         if (advertise)
             start_advertising(true);
@@ -955,7 +964,16 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
         break;
     case BLE_GAP_EVENT_CONN_UPDATE:
         print_link("updated=1");
+#ifdef MFD_LINK_SPEED
+        link_speed_on_update(event->conn_update.conn_handle, event->conn_update.status);
+#endif
         break;
+#ifdef MFD_LINK_SPEED
+    case BLE_GAP_EVENT_CONN_UPDATE_REQ:
+        // The phone asks for new parameters: logged, and accepted (returning 0 keeps the host default).
+        link_speed_on_update_req(event->conn_update_req.peer_params);
+        break;
+#endif
     default:
         break;
     }
@@ -1009,6 +1027,9 @@ static void on_reset(int reason) {
 #endif
 #ifdef MFD_PHONE_BATTERY
     phone_battery_on_disconnect();
+#endif
+#ifdef MFD_LINK_SPEED
+    link_speed_on_disconnect();
 #endif
 #ifdef ADV_GATE
     mfd_adv_gate_reset(&adv_gate); // every link and procedure ended; advertising restarts at the next sync
@@ -1394,6 +1415,9 @@ void cts_bench_start(void) {
 #endif
 #ifdef MFD_PHONE_BATTERY
     phone_battery_init();
+#endif
+#ifdef MFD_LINK_SPEED
+    link_speed_init();
 #endif
     nimble_port_freertos_init(host_task);
     ble_ready = true;

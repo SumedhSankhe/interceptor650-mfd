@@ -15,8 +15,14 @@
 // Fuel system loop (fuel system 1, byte A of 0103; byte B is logged only). SAE J1979 defines single-bit values:
 //   00 motor off (in the public summaries; not in every decoder), 01 open loop, insufficient engine temperature,
 //   02 closed loop, 04 open loop, engine load or fuel cut, 08 open loop, system failure, 10 closed loop, feedback
-//   fault. Every other value is Undefined: shown as such with its raw byte, never mapped to the nearest meaning. The
-//   bike sent 21 (01 plus the undefined bit 20) at the start of a ride on 2026-12-10; no public source defines it.
+//   fault. Every other value is Undefined: shown as such with its raw byte, never mapped to the nearest meaning, EXCEPT
+//   the three the bike sends, which have their own text as INFERENCES (nothing public defines them; a search found no
+//   source). Measured on the 2026-12-12 night ride (docs/verification-ride-2026-12-12.md; ride log LOG00074) and the
+//   earlier rides, byte A of 0103:
+//     44  throttle closed, engine braking (low bits 04 = decel/load, plus 40). Inferred.
+//     21  the first 10 to 15 s after ANY start, hot or cold (oil 19 C and 105 C both seen), so not "cold". Inferred.
+//     65  key on, engine off. Inferred.
+//   20 and 40 appeared once or twice in transitions and stay undefined (raw byte shown).
 //
 // Trouble codes. The face shows codes only while CodesSummary says Present and the ECU data is trusted
 // (hmi::Derived::codes_known); the Codes page lists up to three with their service. "No codes" (every service read
@@ -77,10 +83,11 @@ inline LampView lamp_view(const MonitorView &m, const Link &link) {
 }
 
 // ---- Fuel system loop -------------------------------------------------------------------------------------------
-enum class Loop : std::uint8_t { Unavailable, MotorOff, OpenCold, Closed, OpenLoad, OpenFault, ClosedFault, Undefined };
+// Decel, Start and KeyOn are the bike's own undefined values 44, 21 and 65, named by INFERENCE from the 2026-12-12 ride.
+enum class Loop : std::uint8_t { Unavailable, MotorOff, OpenCold, Closed, OpenLoad, OpenFault, ClosedFault, Undefined, Decel, Start, KeyOn };
 inline std::string_view name(Loop loop) {
     constexpr std::string_view names[] = {"unavailable", "motor_off", "open_cold", "closed", "open_load",
-                                          "open_fault", "closed_fault", "undefined"};
+                                          "open_fault", "closed_fault", "undefined", "decel", "start", "key_on"};
     return names[static_cast<unsigned>(loop)];
 }
 inline Loop classify_fuel_system(std::uint8_t raw) {
@@ -91,6 +98,9 @@ inline Loop classify_fuel_system(std::uint8_t raw) {
     case 0x04: return Loop::OpenLoad;
     case 0x08: return Loop::OpenFault;
     case 0x10: return Loop::ClosedFault;
+    case 0x44: return Loop::Decel;   // inferred: throttle closed, engine braking
+    case 0x21: return Loop::Start;   // inferred: the first 10 to 15 s after any start
+    case 0x65: return Loop::KeyOn;   // inferred: key on, engine off
     default: return Loop::Undefined;
     }
 }
@@ -122,6 +132,9 @@ inline std::string loop_text(const LoopView &v) {
     case Loop::OpenLoad: return t::loop_open_load;
     case Loop::OpenFault: return t::loop_open_fault;
     case Loop::ClosedFault: return t::loop_closed_fault;
+    case Loop::Decel: return t::loop_decel;
+    case Loop::Start: return t::loop_start;
+    case Loop::KeyOn: return t::loop_key_on;
     case Loop::Undefined: break;
     }
     char hex[4];

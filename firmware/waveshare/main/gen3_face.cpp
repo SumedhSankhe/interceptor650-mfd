@@ -108,7 +108,7 @@ g3::GuidanceHold guidance_hold;
 g3::CruiseGate cruise_gate;                  // road-ahead view while the next turn is far away (gen3.hpp)
 bool cruise_held = false;                    // the last live decision, kept for the greyed reconnect screen
 std::vector<lv_obj_t *> texts;               // labels of the latest gen3 render, for the layout check
-std::array<std::array<lv_point_t, 2>, 16> line_points;  // lv_line keeps a pointer to its points
+std::array<std::array<lv_point_t, 2>, 48> line_points;  // lv_line keeps a pointer to its points
 unsigned lines_used = 0;
 #ifdef MFD_PHONE_ALERTS
 alerts::AlertModel phone_alert;              // the phone alert on show (mfd/phone_alert.hpp); fed from the LVGL task
@@ -296,6 +296,61 @@ void line(double x1, double y1, double x2, double y2, int width, unsigned color,
 }
 
 double rad(double deg) { return deg * 3.14159265358979323846 / 180.0; }
+
+// Roundabout icon (owner decision 2026-12-12, "option B, short exit arrows"), drawn from arcs and rounded lines so it is
+// sharp at any size (the 120 px masks scaled up to 170 px were jagged). A dim ring with dim stubs at the three compass
+// exits, a lit entry stem from the bottom, a lit arc round the ring to the exit, and a SHORT lit arrow leaving at the
+// exit's direction. The direction is a guess from the exit number, "until we have proper exit numbering" (owner):
+//   counter-clockwise (right-hand traffic, icons 0x31-0x3A): exit 1 right, exit 2 straight up, exit 3 left;
+//   clockwise (left-hand traffic, 0x0A-0x13): the mirror image.
+// Exit 4 and up, and an exit the app does not number (0), have no guessed direction: the arrow leaves up and away from the
+// entry side (up-left, up-right when clockwise), with the arc lit most of the way round. The box is `size` square: the
+// arrow tip touches its top edge for exit 2 and its sides for exits 1 and 3; the stem ends on the bottom edge.
+struct RoundaboutGeometry {
+    double cx, cy, r, tip, angle;  // centre, ring radius, arrow tip radius, exit direction (degrees, 0 = right, 90 = down)
+    int width;
+};
+RoundaboutGeometry roundabout_geometry(Maneuver m, unsigned exit_number, int left, int top, int size) {
+    RoundaboutGeometry g;
+    g.cx = left + 0.5 * size, g.cy = top + 0.42 * size, g.r = 0.20 * size, g.tip = 0.42 * size;
+    g.width = std::max(3, int(std::lround(size * 0.085)));
+    double angle;
+    switch (exit_number) {
+    case 1: angle = 0; break;      // right
+    case 2: angle = 270; break;    // straight on
+    case 3: angle = 180; break;    // left
+    default: angle = 225; break;   // not numbered, or 4 and up: up-left
+    }
+    if (m == Maneuver::RoundaboutClockwise) angle = std::fmod(540.0 - angle, 360.0);  // mirror about the vertical
+    g.angle = angle;
+    return g;
+}
+
+void roundabout_icon(Maneuver m, unsigned exit_number, int left, int top, int size, unsigned lit, unsigned dim) {
+    const auto g = roundabout_geometry(m, exit_number, left, top, size);
+    const int w = g.width, wd = std::max(2, int(std::lround(w * 0.6)));
+    const bool cw = m == Maneuver::RoundaboutClockwise;
+    const int cx = int(std::lround(g.cx)), cy = int(std::lround(g.cy));
+    // The unlit ring and the stubs at 3, 12 and 9 o'clock except the exit's.
+    arc(cx, cy, int(std::lround(g.r + wd / 2.0)), wd, 0, 180, dim);
+    arc(cx, cy, int(std::lround(g.r + wd / 2.0)), wd, 180, 360, dim);
+    for (const double a : {0.0, 270.0, 180.0}) {
+        if (std::fabs(a - g.angle) < 1) continue;
+        const double c = std::cos(rad(a)), sn = std::sin(rad(a));
+        line(g.cx + c * (g.r + wd / 2.0), g.cy + sn * (g.r + wd / 2.0), g.cx + c * (g.r + 0.12 * size), g.cy + sn * (g.r + 0.12 * size),
+             wd, dim, true);
+    }
+    // The lit way round: from the entry at the bottom (90 degrees) to the exit, the way the traffic goes.
+    if (cw) arc(cx, cy, int(std::lround(g.r + w / 2.0)), w, 90, g.angle, lit);
+    else arc(cx, cy, int(std::lround(g.r + w / 2.0)), w, g.angle, 90, lit);
+    line(g.cx, top + size - w / 2.0, g.cx, g.cy + g.r, w, lit, true);  // the entry stem
+    // The short exit arrow: shaft from the ring and an open head, like the other glyphs.
+    const double c = std::cos(rad(g.angle)), sn = std::sin(rad(g.angle)), reach = g.tip - w / 2.0;
+    const double tx = g.cx + c * reach, ty = g.cy + sn * reach, head = 0.15 * size;
+    line(g.cx + c * g.r, g.cy + sn * g.r, tx, ty, w, lit, true);
+    for (const double turn : {rad(g.angle + 180 - 42), rad(g.angle + 180 + 42)})
+        line(tx, ty, tx + std::cos(turn) * head, ty + std::sin(turn) * head, w, lit, true);
+}
 
 // ---- Telemetry tiles ----------------------------------------------------------------------------------------------
 struct Tile {
@@ -1012,8 +1067,12 @@ void glyph_icon(int key, const uint8_t *source, int left, int top, unsigned size
 #endif
 }
 
-void maneuver_icon(Maneuver maneuver, int left, int top, unsigned size, unsigned color, unsigned slot) {
-    glyph_icon(int(maneuver), glyphs[unsigned(maneuver)], left, top, size, color, slot);
+// A maneuver glyph. A roundabout is drawn by roundabout_icon (arcs and lines, with the exit direction guessed from its
+// number; `dim` is its unlit ring); every other maneuver is the 1-bit mask of the earlier faces.
+void maneuver_icon(Maneuver maneuver, unsigned exit_number, int left, int top, unsigned size, unsigned color, unsigned dim,
+                   unsigned slot) {
+    if (is_roundabout(maneuver)) roundabout_icon(maneuver, exit_number, left, top, int(size), color, dim);
+    else glyph_icon(int(maneuver), glyphs[unsigned(maneuver)], left, top, size, color, slot);
 }
 
 // The cruise glyph (road ahead) always takes the main slot.
@@ -1039,6 +1098,12 @@ void ring(unsigned lit, unsigned lit_color, const Palette &p) {
 std::pair<std::string, std::string> nav_distance(const ApplicationSnapshot &s, const NavigationSnapshot &nav, const NavExtras &x) {
     const bool none = (x.fresh && x.e.distance_missing) || !nav.distance_m;
     if (none) return {std::string(gen2::dash), std::string()};
+    // Owner decision 2026-12-12: show the unit the app sent (0.4 mi as "0.4 mi", feet as feet), not the board's own
+    // conversion of metres. Stale extras keep the board's formatting.
+    if (x.fresh) {
+        const auto t = pod::app_distance_text(x.e.distance);
+        if (!t.empty()) return split_distance(t);
+    }
     return split_distance(display_distance(*nav.distance_m, nav_unit(s, x)));
 }
 
@@ -1065,7 +1130,8 @@ void bottom_line(const ApplicationSnapshot &s, const NavExtras &x, g3::GuidanceV
     }
     std::string t;
     if (view == g3::GuidanceView::Live && x.fresh && x.e.remaining_m) {
-        t = display_distance(*x.e.remaining_m, nav_unit(s, x));
+        t = pod::app_distance_text(x.e.remaining);  // the app's own unit (owner 2026-12-12); empty if unknown
+        if (t.empty()) t = display_distance(*x.e.remaining_m, nav_unit(s, x));
         if (!ic) ic = &gen3_icon_flag;
     }
     if (!ic) return;
@@ -1077,7 +1143,9 @@ void bottom_line(const ApplicationSnapshot &s, const NavExtras &x, g3::GuidanceV
     if (wt) text(t, &gen3_l30, left + wi + gap + wt / 2, line_top, lh, p.secondary);
 }
 
-void then_icon(Maneuver m, int left, int top, unsigned size, unsigned color) { maneuver_icon(m, left, top, size, color, 1); }
+void then_icon(Maneuver m, unsigned exit_number, int left, int top, unsigned size, unsigned color, unsigned dim) {
+    maneuver_icon(m, exit_number, left, top, size, color, dim, 1);
+}
 
 // The bottom line, or the phone alert in its place.
 void nav_bottom(const ApplicationSnapshot &s, const NavExtras &x, g3::GuidanceView view, int top, const Palette &p,
@@ -1119,16 +1187,16 @@ void draw_navigation(const ApplicationSnapshot &s, g3::GuidanceView view, const 
     if (x.cruise) {
         // Cruise: the road ahead where the arrow goes, and the coming turn in the corner slot, labelled NEXT.
         road_icon(163, 96, 140, sub);
-        then_icon(nav.maneuver, 316, 128, 52, arrow);
+        then_icon(nav.maneuver, nav.exit_number.value_or(0), 316, 128, 52, arrow, p.off);
         text(g3::text::nav_next, &gen3_l19, 342, 184, 22, sub);
     } else if (rb) {
-        maneuver_icon(nav.maneuver, 112, 93, 143, arrow, 0);
+        maneuver_icon(nav.maneuver, nav.exit_number.value_or(0), 112, 93, 143, arrow, grey ? p.off : p.dim, 0);
         text(exit_text(nav), &gen2_76, 300, 100, 84, num);
         text(g3::text::nav_exit, &gen3_l19, 300, 186, 22, sub);
     } else {
-        maneuver_icon(nav.maneuver, 163, 96, 140, arrow, 0);
+        maneuver_icon(nav.maneuver, 0, 163, 96, 140, arrow, p.off, 0);
         if (then) {
-            then_icon(*then, 316, 128, 52, sub);
+            then_icon(*then, x.e.then_exit, 316, 128, 52, sub, p.off);
             text(g3::text::nav_then, &gen3_l19, 342, 184, 22, sub);
         }
     }
@@ -1142,7 +1210,7 @@ void draw_navigation(const ApplicationSnapshot &s, g3::GuidanceView view, const 
         const int wt = text_width(g3::text::nav_then, &gen3_l19);
         const int l = centre - (wt + 9 + 40) / 2;
         text(g3::text::nav_then, &gen3_l19, l + wt / 2, 331, 22, sub);
-        then_icon(*then, l + wt + 9, 322, 40, sub);
+        then_icon(*then, x.e.then_exit, l + wt + 9, 322, 40, sub, p.off);
         bottom_top = 378;
     }
     nav_bottom(s, x, view, bottom_top, p, alert);
@@ -1173,20 +1241,24 @@ void draw_hybrid(const ApplicationSnapshot &s, const hmi::Derived &d, g3::Guidan
         const int gap = 14, row_max = 360;  // the ring's inner edge is about 398 px wide at the row's centre
         const int mid = hybrid_turn_mid;    // vertical centre of the turn row
         if (rb) {
-            // Roundabout: arrow, exit number, distance in one row; a following maneuver goes to the bottom line.
-            unsigned a = 120;
+            // Roundabout (owner decision 2026-12-12): the icon fills the left area from under the clock to just above the
+            // rule; the distance sits to its right in a fixed place (it never moves with the exit number); the exit number
+            // is in the free pocket left of the entry stem, below the ring, with a small EXIT label. A following maneuver
+            // goes to the bottom line. The arrow of exit 1 leaves to the right with `rb_gap` clear of the distance.
+            constexpr int rb_top = 86, rb_gap = 22, rb_size_max = 176, rb_size_min = 120;
+            const int size = std::max(rb_size_min, std::min(rb_size_max, row_max - rb_gap - w_dist));
+            const int left = centre - (size + rb_gap + w_dist) / 2;
+            maneuver_icon(nav.maneuver, nav.exit_number.value_or(0), left, rb_top, unsigned(size), arrow, grey ? p.off : p.dim, 0);
+            const int dist_left = left + size + rb_gap, row_mid = rb_top + int(std::lround(0.42 * size));  // the ring's centre height
+            text(dist.first, &gen2_76, dist_left + w_num / 2, row_mid - 42, 84, num);
+            if (w_unit) text(dist.second, &gen3_l30, dist_left + w_num + 6 + w_unit / 2, row_mid - 2, 36, sub);
+            // The pocket: between the proximity arc (inner radius 199 from the centre), the stem and the rule.
             const std::string exit = exit_text(nav);
-            const int w_exit = text_width(exit, &gen2_76);
-            const int rest = gap + w_exit + gap + w_dist;
-            if (int(a) + rest > row_max) a = unsigned(std::max(80, row_max - rest));
-            int left = centre - (int(a) + rest) / 2;
-            maneuver_icon(nav.maneuver, left, mid - int(a) / 2, a, arrow, 0);
-            left += int(a) + gap;
-            text(exit, &gen2_76, left + w_exit / 2, mid - 52, 84, num);
-            text(g3::text::nav_exit, &gen3_l19, left + w_exit / 2, mid + 28, 22, sub);
-            left += w_exit + gap;
-            text(dist.first, &gen2_76, left + w_num / 2, mid - 42, 84, num);
-            if (w_unit) text(dist.second, &gen3_l30, left + w_num + 6 + w_unit / 2, mid - 2, 36, sub);
+            const int stem_left = left + size / 2 - std::max(3, int(std::lround(size * 0.085))) / 2;
+            const int pocket_left = 46, pocket_right = stem_left - 6, pocket_mid = (pocket_left + pocket_right) / 2;
+            const int number_top = rb_top + int(std::lround(0.62 * size)) + 4;  // below the ring's bottom
+            text(exit, &gen2_44, pocket_mid, number_top, 50, num);
+            text(g3::text::nav_exit, &gen3_l19, pocket_mid, number_top + 50, 22, sub);
         } else {
             // The glyph (turn arrow, or the road ahead in cruise) takes the row's width; the hint (THEN, or the coming
             // turn labelled NEXT in cruise) stacks under the distance so it does not narrow the glyph.
@@ -1194,7 +1266,7 @@ void draw_hybrid(const ApplicationSnapshot &s, const hmi::Derived &d, g3::Guidan
             const unsigned a = unsigned(std::max(80, std::min(hybrid_glyph_max, row_max - gap - w_dist)));
             int left = centre - (int(a) + gap + w_dist) / 2;
             if (x.cruise) road_icon(left, mid - int(a) / 2, a, sub);
-            else maneuver_icon(nav.maneuver, left, mid - int(a) / 2, a, arrow, 0);
+            else maneuver_icon(nav.maneuver, 0, left, mid - int(a) / 2, a, arrow, p.off, 0);
             left += int(a) + gap;
             const int num_top = mid - (hint ? 70 : 42);
             text(dist.first, &gen2_76, left + w_num / 2, num_top, 84, num);
@@ -1203,7 +1275,7 @@ void draw_hybrid(const ApplicationSnapshot &s, const hmi::Derived &d, g3::Guidan
                 const char *label = x.cruise ? g3::text::nav_next : g3::text::nav_then;
                 const int wl = text_width(label, &gen3_l19), w_hint = 40 + 8 + wl;
                 const int hint_left = left + (w_dist - w_hint) / 2;
-                then_icon(*hint, hint_left, mid + 26, 40, x.cruise ? arrow : sub);
+                then_icon(*hint, x.cruise ? nav.exit_number.value_or(0) : x.e.then_exit, hint_left, mid + 26, 40, x.cruise ? arrow : sub, p.off);
                 text(label, &gen3_l19, hint_left + 48 + wl / 2, mid + 35, 22, sub);
             }
         }
@@ -1249,7 +1321,7 @@ void draw_hybrid(const ApplicationSnapshot &s, const hmi::Derived &d, g3::Guidan
         const int wt = text_width(g3::text::nav_then, &gen3_l19);
         const int left = centre - (wt + 9 + 34) / 2;
         text(g3::text::nav_then, &gen3_l19, left + wt / 2, bottom_top + 6, 22, p.secondary);
-        then_icon(*x.e.then, left + wt + 9, bottom_top, 34, p.secondary);
+        then_icon(*x.e.then, x.e.then_exit, left + wt + 9, bottom_top, 34, p.secondary, p.off);
     } else {
         bottom_line(s, x, view, bottom_top, p);
     }
