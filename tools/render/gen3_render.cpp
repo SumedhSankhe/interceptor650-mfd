@@ -623,11 +623,20 @@ int main() {
         t += 100;
         shot("route-call-no-route-hybrid", idle(), t);
         end_call(id);
+    }
+
     // Telemetry (owner 2026-12-13): every page with the page timer on the upper rim, the rotation at 10 s a page. Entering
     // Telemetry starts Health with a full dwell at `t0`; the timer is drawn in whole seconds left.
     {
         render_day = false;
         std::uint64_t t0 = 3000000;
+        {   // The route in base() must already be running: a route that starts on Telemetry would jump to Navigation.
+            auto idle = base(t0);
+            idle.navigation.state = NavState::Idle;
+            gen3_face_render(idle, t0, Gen2FaceOptions{});
+            for (int i = 0; i < 6 && gen3_face_mode() != gen3::Mode::Navigation; ++i) gen3_face_swipe(SwipeDirection::Up, t0 += 100);
+            gen3_face_render(base(t0 += 100), t0, Gen2FaceOptions{});  // the start, on Navigation: it stays
+        }
         for (int i = 0; i < 6 && gen3_face_mode() != gen3::Mode::Telemetry; ++i) gen3_face_swipe(SwipeDirection::Up, t0 += 500);
         t0 += 500;
         gen3_face_swipe(SwipeDirection::Down, t0);  // out and back in, so the dwell starts at t0 whatever came before
