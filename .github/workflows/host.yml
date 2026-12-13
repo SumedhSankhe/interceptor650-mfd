@@ -102,6 +102,7 @@ jobs:
           g++ "${flags[@]}" firmware/test/gen3_independent_test.cpp -o simulator/build/gen3_independent_test
           g++ "${flags[@]}" firmware/test/gen3_face_independent_test.cpp -o simulator/build/gen3_face_independent_test
           g++ "${flags[@]}" firmware/test/gen3_nav_independent_test.cpp -o simulator/build/gen3_nav_independent_test
+          g++ "${flags[@]}" firmware/test/gen3_route_test.cpp -o simulator/build/gen3_route_test
           g++ "${flags[@]}" firmware/test/gen2_test.cpp -o simulator/build/gen2_test
           g++ "${flags[@]}" firmware/test/imu_test.cpp -o simulator/build/imu_test
           g++ "${flags[@]}" firmware/test/imu_log_test.cpp -o simulator/build/imu_log_test
@@ -146,6 +147,7 @@ jobs:
           simulator/build/gen3_independent_test
           simulator/build/gen3_face_independent_test
           simulator/build/gen3_nav_independent_test
+          simulator/build/gen3_route_test
           simulator/build/gen2_test
           simulator/build/imu_test
           simulator/build/imu_log_test

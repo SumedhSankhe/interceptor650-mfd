@@ -300,7 +300,10 @@ public:
         const std::uint32_t d = *nav.distance_m;
         const bool new_step = !step_ || step_->maneuver != nav.maneuver || step_->exit != nav.exit_number ||
                               (d > step_->distance_m && d - step_->distance_m > t_.new_step_jump_m);
-        if (new_step) step_ = Step{nav.maneuver, nav.exit_number, d, false};
+        if (new_step) {
+            step_ = Step{nav.maneuver, nav.exit_number, d, false};
+            ++serial_;
+        }
         step_->distance_m = d;
         if (!step_->turn_shown) {
             bool near = d <= t_.turn_distance_m;
@@ -313,6 +316,13 @@ public:
 
     void reset() { step_.reset(); }
 
+    // The step being tracked, for the route switch (mfd/gen3_route.hpp): a number that changes whenever the gate sees
+    // another step (a different maneuver or exit, or a distance that grew by more than new_step_jump_m), and 0 while there
+    // is no step (a straight, unknown or distance-less instruction, or after reset()). turn_shown() is true once the step
+    // has handed over from the cruise view to the turn arrow.
+    std::uint32_t step_serial() const { return step_ ? serial_ : 0; }
+    bool turn_shown() const { return step_ && step_->turn_shown; }
+
 private:
     struct Step {
         Maneuver maneuver;
@@ -322,6 +332,7 @@ private:
     };
     CruiseThresholds t_;
     std::optional<Step> step_;
+    std::uint32_t serial_ = 0;
 };
 
 } // namespace mfd::gen3

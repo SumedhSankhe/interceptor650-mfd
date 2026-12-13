@@ -6,6 +6,7 @@
 #include "mfd/gen2_format.hpp"
 #include "mfd/gen3.hpp"
 #include "mfd/gen3_retained.hpp"
+#include "mfd/gen3_route.hpp"
 #include "mfd/gen3_speed_update.hpp"
 #include "mfd/gen3_text.hpp"
 #include "mfd/phone_alert.hpp"  // header only: the AlertView type is in the signatures below even when alerts are off
@@ -44,7 +45,8 @@ extern const lv_img_dsc_t gen3_icon_oil, gen3_icon_air, gen3_icon_battery, gen3_
     gen3_icon_battery_small, gen3_icon_engine, gen3_icon_engine_small;
 #ifdef MFD_PHONE_ALERTS
 extern const lv_img_dsc_t gen3_icon_msg_imessage_s, gen3_icon_msg_imessage_m, gen3_icon_msg_imessage_l, gen3_icon_msg_teams_s,
-    gen3_icon_msg_teams_m, gen3_icon_msg_teams_l, gen3_icon_call_handset_l, gen3_icon_call_handset_s;
+    gen3_icon_msg_teams_m, gen3_icon_msg_teams_l, gen3_icon_call_handset_l, gen3_icon_call_handset_s, gen3_icon_call_handset_nav,
+    gen3_icon_call_handset_hyb;
 // Official WhatsApp logo (Stage 4; see NOTICE): alpha masks drawn in the logo's own colour, not the palette's.
 extern const lv_img_dsc_t gen3_icon_logo_whatsapp_s, gen3_icon_logo_whatsapp_m, gen3_icon_logo_whatsapp_l;
 extern const uint32_t gen3_icon_logo_whatsapp_rgb;
@@ -106,6 +108,7 @@ g3::RideTimer ride_timer;
 g3::VoltageAverage voltage_average;
 g3::GuidanceHold guidance_hold;
 g3::CruiseGate cruise_gate;                  // road-ahead view while the next turn is far away (gen3.hpp)
+g3::RouteSwitch route_switch;                // jump to Navigation on a route start, pull back at each turn (gen3_route.hpp)
 bool cruise_held = false;                    // the last live decision, kept for the greyed reconnect screen
 std::vector<lv_obj_t *> texts;               // labels of the latest gen3 render, for the layout check
 std::array<std::array<lv_point_t, 2>, 48> line_points;  // lv_line keeps a pointer to its points
@@ -531,6 +534,16 @@ constexpr int alert_hybrid_icon_top = 302, alert_hybrid_sender_top = 368, alert_
 constexpr int alert_nav_row_top = 367, alert_nav_row_top_more = 346, alert_nav_more_top = 388, alert_nav_gap = 10;
 constexpr int alert_sender_lh = 40, alert_more_lh = 28;
 
+// The icon of a call in the banner (during a route): the app's own logo or stand-in, or the handset for the phone app and any
+// app without an icon of its own. 40 px slot (Navigation) or 64 px slot (Hybrid).
+const lv_img_dsc_t *call_banner_icon(alerts::App app, unsigned size) {
+    switch (app) {
+    case alerts::App::WhatsApp: return size <= 40 ? &gen3_icon_logo_whatsapp_s : &gen3_icon_logo_whatsapp_m;
+    case alerts::App::Teams: return size <= 40 ? &gen3_icon_msg_teams_s : &gen3_icon_msg_teams_m;
+    default: return size <= 40 ? &gen3_icon_call_handset_nav : &gen3_icon_call_handset_hyb;
+    }
+}
+
 const lv_img_dsc_t *alert_icon(alerts::App app, unsigned size) {
     const lv_img_dsc_t *const set[3][3] = {
         {&gen3_icon_logo_whatsapp_s, &gen3_icon_logo_whatsapp_m, &gen3_icon_logo_whatsapp_l},
@@ -546,6 +559,7 @@ unsigned alert_icon_colour(alerts::App app, const Palette &p) {
 }
 
 std::string alert_sender_text(const alerts::AlertView &a) {
+    if (a.kind == alerts::Kind::Call) return std::string(a.sender);  // a call with no name shows the icon alone
     return a.sender.empty() ? std::string("New message") : std::string(a.sender);  // a name that cleaned to nothing
 }
 
@@ -578,7 +592,7 @@ void alert_more(const alerts::AlertView &a, int top, int lh, const Palette &p) {
 // Icon, sender and count stacked and centred, for the three layouts that have room.
 void draw_alert_stack(const alerts::AlertView &a, unsigned icon_size, int icon_top, const lv_font_t *font, int sender_top,
                       int more_top, int radius, int cap, const Palette &p) {
-    const lv_img_dsc_t *ic = alert_icon(a.app, icon_size);  // a logo may be smaller than its slot: centred in it
+    const lv_img_dsc_t *ic = a.kind == alerts::Kind::Call ? call_banner_icon(a.app, icon_size) : alert_icon(a.app, icon_size);  // a logo may be smaller than its slot: centred in it
     icon(ic, centre - int(ic->header.w) / 2, icon_top + (int(icon_size) - int(ic->header.h)) / 2, alert_icon_colour(a.app, p));
     const auto line = alert_fit_text(alert_sender_text(a), font, alert_fit_width(font, sender_top, alert_sender_lh, radius, cap));
     if (!line.empty()) text(line, font, centre, sender_top, alert_sender_lh, p.primary);
@@ -604,7 +618,7 @@ void draw_alert_hybrid(const alerts::AlertView &a, const Palette &p) {
 void draw_alert_nav(const alerts::AlertView &a, const Palette &p) {
     const lv_font_t *font = &lv_font_montserrat_28;
     const int top = a.more ? alert_nav_row_top_more : alert_nav_row_top;
-    const lv_img_dsc_t *ic = alert_icon(a.app, 40);  // 40 px stand-in or a smaller logo
+    const lv_img_dsc_t *ic = a.kind == alerts::Kind::Call ? call_banner_icon(a.app, 40) : alert_icon(a.app, 40);  // 40 px stand-in or a smaller logo
     const int icon_w = int(ic->header.w);
     const auto line = alert_fit_text(alert_sender_text(a), font,
                                      alert_fit_width(font, top, alert_sender_lh, int(gen2::content_radius), 300) - icon_w - alert_nav_gap);
@@ -1363,6 +1377,9 @@ void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const 
         cruise_held = false;
     }
     extras.cruise = cruise_held;
+    // Route start and per-turn pull-back (gen3_route.hpp): decided from the guidance and the cruise gate just updated, and
+    // applied before anything is drawn, so the first frame of the new mode is the one the rider sees.
+    if (const auto go = route_switch.update(view, s.navigation.state, cruise_gate, nav.mode())) nav.jump_to(*go, now_ms);
     const Palette &p = gen2_face_is_day(s) ? day : night;
 
     // A phone alert on show draws the whole screen by the plain path (the retained scenes are dropped and rebuilt when
@@ -1380,7 +1397,10 @@ void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const 
         lv_obj_clean(scr);
         lv_obj_set_style_bg_color(scr, lv_color_hex(p.ground), 0);
         lv_obj_set_style_bg_opa(scr, LV_OPA_COVER, 0);
-        if (call) {  // a call takes the whole screen in every mode; the status row (lamp or ECU chip) stays under it
+        // A call during a route is a banner on Navigation and Hybrid once the turn arrow shows (gen3_route.hpp); otherwise it
+        // takes the whole screen.
+        const bool banner = call && route_switch.call_banner(view, cruise_gate, nav.mode());
+        if (call && !banner) {  // a call takes the whole screen in every mode; the status row (lamp or ECU chip) stays under it
             draw_alert_call(*alert, p);
             draw_status_row(s, d, nav.mode() == g3::Mode::Telemetry ? nav.page() : g3::Page::Health, p);
             text(gen2_face_clock_text(s), &gen3_l30, centre, clock_top, clock_lh, p.primary);

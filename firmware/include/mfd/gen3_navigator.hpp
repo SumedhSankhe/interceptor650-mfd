@@ -26,6 +26,8 @@
 // codes go away while that page is shown, the next update moves to Health with a fresh dwell. Without codes the
 // pages and their order are exactly as before.
 //
+// jump_to() changes the mode the way a swipe does, for the route switch (mfd/gen3_route.hpp).
+//
 // Entering Telemetry from another mode starts on Health with a fresh dwell and rotation running. If the mode is
 // Codes and codes_present becomes false, the next update moves to Telemetry the same way. Mode and page are not
 // persisted across reboots: a new Navigator starts in Telemetry on Health.
@@ -106,6 +108,17 @@ public:
     }
 
     void tap(std::uint64_t now) { tick(now); }
+
+    // Go to `mode` without a gesture (the route switch of mfd/gen3_route.hpp). Entering Telemetry starts on Health with a
+    // fresh dwell, as a swipe does. Codes is refused (and nothing changes) while no codes are present. Returns true if the
+    // mode or page changed.
+    bool jump_to(Mode mode, std::uint64_t now) {
+        const auto before = state();
+        tick(now);
+        if (mode != mode_ && (mode != Mode::Codes || conditions_.codes_present)) enter(mode);
+        apply();
+        return state() != before;
+    }
 
 private:
     unsigned state() const { return static_cast<unsigned>(mode_) * max_page_count + static_cast<unsigned>(page_); }
