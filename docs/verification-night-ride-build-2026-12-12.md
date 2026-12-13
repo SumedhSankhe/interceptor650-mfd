@@ -4,6 +4,8 @@ Owner decisions from the 2026-12-12 voice talk-through after the night ride (69.
 
 Renders: `docs/research/mfd-hmi-gen3/night-ride-2026-12-12/` (made with `tools/render/render.sh`; a mock-up, not a photograph of the panel; the rider state is synthetic).
 
+**Owner approvals (2026-12-12, after the renders):** the `0103` wording (`LOOP DECEL`, `LOOP START`, `LOOP STOPPED`) and the roundabout fallback (arrow up-left, up-right clockwise, for exit 4 and up and for no exit number).
+
 ## 1. Distances follow the RE app
 
 **Measured on the ride** (LOG00074): the app sends unit 3 (tenths of a mile) down to 0.1 mi, then unit 4 (feet) from 492 ft (150 m) in steps of about 33 ft (10 m) to 0. `0xFFE0` is "no distance" (already handled). The board converted both to metres and `display_distance` redrew anything under 5,280 ft in feet, so 0.4 mi showed as `2110 ft` and 0.5 mi on the bottom line as `2640 ft`.
