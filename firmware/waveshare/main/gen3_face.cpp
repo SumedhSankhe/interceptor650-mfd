@@ -343,7 +343,9 @@ void roundabout_icon(Maneuver m, unsigned exit_number, int left, int top, int si
     // The lit way round: from the entry at the bottom (90 degrees) to the exit, the way the traffic goes.
     if (cw) arc(cx, cy, int(std::lround(g.r + w / 2.0)), w, 90, g.angle, lit);
     else arc(cx, cy, int(std::lround(g.r + w / 2.0)), w, g.angle, 90, lit);
-    line(g.cx, top + size - w / 2.0, g.cx, g.cy + g.r, w, lit, true);  // the entry stem
+    // The entry stem: 80 % of the length it had (owner, 2026-12-12: it looked too long); the ring, the arrows and the box are unchanged.
+    const double stem_top = g.cy + g.r, stem_end = stem_top + 0.8 * (top + size - stem_top);
+    line(g.cx, stem_end - w / 2.0, g.cx, stem_top, w, lit, true);  // the entry stem
     // The short exit arrow: shaft from the ring and an open head, like the other glyphs.
     const double c = std::cos(rad(g.angle)), sn = std::sin(rad(g.angle)), reach = g.tip - w / 2.0;
     const double tx = g.cx + c * reach, ty = g.cy + sn * reach, head = 0.15 * size;
