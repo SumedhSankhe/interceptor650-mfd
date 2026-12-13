@@ -24,9 +24,12 @@
 //            iOS picks within the range (the ride showed 30 ms). Timeout 6 s is Apple's minimum (was 720 ms).
 //   Slow     285 to 300 ms, latency 0, timeout 6 s. A phone alert is a notification (at most one interval), then the
 //            board's fetch is two more exchanges: about 3 intervals worst case, 0.9 s at 300 ms.
-//   Slowest  990 to 1005 ms, latency 4, timeout 18 s: 1005 x 5 = 5025 ms <= 6 s, and 18 s > 3 x 5025 ms = 15.075 s.
-//            If iOS refuses latency 4, a second candidate keeps latency 0 with a 6 s timeout. Owner, 2026-12-12 night:
-//            about 1 s instead of the slowest allowed (1995 ms), because waking from 1995 ms took 21 s on the bench.
+//   Slowest  990 to 1005 ms, latency 0, timeout 6 s (6 s > 3 x 1005 ms). Owner, 2026-12-12 night: about 1 s instead of
+//            the slowest allowed (1995 ms), because waking from it took 21 s on the bench. Latency 0 (bench, same night):
+//            with peripheral latency the wake took about 21 s from 1995 ms / latency 2 AND from 1005 ms / latency 4, about
+//            3.5 interval x (latency + 1), and four of five wake requests from latency 4 ended in a collision (HCI 0x2A).
+//            Peripheral latency only lets the board skip events; the phone still wakes at every interval, so it saves the
+//            phone nothing.
 //
 // Waking from Slowest (bench, 2026-12-12 night, owner's iPhone): an update from 1995 ms took 21 s to apply, about ten
 // connection events (the phone answers, then sets the change at least six events ahead). Three rules follow from it:
@@ -35,7 +38,10 @@
 //   - any update whose values match a state's candidate is credited to that state, also when it lands after the request
 //     timed out or when the phone started it, so the board does not ask again for what the link already has;
 //   - the ECU starting to answer (key on: the adapter is powered with the ignition) counts as the engine starting, so
-//     the wake to Slow starts at key on instead of at the first RPM; with no RPM the hold returns the link to Slowest.
+//     the wake to Slow starts at key on instead of at the first RPM; with no RPM the hold returns the link to Slowest;
+//   - a collision (HCI 0x2A different transaction collision, 0x23 LMP/LL collision: the phone had another link procedure
+//     running) is not a refusal: the same request is sent again after collision_retry_ms. Seen twice on the bench, the
+//     second time on the wake from Slowest, where counting it as a refusal added the 30 s back-off.
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -86,7 +92,7 @@ constexpr bool matches(const Params &req, const Actual &a) {
 // Candidates per state, tried in order after a refusal.
 inline constexpr Params fast_candidates[] = {{30, 45, 0, 6000}};
 inline constexpr Params slow_candidates[] = {{285, 300, 0, 6000}};
-inline constexpr Params slowest_candidates[] = {{990, 1005, 4, 18000}, {990, 1005, 0, 6000}};
+inline constexpr Params slowest_candidates[] = {{990, 1005, 0, 6000}};
 
 constexpr const Params *candidates(Speed s, std::size_t &count) {
     switch (s) {
@@ -107,6 +113,8 @@ struct Config {
     std::uint64_t request_timeout_ms = 8000;// a request with no result by then (plus update_events intervals) counts as refused
     std::uint32_t update_events = 14;       // connection events an update may take: answer, then the instant >= 6 events ahead
     std::uint64_t retry_ms = 30000;         // after every candidate of a state was refused, wait this long
+    std::uint64_t collision_retry_ms = 2000;// after a collision, send the same request again this long after
+    unsigned max_collisions = 5;            // more collisions in a row than this count as one refusal
 };
 
 struct Inputs {
@@ -173,10 +181,14 @@ public:
             fail(now_ms);  // no answer in time
         }
         if (now_ms - connected_ms_ < cfg_.settle_ms) return std::nullopt;
+        if (now_ms < hold_until_) return std::nullopt;
         if (want == applied_) return std::nullopt;
         if (want == failed_ && now_ms < retry_ms_) return std::nullopt;
         if (accepted_ms_ && now_ms - *accepted_ms_ < cfg_.dwell_ms) return std::nullopt;
-        if (want != target_) attempt_ = 0;
+        if (want != target_) {
+            attempt_ = 0;
+            collisions_ = 0;
+        }
         std::size_t count = 0;
         const Params *list = candidates(want, count);
         if (!list || attempt_ >= count) return std::nullopt;
@@ -194,6 +206,7 @@ public:
         const Params *list = candidates(target_, count);
         const bool ok = status_ok && list && attempt_ < count && matches(list[attempt_], actual);
         if (ok) {
+            collisions_ = 0;
             pending_ = false;
             applied_ = target_;
             attempt_ = 0;
@@ -229,6 +242,18 @@ public:
     }
     std::uint64_t request_timeout(std::uint32_t itvl_ms) const {
         return cfg_.request_timeout_ms + std::uint64_t{cfg_.update_events} * itvl_ms;
+    }
+    // The phone answered with a collision: the same candidate is sent again after collision_retry_ms (not a refusal,
+    // unless it keeps colliding).
+    void on_collision(std::uint64_t now_ms) {
+        if (!pending_) return;
+        pending_ = false;
+        if (++collisions_ > cfg_.max_collisions) {
+            collisions_ = 0;
+            fail(now_ms);
+            return;
+        }
+        hold_until_ = now_ms + cfg_.collision_retry_ms;
     }
     // The controller refused the request outright (the call returned an error).
     void on_send_failed(std::uint64_t now_ms) {
@@ -266,5 +291,7 @@ private:
     std::uint64_t retry_ms_ = 0;
     std::optional<std::uint64_t> accepted_ms_;
     bool ecu_seen_ = false;
+    unsigned collisions_ = 0;
+    std::uint64_t hold_until_ = 0;
 };
 } // namespace mfd::link

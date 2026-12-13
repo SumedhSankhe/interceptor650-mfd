@@ -92,9 +92,13 @@ extern "C" void link_speed_on_update(std::uint16_t conn_handle, int status) {
         return;
     }
     const Speed to = core.target();
-    const bool ok = core.on_result(now_ms(), status == 0, a);
-    link_event(LINK_PHONE, "speed_res", "to=%s ok=%d status=%d itvl_ms=%u latency=%u timeout_ms=%u", name(to), ok ? 1 : 0, status,
-               unsigned(a.itvl_ms), unsigned(a.latency), unsigned(a.timeout_ms));
+    // A collision (the phone was running another link procedure) is retried, not counted as a refusal.
+    const bool collision = status == BLE_HS_HCI_ERR(BLE_ERR_DIFF_TRANS_COLL) || status == BLE_HS_HCI_ERR(BLE_ERR_LMP_COLLISION);
+    bool ok = false;
+    if (collision) core.on_collision(now_ms());
+    else ok = core.on_result(now_ms(), status == 0, a);
+    link_event(LINK_PHONE, "speed_res", "to=%s ok=%d status=%d itvl_ms=%u latency=%u timeout_ms=%u%s", name(to), ok ? 1 : 0, status,
+               unsigned(a.itvl_ms), unsigned(a.latency), unsigned(a.timeout_ms), collision ? " collision=retry" : "");
 }
 
 extern "C" void link_speed_on_update_req(const struct ble_gap_upd_params *peer) {

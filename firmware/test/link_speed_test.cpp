@@ -33,8 +33,9 @@ void check_apple_rules() {
     assert(Params({1980, 1995, 2, 18000}).itvl_max_units() == 1596 && Params({1980, 1995, 2, 18000}).timeout_units() == 1800);
     assert(Params({990, 1005, 4, 18000}).itvl_min_units() == 792 && Params({990, 1005, 4, 18000}).itvl_max_units() == 804);
     assert(apple_valid({990, 1005, 4, 18000}) && !apple_valid({990, 1005, 5, 18000}));  // 1005 x 6 = 6030 > 6 s
+    assert(slowest_candidates[0].latency == 0);  // latency stalled and collided the wake on the bench; it saves the phone nothing
     assert(slowest_candidates[0].itvl_max_ms <= 1005);  // owner: about 1 s, so waking takes about 10 s, not 21 s
-    for (const auto &p : {fast_candidates[0], slow_candidates[0], slowest_candidates[0], slowest_candidates[1]})
+    for (const auto &p : {fast_candidates[0], slow_candidates[0], slowest_candidates[0]})
         assert(p.itvl_min_units() * 5u == p.itvl_min_ms * 4u && p.itvl_max_units() * 5u == p.itvl_max_ms * 4u);
     // The slow state keeps an alert within about 1 s (3 intervals worst case).
     assert(slow_candidates[0].itvl_max_ms * 3 <= 1000);
@@ -121,25 +122,23 @@ void check_engine_off_from_boot() {
 void check_refusals() {
     LinkSpeed l;
     assert(!l.tick(0, in(true, false)));
-    // Slowest: the first candidate (latency 4, 18 s) is refused, the second (latency 0, 6 s) is tried at once.
+    // Slowest (one candidate: latency 0, 6 s). The phone answers "success" but keeps its own values: that is a refusal.
+    // Every candidate refused: wait 30 s.
     auto r = l.tick(45 * s, in(true, false));
-    assert(r && r->speed == Speed::Slowest && r->attempt == 0 && r->params.latency == 4 && r->params.timeout_ms == 18000);
-    assert(!l.on_result(46 * s, false, actual_of(slow_candidates[0])));
-    r = l.tick(47 * s, in(true, false));
-    assert(r && r->attempt == 1 && r->params.latency == 0 && r->params.timeout_ms == 6000);
-    // The phone answers "success" but keeps its own values: that is a refusal too. Every candidate refused: wait 30 s.
+    assert(r && r->speed == Speed::Slowest && r->attempt == 0 && r->params.latency == 0 && r->params.timeout_ms == 6000);
     assert(!l.on_result(48 * s, true, Actual{30, 0, 720}));
     assert(!l.tick(49 * s, in(true, false)));
     assert(!l.tick(77 * s, in(true, false)));
     r = l.tick(78 * s, in(true, false));
     assert(r && r->speed == Speed::Slowest && r->attempt == 0);
-    // No answer within 8 s counts as refused; a send error counts too.
+    // No answer within 8 s counts as refused (back off again); a send error counts too.
     assert(!l.tick(80 * s, in(true, false)));
-    r = l.tick(86 * s + 1, in(true, false));
-    assert(r && r->attempt == 1);
-    l.on_send_failed(87 * s);
+    assert(!l.tick(86 * s + 1, in(true, false)) && !l.pending());
+    r = l.tick(116 * s + 1, in(true, false));
+    assert(r && r->attempt == 0);
+    l.on_send_failed(117 * s);
     assert(!l.pending());
-    assert(!l.tick(88 * s, in(true, false)));  // failed state: backing off
+    assert(!l.tick(118 * s, in(true, false)));  // failed state: backing off
     // A result with no request outstanding changes nothing (an update the phone started itself).
     LinkSpeed idle;
     assert(!idle.on_result(1, true, Actual{30, 0, 720}) && idle.applied() == Speed::None);
@@ -218,6 +217,32 @@ void check_key_on_wakes() {
     // The ECU stays answering: no second wake without a new key on.
     assert(!l.tick(400 * s, in_at(false, true, 1995)));
 }
+
+void check_collision_retried() {
+    // Bench, 2026-12-12 night: the wake to Slow was answered with a collision (HCI 0x2A). Same request again in 2 s.
+    LinkSpeed l;
+    assert(!l.tick(0, in_at(false, false, 30)));
+    assert(settle(l, 45 * s, in_at(false, false, 30)) == Speed::Slowest);
+    auto r = l.tick(100 * s, in_at(true, true, 1005));
+    assert(r && r->speed == Speed::Slow && r->attempt == 0);
+    l.on_collision(107 * s);
+    assert(!l.pending());
+    assert(!l.tick(108 * s, in_at(true, true, 1005)));  // waiting 2 s
+    r = l.tick(109 * s, in_at(true, true, 1005));
+    assert(r && r->speed == Speed::Slow && r->attempt == 0);  // same candidate, no 30 s back-off
+    assert(l.on_result(115 * s, true, actual_of(slow_candidates[0])) && l.applied() == Speed::Slow);
+    // Collisions without end count as one refusal in the end.
+    LinkSpeed m;
+    assert(!m.tick(0, in_at(false, false, 30)));
+    assert(settle(m, 45 * s, in_at(false, false, 30)) == Speed::Slowest);
+    std::uint64_t t = 100 * s;
+    for (unsigned i = 0; i <= m.config().max_collisions; ++i) {
+        assert(m.tick(t, in_at(true, true, 1005)));
+        m.on_collision(t + 1);
+        t += 3 * s;
+    }
+    assert(!m.tick(t, in_at(true, true, 1005)));  // backing off now (30 s)
+}
 } // namespace
 
 int main() {
@@ -229,5 +254,6 @@ int main() {
     check_wake_from_slowest();
     check_late_answer_credited();
     check_key_on_wakes();
+    check_collision_retried();
     std::cout << "link speed tests passed\n";
 }
