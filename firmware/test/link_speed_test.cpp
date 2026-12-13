@@ -154,6 +154,67 @@ void check_accepts_in_range() {
     assert(m.tick(10 * s, in(true, true, 9 * s)));
     assert(!m.on_result(10 * s, true, Actual{60, 0, 6000}));
 }
+
+// Bench, 2026-12-12 night: waking from Slowest took 21 s on the owner's iPhone. The request must not time out first,
+// a late or phone-started update that matches a state is credited to it, and key on starts the wake.
+Inputs in_at(bool running, bool ecu, std::uint32_t itvl, std::optional<std::uint64_t> guidance = std::nullopt) {
+    Inputs i = in(true, running, guidance);
+    i.ecu_answering = ecu;
+    i.itvl_ms = itvl;
+    return i;
+}
+
+void check_wake_from_slowest() {
+    LinkSpeed l;
+    assert(!l.tick(0, in_at(false, false, 30)));
+    assert(settle(l, 45 * s, in_at(false, false, 30)) == Speed::Slowest);
+    // Engine starts: Slow is asked for; at 1995 ms the answer may take 8 s + 14 x 1995 ms = 35.9 s before it is refused.
+    auto r = l.tick(100 * s, in_at(true, true, 1995));
+    assert(r && r->speed == Speed::Slow);
+    assert(!l.tick(129 * s, in_at(true, true, 1995)) && l.pending());  // 29 s: still waiting (8 s alone would have given up)
+    assert(l.on_result(121 * s, true, actual_of(slow_candidates[0])));
+    assert(l.applied() == Speed::Slow && !l.pending());
+    assert(l.request_timeout(1995) == 8000 + 14 * 1995 && l.request_timeout(0) == 8000);
+}
+
+void check_late_answer_credited() {
+    LinkSpeed l;
+    assert(!l.tick(0, in_at(false, false, 30)));
+    assert(settle(l, 45 * s, in_at(false, false, 30)) == Speed::Slowest);
+    // The interval is not known (0): the request times out after 8 s and Slow is backed off for 30 s.
+    assert(l.tick(100 * s, in_at(true, true, 0)));
+    assert(!l.tick(109 * s, in_at(true, true, 0)) && !l.pending());
+    // The phone then applies the Slow values: credited as Slow, no new request, the back-off is cleared.
+    assert(l.on_phone_update(121 * s, true, actual_of(slow_candidates[0])) == Speed::Slow);
+    assert(l.applied() == Speed::Slow);
+    assert(!l.tick(140 * s, in_at(true, true, 300)));
+    // The phone moves the link to its own values later: nothing matches, so the board asks for Slow again.
+    assert(l.on_phone_update(150 * s, true, Actual{30, 0, 720}) == Speed::None && l.applied() == Speed::None);
+    {
+        const auto r = l.tick(161 * s, in_at(true, true, 30));
+        assert(r && r->speed == Speed::Slow);
+    }
+    // A failed update changes nothing.
+    LinkSpeed m;
+    assert(m.on_phone_update(1, false, actual_of(slow_candidates[0])) == Speed::None && m.applied() == Speed::None);
+}
+
+void check_key_on_wakes() {
+    LinkSpeed l;
+    assert(!l.tick(0, in_at(false, false, 30)));
+    assert(settle(l, 45 * s, in_at(false, false, 30)) == Speed::Slowest);
+    // Key on: the ECU answers, RPM still 0. Slow is asked for at once, before the engine starts.
+    auto r = l.tick(300 * s, in_at(false, true, 1995));
+    assert(r && r->speed == Speed::Slow);
+    assert(l.on_result(320 * s, true, actual_of(slow_candidates[0])));
+    // The engine never starts: back to Slowest when the hold runs out (45 s after key on), not before.
+    assert(!l.tick(340 * s, in_at(false, true, 300)));
+    r = l.tick(345 * s, in_at(false, true, 300));
+    assert(r && r->speed == Speed::Slowest);
+    assert(l.on_result(346 * s, true, actual_of(slowest_candidates[0])));
+    // The ECU stays answering: no second wake without a new key on.
+    assert(!l.tick(400 * s, in_at(false, true, 1995)));
+}
 } // namespace
 
 int main() {
@@ -162,5 +223,8 @@ int main() {
     check_engine_off_from_boot();
     check_refusals();
     check_accepts_in_range();
+    check_wake_from_slowest();
+    check_late_answer_credited();
+    check_key_on_wakes();
     std::cout << "link speed tests passed\n";
 }

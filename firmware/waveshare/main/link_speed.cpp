@@ -7,7 +7,7 @@
 // time come from other tasks through atomics. Every request and every result is logged:
 //   LINK src=phone ev=speed_req  to=<state> attempt=<n> itvl_ms=<min>-<max> latency=<n> timeout_ms=<n> rc=<n>
 //   LINK src=phone ev=speed_res  to=<state> ok=<0|1> status=<n> itvl_ms=<n> latency=<n> timeout_ms=<n>
-//   LINK src=phone ev=speed_phone status=<n> ...            (an update the phone started)
+//   LINK src=phone ev=speed_phone status=<n> ... credited=<state> (a late answer or an update the phone started)
 //   LINK src=phone ev=speed_peer_req itvl_ms=<min>-<max> ...   (the phone asked for new parameters; accepted by default)
 // Memory: static, under 100 bytes. No task, no heap.
 #include "link_speed.h"
@@ -25,6 +25,7 @@ constexpr std::uint64_t engine_note_stale_ms = 20000;  // the supervisor notes e
 LinkSpeed core;
 std::uint16_t conn = BLE_HS_CONN_HANDLE_NONE;
 std::atomic<bool> engine_running{false};
+std::atomic<bool> ecu_answering{false};
 std::atomic<std::int64_t> engine_note_ms{-1};
 std::atomic<std::int64_t> guidance_ms{-1};
 struct ble_npl_callout timer;
@@ -47,6 +48,8 @@ void on_timer(struct ble_npl_event *) {
     const std::int64_t noted = engine_note_ms.load(std::memory_order_relaxed);
     in.engine_running = engine_running.load(std::memory_order_relaxed) && noted >= 0 && now - std::uint64_t(noted) < engine_note_stale_ms;
     if (const std::int64_t g = guidance_ms.load(std::memory_order_relaxed); g >= 0) in.last_guidance_ms = std::uint64_t(g);
+    in.ecu_answering = ecu_answering.load(std::memory_order_relaxed) && noted >= 0 && now - std::uint64_t(noted) < engine_note_stale_ms;
+    if (Actual a; read_actual(a)) in.itvl_ms = a.itvl_ms;
     if (const auto req = core.tick(now, in)) {
         struct ble_gap_upd_params params = {};
         params.itvl_min = req->params.itvl_min_units();
@@ -82,9 +85,10 @@ extern "C" void link_speed_on_update(std::uint16_t conn_handle, int status) {
     if (conn_handle != conn) return;
     Actual a;
     if (!read_actual(a)) return;
-    if (!core.pending()) {  // the phone changed the link on its own
-        link_event(LINK_PHONE, "speed_phone", "status=%d itvl_ms=%u latency=%u timeout_ms=%u", status, unsigned(a.itvl_ms),
-                   unsigned(a.latency), unsigned(a.timeout_ms));
+    if (!core.pending()) {  // a late answer, or the phone changed the link on its own
+        const Speed credited = core.on_phone_update(now_ms(), status == 0, a);
+        link_event(LINK_PHONE, "speed_phone", "status=%d itvl_ms=%u latency=%u timeout_ms=%u credited=%s", status,
+                   unsigned(a.itvl_ms), unsigned(a.latency), unsigned(a.timeout_ms), name(credited));
         return;
     }
     const Speed to = core.target();
@@ -98,8 +102,9 @@ extern "C" void link_speed_on_update_req(const struct ble_gap_upd_params *peer) 
                unsigned(peer->itvl_max) * 5u / 4u, unsigned(peer->latency), unsigned(peer->supervision_timeout) * 10u);
 }
 
-extern "C" void link_speed_note_engine(bool running) {
+extern "C" void link_speed_note_engine(bool running, bool ecu) {
     engine_running.store(running, std::memory_order_relaxed);
+    ecu_answering.store(ecu, std::memory_order_relaxed);
     engine_note_ms.store(std::int64_t(now_ms()), std::memory_order_relaxed);
 }
 

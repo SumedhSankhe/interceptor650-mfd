@@ -26,6 +26,15 @@
 //            board's fetch is two more exchanges: about 3 intervals worst case, 0.9 s at 300 ms.
 //   Slowest  1980 to 1995 ms, latency 2, timeout 18 s: 1995 x 3 = 5985 ms <= 6 s, and 18 s > 3 x 5985 ms = 17.955 s.
 //            If iOS refuses latency 2, a second candidate keeps latency 0 with a 6 s timeout.
+//
+// Waking from Slowest (bench, 2026-12-12 night, owner's iPhone): an update from 1995 ms took 21 s to apply, about ten
+// connection events (the phone answers, then sets the change at least six events ahead). Three rules follow from it:
+//   - a request waits request_timeout_ms plus update_events intervals of the link as it is now before it counts as refused
+//     (8 s was shorter than one update from Slowest, so the late answer was logged as the phone's own change);
+//   - any update whose values match a state's candidate is credited to that state, also when it lands after the request
+//     timed out or when the phone started it, so the board does not ask again for what the link already has;
+//   - the ECU starting to answer (key on: the adapter is powered with the ignition) counts as the engine starting, so
+//     the wake to Slow starts at key on instead of at the first RPM; with no RPM the hold returns the link to Slowest.
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -94,7 +103,8 @@ struct Config {
     std::uint64_t nav_hold_ms = 15000;      // navigation counts as active until this long after the last guidance frame
     std::uint64_t settle_ms = 10000;        // no request until the link has been up this long (pairing, discovery, ANCS setup)
     std::uint64_t dwell_ms = 10000;         // no request sooner than this after the previous accepted one
-    std::uint64_t request_timeout_ms = 8000;// a request with no result by then counts as refused
+    std::uint64_t request_timeout_ms = 8000;// a request with no result by then (plus update_events intervals) counts as refused
+    std::uint32_t update_events = 14;       // connection events an update may take: answer, then the instant >= 6 events ahead
     std::uint64_t retry_ms = 30000;         // after every candidate of a state was refused, wait this long
 };
 
@@ -102,6 +112,8 @@ struct Inputs {
     bool connected = false;                         // the phone link is up
     bool engine_running = false;                    // OBD RPM > 0 and fresh (EngineState::Running); anything else is false
     std::optional<std::uint64_t> last_guidance_ms;  // the RE app's last guidance frame (not a phone-warning frame)
+    bool ecu_answering = false;                     // the ECU answers over OBD (key on); its start counts as the engine starting
+    std::uint32_t itvl_ms = 0;                      // the link's interval now (0: unknown), for the request timeout
 };
 
 struct Request {
@@ -124,6 +136,7 @@ public:
         attempt_ = 0;
         failed_ = Speed::None;
         accepted_ms_.reset();
+        ecu_seen_ = false;
     }
     void on_disconnect() {
         connected_ = false;
@@ -140,6 +153,8 @@ public:
         return last && now_ms >= *last && now_ms - *last < cfg_.nav_hold_ms;
     }
     Speed desired(std::uint64_t now_ms, const Inputs &in) {
+        if (in.ecu_answering && !ecu_seen_) engine_seen_ms_ = now_ms;  // key on: wake now, before the first RPM
+        ecu_seen_ = in.ecu_answering;
         if (!engine_on(now_ms, in.engine_running)) return Speed::Slowest;
         return nav_active(now_ms, in.last_guidance_ms) ? Speed::Fast : Speed::Slow;
     }
@@ -153,7 +168,7 @@ public:
         if (!connected_) on_connect(now_ms);
         const Speed want = desired(now_ms, in);  // also advances the engine-off hold
         if (pending_) {
-            if (now_ms - sent_ms_ < cfg_.request_timeout_ms) return std::nullopt;
+            if (now_ms - sent_ms_ < request_timeout(in.itvl_ms)) return std::nullopt;
             fail(now_ms);  // no answer in time
         }
         if (now_ms - connected_ms_ < cfg_.settle_ms) return std::nullopt;
@@ -187,6 +202,32 @@ public:
         }
         fail(now_ms);
         return false;
+    }
+    // A connection update that does not answer an outstanding request: a late answer (the request already timed out) or
+    // one the phone started. Values that match a candidate of a state are credited to that state (the target first);
+    // other values mean the phone's own parameters, so the board asks again for what it wants. Returns the credited state.
+    Speed on_phone_update(std::uint64_t now_ms, bool status_ok, const Actual &actual) {
+        if (pending_) return on_result(now_ms, status_ok, actual) ? applied_ : Speed::None;
+        if (!status_ok) return applied_;
+        for (const Speed s : {target_, Speed::Fast, Speed::Slow, Speed::Slowest}) {
+            std::size_t count = 0;
+            const Params *list = candidates(s, count);
+            for (std::size_t i = 0; list && i < count; ++i)
+                if (matches(list[i], actual)) {
+                    applied_ = s;
+                    if (s == target_) {
+                        attempt_ = 0;
+                        failed_ = Speed::None;
+                    }
+                    accepted_ms_ = now_ms;
+                    return s;
+                }
+        }
+        applied_ = Speed::None;
+        return Speed::None;
+    }
+    std::uint64_t request_timeout(std::uint32_t itvl_ms) const {
+        return cfg_.request_timeout_ms + std::uint64_t{cfg_.update_events} * itvl_ms;
     }
     // The controller refused the request outright (the call returned an error).
     void on_send_failed(std::uint64_t now_ms) {
@@ -223,5 +264,6 @@ private:
     std::uint64_t sent_ms_ = 0;
     std::uint64_t retry_ms_ = 0;
     std::optional<std::uint64_t> accepted_ms_;
+    bool ecu_seen_ = false;
 };
 } // namespace mfd::link
