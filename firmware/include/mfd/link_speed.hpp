@@ -111,8 +111,12 @@ constexpr const Params *candidates(Speed s, std::size_t &count) {
     return nullptr;
 }
 
+// Engine off this long before the link goes to Slowest (owner: 30 to 60 s). The IMU radar ends a ride after the same time
+// (mfd/radar_state.hpp), so the two read one number.
+inline constexpr std::uint64_t engine_off_hold_ms = 45000;
+
 struct Config {
-    std::uint64_t hold_ms = 45000;          // engine off this long before Slowest (owner: 30 to 60 s)
+    std::uint64_t hold_ms = engine_off_hold_ms;  // engine off this long before Slowest (owner: 30 to 60 s)
     std::uint64_t nav_hold_ms = 15000;      // navigation counts as active until this long after the last guidance frame
     std::uint64_t settle_ms = 10000;        // no request until the link has been up this long (pairing, discovery, ANCS setup)
     std::uint64_t dwell_ms = 10000;         // no request sooner than this after the previous accepted one

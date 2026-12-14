@@ -3,8 +3,9 @@
 // (docs/research/mfd-hmi-gen3.md, owner decisions of 2026-12-03). Portable and deterministic: no I/O, no clock of
 // its own, no allocation. The caller supplies the monotonic time on every call.
 //
-// Modes and their cycle: Telemetry, SpeedRpm, Hybrid, Navigation, Codes, then back to Telemetry. Codes is in the
-// cycle only while trouble codes are present (Conditions::codes_present).
+// Modes and their cycle: Telemetry, SpeedRpm, Radar, Hybrid, Navigation, Codes, then back to Telemetry. Radar is the IMU friction
+// circle (owner decision 2026-12-13: a new mode right after Speed and RPM). Codes is in the cycle only while trouble codes
+// are present (Conditions::codes_present).
 //
 // Gestures. SwipeDirection names the direction the finger travels across the glass.
 //   * Vertical swipes change mode: Up moves to the NEXT mode, Down to the PREVIOUS one (as gen2).
@@ -35,9 +36,9 @@
 
 namespace mfd::gen3 {
 
-enum class Mode : std::uint8_t { Telemetry, SpeedRpm, Hybrid, Navigation, Codes };
+enum class Mode : std::uint8_t { Telemetry, SpeedRpm, Radar, Hybrid, Navigation, Codes };
 enum class Page : std::uint8_t { Health, Riding, Tuning, Codes };
-inline constexpr unsigned mode_count = 5;
+inline constexpr unsigned mode_count = 6;
 inline constexpr unsigned page_count = 3;      // the pages always in the rotation
 inline constexpr unsigned max_page_count = 4;  // with the Codes page
 

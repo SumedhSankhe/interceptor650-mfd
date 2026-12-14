@@ -15,6 +15,10 @@
 #include "i2c_bus.h"
 #include "imu_mem.h"
 #include "mfd/imu.hpp"
+#include "mfd/radar_state.hpp"
+#include "nvs.h"
+#include <array>
+#include <cstdio>
 #include <cstring>
 
 #ifdef MFD_IMU_LOG
@@ -37,6 +41,55 @@ ImuRing ring_static; // internal RAM, as in the first slice
 #endif
 ImuRing *ring = nullptr; // only the raw writer reads it; allocated in PSRAM by imu_start(), so an image without MFD_IMU_LOG carries none
 #endif
+
+// ---- IMU radar (mfd/radar_state.hpp) ----
+// The radar and its published view live in one PSRAM block, allocated by imu_start(); internal RAM holds only the pointer and the
+// flags below. The sampler is the only user of the Radar object. Other tasks reach it through atomics (the engine flag, the
+// calibration request, a calibration state) and one-slot mailboxes, and read the view through the seqlock. No I2C is added: the
+// radar consumes the samples the sampler already reads.
+struct RadarBlock {
+    mfd::radar::Radar radar;
+    mfd::radar::SeqLock<mfd::radar::RadarView> published;
+    mfd::radar::RadarView scratch;  // filled from the radar, then published; here so it is not a 216-byte local on the task's stack
+};
+RadarBlock *radar_block = nullptr;
+std::atomic<bool> radar_engine{false};
+std::atomic<bool> radar_cal_request{false};
+std::atomic<int> radar_cal_state{0};  // mfd::radar::Radar::CalState (Idle, Running, Done, Rejected), mirrored from the sampler
+std::atomic<bool> radar_tilt_clear{false};
+
+// A tilt blob handed from one task to another: written once, then `full` is released; the reader takes it and clears `full`.
+struct TiltMailbox {
+    std::array<std::uint8_t, mfd::radar::tilt_blob_size> blob{};
+    std::atomic<bool> full{false};
+    void put(const std::array<std::uint8_t, mfd::radar::tilt_blob_size> &b) {
+        blob = b;
+        full.store(true, std::memory_order_release);
+    }
+    bool take(std::array<std::uint8_t, mfd::radar::tilt_blob_size> &out) {
+        if (!full.load(std::memory_order_acquire)) return false;
+        out = blob;
+        full.store(false, std::memory_order_release);
+        return true;
+    }
+};
+TiltMailbox tilt_in;   // NVS to the sampler
+TiltMailbox tilt_out;  // the sampler to the console command, after a calibration
+constexpr const char *radar_nvs_ns = "radar";
+constexpr const char *radar_nvs_key = "tilt";
+constexpr int64_t radar_publish_us = 50 * 1000;
+
+// Reads the stored tilt blob. ESP_OK: found. ESP_ERR_NVS_NOT_FOUND: NVS is up and holds none. Anything else: NVS is not ready yet.
+esp_err_t radar_nvs_read(std::array<std::uint8_t, mfd::radar::tilt_blob_size> &blob) {
+    nvs_handle_t h;
+    esp_err_t e = nvs_open(radar_nvs_ns, NVS_READONLY, &h);
+    if (e != ESP_OK) return e == ESP_ERR_NVS_NOT_FOUND ? ESP_ERR_NVS_NOT_FOUND : e;
+    std::size_t n = blob.size();
+    e = nvs_get_blob(h, radar_nvs_key, blob.data(), &n);
+    nvs_close(h);
+    return e == ESP_OK && n != blob.size() ? ESP_ERR_NVS_NOT_FOUND : e;
+}
+
 Probe probe_result;
 std::atomic<int> probe_state{ImuProbePending};
 
@@ -152,6 +205,9 @@ void sampler(void *) {
     State last_state = State::Missing;
     int64_t next_status = esp_timer_get_time() + status_period_us;
     std::uint32_t samples = 0;
+    int64_t next_radar_publish = 0, next_tilt_try = 0;
+    unsigned tilt_tries = 0;
+    bool tilt_settled = false;
     for (;;) {
         vTaskDelayUntil(&wake, period);
         const int64_t now = esp_timer_get_time();
@@ -160,6 +216,38 @@ void sampler(void *) {
         case PollStatus::Sample: {
             monitor.on_sample(s);
             ++samples;
+            if (radar_block) {  // the radar reads the sample the sampler already has: no bus traffic of its own
+                auto &rb = *radar_block;
+                if (!tilt_settled && now >= next_tilt_try) {  // the stored tilt, once NVS is up (it starts in another task)
+                    std::array<std::uint8_t, mfd::radar::tilt_blob_size> blob{};
+                    const esp_err_t e = radar_nvs_read(blob);
+                    if (e == ESP_OK) {
+                        const auto t = mfd::radar::decode_tilt(blob.data(), blob.size());
+                        if (t.valid) rb.radar.set_tilt(t);
+                        ESP_LOGI(TAG, "radar tilt from nvs valid=%d pitch_deg=%.2f roll_deg=%.2f", t.valid ? 1 : 0,
+                                 static_cast<double>(t.pitch_rad * mfd::radar::rad_to_deg), static_cast<double>(t.roll_rad * mfd::radar::rad_to_deg));
+                        tilt_settled = true;
+                    } else if (e == ESP_ERR_NVS_NOT_FOUND || ++tilt_tries >= 30) {
+                        ESP_LOGI(TAG, "radar tilt not stored (%s): uncalibrated", esp_err_to_name(e));
+                        tilt_settled = true;
+                    }
+                    next_tilt_try = now + 2000000;
+                }
+                if (radar_tilt_clear.exchange(false)) rb.radar.set_tilt(mfd::radar::Tilt{});
+                rb.radar.set_engine(radar_engine.load(std::memory_order_relaxed), static_cast<std::uint64_t>(now / 1000));
+                if (radar_cal_request.exchange(false)) rb.radar.start_calibration();
+                rb.radar.on_sample(s);
+                const int cs = static_cast<int>(rb.radar.calibration_state());
+                if (cs != radar_cal_state.load(std::memory_order_relaxed)) {
+                    if (cs == static_cast<int>(mfd::radar::Radar::CalState::Done)) tilt_out.put(mfd::radar::encode_tilt(rb.radar.tilt()));
+                    radar_cal_state.store(cs, std::memory_order_release);
+                }
+                if (now >= next_radar_publish) {
+                    next_radar_publish = now + radar_publish_us;
+                    rb.radar.fill_view(rb.scratch, static_cast<std::uint64_t>(now / 1000));
+                    rb.published.write(rb.scratch);
+                }
+            }
 #ifdef MFD_IMU_LOG
             LogSample out;
             out.raw = s.raw;
@@ -212,7 +300,11 @@ extern "C" void imu_start(void) {
 #endif
     ESP_LOGI(TAG, "config delay_start=%d psram_data=%d psram_iobuf=%d", MFD_IMU_DELAY_START, MFD_IMU_PSRAM_DATA, MFD_IMU_PSRAM_IOBUF);
     // Priority 3, as the Bluetooth workers; the task blocks on the I2C driver, so its CPU time is short bursts.
-    if (xTaskCreate(sampler, "imu", 4096, nullptr, 3, nullptr) != pdPASS) {
+    // The radar's state in PSRAM, not internal RAM (about 0.7 KB); without it the face shows the radar as "no IMU".
+    if (void *p = heap_caps_malloc(sizeof(RadarBlock), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)) radar_block = new (p) RadarBlock();
+    else ESP_LOGW(TAG, "radar block not allocated in PSRAM; radar off");
+    // 4096 B before the radar; +512 B for its filter and trigonometry on this stack (the 60 s status line logs stack_hwm_bytes).
+    if (xTaskCreate(sampler, "imu", 4608, nullptr, 3, nullptr) != pdPASS) {
         ESP_LOGE(TAG, "state=missing sampler task not created");
         probe_state.store(ImuProbeMissing);
         return;
@@ -221,4 +313,74 @@ extern "C" void imu_start(void) {
     if (ring) imu_log_start();
 #endif
     mem_line("imu_start:after");
+}
+
+bool imu_radar_view(std::uint64_t now_ms, mfd::radar::RadarView &out) {
+    if (!radar_block || !radar_block->published.read(out)) {
+        out = mfd::radar::RadarView{};
+        return false;
+    }
+    // The stored state is the one at publish time; ageing is decided here, at the caller's now.
+    out.state = !out.dot_valid ? mfd::radar::ViewState::Missing
+                : now_ms > out.acquired_ms + mfd::radar::Config{}.stale_ms ? mfd::radar::ViewState::Stale
+                                                                           : mfd::radar::ViewState::Ok;
+    return true;
+}
+
+void imu_radar_set_engine(bool running) { radar_engine.store(running, std::memory_order_relaxed); }
+
+extern "C" int imu_tilt_command(const char *argument) {
+    using mfd::radar::Radar;
+    std::array<std::uint8_t, mfd::radar::tilt_blob_size> blob{};
+    if (!argument || !*argument) {
+        const esp_err_t e = radar_nvs_read(blob);
+        const auto t = e == ESP_OK ? mfd::radar::decode_tilt(blob.data(), blob.size()) : mfd::radar::Tilt{};
+        mfd::radar::RadarView v;
+        const bool have = imu_radar_view(static_cast<std::uint64_t>(esp_timer_get_time() / 1000), v);
+        std::printf("TILT radar=%d in_use=%d stored=%d pitch_deg=%.2f roll_deg=%.2f nvs=%s\n", radar_block ? 1 : 0, have && v.calibrated ? 1 : 0,
+                    t.valid ? 1 : 0, static_cast<double>(t.pitch_rad * mfd::radar::rad_to_deg),
+                    static_cast<double>(t.roll_rad * mfd::radar::rad_to_deg), esp_err_to_name(e));
+        return ESP_OK;
+    }
+    if (!radar_block || imu_probe_state() != ImuProbeOk) {
+        std::printf("TILT cal=unavailable (no IMU)\n");
+        return ESP_ERR_INVALID_STATE;
+    }
+    if (!strcmp(argument, "clear")) {
+        radar_tilt_clear.store(true);
+        nvs_handle_t h;
+        esp_err_t e = nvs_open(radar_nvs_ns, NVS_READWRITE, &h);
+        if (e == ESP_OK) {
+            e = nvs_erase_key(h, radar_nvs_key);
+            if (e == ESP_ERR_NVS_NOT_FOUND) e = ESP_OK;
+            if (e == ESP_OK) e = nvs_commit(h);
+            nvs_close(h);
+        }
+        std::printf("TILT clear=%s\n", esp_err_to_name(e));
+        return e;
+    }
+    if (strcmp(argument, "cal")) return ESP_ERR_INVALID_ARG;
+    // About one second of samples with the bike upright and still (side stand excluded: the lean it gives is then the zero).
+    radar_cal_state.store(static_cast<int>(Radar::CalState::Running));
+    radar_cal_request.store(true);
+    int state = static_cast<int>(Radar::CalState::Running);
+    for (int waited = 0; waited < 5000 && state == static_cast<int>(Radar::CalState::Running); waited += 50) {
+        vTaskDelay(pdMS_TO_TICKS(50));
+        state = radar_cal_state.load(std::memory_order_acquire);
+    }
+    if (state == static_cast<int>(Radar::CalState::Done) && tilt_out.take(blob)) {
+        const auto t = mfd::radar::decode_tilt(blob.data(), blob.size());
+        nvs_handle_t h;
+        esp_err_t e = nvs_open(radar_nvs_ns, NVS_READWRITE, &h);
+        if (e == ESP_OK) {
+            e = nvs_set_blob(h, radar_nvs_key, blob.data(), blob.size());
+            if (e == ESP_OK) e = nvs_commit(h);
+            nvs_close(h);
+        }
+        std::printf("TILT cal=ok pitch_deg=%.2f roll_deg=%.2f stored=%s\n", static_cast<double>(t.pitch_rad * mfd::radar::rad_to_deg),
+                    static_cast<double>(t.roll_rad * mfd::radar::rad_to_deg), esp_err_to_name(e));
+        return e;
+    }
+    std::printf("TILT cal=%s\n", state == static_cast<int>(Radar::CalState::Rejected) ? "rejected (moving, or more than 30 degrees from upright)" : "timeout");
+    return ESP_FAIL;
 }

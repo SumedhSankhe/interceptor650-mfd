@@ -407,3 +407,38 @@ Reading it: binary is about 3 to 4 times smaller than raw-count text, and the ga
 
 **Gate:** owner acceptance, then one ride with the lines read back; until then `live` does not carry it.
 
+## ADR-023 — IMU radar: lean from sensor fusion, the axis chain, and a tilt calibration
+
+**Status:** Proposed, pending owner. Nothing has run on the board: host tests and renders only. The mode is in every image that has the gen3 face (`live` and `live-alerts`); the data comes from the existing IMU sampler (`MFD_IMU`), which both images already build. Record: [verification-imu-radar.md](../verification-imu-radar.md), design: [gen3 record](../research/mfd-hmi-gen3.md#imu-radar-owner-decisions-2026-12-13).
+
+**Context:**
+- The board's QMI8658 is logged at about 110.8 sets/s since #153. The owner chose a friction-circle screen (lean against acceleration and braking) in the 2026-12-13 voice design session. The unit is not yet mounted, so every IMU ride log so far is from a jacket pocket and says nothing about lean on a bike.
+- The accelerometer alone cannot give lean: in a steady corner the specific force points along the bike's own up axis (lateral acceleration is balanced by the lean), so its lateral component is about 0 at any lean.
+- The sensor's axes are not the motorcycle's: the board is turned in the housing (ADR-021) and the housing is not exactly upright.
+
+**Decision:**
+- **Fusion.** A complementary filter on the unit vector of true vertical in the housing frame: the gyro propagates it; the accelerometer pulls it back with a weight that is the product of two Gaussians (angle between the accelerometer direction and the estimate, 3 degrees; distance of |f| from 1 g, 0.03 g), so it is trusted upright and steady and ignored in corners, braking and acceleration. While still (about 0.5 s of low rate and a quiet 1 g) the pull is fast and the gyro bias is learned. Lean (right positive) is the roll of that vector; longitudinal acceleration is the forward component of `f - up`, which removes gravity's share for any pitch. Both are low-passed (0.12 s) before they are drawn or counted.
+- **Axis chain, sensor to bike** (each step marked in `mfd/radar_axes.hpp`):
+  - sensor +Z out of the back of the board: **measured** (screen up reads az about -1.02 g);
+  - sensor +X toward the USB port (6 o'clock in the bench pose) and +Y toward 9 o'clock: **inferred** from the order of the six-position run (12, 3, 6, 9 o'clock at the top gave X-, Y-, X+, Y+); right-handed with +Z out of the back; the log carries no marks, so this is not measured;
+  - the housing turns the board `MFD_DISPLAY_ROTATION_DEG` (60 degrees anticlockwise as the rider sees it; the port at 4 o'clock): the sensor vectors are rotated by the same constant the display uses (`display_rotation::rotation_deg`), derived and tested (a vector along the port is at 4 o'clock at 60 degrees);
+  - housing frame: x forward, y left, z up (right-handed; angular rate maps the same way as acceleration).
+- **Tilt calibration.** One still second (110 samples within 0.03 g and 3 dps of spread) with the bike upright gives two small rotations, pitch about y then roll about x, that put gravity on +z; refused if more than 30 degrees off or the reading is not 1 g. Stored in NVS (namespace `radar`, key `tilt`, a 6-byte blob: magic, version, pitch and roll in hundredths of a degree); not stored means uncalibrated and the face says so. The calibration also seeds the filter's gyro bias from the same second. **Trigger: a USB console command** (`tilt cal`, `tilt`, `tilt clear`), so nothing on the face changes; alternatives below.
+- **Rides and peaks.** Four peaks (most acceleration, most braking, most lean each side) and a 36-direction envelope, per ride. A ride ends after the engine has been off for `link::engine_off_hold_ms` (45 s, the number link speed's Slowest hold uses); the next running moment clears them. No RPM ever: per boot.
+- **Plumbing.** No I2C is added: the sampler task feeds the samples it already reads to a `Radar` object (PSRAM) and publishes a view about every 50 ms through a seqlock; the face reads it. The face still renders once a second; a 100 ms timer ticks the radar while the mode shows, redrawing only the area it touches.
+
+**Alternatives:**
+- (a) Lean from lateral g (the accelerometer alone): wrong in every steady corner. Rejected by the owner.
+- (b) Mahony or Madgwick with a magnetometer: the board has none; the heading is not needed for lean.
+- (c) A fixed accelerometer weight instead of the Gaussian gating: a corner then drags the estimate to upright (time constant of the gain), or the gain must be so low that the filter never settles after a bump.
+- (d) Trigger the calibration from maintenance mode, or automatically at the first stop with the engine on: a still moment on the side stand would become the reference (the stand leans the bike about 5 to 10 degrees, which would then read as zero lean). A console command has the rider's intent; the first-stop variant could ask on the face later.
+- (e) Calibrate by riding (the long-term mean of a straight line): needs speed or GPS, which the owner excluded.
+
+**Consequences:**
+- Measured on the host with synthetic streams (the verification record): steady 15 to 45 degrees of lean within 0.05 degrees after a learned bias; 1.35 degrees worst over 6 s with no learned bias; braking at 0.7 g reads -0.699 g with a 3 degree dive.
+- A wrong guess in the inferred axes swaps lean and braking or mirrors left and right. The first on-bike check is a lean to one side, then a brake.
+- The gyro bias is learned only while still. On a bike whose engine vibration never lets the detector fire, the bias stays at the value from the last calibration (the stationary second seeds it) or zero. The thresholds are placeholders.
+- Memory: about 0.7 KB of PSRAM for the radar and its view, +0.6 KB of internal RAM for the face's scene (static), +512 B of internal RAM for the sampler's stack (4096 to 4608; the interrupt-watchdog resets with I2C on rides are still unexplained, and the I2C path is unchanged). Flash: see the record.
+- A calibration taken on a side stand or on a tilted bike sets a wrong zero. `tilt clear` removes it.
+
+**Gate:** owner acceptance, then on the bike: the axis check (lean left, lean right, brake), a calibration, the stack high-water line of the imu task, and a recorded ride compared with the `.IMU` log replayed through the same code.

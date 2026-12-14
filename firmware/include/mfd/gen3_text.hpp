@@ -81,11 +81,15 @@
     X(L, 23, " ACDEFGILNOPRSTUWabcdefghilnoprstuvwx") \
     X(L, 23, "0123456789. mikft—+") \
     X(L, 64, "0123456789.:+h—−") \
+    X(L, 28, "°") \
     X(L, 56, "0123456789ABCDEFPU") \
     X(L, 19, "0123456789. V—°CFABCDEF") \
     X(O, 121, "0123456789—") \
     X(O, 40, "0123456789—")
 
+// The IMU radar's peak numbers (mfd/radar_state.hpp, owner 2026-12-13) are drawn at 28 px: digits, the point and "g" are ASCII,
+// and the degree sign of the lean peaks is the one glyph added to that size above.
+//
 // Sizes that draw printable ASCII (U+0020..U+007E) whole: the maintenance screen and its hint (22 and 16 px; its text is
 // built at run time and is ASCII), the phone alert sender names (28 and 32 px; the ANCS client cleans them to printable
 // ASCII, phone_alert_text.h) and, at 16 px, the missed-call badge count. The 16 px font is also the LVGL default font.

@@ -63,6 +63,7 @@ void test_page_time_left() {
 void test_mode_cycle() {
     Navigator nav(0);
     assert(nav.swipe(SwipeDirection::Up, 0) && nav.mode() == Mode::SpeedRpm);
+    assert(nav.swipe(SwipeDirection::Up, 0) && nav.mode() == Mode::Radar);
     assert(nav.swipe(SwipeDirection::Up, 0) && nav.mode() == Mode::Hybrid);
     assert(nav.swipe(SwipeDirection::Up, 0) && nav.mode() == Mode::Navigation);
     assert(nav.swipe(SwipeDirection::Up, 0) && nav.mode() == Mode::Telemetry);  // Codes skipped while absent

@@ -133,23 +133,25 @@ void test_time_backwards() {
 void test_mode_cycle_without_codes() {
     Navigator nav(0);
     assert(nav.swipe(SwipeDirection::Up, 0) && nav.mode() == Mode::SpeedRpm);
+    assert(nav.swipe(SwipeDirection::Up, 0) && nav.mode() == Mode::Radar);  // right after Speed and RPM (owner, 2026-12-13)
     assert(nav.swipe(SwipeDirection::Up, 0) && nav.mode() == Mode::Hybrid);
     assert(nav.swipe(SwipeDirection::Up, 0) && nav.mode() == Mode::Navigation);
     assert(nav.swipe(SwipeDirection::Up, 0) && nav.mode() == Mode::Telemetry);  // Codes skipped
     assert(nav.swipe(SwipeDirection::Down, 0) && nav.mode() == Mode::Navigation);
     assert(nav.swipe(SwipeDirection::Down, 0) && nav.mode() == Mode::Hybrid);
+    assert(nav.swipe(SwipeDirection::Down, 0) && nav.mode() == Mode::Radar);
     assert(nav.swipe(SwipeDirection::Down, 0) && nav.mode() == Mode::SpeedRpm);
     assert(nav.swipe(SwipeDirection::Down, 0) && nav.mode() == Mode::Telemetry);
     // Full lap many times stays consistent.
     for (int i = 0; i < 1000; ++i) nav.swipe(SwipeDirection::Up, 0);
-    assert(nav.mode() == Mode::Telemetry);  // 1000 % 4 == 0: whole laps
+    assert(nav.mode() == Mode::Telemetry);  // 1000 % 5 == 0: whole laps
 }
 
 void test_mode_cycle_with_codes() {
     Navigator nav(0);
     nav.set_conditions(codes(), 0);
     assert(nav.mode() == Mode::Telemetry);  // codes appearing in Telemetry change nothing
-    const Mode up[] = {Mode::SpeedRpm, Mode::Hybrid, Mode::Navigation, Mode::Codes, Mode::Telemetry};
+    const Mode up[] = {Mode::SpeedRpm, Mode::Radar, Mode::Hybrid, Mode::Navigation, Mode::Codes, Mode::Telemetry};
     for (auto m : up) {
         assert(nav.swipe(SwipeDirection::Up, 0) && nav.mode() == m);
     }
@@ -181,6 +183,7 @@ void test_codes_appearing_and_disappearing() {
     // set_conditions(false) from another mode must not pull the mode anywhere.
     Navigator o(0);
     o.set_conditions(codes(), 0);
+    o.swipe(SwipeDirection::Up, 0);
     o.swipe(SwipeDirection::Up, 0);
     o.swipe(SwipeDirection::Up, 0);
     o.swipe(SwipeDirection::Up, 0);
@@ -246,7 +249,7 @@ void test_horizontal_paging() {
     assert(many.page() == Page::Tuning);  // (1 - 1001) mod 3 = -1000 mod 3 = 2
     assert(many.paused());
     // Left/Right in other modes do nothing and do not pause anything.
-    for (auto m : {Mode::SpeedRpm, Mode::Hybrid, Mode::Navigation}) {
+    for (auto m : {Mode::SpeedRpm, Mode::Radar, Mode::Hybrid, Mode::Navigation}) {
         Navigator n(0);
         while (n.mode() != m) n.swipe(SwipeDirection::Up, 0);
         assert(!n.swipe(SwipeDirection::Left, 1) && !n.swipe(SwipeDirection::Right, 2));

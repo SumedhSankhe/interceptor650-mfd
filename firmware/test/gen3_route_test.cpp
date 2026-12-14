@@ -93,7 +93,7 @@ void test_cruise_gate_steps() {
 }
 
 void test_start_switches_away_modes() {
-    for (Mode m : {Mode::Telemetry, Mode::SpeedRpm}) {
+    for (Mode m : {Mode::Telemetry, Mode::SpeedRpm, Mode::Radar}) {
         Face f;
         f.at(0, in_state(NavState::Idle));
         f.nav.jump_to(m, 0);
@@ -314,8 +314,8 @@ void test_rider_on_nav_when_step_is_due_uses_it_up() {
     assert(f.nav.mode() == Mode::Telemetry);
 }
 
-void test_pull_applies_to_all_three_away_modes() {
-    for (Mode m : {Mode::Telemetry, Mode::SpeedRpm, Mode::Codes}) {
+void test_pull_applies_to_all_away_modes() {
+    for (Mode m : {Mode::Telemetry, Mode::SpeedRpm, Mode::Radar, Mode::Codes}) {
         Face f;
         Conditions c;
         c.codes_present = true;
@@ -325,6 +325,24 @@ void test_pull_applies_to_all_three_away_modes() {
         f.at(1000, active(Maneuver::Right, near_m));
         assert(f.nav.mode() == Mode::Navigation);
     }
+}
+
+// The radar is an away mode like Telemetry (owner decision 2026-12-13): a rider who swipes to it during a step stays there until
+// the next step's turn arrow, and is then pulled back once.
+void test_radar_is_an_away_mode() {
+    Face f;
+    f.at(0, active(Maneuver::Right, near_m));
+    assert(f.nav.mode() == Mode::Navigation);
+    f.nav.jump_to(Mode::Radar, 500);
+    f.at(1000, active(Maneuver::Right, near_m - 100));  // same step: left on the radar
+    assert(f.nav.mode() == Mode::Radar);
+    f.at(2000, active(Maneuver::Left, far_m));          // the next step, far: no pull yet
+    assert(f.nav.mode() == Mode::Radar);
+    f.at(3000, active(Maneuver::Left, near_m));         // its turn arrow shows: pulled back to the nav screen, once
+    assert(f.nav.mode() == Mode::Navigation);
+    f.nav.jump_to(Mode::Radar, 3500);
+    f.at(4000, active(Maneuver::Left, near_m - 100));
+    assert(f.nav.mode() == Mode::Radar);
 }
 
 void test_last_used_nav_screen() {
@@ -429,6 +447,9 @@ void test_call_banner_modes_and_straight() {
     f.nav.jump_to(Mode::SpeedRpm, 1000);
     f.at(1500, active(Maneuver::Right, 400));
     assert(!f.banner);
+    f.nav.jump_to(Mode::Radar, 1700);
+    f.at(1800, active(Maneuver::Right, 400));
+    assert(!f.banner);  // the radar has no banner layout either
     f.nav.jump_to(Mode::Navigation, 2000);
     f.at(2500, active(Maneuver::Straight, 400));
     assert(!f.banner);  // a straight instruction is no turn
@@ -462,7 +483,8 @@ int main() {
     test_time_rule_pulls();
     test_close_step_pulls_at_once();
     test_rider_on_nav_when_step_is_due_uses_it_up();
-    test_pull_applies_to_all_three_away_modes();
+    test_pull_applies_to_all_away_modes();
+    test_radar_is_an_away_mode();
     test_last_used_nav_screen();
     test_never_pulls_off_nav_or_hybrid_and_not_on_straight();
     test_hold_does_not_pull();
