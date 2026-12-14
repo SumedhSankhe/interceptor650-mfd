@@ -462,7 +462,9 @@ bool prepare() {
     // and inter prediction the warm-up did not run): 9,216 B leaves 6,204 B beyond the warm-up's use. The mark is logged once after the
     // warm-up and every 60 s ("NAV stack h264=") so it can be trimmed with evidence from a real session.
     decoder_alive.store(true);
-    if (xTaskCreatePinnedToCore(decoder_task, "h264", 9 * 1024, nullptr, 4, nullptr, 1) != pdPASS) {
+    // 7 KB: the least left of 9 KB over the 2026-12-14 bench sessions (real streams, IDR and P pictures, decode errors logged) was 5,240 B,
+    // so 3,976 B used and 3,192 B left at 7 KB. "NAV stack h264=" every 60 s.
+    if (xTaskCreatePinnedToCore(decoder_task, "h264", 7 * 1024, nullptr, 4, nullptr, 1) != pdPASS) {
         decoder_alive.store(false);
         ESP_LOGE(TAG, "video not prepared: decoder task not created (internal free %u, largest %u)",
                  static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)),
@@ -543,7 +545,9 @@ bool start_receiver() {
     // an unexplained interrupt-watchdog panic with PSRAM stacks). 6 KB (back from 4 KB, review 2026-12-13): the deepest path is a log call
     // (ESP_LOG, the SD log tee's vprintf, vfprintf, snprintf nesting in sd_log.c). Pending a real-session mark ("NAV stack rtp=", every 60 s); the
     // receive buffer stays in PSRAM.
-    if (xTaskCreatePinnedToCore(receiver_task, "rtp", 6144, nullptr, 7, nullptr, 0) != pdPASS) {
+    // 5 KB: the least left of 6 KB over the 2026-12-14 bench sessions (streams with loss) was 3,396 B, so 2,748 B used and 2,372 B left at
+    // 5 KB. "NAV stack rtp=" every 60 s.
+    if (xTaskCreatePinnedToCore(receiver_task, "rtp", 5120, nullptr, 7, nullptr, 0) != pdPASS) {
         ESP_LOGE(TAG, "rtp task not created: internal RAM low (free %u, largest %u)",
                  static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)),
                  static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)));

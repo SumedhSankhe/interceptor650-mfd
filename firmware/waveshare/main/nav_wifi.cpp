@@ -431,7 +431,9 @@ bool start() {
     // image and did not show them safe. 8 KB (back from 6 KB, review 2026-12-13): the task decrypts with the RSA private key (mbedTLS unpadding
     // buffer about 1 KB, the exponentiation window, blinding) and holds the responder, logger and AES contexts. Pending a real-session mark
     // ("NAV stack k1g=", every 60 s); the log line buffer stays in PSRAM.
-    const bool created = xTaskCreatePinnedToCore(k1g_task, "k1g", 8192, nullptr, 5, nullptr, 0) == pdPASS;  // the task publishes its own handle
+    // 6 KB: the least left of 8 KB over the 2026-12-14 bench sessions (handshakes with the RSA decrypt, a stream, reconnects) was 4,380 B,
+    // so 3,812 B used and 2,332 B left at 6 KB. "NAV stack k1g=" every 60 s.
+    const bool created = xTaskCreatePinnedToCore(k1g_task, "k1g", 6144, nullptr, 5, nullptr, 0) == pdPASS;  // the task publishes its own handle
     if (!created)
         ESP_LOGE(TAG, "k1g task not created: internal RAM low (free %u, largest %u)",
                  static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)),
