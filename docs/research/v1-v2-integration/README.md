@@ -13,6 +13,25 @@ Research, 2026-12-13. Read-only: nothing was built, flashed or run on the board 
 
 This is not a feasibility study. Each blocker below comes with a way around it.
 
+**Approach (owner, 2026-12-13):** build every capability of the merged image first, then measure and optimise down. The RAM, coexistence and load figures below are measured on the full build, not designed to in advance.
+
+## Owner review (2026-12-13)
+
+The owner went through the blockers after the reports came in. Outcome:
+
+| # | Status after review |
+|---|---|
+| B1 | **Open, the one real item.** Message alerts and caller names are kept, so the iPhone BLE link stays. TripperDash++ cannot replace ANCS: its incoming-message cards (TripperDash++ PR #26) had no source on iOS, which gives apps no system-wide message or caller-identity access, and the setting was removed as never reliable (TripperDash++ PR #81). Phone time and battery can come over Wi-Fi from K1G, so BLE is needed only for ANCS alerts and calls. The reconnect check needs no new code and can run whenever the bench is free. |
+| B2 | **Measure, not a blocker.** The first estimate leaned on v2's untrimmed Wi-Fi settings. v1 already runs lean Wi-Fi (see the B2 row). Revised estimate from v1's own figures: about 45–55 KB free steady. The boot low-water with Wi-Fi and the decoder starting after BLE is the number to measure. Radios start one after the other: BLE, then Wi-Fi, then decoder warm-up, then the rest. |
+| B3 | **Measure, not a blocker.** Coexistence has bench evidence (v1 STA tests, v2 SoftAP + one BLE link); the merged combination adds the iPhone link. |
+| B4 | **Measure, not a blocker.** Only the visible screen does drawing work, and the decoder runs only on Nav++. Background work that runs on every screen (IMU sampling, OBD, ride log, K1G session, BLE) is light. Confirm that v1's retained gen3 screens skip updates while hidden. |
+| B5 | **External.** Tracked in #165, independent of the merge. |
+| B6 | **Mostly settled** by the app source; a logged session confirms. |
+| B7 | **Settled on paper:** K1G time at every connect, CTS as the second source. Use whichever arrives. |
+| B8 | **Not a blocker.** The rules were owner decisions and the owner has decided. What remains is record-keeping: mark ADR-018 and the "no Wi-Fi while moving" rule superseded for navigation Wi-Fi. |
+
+Licensing: the TripperDash++ source is read only to learn what the app sends. The firmware implements the protocol in its own code and copies none of the app's code. The H.264 decoder (`espressif/esp_h264`) is compiled into the firmware, so it gets a NOTICE / third-party notices entry like the other components.
+
 ## Reports
 
 | # | Topic | File |
@@ -42,7 +61,7 @@ Reports 1–5 were written by separate research passes and kept as written, exce
 | # | Blocker | Way around | Evidence still needed |
 |---|---|---|---|
 | B1 | **The iPhone's BLE link may not reconnect without the RE app.** The RE app is what opens the BLE link today; ANCS alerts, phone time, phone battery and the call banner all ride on it. With no app, iOS did not reconnect for about 90 s after a Bluetooth toggle and needed a Settings tap (`docs/verification-cts.md`). | Split `pod_listen.c` into a phone-link host (kept) and the pod handler (removed). Test persistent bonds with and without ANCS solicitation. Fallbacks: a minimal advertised identity, or one Settings tap per ride, documented. | Bench test with no RE app: power-cycle and Bluetooth toggle. No code needed. |
-| B2 | **Internal RAM.** v1 `live-alerts` lowest 57–58 KB; v2 lowest 9,092 B with one BLE link and no NVS. The merged image adds NVS (~24 KB), a second BLE link, ANCS/CTS and rotation strips. Estimate: 20–30 KB free steady, 5–15 KB worst, under the project's 24,576 B floor. | Wi-Fi IRAM options off (`ESP_WIFI_RX_IRAM_OPT=n` ~17 KB), fewer static RX buffers (10 → 4–6), dynamic buffers 64 → 16, `k1g`/`rtp` stacks in PSRAM, smaller `h264` stack, boot order BT → Wi-Fi → decoder warm-up → tasks. | `int_min` on a merged build: 10 cold boots with the phone streaming, then 60 min. |
+| B2 | **Internal RAM.** v2 lowest 9,092 B (boot) and 62 KB steady, but with untrimmed Wi-Fi (IRAM options on, 10 static / 64 dynamic RX buffers, Wi-Fi state internal) and no NVS. v1's Wi-Fi layers (`sdkconfig.maintenance.defaults`, `sdkconfig.coex.defaults`) already turn the IRAM options off, use 4–6 static and 12–16 dynamic buffers, and move Wi-Fi state to PSRAM. Measured v1 figures: `live-alerts` with both BLE links 107–110 KB free, lowest about 57 KB (`verification-image-cleanup.md`, `verification-imu-radar.md`); maintenance mode with the Wi-Fi AP and no BLE 109.5 KB free during a download, lowest 68.6 KB (`verification-wifi-maintenance.md`); about 155 KB with no radios. **Revised estimate:** 107 KB − ~42 KB trimmed Wi-Fi − 15.4 KB decoder ≈ 45–55 KB free steady, above the 24,576 B floor. The boot low does not subtract linearly and is unmeasured. (The first estimate of 20–30 KB, in [2](2-resources.md), started from v2's settings.) | Use v1's Wi-Fi layers, not v2's. `k1g`/`rtp` stacks in PSRAM, smaller `h264` stack. Start radios in sequence: BLE (its controller needs one 30 KB block) → Wi-Fi → decoder warm-up → other tasks. | On the full build: `int_min` over 10 cold boots with the phone streaming, then 60 min. |
 | B3 | **Radio coexistence never measured in the shipped combination.** ESP-IDF marks SoftAP-with-station + BLE as "unstable (C1)". v2 proved SoftAP video + one BLE link for 35 min (0 of 63,874 packets lost); never with the iPhone link. | Phone link stays Slow (285–300 ms) now navigation is off BLE; Vgate connection interval ~100 ms; Vgate scan duty below 60 %; supervision timeout ≥ 6 s; `ESP_COEX_SW_COEXIST_ENABLE=y`; test Wi-Fi pinned to core 1 as one variable. | Real Vgate + iPhone streaming + ANCS, 60 min on the bench, then a ride. Video must be flowing during tests on non-map screens, because packets arrive on every screen. |
 | B4 | **Core 1 load on Nav++.** Decoder 57–68 % of core 1 (v2, 2026-12-13) plus IMU sampler and a rotation worker; estimate 65–95 %. v1 runs code from PSRAM, which may slow the decoder. | Priorities: IMU sampler 6 > rotation 5 > decoder 4; drop pictures, never samples. Decode only while Nav++ is visible; on return, hold the last frame until a keyframe. | Per-core load line on Nav++, target < 85 %. |
 | B5 | **I2C interrupt-watchdog resets** (v1 rides 2026-12-08; cause open, #165). More load on core 0 next to the BT controller. | Port v2's measured settings by hand to main's `imu_task.cpp`: core 1, priority 6, 100 ms I2C timeout, internal stack. | Reset count over ride hours. |
@@ -55,36 +74,47 @@ Reports 1–5 were written by separate research passes and kept as written, exce
 - 05/01 is a "N min to <next stop>" string, not a street name. ETA and time left are for the final destination.
 - Keyframe every 1 s and no keyframe request path, so Nav++ shows a map within about 1 s of being swiped to, without decoding in the background.
 - The app retries the K1G handshake for about 26 s after joining, and reconnect relies on iOS auto-join (`joinOnce = false`). The board should bring the access point and the K1G listener up early in start-up.
-- **Licence:** TripperDash++ is PolyForm Noncommercial. Don't copy its code, comments or glyph catalogue into this Apache-2.0 repository. Take byte values from better-dash (Apache-2.0) or from our own captures. v2's `k1g.hpp` needs a check for transcribed material before it lands on `main`.
+- **Licence:** TripperDash++ is PolyForm Noncommercial and better-dash is Apache-2.0. The project reads the app's source to learn what it sends and implements the protocol in its own code; no app code is copied (owner, 2026-12-13).
+- **No message forwarding on iOS:** see B1 in the owner review.
 
 ### Corrections made while reconciling the reports
 - Report 3's parity table calls 05/01 the street name and lists glyph conflicts as open. Report 6 corrects both: 05/01 is next-stop text, and the app never sends the conflicting codes.
 - Report 1 says `link_speed_note_guidance()` should be fed from K1G records. Report 3 is right instead: navigation no longer rides BLE, so the Fast link mode, `nav_hold_ms` and `note_guidance` are removed, and the link stays Slow.
 - Report 5 lists "scope of the K1G navigation content" and "partition table fixed after sealing" as open; the owner has since decided both (layout above; slots can change).
+- Report 2's internal RAM estimate (20–30 KB steady, 5–15 KB worst) assumed v2's Wi-Fi settings; revised in the B2 row.
+- Report 2 suggests trimming the "fast profile" for headroom; in this repository the fast profile is the OBD polling profile (#127). Its CPU cost is small; it uses BLE airtime to the Vgate, so it is a B3 (coexistence) lever, not a B4 (core load) lever.
 - Report 3 notes PROJECT_STATE still lists #200 (route switch and call banner) as "PR open"; it merged as 7accc33.
 - Cruise view is implemented (#136); only its thresholds are placeholders.
 
 ## Proposed work order
 
-Small PRs on `main`, each reviewed and merged by the owner; nothing stacked on `v2/wifi-nav`.
+Small PRs on `main`, each reviewed and merged by the owner; nothing stacked on `v2/wifi-nav`. Build every capability first, then measure and optimise (owner, 2026-12-13).
 
-1. **Measure first, no code** (needs a bench window): iOS reconnection without the RE app (B1). The app source answers cadence and codes ([6](6-app-source.md)); a short logged session confirms them.
-2. **PR A, docs:** new ADR, NAV-003/UI-003/NAV-006 edits, scope and roadmap rows, freeze exception, a new issue under Epic E (#54).
-3. **PR B, host only:** portable `NavState`/`NavProvider`, the K1G provider (port `k1g.hpp` and its test, glyph table with evidence column, unit and staleness rules), a mock provider with explicit Missing/Stale, and an adapter to `NavigationSnapshot`. Replaying `gen3_route_test` scenarios through it must pass unchanged. Add `Mode` Nav++ before Codes in the navigator, with tests.
-4. **PR C, build:** `espressif/esp_h264` (1.5.1) dependency, its third-party notices package, `sdkconfig.mapnav.defaults` and `MFD_MAPNAV`, a local variant. `live` unchanged.
-5. **PR D, board on `ota_2`:** access point, K1G and RTP tasks, decoder warm-up, Nav++ screen in `gen3_l*` fonts, IMU settings from B5, Wi-Fi memory levers from B2; a verification record for B2–B5.
-6. **PR E, pod removal and `live` switch:** move shared phone-link duties out of `pod_listen.c`, delete the pod files, tests and CI lines, drop the Fast link mode, rework the log lines (`NAV link`/`NAV state`; no road or destination text) and `summarize.py`'s time anchor, partition change if factory needs 4 MiB, then turn the option on in `live`.
+1. **PR A, docs:** new ADR "One image, TripperDash++ navigation over Wi-Fi" (two Wi-Fi classes: maintenance Wi-Fi unchanged and stopped-only in its own boot; navigation Wi-Fi allowed while riding, no HTTP), ADR-018 and the Wi-Fi-while-moving rule marked superseded for navigation, NAV-003/UI-003 edits, a new issue under Epic E (#54).
+2. **PR B, host only:** portable `NavState`/`NavProvider`, the K1G provider (port `k1g.hpp` and its test, glyph table for the codes the app sends, unit and staleness rules), a mock provider with explicit Missing/Stale, and an adapter to `NavigationSnapshot`. Replaying `gen3_route_test` scenarios through it must pass unchanged. Add `Mode` Nav++ before Codes in the navigator, with tests.
+3. **PR C, build:** `espressif/esp_h264` (1.5.1) dependency, its third-party notices package, `sdkconfig.mapnav.defaults` (from v1's Wi-Fi layers) and `MFD_MAPNAV`, a local variant. `live` unchanged.
+4. **PR D, full capability on `ota_2`:** access point, K1G and RTP tasks, decoder warm-up, Nav++ screen in `gen3_l*` fonts, K1G time and phone battery, IMU settings from B5, sequential radio start, the phone-link host split out of `pod_listen.c` with the pod handler removed, Fast link mode dropped, `NAV` log lines (no route text) and `summarize.py`'s new time anchor.
+5. **Measure and optimise** on the full build: B1 reconnect (can run earlier, no code), B2 boot low and steady RAM, B3 coexistence with the real Vgate and iPhone, B4 core load, B6 logged session. Record the results in a verification record, then trim.
+6. **PR E, `live` switch:** turn the option on in `live`, partition change if factory needs 4 MiB.
 
 `ota_1` keeps the stand-alone v2 build, and the `v2/wifi-nav` branch stays, until the owner retires them.
 
-## Owner decisions needed
-1. Wi-Fi rule split: navigation Wi-Fi allowed while riding, maintenance Wi-Fi unchanged.
-2. A freeze exception and a board-test window against the bench pause.
-3. Whether Nav++ shows the video map while moving, or falls back to arrow and text above a speed (V08 glance rules).
-4. Rider clock source after pod removal (CTS; ETA-minus-time-left fallback).
-5. New BLE advertised name in place of `RE_DISP`, and whether ANCS solicitation is on.
-6. ETA, time left and next-stop text on Nav/Hybrid: whether and where (layout).
-7. Comma-decimal distance flag: honour it or keep v1's formatting.
-8. Licences: `esp_h264`/tinyH264 still to be read; TripperDash++ is PolyForm Noncommercial (re-source v2's protocol tables from better-dash or captures); NOTICE wording.
-9. Fate of PR #171: close as superseded once the new PRs exist, or keep as a draft reference.
-10. When `ota_1` (v2) may be retired.
+## Owner decisions
+
+Decided (2026-12-13):
+1. Navigation Wi-Fi is allowed while riding; maintenance Wi-Fi rules unchanged.
+2. App slot sizes can change as needed.
+3. Auto-switch, pull-back and call banner stay on Nav; Nav++ behaviour is a later UX topic.
+4. The iPhone BLE link stays, for message alerts and caller names.
+5. Licensing: the app source is read for protocol facts only; no code is copied.
+6. Build every capability first, then measure and optimise.
+
+Open, none blocking (the owner considers these housekeeping; defaults in brackets):
+1. Bench window for the measurements [after the full build; merged builds to `ota_2` only].
+2. BLE advertised name in place of `RE_DISP`, and whether ANCS solicitation is on [decide during the B1 check].
+3. PR #171 [close as superseded once the new PRs exist].
+4. When `ota_1` (v2) may be retired [after the merged image has run a ride].
+5. Nav++ map while moving, or arrow and text above a speed [later UX pass].
+6. ETA, time left and next-stop text on Nav/Hybrid [with the label rework].
+7. Comma-decimal flag [keep v1's formatting].
+8. Rider clock source [whichever of K1G time and CTS arrives].

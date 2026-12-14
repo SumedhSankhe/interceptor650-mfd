@@ -2,7 +2,7 @@
 
 Research pass, 2026-12-13, read-only. Sources: the public TripperDash++ repository (github.com/kolaCZek/TripperDashPlusPlus, read at commit 8eeff47) and the better-dash protocol notes (github.com/kolaCZek/better-dash). Nothing was built or run. Labels: [APP] app code, [DOC] the app's own docs, [BD] better-dash notes, [INF] inferred. Paths are in the app repository under `TripperDashPP/` unless noted.
 
-**Licence caution.** TripperDash++ is PolyForm Noncommercial 1.0.0 (source-available, not open source). This project is Apache-2.0. This page summarises wire facts and points to file locations. It does not copy the app's code, comments or glyph catalogue. Byte values the firmware needs are to be re-derived from better-dash (Apache-2.0, cross-checked by the app's README) or from our own captures, and cited as such. See "Licences" below.
+**Licence.** TripperDash++ is PolyForm Noncommercial 1.0.0 (source-available); this project is Apache-2.0. The app's source is read only to learn what it sends; the firmware implements the protocol in its own code and copies none of the app's code (owner, 2026-12-13). This page summarises wire facts and points to file locations.
 
 ## Corrections to what v2's decoder assumes
 - **05/01 is not a street name.** It is a short "N min to <next stop>" string (at most 28 characters, ASCII-folded, in a 60-byte field). It is sent only when a named next stop exists and the ETA is positive, and never for GPX track routes (`ActiveNavLoop.swift` ~438–457, ~908–930) [APP]. Treat it as optional route text and never log it.
@@ -78,10 +78,6 @@ Research pass, 2026-12-13, read-only. Sources: the public TripperDash++ reposito
 - Speed limit, weather, notices and the app's turn arrow are drawn into the video, not sent as records. There are no lane, traffic or speed-limit records.
 
 ## Licences
-- TripperDash++: PolyForm Noncommercial 1.0.0 with a required copyright notice. Commercial use needs a separate licence.
+- TripperDash++: PolyForm Noncommercial 1.0.0 with a required copyright notice; commercial use needs a separate licence.
 - better-dash: Apache-2.0 (the copyright-holder line in its licence file is not filled in).
-- For this repository (not legal advice):
-  - don't copy TripperDash++ source, comments or its glyph catalogue;
-  - take byte values from better-dash with attribution, or from our own captures;
-  - keep the TripperDash++ references as interoperability citations.
-- Owner action: review whether v2's `k1g.hpp` comments or tables were transcribed from the app's code ("protocol layouts are read from the TripperDash++ code", v2 README), and re-source them before they land on `main`.
+- This project reads the app's source for protocol facts and writes its own implementation; no app code is copied (owner, 2026-12-13). TripperDash++ references stay as interoperability citations.
