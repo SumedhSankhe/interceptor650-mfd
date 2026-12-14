@@ -34,7 +34,7 @@ constexpr int queue_depth = 3;                         // pictures waiting for t
 constexpr int rtp_rcvbuf_bytes = 48 * 1024;            // a keyframe arrives as a burst of about 30 packets
 constexpr int fallback_width = 528, fallback_height = 304;  // the phone's picture (526x300 cropped from 33x19 macroblocks)
 constexpr int max_drain_calls = 16;  // decoder calls per access unit (SPS, PPS and the slices of one picture); counted when hit
-constexpr bool roads_only = true;                      // see mfd/yuv_rgb.hpp: PLACEHOLDER thresholds
+constexpr bool roads_only = false;  // off (owner, 2026-12-14): Nav++ shows the app's own light or dark map as drawn; the filter (mfd/yuv_rgb.hpp, PLACEHOLDER thresholds) stays available
 
 struct Unit {
     std::uint8_t *data;
