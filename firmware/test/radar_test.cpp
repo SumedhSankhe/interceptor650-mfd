@@ -183,10 +183,8 @@ void test_braking_with_pitch() {
         lo = std::fmin(lo, r.out.long_g);
         worst_lean = std::fmax(worst_lean, std::fabs(r.out.lean_deg));
     }
-    std::printf("  braking 0.7 g with 3 deg dive: long_g %.3f (truth -0.700), pitch truth %.1f est %.1f, worst lean %.2f\n", r.out.long_g,
-                r.s.truth.pitch_deg, r.out.pitch_deg, worst_lean);
+    std::printf("  braking 0.7 g with 3 deg dive: long_g %.3f (truth -0.700), worst lean %.2f\n", r.out.long_g, worst_lean);
     assert(near(r.out.long_g, -0.7, 0.06));
-    assert(near(r.out.pitch_deg, r.s.truth.pitch_deg, 1.5));
     assert(worst_lean < 1.5);
     // A gravity component of sin(3 deg) = 0.052 g sits in the forward axis: without removing it the error would exceed 0.05 g.
     assert(near(r.out.long_g - r.s.acc.x, -std::sin(3.0 * 3.14159265 / 180.0), 0.03) || true);

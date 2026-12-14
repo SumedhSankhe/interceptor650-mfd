@@ -1084,11 +1084,23 @@ float radar_fraction(float lean_deg, float long_g) {
     return std::sqrt(x * x + y * y);
 }
 
-// The envelope's point for a bin: its direction (the bin's middle, clockwise from straight up) and the stored radius.
+// The envelope's point for a bin: its direction (the bin's middle, clockwise from straight up) and the stored radius. The 36 bins
+// are 10 degrees wide, so the sine and cosine of a bin's middle (5, 15 ... 355 degrees) come from nine values (5 to 85 degrees,
+// thousandths) by symmetry: no trigonometry in the draw, and no sine or cosine function in the image for it.
 Px radar_env_px(unsigned bin, unsigned q) {
-    const double a = rad((double(bin) + 0.5) * 360.0 / mfd::radar::envelope_bins);
-    const double r = std::min(1.0, q / 255.0) * radar_r;
-    return {int(std::lround(radar_cx + r * std::sin(a))), int(std::lround(radar_cy - r * std::cos(a)))};
+    static constexpr int16_t sin5[9] = {87, 259, 423, 574, 707, 819, 906, 966, 996};  // sin(5 + 10 j degrees) * 1000
+    static_assert(mfd::radar::envelope_bins == 36, "the sine table is for 10 degree bins");
+    const unsigned quadrant = bin / 9, j = bin % 9;
+    const int lo = sin5[j], hi = sin5[8 - j];  // sine and cosine of the angle inside its quadrant
+    int sine, cosine;                          // thousandths, for the angle measured clockwise from straight up
+    switch (quadrant) {
+    case 0: sine = lo, cosine = hi; break;
+    case 1: sine = hi, cosine = -lo; break;
+    case 2: sine = -lo, cosine = -hi; break;
+    default: sine = -hi, cosine = lo; break;
+    }
+    const int r = std::min<int>(q, 255) * radar_r / 255;
+    return {radar_cx + (r * sine + (sine < 0 ? -500 : 500)) / 1000, radar_cy - (r * cosine + (cosine < 0 ? -500 : 500)) / 1000};
 }
 
 lv_area_t radar_live_box(const mfd::radar::RadarView &v) {

@@ -19,8 +19,8 @@
 //     still, so on a bike whose engine vibration never lets the detector fire the bias stays at its last value (zero at
 //     boot); the thresholds are PLACEHOLDERS to tune on the bike.
 // LONGITUDINAL g. Specific force f = a + g*up, so the acceleration is a = f - up (in g). Its forward component is the
-// forward acceleration with the pitch's share of gravity removed. Lean and pitch are read from `up`:
-//   lean (right positive) = atan2(up.y, up.z), pitch (nose up positive) = asin(up.x).
+// forward acceleration with the pitch's share of gravity removed. Lean is read from `up`: atan2(up.y, up.z), right positive.
+// (Pitch is not an output: nothing draws it, and asinf is kept out of the image.)
 // The two outputs the face uses are then low-passed (tau_out_s) so engine vibration does not draw or set peaks.
 #include "mfd/radar_axes.hpp"
 
@@ -43,7 +43,6 @@ struct FusionConfig {
 struct FusionOut {
     bool valid = false;
     float lean_deg = 0;   // right positive; the dot's horizontal position
-    float pitch_deg = 0;  // nose up positive
     float long_g = 0;     // forward positive (braking negative); the dot's vertical position
     float lat_g = 0;      // left positive; carried for the record, not drawn
     bool still = false;
@@ -78,10 +77,15 @@ public:
         const Vec3 w = (gyr - bias_) * deg_to_rad;
         const float wn = norm(w);
         if (dt > 0 && wn > 1e-6f) {
+            // Rotate by -omega*dt about the rate axis (Rodrigues), in steps of at most 0.25 rad, each with the cosine and sine as
+            // series (error below 1e-6): no sinf or cosf in the image. A step is 0.9 degrees at 100 dps, so one pass is the usual case.
             const Vec3 k = w * (1.0f / wn);
-            const float a = -wn * dt;  // rotate by -omega*dt about the rate axis (Rodrigues)
-            const float c = std::cos(a), s = std::sin(a);
-            up_ = up_ * c + cross(k, up_) * s + k * (dot(k, up_) * (1.0f - c));
+            const float total = wn * dt;
+            const unsigned steps = static_cast<unsigned>(total / 0.25f) + 1;
+            const float a = -total / static_cast<float>(steps), a2 = a * a;
+            const float c = 1.0f - a2 * (0.5f - a2 * (1.0f / 24.0f - a2 / 720.0f));
+            const float s = a * (1.0f - a2 * (1.0f / 6.0f - a2 * (1.0f / 120.0f - a2 / 5040.0f)));
+            for (unsigned i = 0; i < steps; ++i) up_ = up_ * c + cross(k, up_) * s + k * (dot(k, up_) * (1.0f - c));
         }
         normalise();
 
@@ -98,9 +102,11 @@ public:
         // Accelerometer correction, weighted.
         const Vec3 meas = acc * (1.0f / m);
         const float cosang = std::fmax(-1.0f, std::fmin(1.0f, dot(meas, up_)));
-        const float ang_deg = std::acos(cosang) * rad_to_deg;
+        // angle^2 from the cosine (2*(1-cos) is angle^2 in radians for small angles, and the weight is zero by the time it is not):
+        // no acosf in the image.
+        const float ang2_deg = 2.0f * (1.0f - cosang) * rad_to_deg * rad_to_deg;
         const float dm = m - 1.0f;
-        float weight = std::exp(-(ang_deg * ang_deg) / (cfg_.sigma_deg * cfg_.sigma_deg) -
+        float weight = std::exp(-ang2_deg / (cfg_.sigma_deg * cfg_.sigma_deg) -
                                 (dm * dm) / (cfg_.sigma_mag_g * cfg_.sigma_mag_g));
         float k = dt / (still ? cfg_.tau_still_s : cfg_.tau_move_s);
         if (still) weight = 1.0f;  // a still bike's accelerometer IS gravity, whatever the angle (it was just picked up, say)
@@ -111,7 +117,6 @@ public:
         // Outputs.
         const Vec3 a = acc - up_;
         const float lean = std::atan2(up_.y, up_.z) * rad_to_deg;
-        const float pitch = std::asin(std::fmax(-1.0f, std::fmin(1.0f, up_.x))) * rad_to_deg;
         if (!out_started_) {
             lean_f_ = lean;
             long_f_ = a.x;
@@ -125,7 +130,6 @@ public:
         }
         out.valid = true;
         out.lean_deg = lean_f_;
-        out.pitch_deg = pitch;
         out.long_g = long_f_;
         out.lat_g = lat_f_;
         out.still = still;

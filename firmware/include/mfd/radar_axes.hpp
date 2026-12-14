@@ -58,11 +58,18 @@ inline float norm(const Vec3 &a) { return std::sqrt(dot(a, a)); }
 // board by `rotation_deg` anticlockwise (rider's view) moves +X to the direction 180 - rotation_deg clockwise from up
 // and +Y to 270 - rotation_deg, which gives the two lines below. The map is a proper rotation (determinant +1), so it
 // applies to angular rate as well as to acceleration.
-inline Vec3 sensor_to_housing(float sx, float sy, float sz, int rotation_deg) {
-    const float t = static_cast<float>(rotation_deg) * deg_to_rad;
-    const float s = std::sin(t), c = std::cos(t);
-    return {sz, -sx * s + sy * c, -sx * c - sy * s};
-}
+// The sine and cosine of the mounting angle, worked out once (in double, off the per-sample path) so that no single-precision sine
+// or cosine is linked into the image.
+struct Mount {
+    float s = 0, c = 1;
+    explicit Mount(int rotation_deg = 0) {
+        const double t = static_cast<double>(rotation_deg) * 3.14159265358979323846 / 180.0;
+        s = static_cast<float>(std::sin(t));
+        c = static_cast<float>(std::cos(t));
+    }
+};
+inline Vec3 sensor_to_housing(float sx, float sy, float sz, const Mount &m) { return {sz, -sx * m.s + sy * m.c, -sx * m.c - sy * m.s}; }
+inline Vec3 sensor_to_housing(float sx, float sy, float sz, int rotation_deg) { return sensor_to_housing(sx, sy, sz, Mount(rotation_deg)); }
 
 // ---- Tilt calibration ----
 
@@ -70,33 +77,41 @@ struct Tilt {
     bool valid = false;
     float pitch_rad = 0;  // rotation about y that removes the forward component of gravity
     float roll_rad = 0;   // then about x, removing the lateral component
+    float cp = 1, sp = 0, cr = 1, sr = 0;  // cos and sin of the two angles, set by make_tilt (kept so apply_tilt does no trigonometry)
 };
+
+// A valid Tilt from the two angles (radians).
+inline Tilt make_tilt(float pitch_rad, float roll_rad) {
+    Tilt t;
+    t.valid = true;
+    t.pitch_rad = pitch_rad;
+    t.roll_rad = roll_rad;
+    t.cp = static_cast<float>(std::cos(static_cast<double>(pitch_rad)));
+    t.sp = static_cast<float>(std::sin(static_cast<double>(pitch_rad)));
+    t.cr = static_cast<float>(std::cos(static_cast<double>(roll_rad)));
+    t.sr = static_cast<float>(std::sin(static_cast<double>(roll_rad)));
+    return t;
+}
 
 // Rotates `v` by the calibration; the identity while it is not valid.
 inline Vec3 apply_tilt(const Tilt &t, const Vec3 &v) {
     if (!t.valid) return v;
-    const float cp = std::cos(t.pitch_rad), sp = std::sin(t.pitch_rad);
-    const float x1 = v.x * cp - v.z * sp, z1 = v.x * sp + v.z * cp;
-    const float cr = std::cos(t.roll_rad), sr = std::sin(t.roll_rad);
-    return {x1, v.y * cr - z1 * sr, v.y * sr + z1 * cr};
+    const float x1 = v.x * t.cp - v.z * t.sp, z1 = v.x * t.sp + v.z * t.cp;
+    return {x1, v.y * t.cr - z1 * t.sr, v.y * t.sr + z1 * t.cr};
 }
 
 // The calibration from one stationary reading of gravity in the housing frame (g). Refused (invalid result) when the
 // reading is not close to 1 g or points more than max_tilt_deg away from up, so a bike lying down or a reading taken
 // while moving does not become the reference.
 inline Tilt tilt_from_gravity(const Vec3 &g, float max_tilt_deg = 30.0f) {
-    Tilt t;
     const float m = norm(g);
-    if (m < 0.85f || m > 1.15f) return t;
+    if (m < 0.85f || m > 1.15f) return {};
     const float pitch = std::atan2(g.x, g.z);
-    const float cp = std::cos(pitch), sp = std::sin(pitch);
-    const float z1 = g.x * sp + g.z * cp;
+    const Tilt p = make_tilt(pitch, 0);
+    const float z1 = g.x * p.sp + g.z * p.cp;
     const float roll = std::atan2(g.y, z1);
-    if (std::fabs(pitch) > max_tilt_deg * deg_to_rad || std::fabs(roll) > max_tilt_deg * deg_to_rad) return t;
-    t.valid = true;
-    t.pitch_rad = pitch;
-    t.roll_rad = roll;
-    return t;
+    if (std::fabs(pitch) > max_tilt_deg * deg_to_rad || std::fabs(roll) > max_tilt_deg * deg_to_rad) return {};
+    return make_tilt(pitch, roll);
 }
 
 // Stored form (NVS blob): magic, version, pitch and roll in hundredths of a degree, little endian. A blob that does not
@@ -116,15 +131,11 @@ inline std::array<std::uint8_t, tilt_blob_size> encode_tilt(const Tilt &t) {
 }
 
 inline Tilt decode_tilt(const std::uint8_t *b, std::size_t n) {
-    Tilt t;
-    if (!b || n != tilt_blob_size || b[0] != tilt_magic || b[1] != tilt_version) return t;
+    if (!b || n != tilt_blob_size || b[0] != tilt_magic || b[1] != tilt_version) return {};
     const auto p = static_cast<std::int16_t>(static_cast<std::uint16_t>(b[2] | (b[3] << 8)));
     const auto r = static_cast<std::int16_t>(static_cast<std::uint16_t>(b[4] | (b[5] << 8)));
-    if (std::abs(p) > 3000 || std::abs(r) > 3000) return t;  // more than 30 degrees: not a calibration
-    t.valid = true;
-    t.pitch_rad = static_cast<float>(p) / 100.0f * deg_to_rad;
-    t.roll_rad = static_cast<float>(r) / 100.0f * deg_to_rad;
-    return t;
+    if (std::abs(p) > 3000 || std::abs(r) > 3000) return {};  // more than 30 degrees: not a calibration
+    return make_tilt(static_cast<float>(p) / 100.0f * deg_to_rad, static_cast<float>(r) / 100.0f * deg_to_rad);
 }
 
 // Collects a stationary stretch of housing-frame readings and turns it into a Tilt. The caller feeds every sample (housing

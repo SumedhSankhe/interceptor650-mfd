@@ -41,7 +41,7 @@ struct Config {
     FusionConfig fusion{};
 };
 
-constexpr unsigned trail_capacity = 32;  // >= trail_ms / trail_interval_ms (25) with margin
+constexpr unsigned trail_capacity = 25;  // = trail_ms / trail_interval_ms of Config (checked below)
 constexpr unsigned envelope_bins = 36;   // one per 10 degrees around the circle
 
 struct Peaks {
@@ -59,6 +59,8 @@ struct Point {
     std::int16_t lean_cdeg = 0;
     std::int16_t long_mg = 0;
 };
+
+static_assert(Config{}.trail_ms / Config{}.trail_interval_ms <= trail_capacity, "trail_capacity holds the trail");
 
 // ---- Rides ----
 class RideTracker {
@@ -147,7 +149,7 @@ private:
 class Radar {
 public:
     explicit Radar(const Config &config = {}, int rotation_deg = display_rotation::rotation_deg)
-        : cfg_(config), rotation_deg_(rotation_deg), fusion_(config.fusion), ride_(config.ride_end_ms) {}
+        : cfg_(config), mount_(rotation_deg), fusion_(config.fusion), ride_(config.ride_end_ms) {}
 
     void set_tilt(const Tilt &t) {
         tilt_ = t;
@@ -170,10 +172,10 @@ public:
         const std::uint64_t now_ms = static_cast<std::uint64_t>(s.acquired_us / 1000);
         Vec3 acc = sensor_to_housing(static_cast<float>(imu::to_g(s.raw.acc[0], range.acc_range)),
                                      static_cast<float>(imu::to_g(s.raw.acc[1], range.acc_range)),
-                                     static_cast<float>(imu::to_g(s.raw.acc[2], range.acc_range)), rotation_deg_);
+                                     static_cast<float>(imu::to_g(s.raw.acc[2], range.acc_range)), mount_);
         Vec3 gyr = sensor_to_housing(static_cast<float>(imu::to_dps(s.raw.gyr[0], range.gyr_range)),
                                      static_cast<float>(imu::to_dps(s.raw.gyr[1], range.gyr_range)),
-                                     static_cast<float>(imu::to_dps(s.raw.gyr[2], range.gyr_range)), rotation_deg_);
+                                     static_cast<float>(imu::to_dps(s.raw.gyr[2], range.gyr_range)), mount_);
         if (calib_.active()) {
             calib_.add(acc, gyr);
             if (calib_.done()) finish_calibration();
@@ -285,7 +287,7 @@ private:
     }
 
     Config cfg_;
-    int rotation_deg_;
+    Mount mount_;
     Tilt tilt_{};
     Fusion fusion_;
     RideTracker ride_;
