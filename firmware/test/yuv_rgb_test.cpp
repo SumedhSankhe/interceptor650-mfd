@@ -1,0 +1,124 @@
+// Host tests for the I420 to RGB565 conversion and the roads-only filter (mfd/yuv_rgb.hpp). The filter's thresholds are placeholders
+// tuned on one picture; these tests pin the arithmetic and the rule order, not the look.
+#include "mfd/yuv_rgb.hpp"
+#include <array>
+#include <cassert>
+#include <iostream>
+#include <vector>
+
+using namespace mfd::yuv;
+
+namespace {
+// A 4 x 2 picture: luma values for each pixel, one chroma pair per 2x2 block (two blocks).
+struct Pic {
+    std::array<std::uint8_t, 8> y{};
+    std::array<std::uint8_t, 2> u{128, 128}, v{128, 128};
+    std::vector<std::uint8_t> bytes() const {
+        std::vector<std::uint8_t> b(y.begin(), y.end());
+        b.insert(b.end(), u.begin(), u.end());
+        b.insert(b.end(), v.begin(), v.end());
+        return b;
+    }
+};
+
+std::uint16_t unswap(std::uint16_t px) { return static_cast<std::uint16_t>((px << 8) | (px >> 8)); }
+
+void check_packing() {
+    assert(unswap(pack565_swapped(255, 255, 255)) == 0xFFFF);
+    assert(unswap(pack565_swapped(0, 0, 0)) == 0x0000);
+    assert(unswap(pack565_swapped(255, 0, 0)) == 0xF800);
+    assert(unswap(pack565_swapped(0, 255, 0)) == 0x07E0);
+    assert(unswap(pack565_swapped(0, 0, 255)) == 0x001F);
+    assert(pack565_swapped(255, 0, 0) == 0x00F8);  // bytes swapped for LV_COLOR_16_SWAP
+    assert(clamp8(-5) == 0 && clamp8(300) == 255 && clamp8(77) == 77);
+}
+
+void check_plain_conversion() {
+    Pic p;
+    p.y = {16, 235, 126, 126, 16, 235, 126, 126};  // limited range: 16 is black, 235 is white, 126 mid grey
+    const auto b = p.bytes();
+    std::array<std::uint16_t, 8> out{};
+    i420_to_rgb565<false>(b.data(), 4, 2, out.data());
+    assert(unswap(out[0]) == 0x0000 && unswap(out[1]) == 0xFFFF);
+    // Mid grey with neutral chroma: equal channels, so the 565 fields agree on the level.
+    const unsigned px = unswap(out[2]);
+    const unsigned r = px >> 11, g = (px >> 5) & 0x3F, bl = px & 0x1F;
+    assert(r == bl && (g >> 1) == r);
+    assert(out[2] == out[3]);
+}
+
+void check_colour_follows_chroma() {
+    Pic p;
+    p.y = {81, 81, 81, 81, 81, 81, 81, 81};
+    p.u = {90, 240};  // block 0 toward green, block 1 toward blue
+    p.v = {240, 110};
+    const auto b = p.bytes();
+    std::array<std::uint16_t, 8> out{};
+    i420_to_rgb565<false>(b.data(), 4, 2, out.data());
+    const auto red_of = [&](int i) { return (unswap(out[i]) >> 11) & 0x1F; };
+    const auto blue_of = [&](int i) { return unswap(out[i]) & 0x1F; };
+    assert(red_of(0) > 20 && blue_of(0) < 10);  // Cr high: red
+    assert(blue_of(2) > 20 && red_of(2) < 10);  // Cb high: blue
+    assert(out[0] == out[1] && out[2] == out[3]);  // a chroma sample is shared by a pair of pixels
+    assert(out[0] == out[4] && out[2] == out[6]);  // and by two rows
+}
+
+void check_roads_only_rules() {
+    Pic p;
+    // Neutral chroma everywhere. 0: bright (a road or label): kept in its own colour. 1 and 3: dark neutral: road grey.
+    // 2: mid-dark neutral, under every keep rule: blanked. 4 to 7: mid-bright neutral (above 95): kept.
+    p.y = {200, 20, 70, 20, 100, 100, 120, 120};
+    const auto b = p.bytes();
+    std::array<std::uint16_t, 8> out{};
+    i420_to_rgb565<true>(b.data(), 4, 2, out.data());
+    std::array<std::uint16_t, 8> plain{};
+    i420_to_rgb565<false>(b.data(), 4, 2, plain.data());
+    assert(out[0] == plain[0] && out[0] != filter_background && out[0] != filter_road);
+    assert(out[1] == filter_road && out[3] == filter_road);
+    assert(out[2] == filter_background);
+    for (int i = 4; i < 8; ++i) assert(out[i] == plain[i]);
+    // A blue route: strong Cb over mid luma is kept, in its own colour.
+    Pic q;
+    q.y = {100, 100, 100, 100, 100, 100, 100, 100};
+    q.u = {200, 128};
+    q.v = {110, 128};
+    const auto qb = q.bytes();
+    std::array<std::uint16_t, 8> qo{}, qp{};
+    i420_to_rgb565<true>(qb.data(), 4, 2, qo.data());
+    i420_to_rgb565<false>(qb.data(), 4, 2, qp.data());
+    assert(qo[0] == qp[0] && qo[0] != filter_background && qo[0] != filter_road);
+    // Dark and blue-tinted (the sky) is blanked, not road grey.
+    Pic s2;
+    s2.y = {20, 20, 20, 20, 20, 20, 20, 20};
+    s2.u = {150, 128};
+    s2.v = {128, 128};
+    const auto sb = s2.bytes();
+    std::array<std::uint16_t, 8> so{};
+    i420_to_rgb565<true>(sb.data(), 4, 2, so.data());
+    assert(so[0] == filter_background && so[2] == filter_road);
+    // A pink marker (strong red with some blue): kept. A pure red one is not (the rule needs blue above 80: tuned on one picture).
+    Pic r2;
+    r2.y = {81, 81, 81, 81, 81, 81, 81, 81};
+    r2.u = {150, 90};
+    r2.v = {240, 240};
+    const auto rb = r2.bytes();
+    std::array<std::uint16_t, 8> ro{}, rp{};
+    i420_to_rgb565<true>(rb.data(), 4, 2, ro.data());
+    i420_to_rgb565<false>(rb.data(), 4, 2, rp.data());
+    assert(ro[0] == rp[0]);
+    assert(ro[2] == filter_background);
+}
+
+void check_filter_constants() {
+    assert(filter_background == pack565_swapped(8, 8, 10) && filter_road == pack565_swapped(84, 86, 92));
+}
+}  // namespace
+
+int main() {
+    check_packing();
+    check_plain_conversion();
+    check_colour_follows_chroma();
+    check_roads_only_rules();
+    check_filter_constants();
+    std::cout << "yuv_rgb tests passed\n";
+}

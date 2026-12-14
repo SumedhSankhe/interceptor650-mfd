@@ -1,0 +1,44 @@
+// The map video of the TripperDash++ navigation (MFD_MAPNAV, ADR-024): RTP H.264 in on UDP port 5000, one picture out in a PSRAM
+// buffer the Nav++ canvas shows. Acquisition is independent of rendering and logging: the receiver and decoder tasks only
+// fill the buffer and counters; the face reads the newest picture when it draws, and the ride log reads counters.
+//
+// Decoding happens only while Nav++ is on screen (set_active). The RTP packets are received on every screen, so the radio load
+// and the coexistence behaviour do not depend on the screen; while inactive they are counted and dropped before assembly. On
+// becoming active again the receiver waits for the next keyframe (the phone sends one about every second and there is no
+// way to request one), and the last decoded picture stays in the buffer, to be shown marked stale until then.
+//
+// A picture's content is never logged. Picture buffers are PSRAM; the decoder's working memory (about 15 KB of internal RAM and
+// 0.5 MB of PSRAM) is taken once, at start(), by decoding a built-in access unit (video_warmup.h) after the radios have started.
+#pragma once
+#include "mfd/nav_log.hpp"
+#include <cstdint>
+
+namespace navvideo {
+
+struct Picture {
+    const std::uint16_t *pixels = nullptr;  // RGB565, bytes swapped (LV_COLOR_16_SWAP), width * height
+    int width = 0, height = 0;
+    std::uint32_t serial = 0;               // increases with every decoded picture; 0 = none yet
+    std::uint64_t decoded_ms = 0;           // esp_timer time of the newest picture
+};
+
+// Allocates the picture buffers and the queue, starts the decoder task and waits (at most 3 s) for its warm-up. Returns false
+// when memory is short; the image then runs without the map (Nav++ shows its text states).
+bool start();
+// The RTP receiver task (UDP 5000). Call after start().
+void start_receiver();
+
+void set_active(bool on);
+bool active();
+// The newest picture. False when none has been decoded since boot. The buffer stays valid for about two more pictures.
+bool latest(Picture &out);
+// When the decoder last resumed (set_active(true)), and the picture serial at that moment; both 0 before the first resume.
+std::uint64_t resumed_ms();
+std::uint32_t serial_at_resume();
+
+// The video part of the NAV stat counters. With `reset_averages`, the per-interval decode and conversion times start again.
+void fill_counters(mfd::navlog::NavCounters &c, bool reset_averages);
+unsigned decoder_stack_hwm_bytes();
+unsigned receiver_stack_hwm_bytes();
+
+}  // namespace navvideo

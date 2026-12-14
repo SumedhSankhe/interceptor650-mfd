@@ -77,6 +77,8 @@ jobs:
           g++ "${flags[@]}" firmware/test/k1g_session_test.cpp -o simulator/build/k1g_session_test
           g++ "${flags[@]}" firmware/test/nav_log_test.cpp -o simulator/build/nav_log_test
           g++ "${flags[@]}" firmware/test/gen3_mapnav_test.cpp -o simulator/build/gen3_mapnav_test
+          g++ "${flags[@]}" firmware/test/rtp_h264_test.cpp -o simulator/build/rtp_h264_test
+          g++ "${flags[@]}" firmware/test/yuv_rgb_test.cpp -o simulator/build/yuv_rgb_test
           g++ "${flags[@]}" firmware/test/recording_test.cpp -o simulator/build/recording_test
           g++ "${flags[@]}" firmware/test/application_test.cpp -o simulator/build/application_test
           g++ "${flags[@]}" firmware/test/clock_test.cpp -o simulator/build/clock_test
@@ -136,6 +138,8 @@ jobs:
           simulator/build/k1g_session_test
           simulator/build/nav_log_test
           simulator/build/gen3_mapnav_test
+          simulator/build/rtp_h264_test
+          simulator/build/yuv_rgb_test
           simulator/build/recording_test
           simulator/build/application_test
           simulator/build/clock_test
