@@ -70,3 +70,23 @@ Internal free 35,063 B with the stream, lowest unchanged at 26,508 B; DMA lowest
 5,280, sys_evt 1,612, wifi 1,440 B. IMU 110.8 sets/s, 0 lost. No reset, no watchdog report.
 
 Not checked: the start timeout path (app_main starting the tasks itself), which needs a start that takes over 15 s.
+
+## Steady free, stack pass (later on 2026-12-14, `9ff293a`)
+
+The navigation task stacks were sized from reading until a real-session mark existed. The marks of the day's bench sessions
+(handshakes with the RSA decrypt, streams with loss, decode errors logged, reconnects), least left: decoder 5,240 of 9,216 B, K1G
+4,380 of 8,192 B, RTP 3,396 of 6,144 B. Change: decoder 7 KB, K1G 6 KB, RTP 5 KB (5 KB of internal RAM).
+
+| Measure | `1850afe` | `9ff293a` | Target |
+|---|---|---|---|
+| Internal free, idle (no phone) | 36.8 KB | 42.0 KB | 40 KB: met |
+| Internal free, phone streaming on Nav++ | 35.1 KB | 39.0 to 39.4 KB | |
+| Lowest internal RAM | 26.5 KB | 29.6 KB | 24.5 KB: met |
+| Lowest DMA-capable RAM | 18.7 KB | 21.8 KB | 8 KB: met |
+| Largest DMA-capable block | 18.4 KB | 21.5 KB | 16 KB: met |
+| Stacks left with a stream (k1g / rtp / h264) | 4,444 / 3,396 / 5,280 B | 2,372 / 2,380 / 3,216 B | |
+
+Stream on `9ff293a` (about 4 min on Nav++, dark map, filter off): 518 pictures decoded, `decode_fail=0`, RTP 67 of 5,554 lost,
+`frame_age_ms` 81, 205 to 223 pictures converted per 60 s, core 1 68 to 73 %, IMU 110.8 sets/s with 0 lost, no reset, no watchdog
+report. The stack margins match the prediction (2,332 / 2,372 / 3,192 B). Not exercised: the RTP and K1G error paths beyond those
+in the day's sessions.
