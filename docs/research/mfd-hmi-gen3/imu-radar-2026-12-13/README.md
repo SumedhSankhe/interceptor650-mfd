@@ -2,7 +2,7 @@
 
 Host renders of the Radar mode (`tools/render/render.sh`, LVGL 8.3.11, the face's own code, fonts and palettes). A mock-up, not a photograph of the panel: no rotation, no SH8601, clock fixed at 10:42.
 
-Every motion is a **synthetic** stream from `firmware/test/radar_sim.hpp` (a rigid body with a coordinated turn, the gyro bias and noise measured on 2026-12-06) pushed through the real chain: raw counts, the axis rotation by `MFD_DISPLAY_ROTATION_DEG`, the tilt calibration, fusion, peaks, trail and envelope. It is not a measurement of a bike and the lean figures are the simulator's (its full-ride scene overshoots its nominal amplitude). Wording and ranges are placeholders.
+Every motion is a **synthetic** stream from `firmware/test/radar_sim.hpp` (a rigid body with a coordinated turn, the gyro bias and noise measured on 2026-12-06) pushed through the real chain: raw counts, the axis rotation by `MFD_DISPLAY_ROTATION_DEG`, the tilt calibration, fusion, peaks, trail and envelope. It is not a measurement of a bike and the lean figures are the simulator's (its full-ride scene overshoots its nominal amplitude). Wording and ranges are placeholders. This set is of the enlarged layout without the clock, with the side numbers turned (2026-12-14).
 
 | File | Scene |
 |---|---|
@@ -15,7 +15,7 @@ Every motion is a **synthetic** stream from `firmware/test/radar_sim.hpp` (a rig
 | `radar-day-palette.png` | the same ride, day palette |
 | `radar-alert-message.png` | a WhatsApp message over the radar: the takeover, as on Telemetry |
 | `radar-after-alert.png` | the alert has run out: the radar scene is rebuilt |
-| `radar-uncalibrated.png` | no tilt calibration: works, says `UNCALIBRATED` |
+| `radar-uncalibrated.png` | no tilt calibration: works, shows nothing extra |
 | `radar-stale.png` | the data stopped for more than 500 ms: `NO DATA` |
 
 `render-log.txt` is the harness output for the whole run (every scene, all `layout_conflicts=0` except the unchanged `maintenance-qr` of the image-cleanup record), and the `RADAR_COST` lines: wall time of a full draw and of one 100 ms tick on the host (x86 under Docker, not the board) and the screen share the tick flushed.
