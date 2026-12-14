@@ -112,25 +112,51 @@ inline long i420_to_rgb565_visible(const std::uint8_t *yuv, int w, int h, int pa
 
 // Cover: the centred square of the picture's content (cw x ch of the decoded w x h; the decoder pads to whole macroblocks) scaled
 // so that it fills the round panel, nearest neighbour, into a panel x panel buffer. Only the pixels inside the glass are written;
-// the content outside the square (left and right of a wide picture) is not shown. Returns the number of pixels written.
-template <bool RoadsOnly>
-inline long i420_to_rgb565_cover(const std::uint8_t *yuv, int w, int h, int cw, int ch, int panel, std::uint16_t *out) {
-    const std::uint8_t *Y = yuv, *U = yuv + w * h, *V = U + (w / 2) * (h / 2);
+// the content outside the square (left and right of a wide picture) is not shown.
+//
+// CoverMap holds the source column of every output column, the source row of every output row and the glass spans, computed once
+// for a size (make_cover_map) so the conversion does no division per pixel.
+inline constexpr int cover_max_panel = 480;
+struct CoverMap {
+    int w = 0, h = 0, cw = 0, ch = 0, panel = 0;
+    std::uint16_t sx[cover_max_panel] = {}, sy[cover_max_panel] = {};
+    Span span[cover_max_panel] = {};
+};
+// False when the sizes do not fit (panel larger than cover_max_panel, content larger than the picture).
+inline bool make_cover_map(CoverMap &m, int w, int h, int cw, int ch, int panel) {
+    if (panel <= 0 || panel > cover_max_panel || cw <= 0 || ch <= 0) return false;
     if (cw > w) cw = w;
     if (ch > h) ch = h;
     const int side = ch < cw ? ch : cw;
     const int xb = (cw - side) / 2, yb = (ch - side) / 2;
+    m.w = w;
+    m.h = h;
+    m.cw = cw;
+    m.ch = ch;
+    m.panel = panel;
+    for (int o = 0; o < panel; ++o) {
+        m.sx[o] = static_cast<std::uint16_t>(xb + ((2 * o + 1) * side) / (2 * panel));
+        m.sy[o] = static_cast<std::uint16_t>(yb + ((2 * o + 1) * side) / (2 * panel));
+        m.span[o] = visible_span(o, panel, panel, panel);
+    }
+    return true;
+}
+// `yuv` must be the w x h picture the map was made for. Returns the number of pixels written.
+template <bool RoadsOnly>
+inline long i420_to_rgb565_cover(const std::uint8_t *yuv, const CoverMap &m, std::uint16_t *out) {
+    const int w = m.w, panel = m.panel;
+    const std::uint8_t *Y = yuv, *U = yuv + w * m.h, *V = U + (w / 2) * (m.h / 2);
     long n = 0;
     for (int oy = 0; oy < panel; ++oy) {
-        const Span s = visible_span(oy, panel, panel, panel);
+        const Span s = m.span[oy];
         if (s.x0 >= s.x1) continue;
-        const int sy = yb + ((2 * oy + 1) * side) / (2 * panel);
+        const int sy = m.sy[oy];
         const std::uint8_t *yr = Y + sy * w, *ur = U + (sy / 2) * (w / 2), *vr = V + (sy / 2) * (w / 2);
         std::uint16_t *o = out + oy * panel;
         int last_cx = -1;
         Chroma k{};
         for (int ox = s.x0; ox < s.x1; ++ox) {
-            const int sx = xb + ((2 * ox + 1) * side) / (2 * panel);
+            const int sx = m.sx[ox];
             if (sx / 2 != last_cx) {  // neighbouring output pixels mostly share a chroma sample
                 last_cx = sx / 2;
                 k = chroma(ur[last_cx], vr[last_cx]);

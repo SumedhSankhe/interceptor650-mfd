@@ -90,6 +90,7 @@ constexpr int panel_px = 466;
 // (docs/research/v1-v2-integration/6-app-source.md); the decoder returns it padded to whole macroblocks (528 x 304).
 constexpr bool map_fill_glass = true;
 constexpr int content_w = 526, content_h = 300;
+EXT_RAM_BSS_ATTR mfd::yuv::CoverMap cover_map;  // the decoder task's (about 5.7 KB, in PSRAM); rebuilt when the picture size changes
 // A decoded picture is not converted while a newer access unit waits, unless the screen has had no new picture for this long:
 // the decoder catches up instead of spending about 50 ms on a picture that is replaced at once.
 constexpr std::uint64_t skip_convert_max_ms = 500;
@@ -313,8 +314,10 @@ void decoder_task(void *) {
                         int pw = r.width, ph = r.height;
                         if (map_fill_glass) {
                             pw = ph = panel_px;
-                            if (roads_only) mfd::yuv::i420_to_rgb565_cover<true>(out.outbuf, r.width, r.height, content_w, content_h, panel_px, pic[back]);
-                            else mfd::yuv::i420_to_rgb565_cover<false>(out.outbuf, r.width, r.height, content_w, content_h, panel_px, pic[back]);
+                            if (cover_map.w != r.width || cover_map.h != r.height)
+                                mfd::yuv::make_cover_map(cover_map, r.width, r.height, content_w, content_h, panel_px);
+                            if (roads_only) mfd::yuv::i420_to_rgb565_cover<true>(out.outbuf, cover_map, pic[back]);
+                            else mfd::yuv::i420_to_rgb565_cover<false>(out.outbuf, cover_map, pic[back]);
                         } else if (roads_only) {
                             mfd::yuv::i420_to_rgb565_visible<true>(out.outbuf, r.width, r.height, panel_px, pic[back]);
                         } else {

@@ -156,7 +156,11 @@ void check_cover() {
     for (std::size_t i = 0; i < yuv.size(); ++i) yuv[i] = static_cast<std::uint8_t>((i * 2654435761u) >> 24);
     std::vector<std::uint16_t> full(w * h), out(panel * panel, 0xBEEF);
     i420_to_rgb565<false>(yuv.data(), w, h, full.data());
-    const long n = i420_to_rgb565_cover<false>(yuv.data(), w, h, cw, ch, panel, out.data());
+    static CoverMap map;
+    assert(make_cover_map(map, w, h, cw, ch, panel));
+    assert(!make_cover_map(map, w, h, cw, ch, cover_max_panel + 2));
+    assert(make_cover_map(map, w, h, cw, ch, panel));
+    const long n = i420_to_rgb565_cover<false>(yuv.data(), map, out.data());
     long inside = 0;
     for (int oy = 0; oy < panel; ++oy) {
         for (int ox = 0; ox < panel; ++ox) {
