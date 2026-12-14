@@ -1,0 +1,375 @@
+// See nav_wifi.hpp.
+#include "nav_wifi.hpp"
+
+#include <array>
+#include <atomic>
+#include <cerrno>
+#include <cstdio>
+#include <cstring>
+#include <new>
+#include <utility>
+
+#include "esp_event.h"
+#include "esp_heap_caps.h"
+#include "esp_log.h"
+#include "esp_netif.h"
+#include "esp_random.h"
+#include "esp_timer.h"
+#include "esp_wifi.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
+#include "freertos/task.h"
+#include "lwip/sockets.h"
+#include "mbedtls/bignum.h"
+#include "mbedtls/rsa.h"
+#include "mfd/k1g.hpp"
+#include "mfd/k1g_session.hpp"
+#include "nav_task.h"
+#ifdef MFD_MAPNAV_VIDEO
+#include "nav_video.hpp"
+#endif
+
+namespace navwifi {
+namespace {
+const char *TAG = "nav";
+
+std::uint64_t now_ms() { return static_cast<std::uint64_t>(esp_timer_get_time() / 1000); }
+
+// ---- The RSA key of the handshake ----------------------------------------------------------------------------------------
+// A new 1024-bit key at every boot (nothing is stored: the phone checks only the modulus length, 6-app-source.md). The session key
+// the phone sends back is decrypted to check the Wi-Fi name and then discarded (mfd/k1g_session.hpp).
+int rng(void *, unsigned char *out, size_t len) {
+    esp_fill_random(out, len);
+    return 0;
+}
+
+class RsaCrypto final : public mfd::k1g::Crypto {
+public:
+    bool generate() {
+        mbedtls_rsa_init(&rsa_);
+        mbedtls_rsa_set_padding(&rsa_, MBEDTLS_RSA_PKCS_V15, MBEDTLS_MD_NONE);
+        const std::int64_t t0 = esp_timer_get_time();
+        int rc = mbedtls_rsa_gen_key(&rsa_, rng, nullptr, 1024, 65537);
+        if (rc != 0) {
+            ESP_LOGE(TAG, "rsa key generation failed rc=-0x%04x", static_cast<unsigned>(-rc));
+            return false;
+        }
+        mbedtls_mpi n;
+        mbedtls_mpi_init(&n);
+        rc = mbedtls_rsa_export(&rsa_, &n, nullptr, nullptr, nullptr, nullptr);
+        if (rc == 0) rc = mbedtls_mpi_write_binary(&n, modulus_.data(), modulus_.size());
+        mbedtls_mpi_free(&n);
+        if (rc != 0) {
+            ESP_LOGE(TAG, "rsa export failed rc=-0x%04x", static_cast<unsigned>(-rc));
+            return false;
+        }
+        ready_ = true;
+        ESP_LOGI(TAG, "rsa-1024 key ready in %lld ms", static_cast<long long>((esp_timer_get_time() - t0) / 1000));
+        return true;
+    }
+    bool ready() const override { return ready_; }
+    const std::uint8_t *modulus() const override { return modulus_.data(); }
+    std::optional<std::size_t> decrypt(const std::uint8_t *cipher, std::size_t size, std::uint8_t *out, std::size_t cap) override {
+        if (!ready_ || size != mfd::k1g::rsa_ciphertext_size) return std::nullopt;
+        std::size_t olen = 0;
+        const int rc = mbedtls_rsa_pkcs1_decrypt(&rsa_, rng, nullptr, &olen, cipher, out, cap);
+        if (rc != 0) return std::nullopt;
+        return olen;
+    }
+
+private:
+    mbedtls_rsa_context rsa_{};
+    std::array<std::uint8_t, mfd::k1g::modulus_size> modulus_{};
+    bool ready_ = false;
+};
+
+// ---- The navigation provider behind a lock ------------------------------------------------------------------------------
+// The K1G task writes it; the LVGL task, the OBD supervisor (application snapshot) and the ride log read it.
+class Source {
+public:
+    void init() {
+        lock_ = xSemaphoreCreateMutex();
+        ready_.store(lock_ != nullptr);
+    }
+    bool ready() const { return ready_.load(); }
+    mfd::nav::NavState get(std::uint64_t now) const {
+        mfd::nav::NavState st;
+        if (!ready_.load()) return st;
+        xSemaphoreTake(lock_, portMAX_DELAY);
+        st = provider_.get(now);
+        xSemaphoreGive(lock_);
+        return st;
+    }
+    bool ingest(const std::uint8_t *d, std::size_t n, std::uint64_t now) {
+        xSemaphoreTake(lock_, portMAX_DELAY);
+        const bool k1g = provider_.ingest_packet(d, n, now);
+        xSemaphoreGive(lock_);
+        return k1g;
+    }
+    void session_up(std::uint64_t now) {
+        xSemaphoreTake(lock_, portMAX_DELAY);
+        provider_.session_up(now);
+        xSemaphoreGive(lock_);
+    }
+    void session_down(std::uint64_t now) {
+        xSemaphoreTake(lock_, portMAX_DELAY);
+        provider_.session_down(now);
+        xSemaphoreGive(lock_);
+    }
+    std::optional<std::uint32_t> clock(std::uint64_t now) const {
+        if (!ready_.load()) return std::nullopt;
+        xSemaphoreTake(lock_, portMAX_DELAY);
+        auto v = provider_.phone_seconds_of_day(now);
+        xSemaphoreGive(lock_);
+        return v;
+    }
+    std::optional<std::uint8_t> battery() const {
+        if (!ready_.load()) return std::nullopt;
+        xSemaphoreTake(lock_, portMAX_DELAY);
+        auto v = provider_.phone_battery_percent();
+        xSemaphoreGive(lock_);
+        return v;
+    }
+    void sets(std::uint32_t &incomplete, std::uint32_t &unsupported, std::uint32_t &published) const {
+        if (!ready_.load()) return;
+        xSemaphoreTake(lock_, portMAX_DELAY);
+        incomplete = provider_.incomplete_sets();
+        unsupported = provider_.unsupported_sets();
+        published = provider_.published_sets();
+        xSemaphoreGive(lock_);
+    }
+
+private:
+    SemaphoreHandle_t lock_ = nullptr;
+    std::atomic<bool> ready_{false};
+    mfd::nav::K1gProvider provider_;
+};
+
+Source source;
+RsaCrypto crypto;
+std::atomic<int> station_count{0};
+std::atomic<const char *> map_state_name{"-"};       // mapnav::name of the Nav++ state, set by the feed (nav_feed.cpp)
+std::atomic<const char *> pending_reason{nullptr};  // why the session just ended, for the next "NAV link ev=down" line
+TaskHandle_t k1g_handle = nullptr;
+
+struct Counters {
+    std::atomic<std::uint32_t> sessions{0}, handshakes{0}, auth_fail{0}, packets{0}, heartbeats{0};
+} counters;
+
+void wifi_event(void *, esp_event_base_t, std::int32_t id, void *) {
+    if (id == WIFI_EVENT_AP_STACONNECTED) {
+        station_count.fetch_add(1);
+    } else if (id == WIFI_EVENT_AP_STADISCONNECTED) {
+        if (station_count.load() > 0 && station_count.fetch_sub(1) == 1 && source.ready()) {
+            pending_reason.store("station_left");
+            source.session_down(now_ms());  // the phone left the access point: the session is over
+        }
+    }
+}
+
+}  // namespace
+
+void log_start_step(const char *step) {
+    ESP_LOGI(TAG, "NAV start step=%s t_ms=%llu int_free=%u int_min=%u int_largest=%u", step, static_cast<unsigned long long>(now_ms()),
+             static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)),
+             static_cast<unsigned>(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL)),
+             static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)));
+}
+
+namespace {
+bool start_ap() {
+    esp_err_t e = esp_netif_init();
+    if (e != ESP_OK) {
+        ESP_LOGE(TAG, "esp_netif_init: %s", esp_err_to_name(e));
+        return false;
+    }
+    e = esp_event_loop_create_default();
+    if (e != ESP_OK && e != ESP_ERR_INVALID_STATE) {  // INVALID_STATE: the default loop already exists
+        ESP_LOGE(TAG, "event loop: %s", esp_err_to_name(e));
+        return false;
+    }
+    esp_netif_t *ap = esp_netif_create_default_wifi_ap();
+    if (!ap) return false;
+    esp_netif_dhcps_stop(ap);
+    esp_netif_ip_info_t ip{};
+    ip.ip.addr = esp_ip4addr_aton("192.168.1.1");
+    ip.gw.addr = esp_ip4addr_aton("192.168.1.1");
+    ip.netmask.addr = esp_ip4addr_aton("255.255.255.0");
+    esp_netif_set_ip_info(ap, &ip);
+    // This network leads nowhere: offer no default gateway, so the phone keeps its cellular route for map tiles, search and
+    // routing (the same rule as the maintenance access point).
+    std::uint8_t offer_router = 0;
+    esp_netif_dhcps_option(ap, ESP_NETIF_OP_SET, ESP_NETIF_ROUTER_SOLICITATION_ADDRESS, &offer_router, sizeof offer_router);
+    esp_netif_dhcps_start(ap);
+    wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
+    e = esp_wifi_init(&cfg);
+    if (e != ESP_OK) {
+        ESP_LOGE(TAG, "esp_wifi_init: %s (internal free %u, largest %u)", esp_err_to_name(e),
+                 static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)),
+                 static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)));
+        return false;
+    }
+    esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID, wifi_event, nullptr);
+    esp_wifi_set_storage(WIFI_STORAGE_RAM);
+    esp_wifi_set_mode(WIFI_MODE_AP);
+    wifi_config_t wc{};
+    std::memcpy(wc.ap.ssid, ssid, sizeof ssid - 1);
+    wc.ap.ssid_len = sizeof ssid - 1;
+    std::memcpy(wc.ap.password, passphrase, sizeof passphrase - 1);
+    wc.ap.channel = 6;
+    wc.ap.max_connection = 2;
+    wc.ap.authmode = WIFI_AUTH_WPA2_PSK;  // never an open network
+    wc.ap.pairwise_cipher = WIFI_CIPHER_TYPE_CCMP;
+    esp_wifi_set_config(WIFI_IF_AP, &wc);
+    esp_wifi_set_bandwidth(WIFI_IF_AP, WIFI_BW_HT20);
+    e = esp_wifi_start();
+    if (e != ESP_OK) {
+        ESP_LOGE(TAG, "esp_wifi_start: %s", esp_err_to_name(e));
+        return false;
+    }
+    ESP_LOGI(TAG, "access point %s up at 192.168.1.1 (no HTTP server)", ssid);
+    log_start_step("wifi_ap");
+    return true;
+}
+
+template <typename T, typename... A>
+T *psram_new(A &&...args) {
+    void *p = heap_caps_malloc(sizeof(T), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    return p ? new (p) T(std::forward<A>(args)...) : nullptr;
+}
+
+void log_stack_line() {
+#ifdef MFD_MAPNAV_VIDEO
+    ESP_LOGI(TAG, "NAV stack k1g=%u rtp=%u h264=%u", k1g_stack_hwm_bytes(), navvideo::receiver_stack_hwm_bytes(),
+             navvideo::decoder_stack_hwm_bytes());
+#else
+    ESP_LOGI(TAG, "NAV stack k1g=%u", k1g_stack_hwm_bytes());
+#endif
+}
+
+void k1g_task(void *) {
+    const int sock = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+    sockaddr_in local{};
+    local.sin_family = AF_INET;
+    local.sin_port = htons(mfd::k1g::control_port);
+    local.sin_addr.s_addr = htonl(INADDR_ANY);
+    if (sock < 0 || bind(sock, reinterpret_cast<sockaddr *>(&local), sizeof local) != 0) {
+        ESP_LOGE(TAG, "udp %u bind failed", unsigned(mfd::k1g::control_port));
+        vTaskDelete(nullptr);
+        return;
+    }
+    timeval tmo{0, 250 * 1000};  // wake four times a second to run the log rules and age the state
+    setsockopt(sock, SOL_SOCKET, SO_RCVTIMEO, &tmo, sizeof tmo);
+    ESP_LOGI(TAG, "listening on udp %u (k1g)", unsigned(mfd::k1g::control_port));
+
+    auto *responder = psram_new<mfd::k1g::Responder>(ssid, sizeof ssid - 1, crypto);
+    auto *buf = static_cast<std::uint8_t *>(heap_caps_malloc(1500, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+    if (!responder || !buf) {
+        ESP_LOGE(TAG, "k1g buffers not allocated");
+        vTaskDelete(nullptr);
+        return;
+    }
+    mfd::navlog::NavLogger logger;
+    char line[320];
+    std::uint64_t next_stat = now_ms() + 10000, next_stack = now_ms() + 60000;
+    for (;;) {
+        sockaddr_in peer{};
+        socklen_t plen = sizeof peer;
+        const int got = recvfrom(sock, buf, 1500, 0, reinterpret_cast<sockaddr *>(&peer), &plen);
+        std::uint64_t now = now_ms();
+        if (got > 0) {
+            if (source.ingest(buf, static_cast<std::size_t>(got), now)) {
+                ++counters.packets;
+                const auto &o = responder->handle(buf, static_cast<std::size_t>(got));
+                // The phone listens for the replies on the port it sent from (it receives on 2002, mfd/k1g.hpp).
+                for (std::size_t i = 0; i < o.reply_count; ++i)
+                    sendto(sock, o.replies[i].bytes.data(), o.replies[i].size, 0, reinterpret_cast<sockaddr *>(&peer), sizeof peer);
+                counters.heartbeats += o.heartbeats;
+                if (o.new_handshake) {
+                    ++counters.handshakes;
+                    pending_reason.store("new_handshake");
+                    source.session_down(now);  // a new handshake ends any session in progress
+                    if (o.pubkey_unanswered) ESP_LOGW(TAG, "public-key request before the key was ready");
+                }
+                if (o.auth_failed) {
+                    ++counters.auth_fail;
+                    ESP_LOGW(TAG, "handshake: session key refused");
+                }
+                if (o.session_established) {
+                    source.session_up(now);
+                    ++counters.sessions;
+                    ESP_LOGI(TAG, "handshake: session up ssid_match=%d", o.ssid_match ? 1 : 0);
+                }
+            }
+        } else if (got < 0 && errno != EAGAIN && errno != EWOULDBLOCK) {
+            static unsigned errors = 0;
+            if (errors++ < 5) ESP_LOGE(TAG, "k1g recv failed errno=%d", errno);
+            vTaskDelay(pdMS_TO_TICKS(100));
+        }
+        now = now_ms();
+        const auto st = source.get(now);
+        const char *why = pending_reason.load();
+        if (!why && st.session_up && !st.link_up) why = "silent";
+        if (logger.link_line(st, now, why, line, sizeof line)) {
+            ESP_LOGI(TAG, "%s", line);
+            pending_reason.store(nullptr);
+        }
+        if (logger.state_line(st, now, line, sizeof line)) ESP_LOGI(TAG, "%s", line);
+        if (now >= next_stat) {
+            next_stat = now + 10000;
+            mfd::navlog::NavCounters c;
+            fill_counters(c);
+#ifdef MFD_MAPNAV_VIDEO
+            navvideo::fill_counters(c, true);
+#endif
+            std::uint32_t incomplete = 0, unsupported = 0, published = 0;
+            source.sets(incomplete, unsupported, published);
+            c.incomplete = incomplete;
+            c.unsupported = unsupported;
+            c.records = published;
+            c.map_state = map_state_name.load();
+            if (mfd::navlog::format_stat(line, sizeof line, static_cast<std::uint32_t>(now / 1000), c)) ESP_LOGI(TAG, "%s", line);
+        }
+        if (now >= next_stack) {
+            next_stack = now + 60000;
+            log_stack_line();
+        }
+    }
+}
+}  // namespace
+
+void start() {
+    source.init();
+    if (!start_ap()) {
+        ESP_LOGE(TAG, "navigation Wi-Fi not started");
+        return;
+    }
+    // The handshake needs the key before the first public-key request is answered. The phone retries for about 26 s after joining
+    // (6-app-source.md); the key takes under a few seconds, generated here at the links task's low priority.
+    crypto.generate();
+    log_start_step("rsa_key");
+    if (nav_task_create_psram(k1g_task, "k1g", 8192, nullptr, 5, 0, &k1g_handle) != pdPASS)
+        ESP_LOGE(TAG, "k1g task not created: internal RAM low (free %u, largest %u)",
+                 static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)),
+                 static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)));
+    log_start_step("k1g_listener");
+}
+
+mfd::nav::NavState state(std::uint64_t now) { return source.get(now); }
+std::optional<std::uint32_t> phone_seconds_of_day(std::uint64_t now) { return source.clock(now); }
+std::optional<std::uint8_t> phone_battery_percent() { return source.battery(); }
+void note_map_state(const char *name) { map_state_name.store(name ? name : "-"); }
+unsigned stations() { return static_cast<unsigned>(station_count.load() < 0 ? 0 : station_count.load()); }
+
+void fill_counters(mfd::navlog::NavCounters &c) {
+    c.stations = stations();
+    c.sessions = counters.sessions.load();
+    c.handshakes = counters.handshakes.load();
+    c.auth_fail = counters.auth_fail.load();
+    c.packets = counters.packets.load();
+    c.heartbeats = counters.heartbeats.load();
+}
+
+unsigned k1g_stack_hwm_bytes() { return k1g_handle ? static_cast<unsigned>(uxTaskGetStackHighWaterMark(k1g_handle)) : 0; }
+
+}  // namespace navwifi

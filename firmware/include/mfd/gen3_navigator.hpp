@@ -3,8 +3,10 @@
 // (docs/research/mfd-hmi-gen3.md, owner decisions of 2026-12-03). Portable and deterministic: no I/O, no clock of
 // its own, no allocation. The caller supplies the monotonic time on every call.
 //
-// Modes and their vertical cycle: Telemetry, SpeedRpm, Hybrid, Navigation, Codes, then back to Telemetry. Codes is in the cycle
-// only while trouble codes are present (Conditions::codes_present). Radar (the IMU friction circle) is NOT in the vertical cycle:
+// Modes and their vertical cycle: Telemetry, SpeedRpm, Hybrid, Navigation, MapNav, Codes, then back to Telemetry. Codes is in the
+// cycle only while trouble codes are present (Conditions::codes_present). MapNav (Nav++, the phone's map video of the TripperDash++
+// image, ADR-024) is in the cycle only while Conditions::map_nav is set, which only the MFD_MAPNAV image sets, so the cycle of every
+// other image is unchanged. Radar (the IMU friction circle) is NOT in the vertical cycle:
 // it is the sideways page of Speed and RPM (owner, 2026-12-13): a Left or Right swipe on SpeedRpm goes to Radar and on Radar back
 // to SpeedRpm; a vertical swipe from Radar goes where one from SpeedRpm would (Up to Hybrid, Down to Telemetry).
 //
@@ -29,7 +31,7 @@
 // codes go away while that page is shown, the next update moves to Health with a fresh dwell. Without codes the
 // pages and their order are exactly as before.
 //
-// jump_to() changes the mode the way a swipe does, for the route switch (mfd/gen3_route.hpp).
+// jump_to() changes the mode the way a swipe does, for the route switch (mfd/gen3_route.hpp). The route switch never targets MapNav.
 //
 // Entering Telemetry from another mode starts on Health with a fresh dwell and rotation running. If the mode is
 // Codes and codes_present becomes false, the next update moves to Telemetry the same way. Mode and page are not
@@ -38,9 +40,11 @@
 
 namespace mfd::gen3 {
 
-enum class Mode : std::uint8_t { Telemetry, SpeedRpm, Radar, Hybrid, Navigation, Codes };
+// The numeric values are fixed (Codes stays 5, as logged by the refresh line): MapNav was added last, and the vertical order is the
+// `cycle` table of Navigator::step_mode, not the numeric order.
+enum class Mode : std::uint8_t { Telemetry, SpeedRpm, Radar, Hybrid, Navigation, Codes, MapNav };
 enum class Page : std::uint8_t { Health, Riding, Tuning, Codes };
-inline constexpr unsigned mode_count = 6;
+inline constexpr unsigned mode_count = 7;
 inline constexpr unsigned page_count = 3;      // the pages always in the rotation
 inline constexpr unsigned max_page_count = 4;  // with the Codes page
 
@@ -48,6 +52,7 @@ enum class SwipeDirection : std::uint8_t { Up, Down, Left, Right };
 
 struct Conditions {
     bool codes_present = false;  // the trouble-code summary says codes are present and known
+    bool map_nav = false;        // the image carries Nav++ (MFD_MAPNAV): MapNav is in the vertical cycle
 };
 
 class Navigator {
@@ -131,7 +136,7 @@ public:
     bool jump_to(Mode mode, std::uint64_t now) {
         const auto before = state();
         tick(now);
-        if (mode != mode_ && (mode != Mode::Codes || conditions_.codes_present)) enter(mode);
+        if (mode != mode_ && allowed(mode)) enter(mode);
         apply();
         return state() != before;
     }
@@ -140,13 +145,21 @@ private:
     unsigned state() const { return static_cast<unsigned>(mode_) * max_page_count + static_cast<unsigned>(page_); }
     unsigned pages() const { return conditions_.codes_present ? max_page_count : page_count; }
 
+    bool allowed(Mode m) const {
+        return (m != Mode::Codes || conditions_.codes_present) && (m != Mode::MapNav || conditions_.map_nav);
+    }
+
+    // The vertical order. Radar steps from Speed and RPM's place and is never a stop of its own.
     Mode step_mode(int delta) const {
-        int index = static_cast<int>(mode_ == Mode::Radar ? Mode::SpeedRpm : mode_);  // Radar steps from Speed and RPM's place
-        for (unsigned i = 0; i < mode_count; ++i) {
-            index = (index + delta + static_cast<int>(mode_count)) % static_cast<int>(mode_count);
-            const auto candidate = static_cast<Mode>(index);
-            if (candidate == Mode::Radar) continue;  // reached sideways only
-            if (candidate != Mode::Codes || conditions_.codes_present) return candidate;
+        static constexpr Mode cycle[] = {Mode::Telemetry, Mode::SpeedRpm, Mode::Hybrid, Mode::Navigation, Mode::MapNav, Mode::Codes};
+        constexpr int n = static_cast<int>(sizeof(cycle) / sizeof(cycle[0]));
+        const Mode from = mode_ == Mode::Radar ? Mode::SpeedRpm : mode_;
+        int index = 0;
+        for (int i = 0; i < n; ++i)
+            if (cycle[i] == from) index = i;
+        for (int i = 0; i < n; ++i) {
+            index = (index + delta + n) % n;
+            if (allowed(cycle[index])) return cycle[index];
         }
         return mode_;
     }
@@ -160,6 +173,7 @@ private:
 
     void apply() {
         if (mode_ == Mode::Codes && !conditions_.codes_present) enter(Mode::Telemetry);
+        if (mode_ == Mode::MapNav && !conditions_.map_nav) enter(Mode::Telemetry);
         if (mode_ != Mode::Telemetry) return;
         if (page_ == Page::Codes && !conditions_.codes_present) {
             page_ = Page::Health;

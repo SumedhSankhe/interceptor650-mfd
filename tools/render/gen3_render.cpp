@@ -171,6 +171,9 @@ int main() {
     drv.draw_buf = &draw;
     drv.full_refresh = 1;
     lv_disp_drv_register(&drv);
+#ifdef MFD_MAPNAV
+    gen3_face_enable_map(false);  // the scenes before the Nav++ block keep the vertical cycle of the image without Nav++
+#endif
 
     // Direction and angle check (not a face): an UP arrow, a horizon line, ring marks and small text, drawn on a screen
     // of their own so the face's screen is untouched. Upright means the rider sees UP at the top and the line level.
@@ -878,6 +881,78 @@ int main() {
             t += 1000;
         }
     }
+
+#ifdef MFD_MAPNAV
+    // Nav++ (the phone's map video, MFD_MAPNAV, mfd/map_view.hpp): every explicit state. The picture is SYNTHETIC (drawn here: grey roads,
+    // a blue route and a magenta marker on a dark ground), not a TripperDash++ frame; the route text and distances are the base()
+    // scene's. The face is told the state and the picture the way the board's feed does (gen3_face_set_map).
+    {
+        render_day = false;
+        gen3_face_enable_map(true);
+        std::uint64_t t = 4000000;
+        constexpr int mw = 528, mh = 304;
+        static std::vector<lv_color_t> picture[2];
+        for (int k = 0; k < 2; ++k) {
+            picture[k].assign(std::size_t(mw) * mh, lv_color_make(10, 10, 14));
+            auto dot = [&](int x, int y, int r, lv_color_t c) {
+                for (int dy = -r; dy <= r; ++dy)
+                    for (int dx = -r; dx <= r; ++dx)
+                        if (dx * dx + dy * dy <= r * r && x + dx >= 0 && x + dx < mw && y + dy >= 0 && y + dy < mh) picture[k][std::size_t(y + dy) * mw + (x + dx)] = c;
+            };
+            auto seg = [&](int x0, int y0, int x1, int y1, int r, lv_color_t c) {
+                const int n = std::max(std::abs(x1 - x0), std::abs(y1 - y0));
+                for (int i = 0; i <= n; ++i) dot(x0 + (x1 - x0) * i / std::max(n, 1), y0 + (y1 - y0) * i / std::max(n, 1), r, c);
+            };
+            const lv_color_t road = lv_color_make(96, 100, 108), route = lv_color_make(70, 130, 255), rider = lv_color_make(255, 60, 180);
+            for (int x : {60, 190, 330, 470}) seg(x, 0, x + 40, mh, 3, road);
+            for (int y : {50, 150, 250}) seg(0, y, mw, y - 30, 3, road);
+            seg(264, mh, 264, 170 - 20 * k, 7, route);
+            seg(264, 170 - 20 * k, 420, 110 - 20 * k, 7, route);  // the second picture is the first, moved up by 20 px
+            seg(250, 168, 278, 168, 6, rider);
+            dot(264, 160, 9, rider);
+        }
+        for (int i = 0; i < 8 && gen3_face_mode() != gen3::Mode::MapNav; ++i) gen3_face_swipe(SwipeDirection::Up, t += 100);
+        auto set = [&](mapnav::MapState st, int pic, std::uint32_t serial) {
+            Gen3MapView v;
+            v.state = st;
+            if (pic >= 0) {
+                v.pixels = reinterpret_cast<const std::uint16_t *>(picture[pic].data());
+                v.width = mw;
+                v.height = mh;
+                v.serial = serial;
+            }
+            gen3_face_set_map(v);
+        };
+        set(mapnav::MapState::NoPhone, -1, 0);
+        shot("mapnav-no-phone", base(t), t);
+        set(mapnav::MapState::Connecting, -1, 0);
+        shot("mapnav-connecting", base(t += 1000), t);
+        set(mapnav::MapState::LinkLost, -1, 0);
+        shot("mapnav-link-lost", base(t += 1000), t);
+        set(mapnav::MapState::NoRoute, -1, 0);
+        shot("mapnav-no-route", base(t += 1000), t);
+        set(mapnav::MapState::TextArrow, -1, 0);
+        shot("mapnav-text-arrow", base(t += 1000), t);
+        set(mapnav::MapState::Live, 0, 1);
+        shot("mapnav-live", base(t += 1000), t);
+        // A new picture arrives between renders: the tick points the canvas at it and redraws only that area.
+        set(mapnav::MapState::Live, 1, 2);
+        lv_disp_get_default()->driver->full_refresh = 0;
+        flushed_pixels = 0;
+        const bool needs_render = gen3_face_map_tick(t + 100);
+        lv_refr_now(nullptr);
+        lv_disp_get_default()->driver->full_refresh = 1;
+        std::printf("MAPNAV_TICK needs_render=%d tick_pixels=%lu (%.1f%% of the screen)\n", int(needs_render), flushed_pixels,
+                    100.0 * double(flushed_pixels) / (size * size));
+        save("mapnav-live-next-picture");
+        // The state changes: the tick asks for a full render.
+        set(mapnav::MapState::Stalled, 1, 2);
+        std::printf("MAPNAV_TICK state change needs_render=%d\n", int(gen3_face_map_tick(t + 200)));
+        shot("mapnav-stalled", base(t += 2000), t);
+        gen3_face_enable_map(false);
+        for (int i = 0; i < 8 && gen3_face_mode() != gen3::Mode::Telemetry; ++i) gen3_face_swipe(SwipeDirection::Up, t += 100);
+    }
+#endif
 
     // Maintenance mode status screen with its Wi-Fi QR code (last, so its refresh timer outlives nothing else).
     {

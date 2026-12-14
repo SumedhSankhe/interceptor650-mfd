@@ -177,6 +177,18 @@ public:
     const obd::ParameterStore *parameters() const { return obd_ ? &obd_->params : nullptr; }
     const obd::DtcStore *trouble_codes() const { return obd_ ? &obd_->dtcs : nullptr; }
 
+    // An external navigation source (the K1G provider of MFD_MAPNAV, mfd/k1g_nav.hpp) replaces the v1 frame reducer: from the
+    // first call on, the snapshot the face sees is the one given here, computed by the source for its own clock, and
+    // `session_up` is the face's "phone connected" (the source's session, not a Bluetooth link). set_phone() and
+    // ingest(NavigationEvent) are then not used. Returns false for a clock that ran backwards.
+    bool set_navigation_source(const NavigationSnapshot &snapshot, bool session_up, std::uint64_t now) {
+        if (!advance(now)) return false;
+        external_nav_ = snapshot;
+        external_nav_valid_ = true;
+        phone_connected_ = session_up;
+        return true;
+    }
+
     bool ingest(NavigationEvent event, std::uint64_t now) {
         if (!advance(now)) return false;
         if (!phone_connected_ || event.phone_link != phone_generation_ ||
@@ -223,7 +235,7 @@ public:
     // Immediate publication for boot, link and settings changes, and deterministic host steps.
     void publish() {
         latest_ = {latest_.sequence + 1, now_, now_ - boot_ms_, telemetry_.snapshot(now_),
-                   ecu_connected_, engine_, navigation_.get(now_), phone_connected_, preferences_, settings_,
+                   ecu_connected_, engine_, external_nav_valid_ ? external_nav_ : navigation_.get(now_), phone_connected_, preferences_, settings_,
                    clock_at_now(), recording_, recovery_, queue_, clock_regressions_, rejected_navigation_,
                    clock_settings_, telemetry_.adapter_voltage_raw(now_), ecu_answered_,
                    obd_ ? make_obd_view(&obd_->params, &obd_->dtcs, now_) : ObdView{}};
@@ -313,6 +325,8 @@ private:
     bool phone_connected_ = false;
     Telemetry telemetry_;
     Navigation navigation_;
+    NavigationSnapshot external_nav_{};  // set_navigation_source
+    bool external_nav_valid_ = false;
     EngineState engine_ = EngineState::Unknown;
     Settings preferences_;
     SettingsRecovery settings_;

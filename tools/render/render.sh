@@ -19,7 +19,7 @@ set -e
 lv=/vendor/examples/esp-idf/07_LVGL_Test/components/lvgl
 work=$(mktemp -d)
 mkdir -p "$work/obj" "$work/out"
-flags="-O1 -DLV_CONF_INCLUDE_SIMPLE -DMFD_GEN3_RETAINED_SPEED=1 -DMFD_GEN3_RETAINED_SCENES=1 -DMFD_PHONE_ALERTS=1 -DMFD_POD_LISTEN=1 -Itools/render -Itools/render/stub -Ifirmware/test -I$lv -I$lv/src -Ifirmware/include -Ifirmware/waveshare/main${MFD_RENDER_FILTER:+ -DMFD_RENDER_FILTER=$MFD_RENDER_FILTER -DMFD_DISPLAY_ROTATION_DEG=${MFD_RENDER_ROTATION:-60}}"
+flags="-O1 -DLV_CONF_INCLUDE_SIMPLE -DMFD_GEN3_RETAINED_SPEED=1 -DMFD_GEN3_RETAINED_SCENES=1 -DMFD_PHONE_ALERTS=1 -DMFD_POD_LISTEN=1 -DMFD_MAPNAV=1 -Itools/render -Itools/render/stub -Ifirmware/test -I$lv -I$lv/src -Ifirmware/include -Ifirmware/waveshare/main${MFD_RENDER_FILTER:+ -DMFD_RENDER_FILTER=$MFD_RENDER_FILTER -DMFD_DISPLAY_ROTATION_DEG=${MFD_RENDER_ROTATION:-60}}"
 n=0
 for f in $(find $lv/src -name "*.c") firmware/waveshare/main/gen3_l*.c firmware/waveshare/main/gen3_o*.c \
          firmware/waveshare/main/maint_screen.c firmware/waveshare/main/gen3_icons.c; do

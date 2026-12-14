@@ -374,9 +374,8 @@ if(MFD_POD_LISTEN)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_POD_LISTEN=1)
 endif()
 if(MFD_MAPNAV)
-    # Build-level plumbing for the TripperDash++ map navigation (#210, docs/research/v1-v2-integration/): the Wi-Fi settings
-    # layer sdkconfig.mapnav.defaults and the espressif/esp_h264 dependency (main/idf_component.yml). No navigation code is
-    # in the image yet, so this option adds no run-time behaviour; the compile definition is for the code that follows.
+    # The TripperDash++ map navigation (#210, docs/research/v1-v2-integration/, ADR-024): the Wi-Fi settings layer
+    # sdkconfig.mapnav.defaults, the espressif/esp_h264 dependency (main/idf_component.yml) and, below, the navigation sources.
     # The phone link is hosted by phone_link.c, so the image runs without the Tripper-pod stand-in (MFD_POD_LISTEN off).
     if(NOT MFD_OBD_PHONE OR NOT MFD_MAINTENANCE)
         message(FATAL_ERROR "MFD_MAPNAV is an addition to the live image (MFD_OBD_PHONE, MFD_MAINTENANCE)")
@@ -386,6 +385,13 @@ if(MFD_MAPNAV)
        OR NOT CONFIG_ESP_COEX_SW_COEXIST_ENABLE OR CONFIG_LWIP_UDP_RECVMBOX_SIZE LESS 64)
         message(FATAL_ERROR "MFD_MAPNAV needs sdkconfig.maintenance.defaults and sdkconfig.mapnav.defaults (Wi-Fi IRAM options off, coexistence on, UDP mailbox of 64)")
     endif()
+    if(MFD_POD_LISTEN)
+        message(FATAL_ERROR "MFD_MAPNAV and MFD_POD_LISTEN are both navigation sources: the TripperDash++ image drops the Royal Enfield pod stand-in (ADR-024)")
+    endif()
+    # Navigation Wi-Fi in the normal boot (ADR-024): the access point and K1G session (nav_wifi.cpp), the RTP receiver, H.264 decoder and
+    # picture buffer (nav_video.cpp, stage B), the glue to the face (nav_feed.cpp) and the LOAD line (load_log.cpp, stage C). No HTTP server and no log or
+    # SD access over this Wi-Fi: the maintenance server stays in the maintenance boot (maint_boot.c, maint_server.c).
+    target_sources(${COMPONENT_LIB} PRIVATE nav_wifi.cpp nav_feed.cpp)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_MAPNAV=1)
 endif()
 if(MFD_SD_CARD)

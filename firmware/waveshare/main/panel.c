@@ -657,6 +657,9 @@ static void monitor_refresh(lv_disp_drv_t *driver, uint32_t elapsed_ms, uint32_t
 #ifdef MFD_HEALTH_LOG
 #include "board_health.h"
 #endif
+#ifdef MFD_MAPNAV
+#include "nav_feed.h"
+#endif
 
 #ifdef MFD_STARTUP_PARALLEL_LINKS
 // Option, default OFF (#75, docs/verification-parallel-links.md): start NimBLE and both links (the Vgate central and
@@ -676,6 +679,13 @@ static void links_task(void *unused)
              xPortGetCoreID(), (long long)begin, (long long)(esp_timer_get_time() - begin),
              (unsigned)uxTaskGetStackHighWaterMark(NULL),
              (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL));
+#ifdef MFD_MAPNAV
+    // Start-up order (ADR-024): Bluetooth first (its controller needs one 30 KB block of internal RAM that the other starts
+    // fragment), then the access point and the K1G listener, then the decoder warm-up, then the other tasks.
+    nav_start_links();
+    ESP_LOGI(TAG, "links: navigation started took_us=%lld stack_hwm=%u int_min=%u", (long long)(esp_timer_get_time() - begin),
+             (unsigned)uxTaskGetStackHighWaterMark(NULL), (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL));
+#endif
     vTaskDelete(NULL);
 }
 #endif
@@ -977,7 +987,12 @@ void app_main(void)
 #ifdef MFD_STARTUP_PARALLEL_LINKS
     if (!links_in_task)
 #endif
+    {
     cts_bench_start();
+#ifdef MFD_MAPNAV
+    nav_start_links(); // the links task is not running (it was not created): the same order, here
+#endif
+    }
 #endif
 #ifdef MFD_COEX_BENCH
     coex_bench_start();

@@ -73,6 +73,10 @@ jobs:
           g++ "${flags[@]}" firmware/test/k1g_test.cpp -o simulator/build/k1g_test
           g++ "${flags[@]}" firmware/test/k1g_nav_test.cpp -o simulator/build/k1g_nav_test
           g++ "${flags[@]}" firmware/test/k1g_route_replay_test.cpp -o simulator/build/k1g_route_replay_test
+          g++ "${flags[@]}" firmware/test/map_view_test.cpp -o simulator/build/map_view_test
+          g++ "${flags[@]}" firmware/test/k1g_session_test.cpp -o simulator/build/k1g_session_test
+          g++ "${flags[@]}" firmware/test/nav_log_test.cpp -o simulator/build/nav_log_test
+          g++ "${flags[@]}" firmware/test/gen3_mapnav_test.cpp -o simulator/build/gen3_mapnav_test
           g++ "${flags[@]}" firmware/test/recording_test.cpp -o simulator/build/recording_test
           g++ "${flags[@]}" firmware/test/application_test.cpp -o simulator/build/application_test
           g++ "${flags[@]}" firmware/test/clock_test.cpp -o simulator/build/clock_test
@@ -128,6 +132,10 @@ jobs:
           simulator/build/k1g_test
           simulator/build/k1g_nav_test
           simulator/build/k1g_route_replay_test
+          simulator/build/map_view_test
+          simulator/build/k1g_session_test
+          simulator/build/nav_log_test
+          simulator/build/gen3_mapnav_test
           simulator/build/recording_test
           simulator/build/application_test
           simulator/build/clock_test

@@ -7,6 +7,10 @@
 #include "mfd/gen3_navigator.hpp"
 #include "mfd/phone_alert.hpp"
 #include "mfd/radar_state.hpp"
+#ifdef MFD_MAPNAV
+#include "mfd/k1g_nav.hpp"
+#include "mfd/map_view.hpp"
+#endif
 #include <cstdint>
 #include <string_view>
 
@@ -42,6 +46,27 @@ void gen3_face_set_missed(unsigned count);
 // mode is Radar with its scene built and no phone alert on show, and returns whether it applied the view. LVGL task only.
 void gen3_face_set_radar(const mfd::radar::RadarView &view);
 bool gen3_face_radar_tick(std::uint64_t now_ms);
+
+#ifdef MFD_MAPNAV
+// Nav++, the phone's map video (MFD_MAPNAV, ADR-024). The board's feed (nav_feed.cpp) gives the face, before each render and each tick:
+//  * the navigation extras from the K1G source, for Navigation and Hybrid (the snapshot itself reaches the face through the
+//    application, Application::set_navigation_source);
+//  * the Nav++ state and the newest picture (RGB565 with swapped bytes, owned by the video module: valid for about two more pictures).
+// gen3_face_map_tick() points the canvas at a new picture and redraws only that area; it returns true when the state changed and a
+// full render is needed. It changes nothing unless the mode is MapNav and no phone alert is on show. LVGL task only.
+struct Gen3MapView {
+    mfd::mapnav::MapState state = mfd::mapnav::MapState::NoPhone;
+    const std::uint16_t *pixels = nullptr;
+    int width = 0, height = 0;
+    std::uint32_t serial = 0;  // changes with each new picture
+};
+void gen3_face_set_k1g(const mfd::nav::FaceExtras &extras);
+void gen3_face_set_map(const Gen3MapView &view);
+bool gen3_face_map_tick(std::uint64_t now_ms);
+// Whether Nav++ is in the vertical cycle. True from the start in an image built with MFD_MAPNAV; the off-board render turns it off for
+// the scenes that show the cycle of an image without it.
+void gen3_face_enable_map(bool enabled);
+#endif
 
 mfd::gen3::Mode gen3_face_mode();
 mfd::gen3::Page gen3_face_page();
