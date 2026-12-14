@@ -59,6 +59,29 @@ TripperDash++ sends at most 4 pictures a second (app-side limit), so about 3.5 s
 | Phone Wi-Fi off and on, app running | the phone leaves (`station_leave`, `link ev=down reason=station_left`) and does not join again: no join attempt reaches the board until the app is restarted. TripperDash++ (`AppStatus.swift`, `BikeLink.swift`): the reconnect loop waits for iOS to auto-join; a Connect tap during `reconnecting` joins the Wi-Fi itself. Not tried yet: the Connect tap, the iOS Auto-Join switch for the network |
 | Board reset, phone joined and app running | access point up 6.4 s after reset; phone joined 4.5 s later; session up 11.8 s after the join, without touching the phone |
 
+## Nav++ fills the round glass, `3d1857c` and `9402de7`
+
+Owner request: the map fills the circle, no clock on Nav++. The centre 300 x 300 of the phone's 526 x 300 picture is scaled
+about 1.55 times (nearest neighbour) into a 466 x 466 buffer; only the pixels inside the glass are written (171,060 of 217,156;
+host test `yuv_rgb_test`). Three such buffers in PSRAM: 1,272 KB (the band used 940 KB). `3d1857c` computed the source position
+per pixel; `9402de7` reads it from a table built once (5.8 KB, in PSRAM). Owner, on the board: the map fills the circle, the
+labels stay readable, and on a display this size the direction matters more than the text.
+
+| Measure (60 s windows) | Band, `185cec1` | Fill, `3d1857c` | Fill with table, `9402de7` |
+|---|---|---|---|
+| Conversion, mean | 51 to 53 ms | 77 to 84 ms | 65 to 67 ms |
+| Decode, IDR, mean / max | 123 to 131 / up to 167 ms | 158 to 175 / up to 241 ms | 173 to 182 / up to 296 ms |
+| Decode, P, mean / max | 72 to 119 / up to 256 ms | 106 to 166 / up to 291 ms | 151 to 189 / up to 389 ms |
+| Pictures converted / skipped per 60 s | 170 to 214 / 0 to 2 | 182 / 3 (one full window) | 145 to 178 / 21 to 42 |
+| `frame_age_ms` | 42 | 101 | 50 |
+| Core 1 | 63 to 86 % | 48 to 93 % | 48 to 83 % |
+| Task watchdog reports, resets | 0, 0 | 0, 0 | 0, 0 |
+| IMU | 110.8 sets/s, 0 lost | 110.8 sets/s, 0 lost | 110.8 sets/s, 0 lost |
+
+The decoder itself is slower with the full-screen picture, by more than the conversion: decode and the drawing of a
+466 x 466 canvas with the 60-degree rotation share the PSRAM bandwidth and the data cache (a reading, not measured
+separately). About 2.6 to 3 pictures a second are shown, against about 3.5 with the band.
+
 ## Open
 
 - Core 1 stays at 63 to 86 % with the stream (decoder about half of it). No watchdog report after `185cec1`.
