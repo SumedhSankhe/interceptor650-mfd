@@ -76,6 +76,18 @@ std::atomic<std::uint32_t> n_decoded{0}, n_decode_fail{0}, n_size_fail{0}, n_res
 std::atomic<std::uint64_t> last_decoded_ms{0};
 std::atomic<std::uint64_t> dec_us_sum{0}, conv_us_sum{0};
 std::atomic<std::uint32_t> timed{0};
+// The 60 s timing window (log_video_timing): decode time by picture kind, conversions done and skipped. Written by the decoder task.
+struct Window {
+    std::uint64_t idr_us = 0, p_us = 0, conv_us = 0;
+    std::uint32_t idr_n = 0, p_n = 0, conv_n = 0, conv_skipped = 0, idr_max_us = 0, p_max_us = 0;
+};
+Window win;
+portMUX_TYPE win_mux = portMUX_INITIALIZER_UNLOCKED;
+// The round panel the picture is centred on (gen3_face.cpp, map_point_canvas): only what its glass shows is converted.
+constexpr int panel_px = 466;
+// A decoded picture is not converted while a newer access unit waits, unless the screen has had no new picture for this long:
+// the decoder catches up instead of spending about 50 ms on a picture that is replaced at once.
+constexpr std::uint64_t skip_convert_max_ms = 500;
 
 // The decoder's working memory in PSRAM (see the wrappers at the end of this file). A policy switch: false puts the decoder's allocations
 // back to the library's own order (internal RAM first), which costs about 33 KB of internal RAM (board, 2026-12-13).
@@ -247,6 +259,20 @@ void decoder_task(void *) {
             const esp_h264_err_t rc = esp_h264_dec_process(dec, &in, &out);
             const std::int64_t td1 = esp_timer_get_time();
             dec_us_sum += static_cast<std::uint64_t>(td1 - td0);
+            {
+                const auto us = static_cast<std::uint32_t>(td1 - td0);
+                portENTER_CRITICAL(&win_mux);
+                if (u.idr) {
+                    win.idr_us += us;
+                    ++win.idr_n;
+                    if (us > win.idr_max_us) win.idr_max_us = us;
+                } else {
+                    win.p_us += us;
+                    ++win.p_n;
+                    if (us > win.p_max_us) win.p_max_us = us;
+                }
+                portEXIT_CRITICAL(&win_mux);
+            }
             if (rc != ESP_H264_ERR_OK || diag_left > 0) {
                 // The first decode calls of a session, and the first failures, with the NAL unit types of the access unit:
                 // the evidence for what the decoder refuses (2026-12-14: every keyframe failed with a real stream).
@@ -270,12 +296,21 @@ void decoder_task(void *) {
                 if (resolution_of(dec, r) && out.out_size >= static_cast<std::uint32_t>(r.width) * static_cast<std::uint32_t>(r.height) * 3 / 2) {
                     if (static_cast<std::size_t>(r.width) * static_cast<std::size_t>(r.height) > pic_capacity_px) {
                         ++n_size_fail;  // the phone changed its picture size: the buffers would need to be larger
+                    } else if (uxQueueMessagesWaiting(queue) > 0 && now_ms() - last_decoded_ms.load() < skip_convert_max_ms) {
+                        portENTER_CRITICAL(&win_mux);
+                        ++win.conv_skipped;  // a newer picture is already waiting: decode it instead of showing this one
+                        portEXIT_CRITICAL(&win_mux);
                     } else {
                         const int back = slots.claim_back();  // never the newest picture, never the one the face holds
                         const std::int64_t tc0 = esp_timer_get_time();
-                        if (roads_only) mfd::yuv::i420_to_rgb565<true>(out.outbuf, r.width, r.height, pic[back]);
-                        else mfd::yuv::i420_to_rgb565<false>(out.outbuf, r.width, r.height, pic[back]);
-                        conv_us_sum += static_cast<std::uint64_t>(esp_timer_get_time() - tc0);
+                        if (roads_only) mfd::yuv::i420_to_rgb565_visible<true>(out.outbuf, r.width, r.height, panel_px, pic[back]);
+                        else mfd::yuv::i420_to_rgb565_visible<false>(out.outbuf, r.width, r.height, panel_px, pic[back]);
+                        const auto conv_us = static_cast<std::uint64_t>(esp_timer_get_time() - tc0);
+                        conv_us_sum += conv_us;
+                        portENTER_CRITICAL(&win_mux);
+                        win.conv_us += conv_us;
+                        ++win.conv_n;
+                        portEXIT_CRITICAL(&win_mux);
                         ++timed;
                         const std::uint64_t at = now_ms();
                         last_decoded_ms.store(at);
@@ -290,6 +325,9 @@ void decoder_task(void *) {
             off += in.consume;
         }
         heap_caps_free(u.data);
+        // The decoder runs back to back while units queue up; one tick here lets the core's idle task run (task watchdog: IDLE1 was
+        // not fed for 5 s with a real stream, 2026-12-14) and the lower-priority core-1 tasks in.
+        vTaskDelay(1);
     }
 }
 
@@ -561,6 +599,18 @@ unsigned decoder_stack_hwm_bytes() {
     const TaskHandle_t h = decoder_task_handle.load();
     return h ? static_cast<unsigned>(uxTaskGetStackHighWaterMark(h)) : 0;
 }
+void log_video_timing() {
+    portENTER_CRITICAL(&win_mux);
+    const Window w = win;
+    win = Window{};
+    portEXIT_CRITICAL(&win_mux);
+    const auto avg = [](std::uint64_t us, std::uint32_t n) { return n ? static_cast<unsigned>(us / n / 1000) : 0u; };
+    ESP_LOGI(TAG, "NAV video idr_n=%u idr_ms=%u idr_max_ms=%u p_n=%u p_ms=%u p_max_ms=%u conv_n=%u conv_ms=%u conv_skipped=%u queue_full=%u",
+             unsigned(w.idr_n), avg(w.idr_us, w.idr_n), unsigned(w.idr_max_us / 1000), unsigned(w.p_n), avg(w.p_us, w.p_n),
+             unsigned(w.p_max_us / 1000), unsigned(w.conv_n), avg(w.conv_us, w.conv_n), unsigned(w.conv_skipped),
+             unsigned(queue_full.load()));
+}
+
 void log_decoder_alloc() {
     ESP_LOGI(TAG, "NAV decoder alloc psram=%u/%uB internal=%u/%uB psram_first=%d prefs_clipped=%u", static_cast<unsigned>(dec_alloc_psram_n),
              static_cast<unsigned>(dec_alloc_psram_bytes), static_cast<unsigned>(dec_alloc_internal_n),

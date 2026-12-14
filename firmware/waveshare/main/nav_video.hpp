@@ -52,5 +52,7 @@ unsigned decoder_stack_hwm_bytes();
 unsigned receiver_stack_hwm_bytes();
 // One "NAV decoder alloc" line: what the decoder task has allocated since boot, by pool (see the wrappers in nav_video.cpp).
 void log_decoder_alloc();
+// Decode time by picture kind and the conversions done and skipped over the last 60 s (one line; resets the window).
+void log_video_timing();
 
 }  // namespace navvideo

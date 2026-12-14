@@ -114,11 +114,46 @@ void check_filter_constants() {
 }
 }  // namespace
 
+// The visible-only conversion equals the full one on every pixel whose centre is inside the round panel, leaves every pixel it
+// skips untouched, and skips no pixel inside the glass. The live-nav picture: 528 x 304 centred on the 466 px panel.
+void check_visible_matches_full() {
+    constexpr int w = 528, h = 304, panel = 466;
+    std::vector<std::uint8_t> yuv(w * h * 3 / 2);
+    for (std::size_t i = 0; i < yuv.size(); ++i) yuv[i] = static_cast<std::uint8_t>((i * 7919u) >> 3);
+    std::vector<std::uint16_t> full(w * h), part(w * h, 0xBEEF);
+    i420_to_rgb565<false>(yuv.data(), w, h, full.data());
+    const long n = i420_to_rgb565_visible<false>(yuv.data(), w, h, panel, part.data());
+    long inside = 0;
+    for (int y = 0; y < h; ++y) {
+        for (int x = 0; x < w; ++x) {
+            const int px2 = 2 * (x - (w - panel) / 2) + 1 - panel, py2 = 2 * (y + (panel - h) / 2) + 1 - panel;
+            const bool in = px2 * px2 + py2 * py2 <= panel * panel;
+            const std::uint16_t got = part[static_cast<std::size_t>(y * w + x)];
+            if (in) {
+                ++inside;
+                assert(got == full[static_cast<std::size_t>(y * w + x)]);
+            } else {
+                assert(got == 0xBEEF || got == full[static_cast<std::size_t>(y * w + x)]);  // the even-pair rounding may convert one more
+            }
+        }
+    }
+    assert(n >= inside && n <= inside + 4 * h);
+    assert(n < static_cast<long>(w) * h * 85 / 100);  // the round glass hides more than 15 % of the band
+    // Rows outside the glass, and the panel's own size in both directions.
+    assert(visible_span(0, panel, panel, panel).x1 - visible_span(0, panel, panel, panel).x0 > 0);
+    const Span mid = visible_span(h / 2, w, h, panel);
+    assert(mid.x0 >= (w - panel) / 2 - 1 && mid.x0 <= (w - panel) / 2 && mid.x1 >= w - (w - panel) / 2 && mid.x1 <= w - (w - panel) / 2 + 1);
+    const Span off = visible_span(0, w, 600, panel);  // a row above the glass
+    assert(off.x0 == off.x1);
+    std::cout << "visible pixels " << n << " of " << w * h << "\n";
+}
+
 int main() {
     check_packing();
     check_plain_conversion();
     check_colour_follows_chroma();
     check_roads_only_rules();
     check_filter_constants();
+    check_visible_matches_full();
     std::cout << "yuv_rgb tests passed\n";
 }

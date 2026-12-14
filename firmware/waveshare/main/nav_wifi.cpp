@@ -269,6 +269,7 @@ void log_stack_line() {
     ESP_LOGI(TAG, "NAV stack k1g=%u rtp=%u h264=%u sys_evt=%u", k1g_stack_hwm_bytes(), navvideo::receiver_stack_hwm_bytes(),
              navvideo::decoder_stack_hwm_bytes(), sys_evt_stack_hwm_bytes());
     navvideo::log_decoder_alloc();
+    navvideo::log_video_timing();
 #else
     ESP_LOGI(TAG, "NAV stack k1g=%u sys_evt=%u", k1g_stack_hwm_bytes(), sys_evt_stack_hwm_bytes());
 #endif
