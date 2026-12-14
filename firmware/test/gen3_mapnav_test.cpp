@@ -109,24 +109,56 @@ void check_map_mode_rules() {
     assert(n.set_conditions(cond(false, false), 100300) && n.mode() == Mode::Telemetry);
 }
 
-void check_route_switch_treats_map_like_the_other_away_modes() {
-    // Owner, 2026-12-13: auto-switch, pull-back and the call banner keep their behaviour and target Navigation only. Nav++ is not a
-    // target and has no banner. It is not exempt from the pull-back either: a route start takes a rider on Nav++ to Navigation, as it
-    // takes one on Telemetry (open point for the owner: whether a rider on the map should stay there).
-    RouteSwitch rs;
-    CruiseGate gate;
-    const auto go = rs.update(GuidanceView::Live, NavState::Active, gate, Mode::MapNav, 1000);
-    assert(go && *go == Mode::Navigation);
-    assert(!rs.call_banner(GuidanceView::Live, gate, Mode::MapNav));
-    RouteSwitch other;
-    const auto hybrid = other.update(GuidanceView::Live, NavState::Active, gate, Mode::Hybrid, 1000);
-    assert(!hybrid);  // Navigation and Hybrid are never pulled off
-    assert(other.last_nav() == Mode::Hybrid);
-    // The route switch never returns Nav++ as a target.
-    RouteSwitch third;
-    const auto from_tele = third.update(GuidanceView::Live, NavState::Active, gate, Mode::Telemetry, 1000);
-    assert(from_tele && *from_tele == Mode::Navigation);
+void check_route_switch_returns_to_the_last_nav_screen() {
+    // Owner, 2026-12-13: a route returns the rider to whichever nav screen they last used, Nav++ included ("whatever was previous,
+    // it should jump there"). Nav++ is never pulled off and has no call banner.
+    auto step = [](Maneuver m, std::uint32_t d) {
+        NavigationSnapshot n;
+        n.state = NavState::Active;
+        n.maneuver = m;
+        n.distance_m = d;
+        return n;
+    };
+    {   // A route that starts while the rider is on Nav++ leaves them there and remembers Nav++.
+        RouteSwitch rs;
+        CruiseGate gate;
+        gate.update(step(Maneuver::Right, 5000), false, std::nullopt);
+        assert(!rs.update(GuidanceView::Live, NavState::Active, gate, Mode::MapNav, 1000));
+        assert(rs.last_nav() == Mode::MapNav);
+        assert(!rs.call_banner(GuidanceView::Live, gate, Mode::MapNav));
+        // The step hands over to the turn arrow while the rider is on Telemetry: pulled back to Nav++.
+        gate.update(step(Maneuver::Right, 1000), false, std::nullopt);
+        const auto go = rs.update(GuidanceView::Live, NavState::Active, gate, Mode::Telemetry, 2000);
+        assert(go && *go == Mode::MapNav);
+        // On Nav++ at a later handover: never pulled off.
+        gate.update(step(Maneuver::Left, 900), false, std::nullopt);
+        assert(!rs.update(GuidanceView::Live, NavState::Active, gate, Mode::MapNav, 3000));
+    }
+    {   // Nav++ used during a route becomes the target; switching to Navigation later makes Navigation the target again.
+        RouteSwitch rs;
+        CruiseGate gate;
+        gate.update(step(Maneuver::Right, 5000), false, std::nullopt);
+        const auto start = rs.update(GuidanceView::Live, NavState::Active, gate, Mode::Telemetry, 1000);
+        assert(start && *start == Mode::Navigation);  // a start from elsewhere still lands on Navigation
+        assert(!rs.update(GuidanceView::Live, NavState::Active, gate, Mode::MapNav, 1500));
+        assert(rs.last_nav() == Mode::MapNav);
+        gate.update(step(Maneuver::Right, 1000), false, std::nullopt);
+        const auto to_map = rs.update(GuidanceView::Live, NavState::Active, gate, Mode::SpeedRpm, 2000);
+        assert(to_map && *to_map == Mode::MapNav);
+        assert(!rs.update(GuidanceView::Live, NavState::Active, gate, Mode::Navigation, 2500));
+        assert(rs.last_nav() == Mode::Navigation);
+        gate.update(step(Maneuver::Left, 1000), false, std::nullopt);
+        const auto to_nav = rs.update(GuidanceView::Live, NavState::Active, gate, Mode::Telemetry, 3000);
+        assert(to_nav && *to_nav == Mode::Navigation);
+    }
+    {   // Hybrid stays as before.
+        RouteSwitch rs;
+        CruiseGate gate;
+        assert(!rs.update(GuidanceView::Live, NavState::Active, gate, Mode::Hybrid, 1000));
+        assert(rs.last_nav() == Mode::Hybrid);
+    }
 }
+
 
 // A swipe as the rider makes it on the panel at 60 degrees: the finger moves in the picture's frame, the module view is the picture turned
 // 60 degrees clockwise, the touch controller reports the raw point, touch_to_logical() maps it back, and the gesture is read from the
@@ -216,7 +248,7 @@ int main() {
     check_radar_still_sideways();
     check_map_mode_rules();
     check_swipes_at_sixty_degrees_reach_the_map();
-    check_route_switch_treats_map_like_the_other_away_modes();
+    check_route_switch_returns_to_the_last_nav_screen();
     check_application_takes_the_external_source();
     std::cout << "gen3 mapnav tests passed\n";
 }
