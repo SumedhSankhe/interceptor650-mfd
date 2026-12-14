@@ -159,7 +159,7 @@ NAV wifi ev=station_join|station_leave stations=<n>   (logged by the K1G task wi
 NAV link ev=up|down session=<n> [reason=<silent|station_left|new_handshake>]
 NAV state state=<name> session=<n> seq=<n> glyph=0xNN dist=<n> unit=0xNN then=0xNN total=<n> total_unit=0xNN age_ms=<ms>   (on a change, at most 1/s, a keep-alive every 10 s; absent fields "-")
 NAV stat t_s=<s> stations= sessions= handshakes= auth_fail= pkts= hb= records= incomplete= unsupported= rtp_pkts= rtp_frames= rtp_lost= rtp_dropped= rtp_waiting= decoded= decode_fail= decode_ms= convert_ms= shown= au_max= frame_age_ms= map=   (every 10 s)
-NAV stack k1g=<B left> rtp=<B left> h264=<B left> sys_evt=<B left>   (every 60 s; sys_evt is the system event task, which runs the Wi-Fi event handler)
+NAV stack k1g=<B left> rtp=<B left> h264=<B left> sys_evt=<B left> wifi=<B left>   (every 60 s; sys_evt runs the Wi-Fi event handler, wifi is the driver task)
 NAV decoder alloc psram=<n>/<B> internal=<n>/<B> psram_first=<0|1>   (every 60 s: the decoder task's allocations by pool)
 NAV decoder mem int_delta= dma_delta= psram_delta= int_free= dma_free= dma_largest= psram_free= allocs_psram= allocs_internal= psram_first=   (once, after the warm-up; delta = free after minus free before, so negative is memory the decoder holds)
 LOAD t_s=<s> core0=<%> core1=<%> int_free= int_min= int_largest= psram_free= psram_min= | task:core:%   (in the health interval, 10 s)

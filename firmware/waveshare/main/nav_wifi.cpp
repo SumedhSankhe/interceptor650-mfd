@@ -221,6 +221,10 @@ bool start_ap() {
     esp_netif_dhcps_start(ap);
     wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
     log_start_step("wifi_init_before");
+    // The driver's own information lines (station join with its address, block-ack add and delete) are printed on the Wi-Fi task's
+    // stack through the SD log tee, which overflowed it during a phone join (2026-12-14, "stack overflow in task wifi" right after
+    // "wifi:<ba-del>"). Warnings and errors stay; the joins and leaves are logged by the K1G task ("NAV wifi"), without the address.
+    esp_log_level_set("wifi", ESP_LOG_WARN);
     e = esp_wifi_init(&cfg);
     if (e != ESP_OK) {
         ESP_LOGE(TAG, "esp_wifi_init: %s (internal free %u, largest %u)", esp_err_to_name(e),
@@ -258,20 +262,20 @@ T *psram_new(A &&...args) {
     return p ? new (p) T(std::forward<A>(args)...) : nullptr;
 }
 
-// The system event task runs the Wi-Fi event handler; its stack margin is logged with ours (2026-12-14 overflow).
-unsigned sys_evt_stack_hwm_bytes() {
-    TaskHandle_t t = xTaskGetHandle("sys_evt");
+// The system event task runs the Wi-Fi event handler and the Wi-Fi task the driver; their stack margins are logged with ours (2026-12-14 overflows).
+unsigned task_stack_hwm_bytes(const char *name) {
+    TaskHandle_t t = xTaskGetHandle(name);
     return t ? static_cast<unsigned>(uxTaskGetStackHighWaterMark(t)) : 0u;
 }
 
 void log_stack_line() {
 #ifdef MFD_MAPNAV_VIDEO
-    ESP_LOGI(TAG, "NAV stack k1g=%u rtp=%u h264=%u sys_evt=%u", k1g_stack_hwm_bytes(), navvideo::receiver_stack_hwm_bytes(),
-             navvideo::decoder_stack_hwm_bytes(), sys_evt_stack_hwm_bytes());
+    ESP_LOGI(TAG, "NAV stack k1g=%u rtp=%u h264=%u sys_evt=%u wifi=%u", k1g_stack_hwm_bytes(), navvideo::receiver_stack_hwm_bytes(),
+             navvideo::decoder_stack_hwm_bytes(), task_stack_hwm_bytes("sys_evt"), task_stack_hwm_bytes("wifi"));
     navvideo::log_decoder_alloc();
     navvideo::log_video_timing();
 #else
-    ESP_LOGI(TAG, "NAV stack k1g=%u sys_evt=%u", k1g_stack_hwm_bytes(), sys_evt_stack_hwm_bytes());
+    ESP_LOGI(TAG, "NAV stack k1g=%u sys_evt=%u wifi=%u", k1g_stack_hwm_bytes(), task_stack_hwm_bytes("sys_evt"), task_stack_hwm_bytes("wifi"));
 #endif
 }
 
