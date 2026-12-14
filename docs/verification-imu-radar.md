@@ -85,12 +85,18 @@ What was trimmed (first version against now: `live` +28,704 B to +23,600 B, `liv
 - platform settings (`sdkconfig`) untouched.
 The split of the remaining flash growth (the radar code and `expf`, `atan2f` and their helpers, the face scene, the sampler glue and the `tilt` command with its NVS calls) was not analysed further.
 
+## First look on the board (2026-12-14 UTC, reported by the session that flashed it)
+
+Recorded from a message of the session that owned the board, and a photo the owner shared; this session had no board access and did not check these figures. Image: this PR's `live-alerts` built from `34737b1` (`dirty: false`; firmware identical to the PR head at the time), app 2,539,168 B, SHA-256 `a799bc4c…29d3`, written to **ota_2 only** (write hash verified, digest matched; otadata, nvs, factory, ota_0 and ota_1 untouched). Boot log: `MAINT boot=normal slot=ota_2 crash=0`, `first_dashboard_ms=6398`, no error lines; `imu: radar tilt not stored (ESP_ERR_NVS_NOT_FOUND): uncalibrated` (so the NVS read at boot works and finds nothing); at 66 s `imu: status state=ok samples=6642 errors=0 stack_hwm_bytes=1460` (the imu task's stack: 1,460 B free of 4,608 B, so the extra 512 B is kept; about 950 B would have been left without it); health `int_free=107,023`, `int_min=56,924`.
+
+The photo (board on a desk, day palette, unmounted) shows the radar mode drawing: rings, dot, trail, envelope, the four peak numbers in the alert colour and `UNCALIBRATED`. The lean peaks of 173 and 178 degrees and the 0.90 g and 0.61 g peaks are the board being handled, not a bike: flat on a desk the housing's up axis is out of the screen, so lean reads about 90 degrees, and flipping it wraps through 180. The long chords in the trail and envelope are the dot jumping across the ring when lean wraps. Not yet checked on the board: the direction of each axis (the inferred X and Y), the swipe from Speed and RPM, the `tilt` command, the tick's smoothness.
+
 ## Not tested (everything on the board)
 
 - Mounting, the housing's tilt, and the calibration on the bike (`tilt cal`, its NVS write and the first-boot read); the effect of a side stand on the zero.
 - The inferred X and Y axes: the first check on the bike is a lean to one side, then a brake; a wrong guess swaps lean and braking or mirrors left and right.
 - Real lean: the filter against any reference, including the gyro bias with the engine running, stillness detection under engine vibration (placeholder thresholds), and a long corner.
-- The sampler's stack with the radar (raised from 4,096 to 4,608 B; read `stack_hwm_bytes` of the `imu` task in the 60 s status line), and the CPU share of the imu task with the filter (a float filter at 110.8 Hz; not measured). The interrupt-watchdog resets with I2C on rides are unexplained and the I2C path is unchanged.
+- The sampler's stack with the radar: 1,460 B free at 66 s after boot (see the first look above); a longer run and the radar mode on screen are not measured. The CPU share of the imu task with the filter (a float filter at 110.8 Hz; not measured). The interrupt-watchdog resets with I2C on rides are unexplained and the I2C path is unchanged.
 - The dot's frame rate and the cost of the 100 ms tick on the panel with the display rotation; the look of the rings, the trail and the numbers on the panel, in sun and at night.
 - A phone alert over the radar on the panel; a route start and a turn pull-back with the radar on screen (host-tested only).
 - The ride rule with a real engine: the RPM source for it is `EngineState::Running` of the snapshot; the first running moment after boot clears the peaks.
