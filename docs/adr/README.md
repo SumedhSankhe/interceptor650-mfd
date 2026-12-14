@@ -208,6 +208,8 @@ storage-adapter concerns. **Gate:** RT-001/002, V02/V05/V09, Issues #4,
 
 **Gate:** the logged on-bike stationary session with the Vgate and the app linked together (#6, #15), then a ride as the navigation cross-check.
 
+**Amendment 2026-12-13:** superseded for navigation and the rider clock source by [ADR-024](#adr-024--one-image-tripperdash-navigation-over-wi-fi-as-a-fifth-screen) when `live` switches to the merged image. Until then `live` keeps the pod path and this record applies unchanged.
+
 
 ## ADR-019 — One log convention, two formats: text console log plus binary sidecars for high-rate sensors
 
@@ -442,3 +444,53 @@ Reading it: binary is about 3 to 4 times smaller than raw-count text, and the ga
 - A calibration taken on a side stand or on a tilted bike sets a wrong zero. `tilt clear` removes it.
 
 **Gate:** owner acceptance, then on the bike: the axis check (lean left, lean right, brake), a calibration, the stack high-water line of the imu task, and a recorded ride compared with the `.IMU` log replayed through the same code.
+
+## ADR-024 — One image: TripperDash++ navigation over Wi-Fi as a fifth screen
+
+**Status:** accepted by the owner 2026-12-13; implementation pending (#210). Research: PR #208 (read-only: nothing was built, flashed or run on the board). Supersedes ADR-018 for navigation and the rider clock source when `live` switches to the merged image; until then `live` keeps the pod path. Nothing in this record is measured on the board yet.
+
+**Context:**
+- `live` gets navigation from the official Royal Enfield app through the board's BLE Tripper-pod stand-in (ADR-018). The app sends a smaller navigation record set than the TripperDash++ app's K1G stream, and there is no map.
+- v2 (branch `v2/wifi-nav`, PR #171, flashed to `ota_1`) runs the board as the Tripper Dash over Wi-Fi for the TripperDash++ iOS app: access point, K1G control plane on UDP 2000, RTP H.264 map video on UDP 5000. It is a separate image. Its evidence is bench evidence only (simulated OBD adapter, 35-minute video run, no on-bike run).
+- Two images need a rollback to switch between them, and the rider has to stop and use the maintenance page to change image.
+- The owner wants one image.
+
+**Alternatives:**
+1. Keep two images, switched by rollback (status quo). Rejected: switching needs the maintenance page while stopped.
+2. Keep the pod path and add Wi-Fi navigation beside it. Rejected: two navigation sources, more RAM, and the app's data limits stay.
+3. A K1G screen of arrows and text only, without video. Lower RAM and less to look at while riding, but no map.
+4. One merged image: the pod path removed, TripperDash++ navigation over Wi-Fi added as a fifth screen. Chosen.
+
+**Decision (owner, 2026-12-13):**
+- Drop the Royal Enfield app path (the BLE Tripper-pod stand-in, `MFD_POD_LISTEN`) in the merged image. Keep every v1 screen and function.
+- Add TripperDash++ navigation over Wi-Fi: the board acts as the Tripper Dash (access point, K1G control plane on UDP 2000, RTP H.264 map video on UDP 5000) and takes navigation records from K1G.
+- **Screens.** The vertical swipe cycle is Telemetry, Speed, Hybrid, Nav. The TripperDash++ map (Nav++) is a new fifth vertical screen, before Codes, which appears only while trouble codes exist. Radar stays a horizontal page off Speed (ADR-023). Nav and Hybrid keep their v1 layouts and take their data from K1G navigation records.
+- **Behaviour.** Auto-switch on route start, per-turn pull-back and the call banner keep their current behaviour and target Nav only. Any Nav++ involvement is a later UX topic.
+- **Phone link.** The iPhone BLE link stays, for ANCS message alerts and caller names: iOS gives TripperDash++ no message source. Phone time and phone battery can come over K1G.
+- **Rider clock.** Rider time comes from the K1G connect time or CTS, whichever arrives (UI-003).
+- **Two Wi-Fi classes.**
+  - Maintenance Wi-Fi (the `MFD-MAINT` page, log download, update, clear) is unchanged: stopped-only, in its own maintenance boot, all entry gates unchanged.
+  - Navigation Wi-Fi (K1G and RTP) is allowed while riding. It runs in the normal boot, carries no HTTP server and gives no log or SD card access. The maintenance server never runs in the normal boot.
+  - For navigation Wi-Fi this supersedes the rule "never start Wi-Fi while moving". The rule is recorded in [verification-wifi-maintenance.md](../verification-wifi-maintenance.md), not in an ADR.
+- **Partition table.** App slot sizes may change before sealing. This replaces the 2026-12-06 note that the table cannot change once sealed. After sealing only OTA slots can be written (no USB).
+- **Approach.** Build on `main` as a separate variant `live-nav` (option `MFD_MAPNAV`, pod path off in that variant only). `live` stays unchanged until the owner switches it. Build every capability first, then measure and optimise.
+- **Licence.** TripperDash++ (PolyForm Noncommercial) is read only to learn the protocol. No app code is copied; the firmware implements the protocol in its own code. `espressif/esp_h264` gets a third-party notices entry when it is added.
+
+**Consequences:**
+- The Royal Enfield app is no longer used for navigation. ADR-018's pod pairing note stops applying once `live` switches.
+- NAV-003 and UI-003 are amended, and NAV-006 is noted, in [requirements](requirements.md).
+- The navigation path is unverified on the bike. The map stream is new content on the dash, and its glance check against V08 is a later UX item (NAV-006).
+- The K1G session runs on every screen, so Nav and Hybrid stay live while Nav++ is not shown. Video decoding runs only while Nav++ is on screen.
+- The image grows by the decoder and the K1G and RTP code. Its size is measured before any release. The factory slot is 3 MiB; a larger factory slot needs one partition table rewrite that keeps `nvs`, which holds the phone bond.
+- Until the owner decides the fate of the v2 build in `ota_1`, board work for this image uses `ota_2` only. That decision is needed before sealing.
+- The decoder needs its notices entry and the NOTICE file must stay current (AGENTS.md).
+
+**Gate:** the owner switches `live` after the measurements below are recorded in a verification record, with raw readings and dates. None is done yet:
+- iPhone BLE reconnect without the Royal Enfield app (power cycle and Bluetooth toggle).
+- Internal RAM: boot low-water over cold boots with the phone streaming, and steady state over 60 minutes.
+- Radio coexistence with a real Vgate and an iPhone (ANCS on), 60 minutes on the bench, then a ride. Video flows during these tests on non-map screens too.
+- Nav++ core load: a per-core load line on Nav++.
+- A logged TripperDash++ session: K1G record staleness, route start and route end.
+- The first full build on the board, and the Wi-Fi rollback proof, before the housing is sealed.
+- Swipe directions at 60 degrees on the new screen (ADR-021).
+- INT_WDT resets (#165) are independent of this merge and stay tracked there.

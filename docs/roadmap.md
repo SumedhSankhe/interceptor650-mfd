@@ -10,7 +10,7 @@ The existing issues are grouped into epic trackers; issue IDs, acceptance criter
 | B — Motorcycle telemetry | #51 | #2, #15 | M2 (critical path) |
 | C — Connectivity and communications | #52 | #32 | M1, M3 |
 | D — Rider clock and timekeeping | #53 | #23, #27, #28 | M3 |
-| E — Navigation and hybrid display | #54 | #7 | M3 |
+| E — Navigation and hybrid display | #54 | #7; #210 (one image with TripperDash++ navigation, ADR-024) | M3 |
 | F — Electrical and mechanical integration | #55 | #1, #5, #14 | M4, M5 |
 | G — Ride recording and analytics | #56 | Host evidence: PRs #12, #13 | M6 |
 | H — Developer platform and infrastructure | #57 | #33, #48 | M0, ongoing |
