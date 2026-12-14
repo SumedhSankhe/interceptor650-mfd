@@ -160,19 +160,20 @@ struct Counters {
 } counters;
 
 // The station's address is never logged: only the count.
+// This runs on the system event task (sys_evt, 2304 B stack): it only updates atomics. Logging from here goes through the
+// SD log tee (vfprintf into a funopen stream) and overflowed that stack on the first station join (2026-12-14); the k1g task
+// logs the joins and leaves and ends the session (station_events()).
+std::atomic<std::uint32_t> station_joins{0}, station_leaves{0};
+std::atomic<bool> all_stations_left{false};
+
 void wifi_event(void *, esp_event_base_t, std::int32_t id, void *) {
     if (id == WIFI_EVENT_AP_STACONNECTED) {
-        const int n = station_count.fetch_add(1) + 1;
-        ESP_LOGI(TAG, "NAV wifi ev=station_join stations=%d", n);
+        station_count.fetch_add(1);
+        station_joins.fetch_add(1);
     } else if (id == WIFI_EVENT_AP_STADISCONNECTED) {
         if (station_count.load() > 0) {
-            const int left = station_count.fetch_sub(1) - 1;
-            ESP_LOGI(TAG, "NAV wifi ev=station_leave stations=%d", left);
-            if (left == 0 && source.ready()) {
-                const auto now = now_ms();
-                if (source.get(now).link_up) pending_reason.store("station_left");  // only a link that is up can end with this reason
-                source.session_down(now);  // the phone left the access point: the session is over
-            }
+            if (station_count.fetch_sub(1) == 1) all_stations_left.store(true);
+            station_leaves.fetch_add(1);
         }
     }
 }
@@ -257,14 +258,33 @@ T *psram_new(A &&...args) {
     return p ? new (p) T(std::forward<A>(args)...) : nullptr;
 }
 
+// The system event task runs the Wi-Fi event handler; its stack margin is logged with ours (2026-12-14 overflow).
+unsigned sys_evt_stack_hwm_bytes() {
+    TaskHandle_t t = xTaskGetHandle("sys_evt");
+    return t ? static_cast<unsigned>(uxTaskGetStackHighWaterMark(t)) : 0u;
+}
+
 void log_stack_line() {
 #ifdef MFD_MAPNAV_VIDEO
-    ESP_LOGI(TAG, "NAV stack k1g=%u rtp=%u h264=%u", k1g_stack_hwm_bytes(), navvideo::receiver_stack_hwm_bytes(),
-             navvideo::decoder_stack_hwm_bytes());
+    ESP_LOGI(TAG, "NAV stack k1g=%u rtp=%u h264=%u sys_evt=%u", k1g_stack_hwm_bytes(), navvideo::receiver_stack_hwm_bytes(),
+             navvideo::decoder_stack_hwm_bytes(), sys_evt_stack_hwm_bytes());
     navvideo::log_decoder_alloc();
 #else
-    ESP_LOGI(TAG, "NAV stack k1g=%u", k1g_stack_hwm_bytes());
+    ESP_LOGI(TAG, "NAV stack k1g=%u sys_evt=%u", k1g_stack_hwm_bytes(), sys_evt_stack_hwm_bytes());
 #endif
+}
+
+// Called by the k1g task each time it wakes: logs the station joins and leaves the event handler counted, and ends the
+// session once the last station has left the access point.
+void station_events(std::uint32_t &seen_joins, std::uint32_t &seen_leaves) {
+    const std::uint32_t joins = station_joins.load(), leaves = station_leaves.load();
+    for (; seen_joins != joins; ++seen_joins) ESP_LOGI(TAG, "NAV wifi ev=station_join stations=%u", stations());
+    for (; seen_leaves != leaves; ++seen_leaves) ESP_LOGI(TAG, "NAV wifi ev=station_leave stations=%u", stations());
+    if (all_stations_left.exchange(false) && station_count.load() == 0 && source.ready()) {
+        const auto now = now_ms();
+        if (source.get(now).link_up) pending_reason.store("station_left");  // only a link that is up can end with this reason
+        source.session_down(now);  // the phone left the access point: the session is over
+    }
 }
 
 void k1g_task(void *) {
@@ -306,6 +326,7 @@ void k1g_task(void *) {
     }
     constexpr std::size_t line_size = mfd::navlog::line_max;
     std::uint64_t next_stat = now_ms() + 10000, next_stack = now_ms() + 60000;
+    std::uint32_t seen_joins = 0, seen_leaves = 0;
     for (;;) {
         sockaddr_in peer{};
         socklen_t plen = sizeof peer;
@@ -344,6 +365,7 @@ void k1g_task(void *) {
             if (errors++ < 5) ESP_LOGE(TAG, "k1g recv failed errno=%d", errno);
             vTaskDelay(pdMS_TO_TICKS(100));
         }
+        station_events(seen_joins, seen_leaves);
         now = now_ms();
 #ifdef MFD_MAPNAV_VIDEO
         {   // the decoder finished its warm-up after start() stopped waiting: the video starts now
