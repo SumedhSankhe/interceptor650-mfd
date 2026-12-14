@@ -49,7 +49,10 @@ struct Face {
         assert(nav.mode() == Mode::Telemetry);
     }
     void swipe_to(Mode m) {
-        for (int i = 0; i < 6 && nav.mode() != m; ++i) nav.swipe(SwipeDirection::Up, t);
+        const bool radar = m == Mode::Radar;  // the radar is the sideways page of Speed and RPM
+        const Mode via = radar ? Mode::SpeedRpm : m;
+        for (int i = 0; i < 6 && nav.mode() != via; ++i) nav.swipe(SwipeDirection::Up, t);
+        if (radar) nav.swipe(SwipeDirection::Left, t);
         assert(nav.mode() == m);
     }
 };

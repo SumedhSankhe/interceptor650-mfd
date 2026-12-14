@@ -156,14 +156,6 @@ struct FaceSink {
     void on_link_lost(std::uint64_t at) { gen3_face_alert_link_lost(at); }
 };
 
-// The scenes written before the radar mode existed count their swipes through the old cycle (Telemetry, Speed and RPM, Hybrid,
-// Navigation, Codes). The radar sits right after Speed and RPM now, so this skips it and every one of those scenes is as it
-// was; the radar scenes below swipe to it with gen3_face_swipe directly.
-bool swipe_old(gen3::SwipeDirection direction, std::uint64_t at) {
-    bool changed = gen3_face_swipe(direction, at);
-    if (gen3_face_mode() == gen3::Mode::Radar) changed = gen3_face_swipe(direction, at) || changed;
-    return changed;
-}
 } // namespace
 
 int main() {
@@ -239,29 +231,29 @@ int main() {
         auto idle = base(0);
         idle.navigation.state = NavState::Idle;
         gen3_face_render(idle, 0, Gen3FaceOptions{});
-        for (std::uint64_t t = 100; t <= 300; t += 100) swipe_old(SwipeDirection::Up, t);  // Speed and RPM, Hybrid, Navigation
+        for (std::uint64_t t = 100; t <= 300; t += 100) gen3_face_swipe(SwipeDirection::Up, t);  // Speed and RPM, Hybrid, Navigation
         gen3_face_render(base(350), 350, Gen3FaceOptions{});
-        swipe_old(SwipeDirection::Up, 360);  // Codes
-        swipe_old(SwipeDirection::Up, 370);  // Telemetry
+        gen3_face_swipe(SwipeDirection::Up, 360);  // Codes
+        gen3_face_swipe(SwipeDirection::Up, 370);  // Telemetry
     }
     // The Telemetry pages are drawn at the end of the run (telemetry-*), where the rotation can be walked through at 10 s
     // a page. This first frame stays here so the ride timer starts at the same time as in earlier renders.
     shot("telemetry-health-light-on", light_on(1000), 1000);
-    swipe_old(SwipeDirection::Up, 17000);
+    gen3_face_swipe(SwipeDirection::Up, 17000);
     shot("speed-light-on", light_on(17000), 17000);
     {
         auto s = base(17500);
         s.obd.monitor.quality = Quality::Stale;
         shot("speed-light-unknown", s, 17500);
     }
-    swipe_old(SwipeDirection::Up, 18000);
+    gen3_face_swipe(SwipeDirection::Up, 18000);
     shot("hybrid-light-on", light_on(18000), 18000);
     {
         auto s = base(18500);
         s.obd.monitor.quality = Quality::Stale;
         shot("hybrid-light-unknown", s, 18500);
     }
-    swipe_old(SwipeDirection::Up, 19000);
+    gen3_face_swipe(SwipeDirection::Up, 19000);
     shot("navigation-light-on", light_on(19000), 19000);
     {
         auto s = base(19500);
@@ -291,22 +283,22 @@ int main() {
     shot("alert-navigation-more", base(22500), 22500);
     source.poll(face, 30000);
     shot("alert-navigation-long-name", base(30500), 30500);
-    swipe_old(SwipeDirection::Up, 31000);  // Codes (codes are present)
-    swipe_old(SwipeDirection::Up, 31100);  // Telemetry
+    gen3_face_swipe(SwipeDirection::Up, 31000);  // Codes (codes are present)
+    gen3_face_swipe(SwipeDirection::Up, 31100);  // Telemetry
     source.poll(face, 40000);
     shot("alert-telemetry", base(40500), 40500);
-    swipe_old(SwipeDirection::Up, 47000);  // Speed and RPM
+    gen3_face_swipe(SwipeDirection::Up, 47000);  // Speed and RPM
     source.poll(face, 50000);
     shot("alert-speed", base(50500), 50500);
     source.poll(face, 52000);
     shot("alert-speed-more", base(52500), 52500);
-    swipe_old(SwipeDirection::Up, 60000);  // Hybrid
+    gen3_face_swipe(SwipeDirection::Up, 60000);  // Hybrid
     source.poll(face, 61000);
     shot("alert-hybrid", base(61500), 61500);
     source.poll(face, 62500);
     shot("alert-hybrid-more", base(63000), 63000);
     shot("hybrid-after-alert", base(70000), 70000);  // the alert has run out: the ordinary Hybrid face is back
-    swipe_old(SwipeDirection::Down, 75000);    // Speed and RPM
+    gen3_face_swipe(SwipeDirection::Down, 75000);    // Speed and RPM
     source.poll(face, 80000);
     shot("alert-speed-no-name", base(80500), 80500);
     shot("speed-after-alert", base(90000), 90000);
@@ -322,16 +314,16 @@ int main() {
     });
     lamp_source.poll(face, 100000);
     shot("alert-speed-lamp-on", light_on(100500), 100500);
-    swipe_old(SwipeDirection::Up, 110000);  // Hybrid
+    gen3_face_swipe(SwipeDirection::Up, 110000);  // Hybrid
     lamp_source.poll(face, 111000);
     shot("alert-hybrid-lamp-on", light_on(111500), 111500);
-    swipe_old(SwipeDirection::Up, 120000);  // Navigation
+    gen3_face_swipe(SwipeDirection::Up, 120000);  // Navigation
     lamp_source.poll(face, 121000);
     shot("alert-navigation-lamp-on", light_on(121500), 121500);
-    swipe_old(SwipeDirection::Up, 130000);  // Codes
+    gen3_face_swipe(SwipeDirection::Up, 130000);  // Codes
     lamp_source.poll(face, 131000);
     shot("alert-codes-lamp-on", light_on(131500), 131500);
-    swipe_old(SwipeDirection::Up, 140000);  // Telemetry
+    gen3_face_swipe(SwipeDirection::Up, 140000);  // Telemetry
     lamp_source.poll(face, 141000);
     shot("alert-telemetry-lamp-on", light_on(141500), 141500);
     {
@@ -368,7 +360,7 @@ int main() {
     });
     call_source.poll(face, 160000);
     shot("call-telemetry-lamp-on", light_on(160500), 160500);
-    swipe_old(SwipeDirection::Up, 170000);  // Speed and RPM
+    gen3_face_swipe(SwipeDirection::Up, 170000);  // Speed and RPM
     call_source.poll(face, 171000);
     shot("call-speed-lamp-on", light_on(171500), 171500);
     call_source.poll(face, 173000);
@@ -382,16 +374,16 @@ int main() {
     call_source.poll(face, 180000);
     shot("message-after-call", base(181000), 181000);  // the message that came during the call, 1 s after it cleared
     shot("speed-after-call", base(190000), 190000);    // 10 s later: the ordinary face
-    swipe_old(SwipeDirection::Up, 200000);  // Hybrid
+    gen3_face_swipe(SwipeDirection::Up, 200000);  // Hybrid
     call_source.poll(face, 201000);
     shot("call-hybrid-lamp-on", light_on(201500), 201500);
-    swipe_old(SwipeDirection::Up, 210000);  // Navigation
+    gen3_face_swipe(SwipeDirection::Up, 210000);  // Navigation
     call_source.poll(face, 211000);
     shot("call-navigation-lamp-on", light_on(211500), 211500);
-    swipe_old(SwipeDirection::Up, 220000);  // Codes
+    gen3_face_swipe(SwipeDirection::Up, 220000);  // Codes
     call_source.poll(face, 221000);
     shot("call-codes-lamp-on", light_on(221500), 221500);
-    swipe_old(SwipeDirection::Up, 230000);  // Telemetry
+    gen3_face_swipe(SwipeDirection::Up, 230000);  // Telemetry
     {
         auto s = light_on(231500);  // engine data lost: the ECU chip stands in for the lamp
         s.ecu_connected = false;
@@ -408,37 +400,37 @@ int main() {
     shot("badge-telemetry-2", light_on(300500), 300500);  // with the warning light on
     gen3_face_set_missed(12);
     shot("badge-telemetry-9plus", base(301000), 301000);
-    swipe_old(SwipeDirection::Up, 310000);  // Speed and RPM
+    gen3_face_swipe(SwipeDirection::Up, 310000);  // Speed and RPM
     gen3_face_set_missed(1);
     shot("badge-speed-1", base(310500), 310500);
     gen3_face_set_missed(2);
     shot("badge-speed-2", light_on(311000), 311000);
     gen3_face_set_missed(10);
     shot("badge-speed-9plus", base(311500), 311500);
-    swipe_old(SwipeDirection::Up, 320000);  // Hybrid
+    gen3_face_swipe(SwipeDirection::Up, 320000);  // Hybrid
     gen3_face_set_missed(1);
     shot("badge-hybrid-1", base(320500), 320500);
     gen3_face_set_missed(2);
     shot("badge-hybrid-2", light_on(321000), 321000);
     gen3_face_set_missed(10);
     shot("badge-hybrid-9plus", base(321500), 321500);
-    swipe_old(SwipeDirection::Up, 330000);  // Navigation
+    gen3_face_swipe(SwipeDirection::Up, 330000);  // Navigation
     gen3_face_set_missed(1);
     shot("badge-navigation-1", base(330500), 330500);
     gen3_face_set_missed(2);
     shot("badge-navigation-2", light_on(331000), 331000);
     gen3_face_set_missed(10);
     shot("badge-navigation-9plus", base(331500), 331500);
-    swipe_old(SwipeDirection::Up, 340000);  // Codes (the gen3 Codes page, as in the Telemetry rotation)
+    gen3_face_swipe(SwipeDirection::Up, 340000);  // Codes (the gen3 Codes page, as in the Telemetry rotation)
     gen3_face_set_missed(1);
     shot("badge-codes-1", light_on(340500), 340500);
     gen3_face_set_missed(2);
     shot("badge-codes-2", light_on(341000), 341000);
     gen3_face_set_missed(10);
     shot("badge-codes-9plus", light_on(341500), 341500);
-    swipe_old(SwipeDirection::Up, 350000);  // Telemetry
+    gen3_face_swipe(SwipeDirection::Up, 350000);  // Telemetry
     // 00:00 with 9+, the widest badge: it must stay clear of the clock and inside the RPM ring.
-    swipe_old(SwipeDirection::Up, 360000);  // Speed and RPM
+    gen3_face_swipe(SwipeDirection::Up, 360000);  // Speed and RPM
     shown_clock = "00:00";
     gen3_face_set_missed(10);
     shot("badge-speed-0000-9plus", base(360500), 360500);
@@ -454,7 +446,7 @@ int main() {
     });
     badge_source.poll(face, 370000);
     shot("badge-message-speed", base(370500), 370500);
-    swipe_old(SwipeDirection::Down, 375000);  // back to Telemetry
+    gen3_face_swipe(SwipeDirection::Down, 375000);  // back to Telemetry
     badge_source.poll(face, 376500);
     shot("badge-message-telemetry", base(377000), 377000);
     badge_source.poll(face, 385000);
@@ -476,7 +468,7 @@ int main() {
         alerts::MockAlertSource day_source(evs);
         for (unsigned i = 0; i < 5; ++i) {
             const std::uint64_t t = 500000 + 10000 * i;
-            swipe_old(SwipeDirection::Up, t - 500);
+            gen3_face_swipe(SwipeDirection::Up, t - 500);
             day_source.poll(face, t);
             std::string name = "day-alert-" + std::to_string(i);
             shot(name.c_str(), base(t + 500), t + 500);
@@ -507,7 +499,7 @@ int main() {
         std::uint64_t t = 1000000;  // later than every alert above, so none is on show
         for (int pass = 0; pass < 2; ++pass) {
             const gen3::Mode want = pass == 0 ? gen3::Mode::Hybrid : gen3::Mode::Navigation;
-            for (int i = 0; i < 6 && gen3_face_mode() != want; ++i) swipe_old(SwipeDirection::Up, t += 500);
+            for (int i = 0; i < 6 && gen3_face_mode() != want; ++i) gen3_face_swipe(SwipeDirection::Up, t += 500);
             for (const auto &f : frames) {
                 t += 2000;
                 pod::PodNavFields pf;
@@ -547,7 +539,7 @@ int main() {
             return s;
         };
         auto go_to = [&](gen3::Mode want) {
-            for (int i = 0; i < 6 && gen3_face_mode() != want; ++i) swipe_old(SwipeDirection::Up, t += 100);
+            for (int i = 0; i < 6 && gen3_face_mode() != want; ++i) gen3_face_swipe(SwipeDirection::Up, t += 100);
         };
         std::uint32_t uid = 5000;
         auto call = [&](alerts::App app, const char *who) {
@@ -651,13 +643,13 @@ int main() {
             auto idle = base(t0);
             idle.navigation.state = NavState::Idle;
             gen3_face_render(idle, t0, Gen3FaceOptions{});
-            for (int i = 0; i < 6 && gen3_face_mode() != gen3::Mode::Navigation; ++i) swipe_old(SwipeDirection::Up, t0 += 100);
+            for (int i = 0; i < 6 && gen3_face_mode() != gen3::Mode::Navigation; ++i) gen3_face_swipe(SwipeDirection::Up, t0 += 100);
             gen3_face_render(base(t0 += 100), t0, Gen3FaceOptions{});  // the start, on Navigation: it stays
         }
-        for (int i = 0; i < 6 && gen3_face_mode() != gen3::Mode::Telemetry; ++i) swipe_old(SwipeDirection::Up, t0 += 500);
+        for (int i = 0; i < 6 && gen3_face_mode() != gen3::Mode::Telemetry; ++i) gen3_face_swipe(SwipeDirection::Up, t0 += 500);
         t0 += 500;
-        swipe_old(SwipeDirection::Down, t0);  // out and back in, so the dwell starts at t0 whatever came before
-        swipe_old(SwipeDirection::Up, t0);
+        gen3_face_swipe(SwipeDirection::Down, t0);  // out and back in, so the dwell starts at t0 whatever came before
+        gen3_face_swipe(SwipeDirection::Up, t0);
         auto fuel = [](std::uint8_t raw) { return FuelSystemView{Quality::Valid, raw, 0x00}; };
         // Health: full, half, and the last second.
         shot("telemetry-health-0s", light_on(t0), t0);
@@ -715,8 +707,8 @@ int main() {
         for (int page = 0; page < 3; ++page) {
             const std::uint64_t t1 = t0 + 50000 + std::uint64_t(page) * 100000;
             gen3_face_render(base(t1), t1, Gen3FaceOptions{});  // live again: codes present
-            swipe_old(SwipeDirection::Down, t1);
-            swipe_old(SwipeDirection::Up, t1);
+            gen3_face_swipe(SwipeDirection::Down, t1);
+            gen3_face_swipe(SwipeDirection::Up, t1);
             auto e = base(t1 + std::uint64_t(page) * 10000 + 1000);
             e.ecu_connected = false;
             const char *names[] = {"telemetry-health-ecu-lost", "telemetry-riding-ecu-lost", "telemetry-tuning-ecu-lost"};
@@ -726,9 +718,9 @@ int main() {
         {
             const std::uint64_t t2 = t0 + 400000;
             gen3_face_render(base(t2), t2, Gen3FaceOptions{});
-            swipe_old(SwipeDirection::Down, t2);
-            swipe_old(SwipeDirection::Up, t2);
-            swipe_old(SwipeDirection::Left, t2 + 1000);
+            gen3_face_swipe(SwipeDirection::Down, t2);
+            gen3_face_swipe(SwipeDirection::Up, t2);
+            gen3_face_swipe(SwipeDirection::Left, t2 + 1000);
             shot("telemetry-paused-riding", light_on(t2 + 2000), t2 + 2000);
         }
     }
@@ -748,7 +740,8 @@ int main() {
             return s;
         };
         gen3_face_render(idle(), t, Gen3FaceOptions{});
-        for (int i = 0; i < 8 && gen3_face_mode() != gen3::Mode::Radar; ++i) gen3_face_swipe(SwipeDirection::Up, t += 100);
+        for (int i = 0; i < 8 && gen3_face_mode() != gen3::Mode::SpeedRpm; ++i) gen3_face_swipe(SwipeDirection::Up, t += 100);
+        gen3_face_swipe(SwipeDirection::Left, t += 100);  // the sideways page of Speed and RPM
         t += 1000;
 
         struct Ride {
