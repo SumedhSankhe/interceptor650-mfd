@@ -181,6 +181,10 @@ public:
         if (ghi_.x - glo_.x > max_gyro_dps || ghi_.y - glo_.y > max_gyro_dps || ghi_.z - glo_.z > max_gyro_dps) return {};
         return tilt_from_gravity(mean);
     }
+    // What the stretch looked like, for the calibration record (mfd/radar_calibration.hpp). Zero until done.
+    Vec3 acc_mean() const { return done_ ? sum_ * (1.0f / static_cast<float>(n_)) : Vec3{}; }
+    Vec3 acc_spread() const { return done_ ? hi_ - lo_ : Vec3{}; }
+    Vec3 gyro_spread() const { return done_ ? ghi_ - glo_ : Vec3{}; }
     // The gyro mean of the stretch: the bias, for a caller that wants to seed its filter. Zero until done.
     Vec3 gyro_mean() const { return done_ ? gsum_ * (1.0f / static_cast<float>(n_)) : Vec3{}; }
 

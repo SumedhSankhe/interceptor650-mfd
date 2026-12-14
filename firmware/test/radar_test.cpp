@@ -8,6 +8,8 @@
 #include <cassert>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
+#include <string>
 #include <thread>
 #include <vector>
 using namespace mfd::radar;
@@ -472,6 +474,52 @@ void test_calibration_through_radar() {
     assert(shaky.calibration_state() == Radar::CalState::Rejected && !shaky.tilt().valid);
 }
 
+void test_calibration_record() {
+    // A still stretch with the housing leaning back 6 degrees, through the whole chain at 60 degrees: the report holds the sensor-axis
+    // and housing-axis means, the spread, the angle, and its text form is one line with every key.
+    Radar radar(Config{}, 60);
+    const float p = 6.0f * deg_to_rad;
+    Sensors s{};
+    s.acc = {std::sin(p), 0, std::cos(p)};
+    s.gyr = {0.2f, -0.1f, 0.3f};
+    std::int64_t t = 1000000;
+    std::uint32_t n = 0;
+    radar.start_calibration();
+    for (unsigned i = 0; i < TiltCalibrator::needed; ++i) {
+        radar.on_sample(raw_sample(s, 60, t, ++n));
+        t += sample_period_us;
+    }
+    CalReport r = radar.calibration_report();
+    assert(r.result == CalResult::Ok && r.samples == TiltCalibrator::needed && r.rotation_deg == 60);
+    assert(near(r.pitch_deg, 6.0, 0.2) && near(r.roll_deg, 0.0, 0.2));
+    assert(near(r.acc_housing.x, std::sin(p), 2e-3) && near(r.acc_housing.z, std::cos(p), 2e-3));
+    assert(near(norm(r.acc_sensor), 1.0, 2e-3));  // the sensor-axis mean is the same vector, turned
+    const auto back = housing_to_sensor(r.acc_housing, 60);
+    assert(near(r.acc_sensor.x, back[0], 2e-3) && near(r.acc_sensor.y, back[1], 2e-3) && near(r.acc_sensor.z, back[2], 2e-3));
+    assert(r.acc_spread.x < 0.005f && r.gyr_spread.x < 0.1f);
+    r.stored = true;
+    char line[640];
+    const int len = format_cal_record(r, "page", "v-test", 123456, line, sizeof line);
+    assert(len > 100 && line[len - 1] == '\n' && std::strchr(line, '\n') == line + len - 1);
+    for (const char *key : {"TILTCAL ", "uptime_ms=123456", "app=v-test", "src=page", "result=ok", "n=110", "rot_deg=60", "pitch_deg=6.0", "stored=1",
+                            "acc_sensor_g=", "gyr_sensor_dps=", "acc_housing_g=", "gyr_housing_dps=", "acc_spread_g=", "gyr_spread_dps=", "mag_g=1.00"})
+        assert(std::strstr(line, key) != nullptr);
+    char tiny[20];
+    assert(format_cal_record(r, "page", "v", 1, tiny, sizeof tiny) == 0);  // too small: nothing half written is reported as written
+    // A rejected stretch (moving) still reports what it saw.
+    Radar shaky(Config{}, 60);
+    shaky.start_calibration();
+    for (unsigned i = 0; i < TiltCalibrator::needed; ++i) {
+        Sensors m = s;
+        m.acc.x += (i % 2) ? 0.1f : -0.1f;
+        shaky.on_sample(raw_sample(m, 60, t, ++n));
+        t += sample_period_us;
+    }
+    const CalReport bad = shaky.calibration_report();
+    assert(bad.result == CalResult::Rejected && bad.samples == TiltCalibrator::needed && bad.acc_spread.x > 0.15f);
+    assert(std::string(cal_result_name(CalResult::Timeout)) == "timeout" && std::string(cal_result_name(CalResult::Unavailable)) == "unavailable");
+}
+
 void test_seqlock() {
     struct Big {
         std::array<std::uint32_t, 64> a{};
@@ -529,6 +577,7 @@ int main() {
     test_trail_and_envelope();
     test_view_states();
     test_calibration_through_radar();
+    test_calibration_record();
     test_seqlock();
     std::puts("radar_test ok");
     return 0;

@@ -27,3 +27,10 @@ void imu_radar_set_engine(bool running);
 // Console command `tilt` (cts_bench.c): `tilt` prints the state, `tilt cal` calibrates from one still second (the bike upright and
 // still, the engine on or off), `tilt clear` forgets the stored value. Returns an esp_err_t.
 extern "C" int imu_tilt_command(const char *argument);
+// The maintenance boot starts the sampler and the radar without the raw writer (panel.c), and the maintenance page calibrates through
+// these (maint_server.c): each fills `json` and returns 0 or an esp_err_t. imu_tilt_page_calibrate blocks about 1.5 s. Every
+// calibration, good or not, is also appended as one TILTCAL line to LOGTILT.TXT on the card (and printed on the console).
+extern "C" void imu_start_maintenance(void);
+extern "C" int imu_tilt_page_state(char *json, size_t n);
+extern "C" int imu_tilt_page_calibrate(char *json, size_t n);
+extern "C" int imu_tilt_page_clear(char *json, size_t n);

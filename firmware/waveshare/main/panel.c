@@ -72,6 +72,7 @@ extern void maint_screen_create(void);
 #ifdef MFD_IMU
 #include "imu_mem.h"
 void imu_start(void); // imu_task.cpp
+void imu_start_maintenance(void); // imu_task.cpp: the sampler and the radar without the raw writer, for the maintenance page
 #endif
 #include "read_lcd_id_bsp.h"
 static const char *TAG = "example";
@@ -920,6 +921,9 @@ void app_main(void)
             maint_screen_create();
             dashboard_ready = true;
             example_lvgl_unlock();
+#ifdef MFD_IMU
+            imu_start_maintenance(); // the sampler and the radar only, for the page's tilt calibration; no raw log
+#endif
             maint_server_start(maint); // the access point, the page, the card and the update; no radio links
             return;
         }
