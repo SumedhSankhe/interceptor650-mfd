@@ -889,7 +889,7 @@ int main() {
     {
         render_day = false;
         gen3_face_enable_map(true);
-        std::uint64_t t = 4000000;
+        std::uint64_t t = 9000000;  // later than every scene above, so no alert is on show
         constexpr int mw = 528, mh = 304;
         static std::vector<lv_color_t> picture[2];
         for (int k = 0; k < 2; ++k) {
@@ -911,6 +911,7 @@ int main() {
             seg(250, 168, 278, 168, 6, rider);
             dot(264, 160, 9, rider);
         }
+        gen3_face_render(base(t), t, Gen3FaceOptions{});  // the cycle is decided at a render: Nav++ is in it from here
         for (int i = 0; i < 8 && gen3_face_mode() != gen3::Mode::MapNav; ++i) gen3_face_swipe(SwipeDirection::Up, t += 100);
         auto set = [&](mapnav::MapState st, int pic, std::uint32_t serial) {
             Gen3MapView v;
@@ -926,15 +927,20 @@ int main() {
         set(mapnav::MapState::NoPhone, -1, 0);
         shot("mapnav-no-phone", base(t), t);
         set(mapnav::MapState::Connecting, -1, 0);
-        shot("mapnav-connecting", base(t += 1000), t);
+        t += 1000;
+        shot("mapnav-connecting", base(t), t);
         set(mapnav::MapState::LinkLost, -1, 0);
-        shot("mapnav-link-lost", base(t += 1000), t);
+        t += 1000;
+        shot("mapnav-link-lost", base(t), t);
         set(mapnav::MapState::NoRoute, -1, 0);
-        shot("mapnav-no-route", base(t += 1000), t);
+        t += 1000;
+        shot("mapnav-no-route", base(t), t);
         set(mapnav::MapState::TextArrow, -1, 0);
-        shot("mapnav-text-arrow", base(t += 1000), t);
+        t += 1000;
+        shot("mapnav-text-arrow", base(t), t);
         set(mapnav::MapState::Live, 0, 1);
-        shot("mapnav-live", base(t += 1000), t);
+        t += 1000;
+        shot("mapnav-live", base(t), t);
         // A new picture arrives between renders: the tick points the canvas at it and redraws only that area.
         set(mapnav::MapState::Live, 1, 2);
         lv_disp_get_default()->driver->full_refresh = 0;
@@ -948,7 +954,8 @@ int main() {
         // The state changes: the tick asks for a full render.
         set(mapnav::MapState::Stalled, 1, 2);
         std::printf("MAPNAV_TICK state change needs_render=%d\n", int(gen3_face_map_tick(t + 200)));
-        shot("mapnav-stalled", base(t += 2000), t);
+        t += 2000;
+        shot("mapnav-stalled", base(t), t);
         gen3_face_enable_map(false);
         for (int i = 0; i < 8 && gen3_face_mode() != gen3::Mode::Telemetry; ++i) gen3_face_swipe(SwipeDirection::Up, t += 100);
     }

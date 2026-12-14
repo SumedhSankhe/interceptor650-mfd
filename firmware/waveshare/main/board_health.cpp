@@ -35,6 +35,9 @@ static_assert(ESP_RST_UNKNOWN == 0 && ESP_RST_POWERON == 1 && ESP_RST_EXT == 2 &
                   ESP_RST_JTAG == 12 && ESP_RST_EFUSE == 13 && ESP_RST_PWR_GLITCH == 14 && ESP_RST_CPU_LOCKUP == 15,
               "esp_reset_reason_t changed: update mfd::health::reset_reason_name");
 
+#ifdef MFD_MAPNAV
+extern "C" void load_log_sample(void);  // load_log.cpp: the LOAD line (per-core CPU load and memory)
+#endif
 extern "C" bool vgate_link_health(struct board_link_health *out);
 extern "C" bool cts_phone_health(struct board_link_health *out);
 
@@ -128,6 +131,9 @@ void health_task(void *) {
         s.phone = link_of(cts_phone_health);
         format_line(line, sizeof(line), s);
         ESP_LOGI(TAG, "%s", line);
+#ifdef MFD_MAPNAV
+        load_log_sample();  // the per-core load and memory line, in the same interval (MFD_MAPNAV)
+#endif
         // Evidence for the 4,096 B stack: the task's own high-water mark, once a minute.
         if (++samples % 6 == 0)
             ESP_LOGI(TAG, "health stack_hwm_bytes=%u", static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));

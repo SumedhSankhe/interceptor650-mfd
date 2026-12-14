@@ -34,7 +34,19 @@ namespace {
 using namespace mfd::imu;
 constexpr const char *TAG = "imu";
 constexpr i2c_port_t port = I2C_NUM_0;
-constexpr TickType_t transfer_timeout = pdMS_TO_TICKS(20);
+// The I2C transfer timeout. MFD_MAPNAV raises it to 100 ms (v2 prototype, measured on the board 2026-12-09): a timed-out transfer makes the
+// IDF driver reset the controller while its interrupt handler is still running, which panicked core 0 (interrupt watchdog). An
+// ordinary transfer takes well under a millisecond. Other images keep 20 ms.
+#ifndef MFD_IMU_I2C_TIMEOUT_MS
+#define MFD_IMU_I2C_TIMEOUT_MS 20
+#endif
+constexpr TickType_t transfer_timeout = pdMS_TO_TICKS(MFD_IMU_I2C_TIMEOUT_MS);
+// The sampler's priority, and the core it is pinned to (MFD_IMU_CORE, unset = not pinned). MFD_MAPNAV: core 1 at priority 6, above the
+// rotation workers (5) and the decoder (4), so pictures are shed before samples (owner, 2026-12-13; v2 prototype: unpinned at priority 3 it
+// missed about 0.4 % of the samples whenever video was running). Other images keep priority 3, not pinned.
+#ifndef MFD_IMU_PRIORITY
+#define MFD_IMU_PRIORITY 3
+#endif
 constexpr int bus_wait_ms = 20;
 constexpr unsigned probe_attempts = 3;
 constexpr unsigned probe_gap_ms = 200;
@@ -137,18 +149,19 @@ public:
 // imu_log tasks since the previous call, from FreeRTOS run-time statistics.
 void log_task_cpu() {
     static TaskStatus_t tasks[48];
-    static uint32_t last_imu, last_log, last_total;
-    uint32_t total = 0;
+    using rt_t = configRUN_TIME_COUNTER_TYPE;  // 32 bit by default, 64 bit with CONFIG_FREERTOS_RUN_TIME_COUNTER_TYPE_U64 (sdkconfig.mapnav.defaults)
+    static rt_t last_imu, last_log, last_total;
+    rt_t total = 0;
     const UBaseType_t n = uxTaskGetSystemState(tasks, 48, &total);
-    uint32_t imu = 0, log = 0, idle0 = 0, idle1 = 0;
-    static uint32_t last_idle0, last_idle1;
+    rt_t imu = 0, log = 0, idle0 = 0, idle1 = 0;
+    static rt_t last_idle0, last_idle1;
     for (UBaseType_t i = 0; i < n; ++i) {
         if (!strcmp(tasks[i].pcTaskName, "imu")) imu = tasks[i].ulRunTimeCounter;
         else if (!strcmp(tasks[i].pcTaskName, "imu_log")) log = tasks[i].ulRunTimeCounter;
         else if (!strcmp(tasks[i].pcTaskName, "IDLE0")) idle0 = tasks[i].ulRunTimeCounter;
         else if (!strcmp(tasks[i].pcTaskName, "IDLE1")) idle1 = tasks[i].ulRunTimeCounter;
     }
-    const uint32_t dt = total - last_total;
+    const rt_t dt = total - last_total;
     if (dt) ESP_LOGI(TAG, "cpu imu_permille_of_one_core=%u imu_log_permille_of_one_core=%u idle0_permille=%u idle1_permille=%u window_us=%u",
                      static_cast<unsigned>(1000ULL * (imu - last_imu) / dt), static_cast<unsigned>(1000ULL * (log - last_log) / dt),
                      static_cast<unsigned>(1000ULL * (idle0 - last_idle0) / dt), static_cast<unsigned>(1000ULL * (idle1 - last_idle1) / dt),
@@ -309,12 +322,19 @@ void imu_start_impl(bool with_log) {
     }
 #endif
     ESP_LOGI(TAG, "config delay_start=%d psram_data=%d psram_iobuf=%d", MFD_IMU_DELAY_START, MFD_IMU_PSRAM_DATA, MFD_IMU_PSRAM_IOBUF);
+#ifdef MFD_IMU_CORE
+    ESP_LOGI(TAG, "sampler priority=%d core=%d i2c_timeout_ms=%d", MFD_IMU_PRIORITY, MFD_IMU_CORE, MFD_IMU_I2C_TIMEOUT_MS);  // MFD_MAPNAV settings
+#endif
     // Priority 3, as the Bluetooth workers; the task blocks on the I2C driver, so its CPU time is short bursts.
     // The radar's state in PSRAM, not internal RAM (about 0.7 KB); without it the face shows the radar as "no IMU".
     if (void *p = heap_caps_malloc(sizeof(RadarBlock), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)) radar_block = new (p) RadarBlock();
     else ESP_LOGW(TAG, "radar block not allocated in PSRAM; radar off");
     // 4096 B before the radar; +512 B for its filter and trigonometry on this stack (the 60 s status line logs stack_hwm_bytes).
-    if (xTaskCreate(sampler, "imu", 4608, nullptr, 3, nullptr) != pdPASS) {
+#ifdef MFD_IMU_CORE
+    if (xTaskCreatePinnedToCore(sampler, "imu", 4608, nullptr, MFD_IMU_PRIORITY, nullptr, MFD_IMU_CORE) != pdPASS) {
+#else
+    if (xTaskCreate(sampler, "imu", 4608, nullptr, MFD_IMU_PRIORITY, nullptr) != pdPASS) {
+#endif
         ESP_LOGE(TAG, "state=missing sampler task not created");
         probe_state.store(ImuProbeMissing);
         return;

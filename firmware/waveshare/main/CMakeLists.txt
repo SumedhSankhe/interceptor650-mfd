@@ -388,12 +388,20 @@ if(MFD_MAPNAV)
     if(MFD_POD_LISTEN)
         message(FATAL_ERROR "MFD_MAPNAV and MFD_POD_LISTEN are both navigation sources: the TripperDash++ image drops the Royal Enfield pod stand-in (ADR-024)")
     endif()
+    if(NOT MFD_HEALTH_LOG OR NOT CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS OR NOT CONFIG_FREERTOS_USE_TRACE_FACILITY)
+        message(FATAL_ERROR "MFD_MAPNAV needs MFD_HEALTH_LOG and the run-time statistics of sdkconfig.mapnav.defaults (the LOAD ride-log line)")
+    endif()
     # Navigation Wi-Fi in the normal boot (ADR-024): the access point and K1G session (nav_wifi.cpp), the RTP receiver, H.264 decoder and
-    # picture buffer (nav_video.cpp), the glue to the face (nav_feed.cpp) and the LOAD line (load_log.cpp, stage C). No HTTP server and no log or
+    # picture buffer (nav_video.cpp), the glue to the face (nav_feed.cpp) and the LOAD line (load_log.cpp). No HTTP server and no log or
     # SD access over this Wi-Fi: the maintenance server stays in the maintenance boot (maint_boot.c, maint_server.c).
-    target_sources(${COMPONENT_LIB} PRIVATE nav_wifi.cpp nav_feed.cpp nav_video.cpp)
+    target_sources(${COMPONENT_LIB} PRIVATE nav_wifi.cpp nav_feed.cpp nav_video.cpp load_log.cpp)
     # MFD_MAPNAV_VIDEO: the map video path. Without it (not set by any variant) the image runs the K1G session and Nav++'s text states only.
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_MAPNAV=1 MFD_MAPNAV_VIDEO=1)
+    # The IMU sampler's measured settings from the v2 prototype (imu_task.cpp), for this image only: the sampler on core 1 at priority 6
+    # (its stack stays in internal RAM), and a 100 ms I2C transfer timeout.
+    if(MFD_IMU)
+        target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_IMU_CORE=1 MFD_IMU_PRIORITY=6 MFD_IMU_I2C_TIMEOUT_MS=100)
+    endif()
 endif()
 if(MFD_SD_CARD)
     # microSD card in SPI mode on SPI3 (Waveshare example wiring), development logging; `sd probe` / `sd format`.

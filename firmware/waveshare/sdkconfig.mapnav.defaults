@@ -19,7 +19,20 @@ CONFIG_ESP_COEX_POWER_MANAGEMENT=n
 # internal RAM at 64), so it is the one lwIP value taken from v2. Not yet measured in the merged image.
 CONFIG_LWIP_UDP_RECVMBOX_SIZE=64
 
-# Not set here, on purpose: espressif/esp_h264's own option ESP_H264_DECODER_IRAM (default y) puts part of the decoder in
-# IRAM, which the component's Kconfig help puts at about 22 KB. It only takes effect once the decoder is linked, and
-# internal RAM is the tight resource (docs/research/v1-v2-integration/2-resources.md), so it is decided with a measurement
-# in the PR that adds the decoder.
+# FreeRTOS run-time statistics for the per-core CPU load in the LOAD ride-log line (main/load_log.cpp, owner 2026-12-13: no USB console
+# after sealing, so every later measurement is in the log). The run-time counter is esp_timer microseconds, 64-bit so it does not wrap
+# (a 32-bit counter wraps after 71 minutes). The core id is in the task status (xCoreID). Costs a counter read at every task switch
+# and a few hundred bytes of internal RAM; sdkconfig.resource-monitor.defaults (bench) sets the first two as well.
+CONFIG_FREERTOS_USE_TRACE_FACILITY=y
+CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS=y
+CONFIG_FREERTOS_RUN_TIME_COUNTER_TYPE_U64=y
+CONFIG_FREERTOS_VTASKLIST_INCLUDE_COREID=y
+
+# LVGL: the canvas widget Nav++ draws the map picture on is already enabled (lv_canvas is part of LVGL's core widget set and the radar
+# and rotation code use it; sdkconfig.defaults turns off only the unused ones). Nothing to enable here.
+
+# espressif/esp_h264's own option ESP_H264_DECODER_IRAM (default y) puts the decoder's hot code in internal IRAM, which the component's
+# Kconfig help puts at about 22 KB. Internal RAM is the tight resource (docs/research/v1-v2-integration/2-resources.md), so the option is
+# OFF here until a logged ride shows the decoder needs the speed (LOAD and NAV stat lines: decode_ms, core 1). The static cost of
+# turning it on was measured from two builds of this image and is in firmware/waveshare/README.md ("TripperDash++ navigation").
+CONFIG_ESP_H264_DECODER_IRAM=n

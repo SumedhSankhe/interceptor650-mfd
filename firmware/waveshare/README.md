@@ -139,9 +139,30 @@ ANCS mem t_us=<n> phase=<token> free_int=<B> largest_int=<B> min_int=<B> free_ps
 
 `-DMFD_PHONE_BATTERY=ON` (`phone_battery.c`) logs the iPhone's battery percentage while the phone link is up: on every secured connection it finds Battery Level (0x2A19) in the phone's Battery Service, reads it once and subscribes to its notifications. Each reading is one line, `PHONEBATT level t_us=… pct=… src=read|notify raw=…`; setup steps are `PHONEBATT state …`. The phone offers no charging state (measured 2026-12-12). Nothing is shown on the display. It is on in `live-alerts` and off in `live`. Record: [verification-phone-battery.md](../../docs/verification-phone-battery.md).
 
-## Map navigation build plumbing (`MFD_MAPNAV`, `live-nav`, #210)
+## TripperDash++ navigation (`MFD_MAPNAV`, `live-nav`, #210, ADR-024)
 
-`firmware/build.sh live-nav` is `live` plus `-DMFD_MAPNAV=ON` and the layer `sdkconfig.mapnav.defaults`, the build-level preparation for the TripperDash++ map navigation ([research](../../docs/research/v1-v2-integration/)). There is no navigation code in the image and no run-time change: the option only defines `MFD_MAPNAV` for later code and checks that the Wi-Fi settings it needs are set. The layer states coexistence and a 64-entry UDP receive queue; the lean Wi-Fi buffers and IRAM options come from `sdkconfig.maintenance.defaults`, which `live` already applies. The `espressif/esp_h264` decoder (1.5.1, as the v2 prototype resolved it) is declared for every variant in `main/idf_component.yml`, because a per-variant dependency would give a different `dependencies.lock` per variant; the linker leaves it out of any image that does not call it. The variant keeps `MFD_POD_LISTEN=ON`: the phone link (ANCS, CTS, battery, link speed) is still hosted in `pod_listen.c`. It is local only (not in `all` or CI). Flash the app only, to `ota_2`.
+`bash firmware/build.sh live-nav` (Git Bash from the repository root, Docker) builds `live` plus `-DMFD_MAPNAV=ON` with the layer `sdkconfig.mapnav.defaults` and without the Tripper-pod stand-in (`MFD_POD_LISTEN` is refused beside it). It is local only, not in `all` or CI. Flash the app only, to the `ota_1` slot (owner, 2026-12-13: `live-nav` builds go to `ota_1`, retiring the stand-alone v2 build there; `live` dev and bench builds stay in `ota_2`; the factory slot takes release-tagged `live` only). `live` is unchanged: every addition is behind `MFD_MAPNAV`.
+
+What the image adds ([research](../../docs/research/v1-v2-integration/), [ADR-024](../../docs/adr/README.md)):
+
+- **Navigation Wi-Fi in the normal boot** (`nav_wifi.cpp`): a WPA2 access point `RE_V2NV_000001` at 192.168.1.1 (the SSID the TripperDash++ app already has; the passphrase is the app's public constant), K1G on UDP 2000 (the phone receives on 2002) and RTP on UDP 5000. There is no HTTP server and no log or SD access over it. The maintenance server never runs in the normal boot; maintenance mode and its entry gates are unchanged, and entering it restarts the board, which ends this access point.
+- **Nav and Hybrid from K1G records**: `K1gProvider` (`mfd/k1g_nav.hpp`) behind one lock, adapted to the snapshot and extras the v1 face already consumed (`Application::set_navigation_source`, `nav_feed.cpp`). Route start switch, per-turn pull-back and the call banner are the v1 logic and still target Nav only. The rider clock takes the phone's time from the K1G connect burst (06/06) when there is no trusted time (CTS, RTC); the day/night theme follows it.
+- **Nav++**, a new screen after Nav in the vertical cycle (Telemetry, Speed, Hybrid, Nav, Nav++, Codes; Radar stays sideways off Speed): the phone's map video. States: no phone, connecting, link lost, live map, stalled (last picture held, dimmed and marked "OLD MAP"), arrow and distance in text when there is no picture, no route (`mfd/map_view.hpp`). Swipe only: no zoom (the app zooms by itself), no taps.
+- **Video** (`nav_video.cpp`): RTP depacketiser (`mfd/rtp_h264.hpp`), `espressif/esp_h264` software decoder, I420 to RGB565 with the roads-only filter (`mfd/yuv_rgb.hpp`, placeholder thresholds) into two PSRAM picture buffers shown on an LVGL canvas. Decoding runs only while Nav++ is on screen; the packets are received and counted on every screen. On return the last picture shows as stale until the next keyframe (the phone sends one a second; there is no way to ask for one).
+- **Start-up order**, one step after the other in the `links` task on core 1 during the startup animation: Bluetooth, then the access point (and its RSA key) and the K1G listener, then the decoder warm-up (a built-in access unit, `video_warmup.h`, made by `tools/mapnav/gen_warmup.py`), then the RTP receiver, then the other tasks.
+- **IMU sampler** (this image only): core 1, priority 6, 100 ms I2C timeout, stack still in internal RAM (v2 prototype measurements); above the rotation workers (5) and the decoder (4), so pictures are shed before samples. The K1G and RTP task stacks are in PSRAM (`nav_task.h`); everything that touches NVS, flash, I2C or the SD card keeps an internal stack.
+- **Ride log** (no USB console after sealing, so every later measurement is in the SD log; `python tools/bike/nav_summary.py LOGnnnnn.TXT` reads it). The next-stop, destination and road text is never logged.
+
+~~~
+NAV start step=<wifi_ap|rsa_key|k1g_listener|decoder_warmup|rtp_receiver> t_ms=<n> int_free=<B> int_min=<B> int_largest=<B>
+NAV link ev=up|down session=<n> [reason=<silent|station_left|new_handshake>]
+NAV state state=<name> session=<n> seq=<n> glyph=0xNN dist=<n> unit=0xNN then=0xNN total=<n> total_unit=0xNN age_ms=<ms>   (on a change, at most 1/s, a keep-alive every 10 s; absent fields "-")
+NAV stat t_s=<s> stations= sessions= handshakes= auth_fail= pkts= hb= records= incomplete= unsupported= rtp_pkts= rtp_frames= rtp_lost= rtp_dropped= rtp_waiting= decoded= decode_fail= decode_ms= convert_ms= shown= au_max= frame_age_ms= map=   (every 10 s)
+NAV stack k1g=<B left> rtp=<B left> h264=<B left>   (every 60 s)
+LOAD t_s=<s> core0=<%> core1=<%> int_free= int_min= int_largest= psram_free= psram_min= | task:core:%   (in the health interval, 10 s)
+~~~
+
+Not measured yet (bench pause): internal RAM low-water over cold boots with the phone streaming, coexistence with a real Vgate and iPhone, core 1 load on Nav++, the cost of the 60 degree rotation of the map band, a logged TripperDash++ session. The decoder's `CONFIG_ESP_H264_DECODER_IRAM` is off (see `sdkconfig.mapnav.defaults`).
 
 ## SD card ride log (development)
 
