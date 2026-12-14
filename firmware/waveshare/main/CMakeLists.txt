@@ -362,6 +362,21 @@ if(MFD_POD_LISTEN)
     target_sources(${COMPONENT_LIB} PRIVATE pod_listen.c pod_nav.cpp)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_POD_LISTEN=1)
 endif()
+if(MFD_MAPNAV)
+    # Build-level plumbing for the TripperDash++ map navigation (#210, docs/research/v1-v2-integration/): the Wi-Fi settings
+    # layer sdkconfig.mapnav.defaults and the espressif/esp_h264 dependency (main/idf_component.yml). No navigation code is
+    # in the image yet, so this option adds no run-time behaviour; the compile definition is for the code that follows.
+    # The phone link is still hosted in pod_listen.c, so MFD_POD_LISTEN stays on until that is split out.
+    if(NOT MFD_OBD_PHONE OR NOT MFD_POD_LISTEN OR NOT MFD_MAINTENANCE)
+        message(FATAL_ERROR "MFD_MAPNAV is an addition to the live image (MFD_OBD_PHONE, MFD_POD_LISTEN, MFD_MAINTENANCE)")
+    endif()
+    # The lean Wi-Fi settings come from sdkconfig.maintenance.defaults (IRAM options off); the mapnav layer adds the rest.
+    if(CONFIG_ESP_WIFI_IRAM_OPT OR CONFIG_ESP_WIFI_RX_IRAM_OPT OR CONFIG_ESP_PHY_IRAM_OPT
+       OR NOT CONFIG_ESP_COEX_SW_COEXIST_ENABLE OR CONFIG_LWIP_UDP_RECVMBOX_SIZE LESS 64)
+        message(FATAL_ERROR "MFD_MAPNAV needs sdkconfig.maintenance.defaults and sdkconfig.mapnav.defaults (Wi-Fi IRAM options off, coexistence on, UDP mailbox of 64)")
+    endif()
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_MAPNAV=1)
+endif()
 if(MFD_SD_CARD)
     # microSD card in SPI mode on SPI3 (Waveshare example wiring), development logging; `sd probe` / `sd format`.
     target_sources(${COMPONENT_LIB} PRIVATE sd_card.c)

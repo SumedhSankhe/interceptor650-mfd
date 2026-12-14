@@ -158,6 +158,32 @@ class GenerateTest(unittest.TestCase):
         self.assertNotIn("Interceptor 650 MFD (", text)            # own code is not a third-party package
         self.assertNotIn("components/esp_system/a.c", text)        # Espressif-only header: no file notice
 
+    def test_esp_h264_decoder_is_a_reviewed_package(self):
+        # The decoder of the map navigation (#210): the component's sources and its prebuilt tinyH264 archive.
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = Tree(Path(tmp))
+            component = tree.project / "firmware/waveshare/managed_components/espressif__esp_h264"
+            tree.write(component / "LICENSE", "H264 component Apache License\n")
+            tree.write(component / "idf_component.yml", "version: 1.5.1\n")
+            tree.write(component / "interface/src/esp_h264_dec.c", ESPRESSIF)
+            tree.objects["esp-idf/espressif__esp_h264"] = ["esp_h264_dec.c"]
+            tree.sources["esp_h264_dec.c"] = component / "interface/src/esp_h264_dec.c"
+            tree.build_with(placed=["esp-idf/espressif__esp_h264/libespressif__esp_h264.a(esp_h264_dec.c.obj)",
+                                    "esp-idf/espressif__esp_h264/sw/libs/esp32s3/libtinyh264.a(h264bsd_decoder.o)"])
+            text = tree.generate()
+        self.assertIn("* esp_h264 (Espressif component registry) (1.5.1)", text)
+        self.assertIn("* tinyH264 H.264 decoder, prebuilt in esp_h264", text)
+        self.assertIn("The Android Open Source Project", text)
+        self.assertEqual(text.count("H264 component Apache License"), 1)    # one text for both packages
+        self.assertNotIn("openh264", text)
+
+    def test_openh264_encoder_is_not_reviewed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = Tree(Path(tmp))
+            tree.build_with(placed=["/x/managed_components/espressif__esp_h264/sw/libs/esp32s3/libopenh264.a(enc.o)"])
+            with self.assertRaisesRegex(ValueError, "libopenh264.a"):
+                tree.generate()
+
     def test_unknown_archive_or_source_is_an_error(self):
         with tempfile.TemporaryDirectory() as tmp:
             tree = Tree(Path(tmp))

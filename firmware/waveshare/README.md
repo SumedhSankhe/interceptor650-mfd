@@ -139,6 +139,10 @@ ANCS mem t_us=<n> phase=<token> free_int=<B> largest_int=<B> min_int=<B> free_ps
 
 `-DMFD_PHONE_BATTERY=ON` (`phone_battery.c`) logs the iPhone's battery percentage while the phone link is up: on every secured connection it finds Battery Level (0x2A19) in the phone's Battery Service, reads it once and subscribes to its notifications. Each reading is one line, `PHONEBATT level t_us=… pct=… src=read|notify raw=…`; setup steps are `PHONEBATT state …`. The phone offers no charging state (measured 2026-12-12). Nothing is shown on the display. It is on in `live-alerts` and off in `live`. Record: [verification-phone-battery.md](../../docs/verification-phone-battery.md).
 
+## Map navigation build plumbing (`MFD_MAPNAV`, `live-nav`, #210)
+
+`firmware/build.sh live-nav` is `live` plus `-DMFD_MAPNAV=ON` and the layer `sdkconfig.mapnav.defaults`, the build-level preparation for the TripperDash++ map navigation ([research](../../docs/research/v1-v2-integration/)). There is no navigation code in the image and no run-time change: the option only defines `MFD_MAPNAV` for later code and checks that the Wi-Fi settings it needs are set. The layer states coexistence and a 64-entry UDP receive queue; the lean Wi-Fi buffers and IRAM options come from `sdkconfig.maintenance.defaults`, which `live` already applies. The `espressif/esp_h264` decoder (1.5.1, as the v2 prototype resolved it) is declared for every variant in `main/idf_component.yml`, because a per-variant dependency would give a different `dependencies.lock` per variant; the linker leaves it out of any image that does not call it. The variant keeps `MFD_POD_LISTEN=ON`: the phone link (ANCS, CTS, battery, link speed) is still hosted in `pod_listen.c`. It is local only (not in `all` or CI). Flash the app only, to `ota_2`.
+
 ## SD card ride log (development)
 
 `live` logs everything it prints on its console to the microSD card too (`-DMFD_SD_CARD=ON -DMFD_SD_LOG=ON`; `sd_card.c`, `sd_log.c`), so a ride needs no laptop. Owner decision 2026-12-03: a card for development logging only; the sealed unit still has none.

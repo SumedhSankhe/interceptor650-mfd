@@ -10,3 +10,11 @@ dependencies:
   lvgl/lvgl:
     version: "8.3.11"
     public: true
+
+  # H.264 decoder for the TripperDash++ map video (MFD_MAPNAV, #210). Pinned to the version the v2 prototype resolved
+  # (v2/wifi-nav dependencies.lock). Declared for every variant. The component manager can condition a dependency only on an
+  # sdkconfig value (`rules: - if: "$CONFIG{SYMBOL} == True"`), not on a CMake option, and tested here that condition drops
+  # the entry from dependencies.lock when it is false, so the lock would differ per variant; firmware/build.sh rejects a
+  # changed lock. The component is built in every variant but nothing in `live` references it, so the linker leaves it out.
+  espressif/esp_h264:
+    version: "1.5.1"
