@@ -3,12 +3,15 @@
 
 #include <atomic>
 #include <cerrno>
+#include <cstdarg>
 #include <cstdio>
 #include <cstring>
 #include <new>
 
+#include "esp_attr.h"
 #include "esp_h264_dec_sw.h"
 #include "esp_heap_caps.h"
+#include "esp_memory_utils.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
@@ -71,7 +74,22 @@ std::atomic<std::uint64_t> last_decoded_ms{0};
 std::atomic<std::uint64_t> dec_us_sum{0}, conv_us_sum{0};
 std::atomic<std::uint32_t> timed{0};
 
+// The decoder's working memory in PSRAM (see the wrappers at the end of this file). A policy switch: false puts the decoder's allocations
+// back to the library's own order (internal RAM first), which costs about 33 KB of internal RAM (board, 2026-12-13).
+constexpr bool decoder_work_in_psram = true;
+// Allocations the decoder task made through the wrapped heap_caps_*_prefer calls, by where they landed. One writer (the decoder task).
+volatile std::uint32_t dec_alloc_psram_n = 0, dec_alloc_psram_bytes = 0, dec_alloc_internal_n = 0, dec_alloc_internal_bytes = 0;
+
 std::uint64_t now_ms() { return static_cast<std::uint64_t>(esp_timer_get_time() / 1000); }
+
+struct MemSnap {
+    long int_free, dma_free, dma_largest, psram_free;
+};
+MemSnap mem_snap() {
+    constexpr std::uint32_t dma = MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA;
+    return {static_cast<long>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)), static_cast<long>(heap_caps_get_free_size(dma)),
+            static_cast<long>(heap_caps_get_largest_free_block(dma)), static_cast<long>(heap_caps_get_free_size(MALLOC_CAP_SPIRAM))};
+}
 
 void mem_mark(const char *tag) {
     ESP_LOGI(TAG, "MEM %s int_free=%u int_largest=%u int_min=%u psram_free=%u", tag,
@@ -99,6 +117,7 @@ void decoder_task(void *) {
         vTaskDelete(nullptr);
         return;
     }
+    const MemSnap mem_before = mem_snap();  // for the "NAV decoder mem" line after the warm-up: what the decoder took, by pool
     esp_h264_dec_cfg_sw_t cfg{};
     cfg.pic_type = ESP_H264_RAW_FMT_I420;
     esp_h264_dec_handle_t dec = nullptr;
@@ -131,6 +150,17 @@ void decoder_task(void *) {
         }
     }
     mem_mark("warmup-after");
+    {
+        // Free sizes before the decoder was created and now; a negative delta is memory the decoder holds. The counters are the allocations the
+        // wrapper saw from this task and where they landed (psram = the preferred pool; internal = PSRAM was full or the policy is off).
+        const MemSnap a = mem_snap();
+        ESP_LOGI(TAG,
+                 "NAV decoder mem int_delta=%ld dma_delta=%ld psram_delta=%ld int_free=%ld dma_free=%ld dma_largest=%ld psram_free=%ld "
+                 "allocs_psram=%u/%uB allocs_internal=%u/%uB psram_first=%d",
+                 a.int_free - mem_before.int_free, a.dma_free - mem_before.dma_free, a.psram_free - mem_before.psram_free, a.int_free,
+                 a.dma_free, a.dma_largest, a.psram_free, static_cast<unsigned>(dec_alloc_psram_n), static_cast<unsigned>(dec_alloc_psram_bytes),
+                 static_cast<unsigned>(dec_alloc_internal_n), static_cast<unsigned>(dec_alloc_internal_bytes), decoder_work_in_psram ? 1 : 0);
+    }
     // The picture buffers, sized from the warm-up picture (a later picture that does not fit is counted, not shown).
     const bool known = resolution_of(dec, res);
     const std::size_t w = known ? static_cast<std::size_t>(res.width) : fallback_width,
@@ -317,8 +347,10 @@ bool prepare() {
         return false;
     }
     // Priority 4 on core 1: below the IMU sampler (6) and the rotation workers (5), so pictures are shed before samples (owner,
-    // 2026-12-13). Stack in internal RAM; its high-water mark is logged ("NAV stack", and once after the warm-up) so it can be trimmed.
-    if (xTaskCreatePinnedToCore(decoder_task, "h264", 12 * 1024, nullptr, 4, nullptr, 1) != pdPASS) {
+    // 2026-12-13). Stack in internal RAM, 7 KB (was 12 KB): the board's mark after the warm-up (an intra picture through the whole decode
+    // path, 2026-12-13) was 9,276 B left of 12,288, so 3,012 B used; 7,168 B keeps 4,156 B beyond that. The mark is logged once after the
+    // warm-up and every 60 s ("NAV stack h264=") so it can be trimmed or grown with evidence from a real stream.
+    if (xTaskCreatePinnedToCore(decoder_task, "h264", 7 * 1024, nullptr, 4, nullptr, 1) != pdPASS) {
         ESP_LOGE(TAG, "video not prepared: decoder task not created (internal free %u, largest %u)",
                  static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)),
                  static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)));
@@ -456,9 +488,126 @@ unsigned decoder_stack_hwm_bytes() {
     const TaskHandle_t h = decoder_task_handle.load();
     return h ? static_cast<unsigned>(uxTaskGetStackHighWaterMark(h)) : 0;
 }
+void log_decoder_alloc() {
+    ESP_LOGI(TAG, "NAV decoder alloc psram=%u/%uB internal=%u/%uB psram_first=%d", static_cast<unsigned>(dec_alloc_psram_n),
+             static_cast<unsigned>(dec_alloc_psram_bytes), static_cast<unsigned>(dec_alloc_internal_n),
+             static_cast<unsigned>(dec_alloc_internal_bytes), decoder_work_in_psram ? 1 : 0);
+}
 unsigned receiver_stack_hwm_bytes() {
     const TaskHandle_t h = receiver_task_handle.load();
     return h ? static_cast<unsigned>(uxTaskGetStackHighWaterMark(h)) : 0;
 }
 
 }  // namespace navvideo
+
+// ---- Decoder working memory in PSRAM ---------------------------------------------------------------------------------------------------
+// libtinyh264.a (espressif/esp_h264 1.5.1, prebuilt, no source) makes every allocation with heap_caps_malloc_prefer / heap_caps_calloc_prefer
+// (the two functions it imports besides the plain heap_caps_free; checked with nm and objdump on libtinyh264.a for esp32s3). Each call asks for
+// 0x804 (MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) first and 0x404 (MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT) second (literals read from the
+// disassembly), so the library takes internal RAM whenever a block fits: on the board the decoder warm-up took about 33.5 KB (NAV start
+// lines, 2026-12-13). The sizes the code computes for the phone's 33 x 19 macroblock picture are: handle structures about 5.2 KB, a
+// 32-bytes-per-macroblock table about 20 KB, a 4-bytes-per-macroblock table about 2.5 KB, parameter sets and picture-buffer lists about 1 KB
+// (estimates from the disassembly; the large per-macroblock tables and the picture buffers do not fit and already fell back to PSRAM).
+// Every NAL unit is also copied into a buffer of its own size (h264bsdExtractNalUnitEx, the input is read-only), the same way.
+//
+// The linker option --wrap (main/CMakeLists.txt, MFD_MAPNAV only) sends the calls to the functions below. For the decoder task, and only for
+// it, the preference list is reordered so a PSRAM entry comes first; the internal entry stays as the fallback. Every other caller (Wi-Fi,
+// lwIP, mbedTLS) gets exactly the list it passed, forwarded to the real function. The decoder is software only (the dual-task option is
+// off), so all of its allocations are made in the decoder task, and none is used by DMA, by an interrupt or while the flash cache is off:
+// the decoder runs in an ordinary task, and for a flash operation ESP-IDF suspends the scheduler and the non-IRAM interrupts on both
+// cores before it turns the cache off, so no task touches PSRAM then (ESP-IDF 5.5.6 components/spi_flash/cache_utils.c,
+// spi_flash_disable_interrupts_caches_and_other_cpu: "None of these CPUs will touch external RAM or flash this way"). The decoder's stack
+// stays in internal RAM (see prepare()): that is the rule for code that interrupt handlers may run on top of.
+// The wrappers are IRAM_ATTR because the real functions are (HEAP_IRAM_ATTR) and some other caller might use them with the cache off.
+// Cost: the decoder's small tables are read through the data cache instead of from internal RAM; the large tables were already in PSRAM.
+// Not measured: read decode_ms and core1 in the LOAD and NAV stat lines against the previous image.
+extern "C" {
+void *__real_heap_caps_malloc_prefer(size_t size, size_t num, ...);
+void *__real_heap_caps_calloc_prefer(size_t n, size_t size, size_t num, ...);
+}
+
+namespace navvideo {
+namespace {
+constexpr std::size_t max_prefs = 6;  // caps entries forwarded; IDF's own callers pass 2 or 3
+
+IRAM_ATTR bool from_decoder_task() {
+    if (!decoder_work_in_psram || xPortInIsrContext()) return false;
+    const TaskHandle_t h = decoder_task_handle.load();
+    return h != nullptr && h == xTaskGetCurrentTaskHandle();
+}
+
+// Stable partition: entries that name PSRAM first, the others after them.
+IRAM_ATTR void psram_first(std::uint32_t *caps, std::size_t n) {
+    std::uint32_t out[max_prefs];
+    std::size_t k = 0;
+    for (std::size_t i = 0; i < n; ++i)
+        if (caps[i] & MALLOC_CAP_SPIRAM) out[k++] = caps[i];
+    for (std::size_t i = 0; i < n; ++i)
+        if (!(caps[i] & MALLOC_CAP_SPIRAM)) out[k++] = caps[i];
+    for (std::size_t i = 0; i < n; ++i) caps[i] = out[i];
+}
+
+IRAM_ATTR void note_alloc(const void *p, std::size_t bytes) {
+    if (!p) return;
+    if (esp_ptr_external_ram(p)) {
+        dec_alloc_psram_n = dec_alloc_psram_n + 1;
+        dec_alloc_psram_bytes = dec_alloc_psram_bytes + static_cast<std::uint32_t>(bytes);
+    } else {
+        dec_alloc_internal_n = dec_alloc_internal_n + 1;
+        dec_alloc_internal_bytes = dec_alloc_internal_bytes + static_cast<std::uint32_t>(bytes);
+    }
+}
+
+IRAM_ATTR void *forward_malloc_prefer(std::size_t size, std::size_t n, const std::uint32_t *c) {
+    switch (n) {
+        case 0: return __real_heap_caps_malloc_prefer(size, 0);
+        case 1: return __real_heap_caps_malloc_prefer(size, 1, c[0]);
+        case 2: return __real_heap_caps_malloc_prefer(size, 2, c[0], c[1]);
+        case 3: return __real_heap_caps_malloc_prefer(size, 3, c[0], c[1], c[2]);
+        case 4: return __real_heap_caps_malloc_prefer(size, 4, c[0], c[1], c[2], c[3]);
+        case 5: return __real_heap_caps_malloc_prefer(size, 5, c[0], c[1], c[2], c[3], c[4]);
+        default: return __real_heap_caps_malloc_prefer(size, 6, c[0], c[1], c[2], c[3], c[4], c[5]);
+    }
+}
+
+IRAM_ATTR void *forward_calloc_prefer(std::size_t cnt, std::size_t size, std::size_t n, const std::uint32_t *c) {
+    switch (n) {
+        case 0: return __real_heap_caps_calloc_prefer(cnt, size, 0);
+        case 1: return __real_heap_caps_calloc_prefer(cnt, size, 1, c[0]);
+        case 2: return __real_heap_caps_calloc_prefer(cnt, size, 2, c[0], c[1]);
+        case 3: return __real_heap_caps_calloc_prefer(cnt, size, 3, c[0], c[1], c[2]);
+        case 4: return __real_heap_caps_calloc_prefer(cnt, size, 4, c[0], c[1], c[2], c[3]);
+        case 5: return __real_heap_caps_calloc_prefer(cnt, size, 5, c[0], c[1], c[2], c[3], c[4]);
+        default: return __real_heap_caps_calloc_prefer(cnt, size, 6, c[0], c[1], c[2], c[3], c[4], c[5]);
+    }
+}
+}  // namespace
+}  // namespace navvideo
+
+extern "C" IRAM_ATTR void *__wrap_heap_caps_malloc_prefer(size_t size, size_t num, ...) {
+    std::uint32_t caps[navvideo::max_prefs];
+    const std::size_t n = num < navvideo::max_prefs ? num : navvideo::max_prefs;
+    va_list ap;
+    va_start(ap, num);
+    for (std::size_t i = 0; i < n; ++i) caps[i] = va_arg(ap, std::uint32_t);
+    va_end(ap);
+    const bool mine = navvideo::from_decoder_task();
+    if (mine) navvideo::psram_first(caps, n);
+    void *p = navvideo::forward_malloc_prefer(size, n, caps);
+    if (mine) navvideo::note_alloc(p, size);
+    return p;
+}
+
+extern "C" IRAM_ATTR void *__wrap_heap_caps_calloc_prefer(size_t cnt, size_t size, size_t num, ...) {
+    std::uint32_t caps[navvideo::max_prefs];
+    const std::size_t n = num < navvideo::max_prefs ? num : navvideo::max_prefs;
+    va_list ap;
+    va_start(ap, num);
+    for (std::size_t i = 0; i < n; ++i) caps[i] = va_arg(ap, std::uint32_t);
+    va_end(ap);
+    const bool mine = navvideo::from_decoder_task();
+    if (mine) navvideo::psram_first(caps, n);
+    void *p = navvideo::forward_calloc_prefer(cnt, size, n, caps);
+    if (mine) navvideo::note_alloc(p, cnt * size);
+    return p;
+}

@@ -397,6 +397,10 @@ if(MFD_MAPNAV)
     target_sources(${COMPONENT_LIB} PRIVATE nav_wifi.cpp nav_feed.cpp nav_video.cpp load_log.cpp)
     # MFD_MAPNAV_VIDEO: the map video path. Without it (not set by any variant) the image runs the K1G session and Nav++'s text states only.
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_MAPNAV=1 MFD_MAPNAV_VIDEO=1)
+    # The prebuilt H.264 decoder (libtinyh264.a) allocates all its working memory with heap_caps_malloc_prefer and heap_caps_calloc_prefer,
+    # internal RAM first and PSRAM second (about 33 KB of internal RAM measured on the board, 2026-12-13). nav_video.cpp wraps the two
+    # functions: for the decoder task only, PSRAM comes first; every other caller is passed through unchanged.
+    target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=heap_caps_malloc_prefer" "-Wl,--wrap=heap_caps_calloc_prefer")
     # The IMU sampler for this image only (imu_task.cpp): core 1 at priority 6, above the rotation workers and the decoder, its stack in
     # internal RAM, and the 20 ms I2C transfer timeout of `live`. Stable only with the shared I2C interrupt on core 1 (panel.c); the v2
     # prototype's 100 ms timeout was not needed (docs/verification-live-nav-i2c-2026-12-13.md).

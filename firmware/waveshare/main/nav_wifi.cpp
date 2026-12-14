@@ -261,6 +261,7 @@ void log_stack_line() {
 #ifdef MFD_MAPNAV_VIDEO
     ESP_LOGI(TAG, "NAV stack k1g=%u rtp=%u h264=%u", k1g_stack_hwm_bytes(), navvideo::receiver_stack_hwm_bytes(),
              navvideo::decoder_stack_hwm_bytes());
+    navvideo::log_decoder_alloc();
 #else
     ESP_LOGI(TAG, "NAV stack k1g=%u", k1g_stack_hwm_bytes());
 #endif

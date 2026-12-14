@@ -50,5 +50,7 @@ std::uint32_t serial_at_resume();
 void fill_counters(mfd::navlog::NavCounters &c, bool reset_averages);
 unsigned decoder_stack_hwm_bytes();
 unsigned receiver_stack_hwm_bytes();
+// One "NAV decoder alloc" line: what the decoder task has allocated since boot, by pool (see the wrappers in nav_video.cpp).
+void log_decoder_alloc();
 
 }  // namespace navvideo
