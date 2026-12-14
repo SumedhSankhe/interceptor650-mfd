@@ -3,7 +3,7 @@
 // phone receives on 2002), and the RTP map video on UDP 5000 (nav_video.hpp). This module owns the access point, the K1G
 // session and the navigation provider (mfd/k1g_nav.hpp); everything else reads it through the functions below.
 //
-// Only the normal boot starts it (panel.c, links task, after the Bluetooth host). The maintenance boot never does, and entering
+// Only the normal boot starts it (panel.c, nav_feed.cpp: its own start task, after the Bluetooth host). The maintenance boot never does, and entering
 // maintenance restarts the board, which tears the access point down.
 //
 // Read-only toward the phone's data and the vehicle: the board answers a public-key request, a session key and a heartbeat, and

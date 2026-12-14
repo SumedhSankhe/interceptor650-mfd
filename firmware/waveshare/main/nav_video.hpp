@@ -22,7 +22,7 @@ struct Picture {
     std::uint64_t decoded_ms = 0;           // esp_timer time of the newest picture
 };
 
-// prepare(): allocates the assembly buffer and the queue and creates the decoder task, PARKED, so its 12 KB stack is taken early (before the
+// prepare(): allocates the assembly buffer and the queue and creates the decoder task, PARKED, so its stack (9 KB, pending a real-stream mark) is taken early (before the
 // Wi-Fi uses internal RAM). start(): releases it to warm up (after the radios) and waits (at most 3 s). cancel(): ends the parked task (the Wi-Fi
 // did not start). prepare() False: nothing was started.
 bool prepare();

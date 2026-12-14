@@ -698,12 +698,29 @@ static void links_task(void *unused)
 // The shared I2C driver reinstalled from core 1 (see app_main, MFD_MAPNAV only).
 static SemaphoreHandle_t i2c_c1_done;
 static esp_err_t i2c_c1_result;
+static const char *i2c_c1_flags = "none"; // the interrupt flags the surviving install used
 static void i2c_core1_install(void *arg)
 {
     const i2c_config_t *cfg = (const i2c_config_t *)arg;
+    // The old driver is deleted first (one driver per port), so a failed install here would leave touch, RTC and IMU without a bus: the
+    // IRAM-safe install (internal-RAM driver objects) is tried first, then once more with no flags (the vendor Touch_Init's own flags, objects
+    // from the default pool), both on this core-1 task so that either interrupt lands on core 1. Every failure is logged as an error.
     i2c_driver_delete(I2C_NUM_0);
-    i2c_param_config(I2C_NUM_0, cfg);
-    i2c_c1_result = i2c_driver_install(I2C_NUM_0, I2C_MODE_MASTER, 0, 0, ESP_INTR_FLAG_IRAM);
+    esp_err_t r = i2c_param_config(I2C_NUM_0, cfg);
+    if (r != ESP_OK) {
+        ESP_LOGE(TAG, "I2C core-1 reinstall: i2c_param_config: %s", esp_err_to_name(r));
+    } else {
+        r = i2c_driver_install(I2C_NUM_0, I2C_MODE_MASTER, 0, 0, ESP_INTR_FLAG_IRAM);
+        if (r == ESP_OK) {
+            i2c_c1_flags = "ESP_INTR_FLAG_IRAM";
+        } else {
+            ESP_LOGE(TAG, "I2C core-1 reinstall with ESP_INTR_FLAG_IRAM failed: %s; retrying with flags 0", esp_err_to_name(r));
+            r = i2c_driver_install(I2C_NUM_0, I2C_MODE_MASTER, 0, 0, 0);
+            if (r == ESP_OK) i2c_c1_flags = "0 (not IRAM-safe)";
+            else ESP_LOGE(TAG, "I2C core-1 reinstall with flags 0 failed: %s; the shared I2C bus is NOT installed", esp_err_to_name(r));
+        }
+    }
+    i2c_c1_result = r;
     xSemaphoreGive(i2c_c1_done);
     vTaskDelete(NULL);
 }
@@ -824,7 +841,8 @@ void app_main(void)
         i2c_c1_done = xSemaphoreCreateBinary();
         if (i2c_c1_done && xTaskCreatePinnedToCore(i2c_core1_install, "i2c_c1", 3072, &cfg1, 10, NULL, 1) == pdPASS) {
             xSemaphoreTake(i2c_c1_done, portMAX_DELAY);
-            ESP_LOGI(TAG, "I2C driver reinstalled on core 1, IRAM-safe interrupt: %s", esp_err_to_name(i2c_c1_result));
+            if (i2c_c1_result == ESP_OK) ESP_LOGI(TAG, "I2C driver reinstalled on core 1, interrupt flags %s: %s", i2c_c1_flags, esp_err_to_name(i2c_c1_result));
+            else ESP_LOGE(TAG, "I2C driver reinstall on core 1 FAILED: %s (touch, RTC and IMU have no bus)", esp_err_to_name(i2c_c1_result));
         } else {
             ESP_LOGE(TAG, "I2C core-1 reinstall not started; the driver stays as Touch_Init installed it");
         }
@@ -1002,7 +1020,12 @@ void app_main(void)
     // 26 s after it joins, so starting about 6.5 s in is early enough. The other tasks start after it.
 #ifdef MFD_STARTUP_PARALLEL_LINKS
     if (links_in_task) {
-        for (int i = 0; i < 500 && !links_done; ++i) vTaskDelay(pdMS_TO_TICKS(10)); // Bluetooth is up (it took 46 ms): bounded at 5 s
+        int waited_ms = 0;
+        while (!links_done && waited_ms < 5000) {
+            vTaskDelay(pdMS_TO_TICKS(10)); // Bluetooth is up (it took 46 ms): bounded at 5 s
+            waited_ms += 10;
+        }
+        if (!links_done) ESP_LOGE(TAG, "links task did not finish in %d ms; the navigation starts without waiting for Bluetooth", waited_ms);
     } else
 #endif
     {

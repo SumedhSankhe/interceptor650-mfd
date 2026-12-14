@@ -49,6 +49,9 @@ SemaphoreHandle_t warm_done = nullptr, go_sem = nullptr;
 std::atomic<int> go_request{0};  // 0 wait, 1 warm up now, 2 cancel: the decoder task is created parked and released by start() or cancel()
 // Task handles for the stack high-water readers. Cleared by the task itself before it deletes itself, so a reader never touches a freed task.
 std::atomic<TaskHandle_t> decoder_task_handle{nullptr}, receiver_task_handle{nullptr};
+// True from the creation of the decoder task until its last statement before vTaskDelete (every exit path of decoder_task clears it). cancel() and
+// start()'s failure path free the shared objects only after it reads false, and leak them (with an error line) when it never does.
+std::atomic<bool> decoder_alive{false};
 std::atomic<bool> ready{false};  // the decoder has warmed up and the picture buffers exist: the receiver may run (set by the decoder task)
 std::atomic<bool> late_pending{false};  // start() gave up waiting for the warm-up; a late finish still starts the receiver (poll_late_start)
 std::atomic<bool> receiver_started{false};
@@ -107,13 +110,14 @@ bool resolution_of(esp_h264_dec_handle_t dec, esp_h264_resolution_t &res) {
 
 void decoder_task(void *) {
     decoder_task_handle.store(xTaskGetCurrentTaskHandle());
-    // Parked first: the task (and its 12 KB stack) is created before the Wi-Fi takes its internal RAM, but the decoder allocates its working
+    // Parked first: the task (and its stack) is created before the Wi-Fi takes its internal RAM, but the decoder allocates its working
     // memory only after the radios have started (decoding the warm-up unit before them took 41 KB and made esp_wifi_init fail in the v2
     // prototype). start() or cancel() releases it.
     xSemaphoreTake(go_sem, portMAX_DELAY);
     if (go_request.load() != 1) {
         decoder_task_handle.store(nullptr);
         if (warm_done) xSemaphoreGive(warm_done);
+        decoder_alive.store(false);  // last: nothing of the shared objects is touched after this
         vTaskDelete(nullptr);
         return;
     }
@@ -125,6 +129,7 @@ void decoder_task(void *) {
         ESP_LOGE(TAG, "decoder open failed");
         decoder_task_handle.store(nullptr);  // before the delete: nothing may read the stack mark of a freed task
         if (warm_done) xSemaphoreGive(warm_done);
+        decoder_alive.store(false);
         vTaskDelete(nullptr);
         return;
     }
@@ -183,6 +188,7 @@ void decoder_task(void *) {
     if (!buffers_ok) {  // nothing to decode into: the task ends and start() reports the failure
         decoder_task_handle.store(nullptr);
         if (warm_done) xSemaphoreGive(warm_done);
+        decoder_alive.store(false);
         vTaskDelete(nullptr);
         return;
     }
@@ -347,10 +353,13 @@ bool prepare() {
         return false;
     }
     // Priority 4 on core 1: below the IMU sampler (6) and the rotation workers (5), so pictures are shed before samples (owner,
-    // 2026-12-13). Stack in internal RAM, 7 KB (was 12 KB): the board's mark after the warm-up (an intra picture through the whole decode
-    // path, 2026-12-13) was 9,276 B left of 12,288, so 3,012 B used; 7,168 B keeps 4,156 B beyond that. The mark is logged once after the
-    // warm-up and every 60 s ("NAV stack h264=") so it can be trimmed or grown with evidence from a real stream.
-    if (xTaskCreatePinnedToCore(decoder_task, "h264", 7 * 1024, nullptr, 4, nullptr, 1) != pdPASS) {
+    // 2026-12-13). Stack in internal RAM, 9 KB (was 12 KB): the board's mark after the warm-up (an intra picture through the whole decode
+    // path, 2026-12-13) was 9,276 B left of 12,288, so 3,012 B used. Pending a real-stream mark (a stream has P pictures, several slices
+    // and inter prediction the warm-up did not run): 9,216 B leaves 6,204 B beyond the warm-up's use. The mark is logged once after the
+    // warm-up and every 60 s ("NAV stack h264=") so it can be trimmed with evidence from a real session.
+    decoder_alive.store(true);
+    if (xTaskCreatePinnedToCore(decoder_task, "h264", 9 * 1024, nullptr, 4, nullptr, 1) != pdPASS) {
+        decoder_alive.store(false);
         ESP_LOGE(TAG, "video not prepared: decoder task not created (internal free %u, largest %u)",
                  static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)),
                  static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)));
@@ -361,14 +370,29 @@ bool prepare() {
     return true;
 }
 
+namespace {
+// Waits (bounded) until the decoder task has made its last statement. False when it never did.
+bool wait_decoder_exit(int max_ms) {
+    for (int waited = 0; decoder_alive.load(); waited += 10) {
+        if (waited >= max_ms) return false;
+        vTaskDelay(pdMS_TO_TICKS(10));
+    }
+    return true;
+}
+}  // namespace
+
 void cancel() {
     if (!prepared) return;
     prepared = false;
     go_request.store(2);
     xSemaphoreGive(go_sem);
-    xSemaphoreTake(warm_done, pdMS_TO_TICKS(1000));  // the task gives it just before it deletes itself
-    vTaskDelay(pdMS_TO_TICKS(50));
-    free_all();
+    // Deterministic: the task clears decoder_alive as its last act on every exit path. Freed only after that; if it never does (starved
+    // for 3 s, or stuck), the objects are leaked rather than freed under a task that may still take go_sem.
+    if (wait_decoder_exit(3000)) {
+        free_all();
+    } else {
+        ESP_LOGE(TAG, "video cancel: decoder task did not exit in 3 s; its objects are left allocated");
+    }
 }
 
 bool start() {
@@ -376,7 +400,14 @@ bool start() {
     bool task_may_run = true;  // the decoder task exists and may still use the objects of prepare()
     auto fail = [&](const char *why) {
         ESP_LOGE(TAG, "video not started: %s", why);
-        if (!task_may_run) free_all();  // nothing else uses them
+        if (!task_may_run) {
+            if (wait_decoder_exit(500)) {
+                free_all();  // nothing else uses them
+                prepared = false;  // the objects are gone: a later start() or cancel() must not touch them
+            } else {
+                ESP_LOGE(TAG, "video start: decoder task did not exit in 0.5 s; its objects are left allocated");
+            }
+        }
         return false;
     };
     start_ms = now_ms();
@@ -390,8 +421,7 @@ bool start() {
         return fail("decoder warm-up did not finish in 3 s");
     }
     if (!pic[0]) {  // the task ended itself (decoder open or buffers failed) after giving the semaphore
-        vTaskDelay(pdMS_TO_TICKS(50));  // let it finish deleting itself
-        task_may_run = false;
+        task_may_run = false;  // it is ending; fail() waits for its exit signal
         return fail("decoder or picture buffers failed");
     }
     return ready.load();
@@ -406,8 +436,10 @@ bool start_receiver() {
         return false;
     }
     // Priority 7 on core 0, beside the Wi-Fi task: it only receives, copies and queues. The stack is in internal RAM (docs/verification-imu.md:
-    // an unexplained interrupt-watchdog panic with PSRAM stacks); "NAV stack" logs its high-water mark so 4 KB can be trimmed or grown with evidence.
-    if (xTaskCreatePinnedToCore(receiver_task, "rtp", 4096, nullptr, 7, nullptr, 0) != pdPASS) {
+    // an unexplained interrupt-watchdog panic with PSRAM stacks). 6 KB (back from 4 KB, review 2026-12-13): the deepest path is a log call
+    // (ESP_LOG, the SD log tee's vprintf, vfprintf, snprintf nesting in sd_log.c). Pending a real-session mark ("NAV stack rtp=", every 60 s); the
+    // receive buffer stays in PSRAM.
+    if (xTaskCreatePinnedToCore(receiver_task, "rtp", 6144, nullptr, 7, nullptr, 0) != pdPASS) {
         ESP_LOGE(TAG, "rtp task not created: internal RAM low (free %u, largest %u)",
                  static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)),
                  static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)));

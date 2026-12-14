@@ -188,7 +188,7 @@ void log_start_step(const char *step) {
              static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)),
              static_cast<unsigned>(heap_caps_get_free_size(dma)), static_cast<unsigned>(heap_caps_get_minimum_free_size(dma)),
              static_cast<unsigned>(heap_caps_get_largest_free_block(dma)),
-             static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));  // the calling task's stack margin: the links task after the RSA key
+             static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));  // the calling task's stack margin: the task that runs the navigation start (navstart)
 }
 
 namespace {
@@ -396,13 +396,15 @@ bool start() {
         return false;
     }
     // The handshake needs the key before the first public-key request is answered. The phone retries for about 26 s after joining
-    // (6-app-source.md); the key takes under a few seconds, generated here at the links task's low priority.
+    // (6-app-source.md); the key takes under a few seconds, generated here, in the navigation start task (priority 0).
     log_start_step("rsa_before");
     crypto.generate();
     log_start_step("rsa_key");
     // The stack is in internal RAM: docs/verification-imu.md records an unexplained interrupt-watchdog panic with PSRAM stacks on this
-    // image and did not show them safe. The high-water mark is logged ("NAV stack") so 6 KB can be trimmed or grown with evidence.
-    const bool created = xTaskCreatePinnedToCore(k1g_task, "k1g", 6144, nullptr, 5, nullptr, 0) == pdPASS;  // the task publishes its own handle
+    // image and did not show them safe. 8 KB (back from 6 KB, review 2026-12-13): the task decrypts with the RSA private key (mbedTLS unpadding
+    // buffer about 1 KB, the exponentiation window, blinding) and holds the responder, logger and AES contexts. Pending a real-session mark
+    // ("NAV stack k1g=", every 60 s); the log line buffer stays in PSRAM.
+    const bool created = xTaskCreatePinnedToCore(k1g_task, "k1g", 8192, nullptr, 5, nullptr, 0) == pdPASS;  // the task publishes its own handle
     if (!created)
         ESP_LOGE(TAG, "k1g task not created: internal RAM low (free %u, largest %u)",
                  static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)),
