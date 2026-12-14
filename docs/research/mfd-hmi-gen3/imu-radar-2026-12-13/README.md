@@ -2,7 +2,7 @@
 
 Host renders of the Radar mode (`tools/render/render.sh`, LVGL 8.3.11, the face's own code, fonts and palettes). A mock-up, not a photograph of the panel: no rotation, no SH8601, clock fixed at 10:42.
 
-Every motion is a **synthetic** stream from `firmware/test/radar_sim.hpp` (a rigid body with a coordinated turn, the gyro bias and noise measured on 2026-12-06) pushed through the real chain: raw counts, the axis rotation by `MFD_DISPLAY_ROTATION_DEG`, the tilt calibration, fusion, peaks, trail and envelope. It is not a measurement of a bike and the lean figures are the simulator's (its full-ride scene overshoots its nominal amplitude). Wording and ranges are placeholders. This set is of the enlarged layout without the clock (2026-12-14).
+Every motion is a **synthetic** stream from `firmware/test/radar_sim.hpp` (a rigid body with a coordinated turn, the gyro bias and noise measured on 2026-12-06) pushed through the real chain: raw counts, the axis rotation by `MFD_DISPLAY_ROTATION_DEG`, the tilt calibration, fusion, peaks, trail and envelope. It is not a measurement of a bike and the lean figures are the simulator's (its full-ride scene overshoots its nominal amplitude). Wording and ranges are placeholders. This set is of the enlarged layout without the clock, with the side numbers turned (2026-12-14).
 
 | File | Scene |
 |---|---|

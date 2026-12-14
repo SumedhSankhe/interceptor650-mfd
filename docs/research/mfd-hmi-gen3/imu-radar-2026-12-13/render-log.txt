@@ -132,20 +132,20 @@ telemetry-tuning-ecu-lost mode=0 page=2 layout_conflicts=0
 telemetry-paused-riding mode=0 page=1 layout_conflicts=0
 radar-no-imu mode=2 page=0 layout_conflicts=0
 radar-upright mode=2 page=0 layout_conflicts=0
-RADAR_COST radar-upright full_draw_us=277 tick_applied=1 tick_draw_us=33 tick_pixels=1369 (0.6% of the screen)
+RADAR_COST radar-upright full_draw_us=330 tick_applied=1 tick_draw_us=30 tick_pixels=1369 (0.6% of the screen)
 radar-lean-right-30 mode=2 page=0 layout_conflicts=0
-RADAR_COST radar-lean-right-30 full_draw_us=264 tick_applied=1 tick_draw_us=46 tick_pixels=4625 (2.1% of the screen)
+RADAR_COST radar-lean-right-30 full_draw_us=283 tick_applied=1 tick_draw_us=38 tick_pixels=4958 (2.3% of the screen)
 radar-hard-braking mode=2 page=0 layout_conflicts=0
-RADAR_COST radar-hard-braking full_draw_us=246 tick_applied=1 tick_draw_us=55 tick_pixels=6882 (3.2% of the screen)
+RADAR_COST radar-hard-braking full_draw_us=337 tick_applied=1 tick_draw_us=60 tick_pixels=7400 (3.4% of the screen)
 radar-acceleration mode=2 page=0 layout_conflicts=0
-RADAR_COST radar-acceleration full_draw_us=267 tick_applied=1 tick_draw_us=66 tick_pixels=7930 (3.7% of the screen)
+RADAR_COST radar-acceleration full_draw_us=371 tick_applied=1 tick_draw_us=77 tick_pixels=8896 (4.1% of the screen)
 radar-full-envelope mode=2 page=0 layout_conflicts=0
-RADAR_COST radar-full-envelope full_draw_us=373 tick_applied=1 tick_draw_us=106 tick_pixels=14496 (6.7% of the screen)
+RADAR_COST radar-full-envelope full_draw_us=445 tick_applied=1 tick_draw_us=117 tick_pixels=16524 (7.6% of the screen)
 radar-day-palette mode=2 page=0 layout_conflicts=0
-RADAR_COST radar-day-palette full_draw_us=405 tick_applied=1 tick_draw_us=96 tick_pixels=13439 (6.2% of the screen)
+RADAR_COST radar-day-palette full_draw_us=776 tick_applied=1 tick_draw_us=160 tick_pixels=15390 (7.1% of the screen)
 radar-alert-message mode=2 page=0 layout_conflicts=0
 radar-after-alert mode=2 page=0 layout_conflicts=0
 radar-uncalibrated mode=2 page=0 layout_conflicts=0
-RADAR_COST radar-uncalibrated full_draw_us=281 tick_applied=1 tick_draw_us=62 tick_pixels=7722 (3.6% of the screen)
+RADAR_COST radar-uncalibrated full_draw_us=352 tick_applied=1 tick_draw_us=67 tick_pixels=8610 (4.0% of the screen)
 radar-stale mode=2 page=0 layout_conflicts=0
 maintenance-qr layout_conflicts=1

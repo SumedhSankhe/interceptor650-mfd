@@ -1039,13 +1039,14 @@ bool update_speed_scene(const ApplicationSnapshot &s, const status::LampView &la
 // gen3_face_set_radar() and is applied by gen3_face_radar_tick() as often as the caller likes (the board: every 100 ms while this
 // mode shows) and by every render. Ranges, rings and the red threshold are PLACEHOLDERS (mfd::radar::Config). Texts are
 // placeholders too (the owner will rework all labels).
-// The radar has no clock (owner, 2026-12-14), so the rings are centred on the panel and use 155 of its 233 px radius, the four peak
-// numbers just outside them (the side numbers' boxes end 4 px short of the ring and stay inside the radius-226 content circle).
-constexpr int radar_cx = centre, radar_cy = centre, radar_r = 155;
+// The radar has no clock and uses the edges (owner, 2026-12-14): the rings are centred on the panel with 170 of its 233 px radius; the
+// top and bottom numbers sit just outside them and the left and right numbers are turned a quarter turn (reading up on the left, down
+// on the right) in a column at the edge, so the rings are limited only by the room the top and bottom numbers need.
+constexpr int radar_cx = centre, radar_cy = centre, radar_r = 170;
 constexpr int radar_num_lh = 30, radar_num_dy = 5;  // the peak numbers' line height, and the gap from the outer ring (the dot stops at the ring)
 constexpr int radar_top_top = radar_cy - radar_r - radar_num_dy - radar_num_lh;  // above the top of the rings
 constexpr int radar_bottom_top = radar_cy + radar_r + radar_num_dy;
-constexpr int radar_side_dx = radar_r + 34;       // the side numbers' centre, from the middle
+constexpr int radar_side_dx = radar_r + 30;       // the side numbers' centre, from the middle (their column is 27 px wide, ring edge 63)
 constexpr int radar_status_top = radar_cy + 50, radar_status_lh = 22;  // inside the rings, under the middle; drawn under the dot and trail
 constexpr int radar_dot_r = 10, radar_trail_w = 6, radar_env_w = 2;
 
@@ -1229,6 +1230,51 @@ void radar_set_text(lv_obj_t *label, std::string &held, const std::string &next)
     lv_label_set_text(label, held.c_str());
 }
 
+// A peak number turned a quarter turn, for the side columns. LVGL's own object transform would do it but did not draw text in the
+// host renders (a plain object turned fine), so the text is drawn into a small canvas and the canvas pixels are turned into a second
+// one, which is the object on the screen. Redone only when the text or its colour changes. Buffers are allocated once, from the LVGL
+// heap (PSRAM in the image), and kept: three of 4.9 KB.
+constexpr int radar_turn_w = 60, radar_turn_h = 27;  // the text box before the turn; the object on the screen is h wide and w tall
+struct TurnBuffers {
+    lv_color_t *src = nullptr, *left = nullptr, *right = nullptr;
+};
+TurnBuffers turn_buffers;
+
+lv_color_t *radar_turn_buffer(lv_color_t *&slot, int w, int h) {
+    if (!slot) slot = static_cast<lv_color_t *>(lv_mem_alloc(LV_CANVAS_BUF_SIZE_TRUE_COLOR_ALPHA(w, h)));
+    return slot;
+}
+
+// Draw `text` turned into `dst` (a canvas of radar_turn_h by radar_turn_w). `clockwise`: reads top to bottom, else bottom to top.
+void radar_turn_text(lv_obj_t *dst, const std::string &text, unsigned color, bool clockwise) {
+    auto *src_buf = radar_turn_buffer(turn_buffers.src, radar_turn_w, radar_turn_h);
+    if (!src_buf) return;
+    auto *tmp = lv_canvas_create(lv_scr_act());
+    lv_canvas_set_buffer(tmp, src_buf, radar_turn_w, radar_turn_h, LV_IMG_CF_TRUE_COLOR_ALPHA);
+    lv_canvas_fill_bg(tmp, lv_color_black(), LV_OPA_TRANSP);
+    lv_draw_label_dsc_t dsc;
+    lv_draw_label_dsc_init(&dsc);
+    dsc.font = &gen3_l28;
+    dsc.color = lv_color_hex(color);
+    dsc.align = LV_TEXT_ALIGN_CENTER;
+    lv_canvas_draw_text(tmp, 0, (radar_turn_h - gen3_l28.line_height) / 2, radar_turn_w, &dsc, text.c_str());
+    lv_canvas_fill_bg(dst, lv_color_black(), LV_OPA_TRANSP);
+    // The pivot is the middle of the text box; the offsets put the turned image at the top left of the canvas.
+    lv_canvas_transform(dst, lv_canvas_get_img(tmp), clockwise ? 900 : 2700, LV_IMG_ZOOM_NONE, clockwise ? -16 : -17, 17,
+                        radar_turn_w / 2, radar_turn_h / 2, false);
+    lv_obj_del(tmp);
+    lv_obj_invalidate(dst);
+}
+
+lv_obj_t *radar_side_label(const std::string &s, int middle_x, unsigned color, bool clockwise) {
+    auto *buf = radar_turn_buffer(clockwise ? turn_buffers.right : turn_buffers.left, radar_turn_h, radar_turn_w);
+    auto *o = lv_canvas_create(lv_scr_act());
+    if (buf) lv_canvas_set_buffer(o, buf, radar_turn_h, radar_turn_w, LV_IMG_CF_TRUE_COLOR_ALPHA);
+    lv_obj_set_pos(o, middle_x - radar_turn_h / 2, radar_cy - radar_turn_w / 2);
+    if (buf) radar_turn_text(o, s, color, clockwise);
+    return o;
+}
+
 lv_obj_t *radar_ring(int r, int width, unsigned color) {
     auto *o = lv_obj_create(lv_scr_act());
     lv_obj_remove_style_all(o);
@@ -1286,8 +1332,8 @@ void build_radar_scene(const ApplicationSnapshot &s, const Palette &p, const Gen
     radar_scene.right_color = t.right_color;
     radar_scene.top = text(t.top, &gen3_l28, radar_cx, radar_top_top, radar_num_lh, t.top_color);
     radar_scene.bottom = text(t.bottom, &gen3_l28, radar_cx, radar_bottom_top, radar_num_lh, t.bottom_color);
-    radar_scene.left = text(t.left, &gen3_l28, radar_cx - radar_side_dx, radar_cy - radar_num_lh / 2, radar_num_lh, t.left_color);
-    radar_scene.right = text(t.right, &gen3_l28, radar_cx + radar_side_dx, radar_cy - radar_num_lh / 2, radar_num_lh, t.right_color);
+    radar_scene.left = radar_side_label(t.left, radar_cx - radar_side_dx, t.left_color, false);
+    radar_scene.right = radar_side_label(t.right, radar_cx + radar_side_dx, t.right_color, true);
 #ifdef MFD_PHONE_ALERTS
     radar_scene.missed = missed_calls;
     const auto before_badge = texts.size();
@@ -1340,8 +1386,14 @@ bool radar_apply(const Palette &p) {
     };
     put(radar_scene.top, radar_scene.top_text, t.top, radar_scene.top_color, t.top_color);
     put(radar_scene.bottom, radar_scene.bottom_text, t.bottom, radar_scene.bottom_color, t.bottom_color);
-    put(radar_scene.left, radar_scene.left_text, t.left, radar_scene.left_color, t.left_color);
-    put(radar_scene.right, radar_scene.right_text, t.right, radar_scene.right_color, t.right_color);
+    if (radar_scene.left_text != t.left || radar_scene.left_color != t.left_color) {  // the turned numbers are canvases: redrawn, not relabelled
+        radar_scene.left_text = t.left, radar_scene.left_color = t.left_color;
+        radar_turn_text(radar_scene.left, t.left, t.left_color, false);
+    }
+    if (radar_scene.right_text != t.right || radar_scene.right_color != t.right_color) {
+        radar_scene.right_text = t.right, radar_scene.right_color = t.right_color;
+        radar_turn_text(radar_scene.right, t.right, t.right_color, true);
+    }
     radar_set_text(radar_scene.status, radar_scene.status_text, t.status);
     radar_collect_texts();
     return true;
