@@ -10,7 +10,9 @@ extern "C" {
 
 // Called once from app_main after the startup animation (the animation's internal RAM is free again) and after the Bluetooth host is up:
 // the decoder task parked, the access point and K1G listener (with the RSA key), the decoder warm-up, the RTP receiver, in that order,
-// each step logged with internal and DMA RAM ("NAV start step="). The sequence runs in its own task (core 1, priority 0); this call returns when it is done or after 10 s ("NAV start step=wait_timeout wait_ms=10000"), and the other tasks start after it.
+// each step logged with internal and DMA RAM ("NAV start step="). The sequence runs in its own task (core 1, priority 1). This call returns
+// when the Wi-Fi, RSA key and K1G steps are done, or after 15 s ("NAV start step=wait_done|wait_timeout wait_ms= pending=<step>"); the other
+// tasks start after it, and the decoder warm-up and RTP start may still be running.
 void nav_start_links(void);
 
 // Before each render: the adapted navigation state for Nav and Hybrid (extras), the rider clock's phone time, the Nav++ state and

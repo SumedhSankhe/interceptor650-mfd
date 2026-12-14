@@ -295,7 +295,7 @@ void k1g_task(void *) {
         return;
     }
     mfd::navlog::NavLogger logger;
-    // The log line buffer is in PSRAM, not on the 6 KB stack (a log line is only formatted and written, never read by hardware).
+    // The log line buffer is in PSRAM, not on the stack (8 KB) (a log line is only formatted and written, never read by hardware).
     auto *line = static_cast<char *>(heap_caps_malloc(mfd::navlog::line_max, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
     if (!line) {
         ESP_LOGE(TAG, "k1g log buffer not allocated");

@@ -82,6 +82,7 @@ std::atomic<std::uint32_t> timed{0};
 constexpr bool decoder_work_in_psram = true;
 // Allocations the decoder task made through the wrapped heap_caps_*_prefer calls, by where they landed. One writer (the decoder task).
 volatile std::uint32_t dec_alloc_psram_n = 0, dec_alloc_psram_bytes = 0, dec_alloc_internal_n = 0, dec_alloc_internal_bytes = 0;
+volatile std::uint32_t prefs_clipped = 0;  // wrapped calls with more than max_prefs preference entries (see the wrappers)
 
 std::uint64_t now_ms() { return static_cast<std::uint64_t>(esp_timer_get_time() / 1000); }
 
@@ -127,6 +128,10 @@ void decoder_task(void *) {
     esp_h264_dec_handle_t dec = nullptr;
     if (esp_h264_dec_sw_new(&cfg, &dec) != ESP_H264_ERR_OK || esp_h264_dec_open(dec) != ESP_H264_ERR_OK) {
         ESP_LOGE(TAG, "decoder open failed");
+        if (dec) {  // esp_h264_dec_sw_new frees its own handle when it fails; after it succeeded the handle is ours to delete
+            esp_h264_dec_close(dec);
+            esp_h264_dec_del(dec);
+        }
         decoder_task_handle.store(nullptr);  // before the delete: nothing may read the stack mark of a freed task
         if (warm_done) xSemaphoreGive(warm_done);
         decoder_alive.store(false);
@@ -186,6 +191,8 @@ void decoder_task(void *) {
         ESP_LOGI(TAG, "picture buffers %ux%u x%d in PSRAM (%u KB)", unsigned(w), unsigned(h), pic_count, unsigned(pic_count * pic_capacity_px * 2 / 1024));
     }
     if (!buffers_ok) {  // nothing to decode into: the task ends and start() reports the failure
+        esp_h264_dec_close(dec);
+        esp_h264_dec_del(dec);
         decoder_task_handle.store(nullptr);
         if (warm_done) xSemaphoreGive(warm_done);
         decoder_alive.store(false);
@@ -283,7 +290,7 @@ void receiver_task(void *) {
     int sock = open_udp(mfd::k1g::video_port, rtp_rcvbuf_bytes);
     if (sock < 0) ESP_LOGE(TAG, "udp %u bind failed", unsigned(mfd::k1g::video_port));
     else ESP_LOGI(TAG, "listening on udp %u (rtp)", unsigned(mfd::k1g::video_port));
-    auto *buf = static_cast<std::uint8_t *>(heap_caps_malloc(1600, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));  // not on the stack: 4 KB is enough then
+    auto *buf = static_cast<std::uint8_t *>(heap_caps_malloc(1600, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));  // not on the stack
     if (!buf) {
         ESP_LOGE(TAG, "rtp buffer not allocated");
         if (sock >= 0) close(sock);
@@ -326,11 +333,17 @@ void receiver_task(void *) {
 }  // namespace
 
 namespace {
-void free_all() {
-    delete depack;
-    depack = nullptr;
-    heap_caps_free(au_buffer);
-    au_buffer = nullptr;
+// `stats_reader_may_run`: the K1G task's NAV stat line reads depack (fill_counters) and may already be running, so depack and the buffer it
+// points into are then left allocated (a few hundred bytes of internal RAM and 128 KB of PSRAM, only on a failed start) rather than freed under it.
+void free_all(bool stats_reader_may_run = false) {
+    if (stats_reader_may_run) {
+        ESP_LOGE(TAG, "video start failed after the K1G task started: the RTP assembly objects are left allocated (the stat reader may use them)");
+    } else {
+        delete depack;
+        depack = nullptr;
+        heap_caps_free(au_buffer);
+        au_buffer = nullptr;
+    }
     if (queue) vQueueDelete(queue);
     queue = nullptr;
     if (warm_done) vSemaphoreDelete(warm_done);
@@ -402,7 +415,7 @@ bool start() {
         ESP_LOGE(TAG, "video not started: %s", why);
         if (!task_may_run) {
             if (wait_decoder_exit(500)) {
-                free_all();  // nothing else uses them
+                free_all(true);  // start() runs after navwifi::start(): the K1G task, and with it the stat reader, is live
                 prepared = false;  // the objects are gone: a later start() or cancel() must not touch them
             } else {
                 ESP_LOGE(TAG, "video start: decoder task did not exit in 0.5 s; its objects are left allocated");
@@ -521,9 +534,9 @@ unsigned decoder_stack_hwm_bytes() {
     return h ? static_cast<unsigned>(uxTaskGetStackHighWaterMark(h)) : 0;
 }
 void log_decoder_alloc() {
-    ESP_LOGI(TAG, "NAV decoder alloc psram=%u/%uB internal=%u/%uB psram_first=%d", static_cast<unsigned>(dec_alloc_psram_n),
+    ESP_LOGI(TAG, "NAV decoder alloc psram=%u/%uB internal=%u/%uB psram_first=%d prefs_clipped=%u", static_cast<unsigned>(dec_alloc_psram_n),
              static_cast<unsigned>(dec_alloc_psram_bytes), static_cast<unsigned>(dec_alloc_internal_n),
-             static_cast<unsigned>(dec_alloc_internal_bytes), decoder_work_in_psram ? 1 : 0);
+             static_cast<unsigned>(dec_alloc_internal_bytes), decoder_work_in_psram ? 1 : 0, static_cast<unsigned>(prefs_clipped));
 }
 unsigned receiver_stack_hwm_bytes() {
     const TaskHandle_t h = receiver_task_handle.load();
@@ -550,7 +563,8 @@ unsigned receiver_stack_hwm_bytes() {
 // cores before it turns the cache off, so no task touches PSRAM then (ESP-IDF 5.5.6 components/spi_flash/cache_utils.c,
 // spi_flash_disable_interrupts_caches_and_other_cpu: "None of these CPUs will touch external RAM or flash this way"). The decoder's stack
 // stays in internal RAM (see prepare()): that is the rule for code that interrupt handlers may run on top of.
-// The wrappers are IRAM_ATTR because the real functions are (HEAP_IRAM_ATTR) and some other caller might use them with the cache off.
+// The wrappers are IRAM_ATTR because the real functions are (HEAP_IRAM_ATTR), so that a caller that allocates with the cache off, if there
+// is one, finds no flash access in the added code: no jump tables (if-chains below), no log calls, no flash constants.
 // Cost: the decoder's small tables are read through the data cache instead of from internal RAM; the large tables were already in PSRAM.
 // Not measured: read decode_ms and core1 in the LOAD and NAV stat lines against the previous image.
 extern "C" {
@@ -560,7 +574,9 @@ void *__real_heap_caps_calloc_prefer(size_t n, size_t size, size_t num, ...);
 
 namespace navvideo {
 namespace {
-constexpr std::size_t max_prefs = 6;  // caps entries forwarded; IDF's own callers pass 2 or 3
+constexpr std::size_t max_prefs = 6;  // caps entries forwarded; IDF's own callers pass 2 or 3. A call with more is clipped to the first 6
+                                      // (the entries beyond are lost) and counted in prefs_clipped, which "NAV decoder alloc" prints: no
+                                      // log call here, because this code is IRAM and a log call reads flash strings.
 
 IRAM_ATTR bool from_decoder_task() {
     if (!decoder_work_in_psram || xPortInIsrContext()) return false;
@@ -590,28 +606,25 @@ IRAM_ATTR void note_alloc(const void *p, std::size_t bytes) {
     }
 }
 
+// If-chains, not switches: a switch can compile to a jump table in flash .rodata, which IRAM code must not read. Checked in the linked ELF.
 IRAM_ATTR void *forward_malloc_prefer(std::size_t size, std::size_t n, const std::uint32_t *c) {
-    switch (n) {
-        case 0: return __real_heap_caps_malloc_prefer(size, 0);
-        case 1: return __real_heap_caps_malloc_prefer(size, 1, c[0]);
-        case 2: return __real_heap_caps_malloc_prefer(size, 2, c[0], c[1]);
-        case 3: return __real_heap_caps_malloc_prefer(size, 3, c[0], c[1], c[2]);
-        case 4: return __real_heap_caps_malloc_prefer(size, 4, c[0], c[1], c[2], c[3]);
-        case 5: return __real_heap_caps_malloc_prefer(size, 5, c[0], c[1], c[2], c[3], c[4]);
-        default: return __real_heap_caps_malloc_prefer(size, 6, c[0], c[1], c[2], c[3], c[4], c[5]);
-    }
+    if (n == 0) return __real_heap_caps_malloc_prefer(size, 0);
+    if (n == 1) return __real_heap_caps_malloc_prefer(size, 1, c[0]);
+    if (n == 2) return __real_heap_caps_malloc_prefer(size, 2, c[0], c[1]);
+    if (n == 3) return __real_heap_caps_malloc_prefer(size, 3, c[0], c[1], c[2]);
+    if (n == 4) return __real_heap_caps_malloc_prefer(size, 4, c[0], c[1], c[2], c[3]);
+    if (n == 5) return __real_heap_caps_malloc_prefer(size, 5, c[0], c[1], c[2], c[3], c[4]);
+    return __real_heap_caps_malloc_prefer(size, 6, c[0], c[1], c[2], c[3], c[4], c[5]);
 }
 
 IRAM_ATTR void *forward_calloc_prefer(std::size_t cnt, std::size_t size, std::size_t n, const std::uint32_t *c) {
-    switch (n) {
-        case 0: return __real_heap_caps_calloc_prefer(cnt, size, 0);
-        case 1: return __real_heap_caps_calloc_prefer(cnt, size, 1, c[0]);
-        case 2: return __real_heap_caps_calloc_prefer(cnt, size, 2, c[0], c[1]);
-        case 3: return __real_heap_caps_calloc_prefer(cnt, size, 3, c[0], c[1], c[2]);
-        case 4: return __real_heap_caps_calloc_prefer(cnt, size, 4, c[0], c[1], c[2], c[3]);
-        case 5: return __real_heap_caps_calloc_prefer(cnt, size, 5, c[0], c[1], c[2], c[3], c[4]);
-        default: return __real_heap_caps_calloc_prefer(cnt, size, 6, c[0], c[1], c[2], c[3], c[4], c[5]);
-    }
+    if (n == 0) return __real_heap_caps_calloc_prefer(cnt, size, 0);
+    if (n == 1) return __real_heap_caps_calloc_prefer(cnt, size, 1, c[0]);
+    if (n == 2) return __real_heap_caps_calloc_prefer(cnt, size, 2, c[0], c[1]);
+    if (n == 3) return __real_heap_caps_calloc_prefer(cnt, size, 3, c[0], c[1], c[2]);
+    if (n == 4) return __real_heap_caps_calloc_prefer(cnt, size, 4, c[0], c[1], c[2], c[3]);
+    if (n == 5) return __real_heap_caps_calloc_prefer(cnt, size, 5, c[0], c[1], c[2], c[3], c[4]);
+    return __real_heap_caps_calloc_prefer(cnt, size, 6, c[0], c[1], c[2], c[3], c[4], c[5]);
 }
 }  // namespace
 }  // namespace navvideo
@@ -619,6 +632,7 @@ IRAM_ATTR void *forward_calloc_prefer(std::size_t cnt, std::size_t size, std::si
 extern "C" IRAM_ATTR void *__wrap_heap_caps_malloc_prefer(size_t size, size_t num, ...) {
     std::uint32_t caps[navvideo::max_prefs];
     const std::size_t n = num < navvideo::max_prefs ? num : navvideo::max_prefs;
+    if (num > navvideo::max_prefs) navvideo::prefs_clipped = navvideo::prefs_clipped + 1;
     va_list ap;
     va_start(ap, num);
     for (std::size_t i = 0; i < n; ++i) caps[i] = va_arg(ap, std::uint32_t);
@@ -633,6 +647,7 @@ extern "C" IRAM_ATTR void *__wrap_heap_caps_malloc_prefer(size_t size, size_t nu
 extern "C" IRAM_ATTR void *__wrap_heap_caps_calloc_prefer(size_t cnt, size_t size, size_t num, ...) {
     std::uint32_t caps[navvideo::max_prefs];
     const std::size_t n = num < navvideo::max_prefs ? num : navvideo::max_prefs;
+    if (num > navvideo::max_prefs) navvideo::prefs_clipped = navvideo::prefs_clipped + 1;
     va_list ap;
     va_start(ap, num);
     for (std::size_t i = 0; i < n; ++i) caps[i] = va_arg(ap, std::uint32_t);

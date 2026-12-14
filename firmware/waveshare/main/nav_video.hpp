@@ -27,8 +27,8 @@ struct Picture {
 // did not start). prepare() False: nothing was started.
 bool prepare();
 void cancel();
-// Allocates the picture buffers, then waits (at most 3 s) for the decoder's warm-up. Returns false
-// when anything could not be started (what was allocated is freed unless the decoder task may still run); the image then runs without the
+// Releases the parked decoder task, which warms up and allocates the picture buffers (PSRAM), and waits (at most 3 s) for it. Returns false
+// when anything could not be started (what was allocated is freed unless the decoder task may still run; the RTP assembly objects the stat reader uses are then left allocated); the image then runs without the
 // map (Nav++ shows its text states).
 bool start();
 // The RTP receiver task (UDP 5000, stack in internal RAM). Only after a successful start(); false (and nothing started) otherwise.

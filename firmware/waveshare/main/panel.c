@@ -705,7 +705,8 @@ static void i2c_core1_install(void *arg)
     // The old driver is deleted first (one driver per port), so a failed install here would leave touch, RTC and IMU without a bus: the
     // IRAM-safe install (internal-RAM driver objects) is tried first, then once more with no flags (the vendor Touch_Init's own flags, objects
     // from the default pool), both on this core-1 task so that either interrupt lands on core 1. Every failure is logged as an error.
-    i2c_driver_delete(I2C_NUM_0);
+    const esp_err_t del = i2c_driver_delete(I2C_NUM_0);
+    if (del != ESP_OK) ESP_LOGE(TAG, "I2C core-1 reinstall: i2c_driver_delete: %s (installing anyway)", esp_err_to_name(del));
     esp_err_t r = i2c_param_config(I2C_NUM_0, cfg);
     if (r != ESP_OK) {
         ESP_LOGE(TAG, "I2C core-1 reinstall: i2c_param_config: %s", esp_err_to_name(r));
@@ -715,9 +716,11 @@ static void i2c_core1_install(void *arg)
             i2c_c1_flags = "ESP_INTR_FLAG_IRAM";
         } else {
             ESP_LOGE(TAG, "I2C core-1 reinstall with ESP_INTR_FLAG_IRAM failed: %s; retrying with flags 0", esp_err_to_name(r));
-            r = i2c_driver_install(I2C_NUM_0, I2C_MODE_MASTER, 0, 0, 0);
+            r = i2c_param_config(I2C_NUM_0, cfg);  // a failed install may leave the port's pin and clock setup undone: repeat it
+            if (r != ESP_OK) ESP_LOGE(TAG, "I2C core-1 reinstall: i2c_param_config before the retry: %s", esp_err_to_name(r));
+            else r = i2c_driver_install(I2C_NUM_0, I2C_MODE_MASTER, 0, 0, 0);
             if (r == ESP_OK) i2c_c1_flags = "0 (not IRAM-safe)";
-            else ESP_LOGE(TAG, "I2C core-1 reinstall with flags 0 failed: %s; the shared I2C bus is NOT installed", esp_err_to_name(r));
+            else if (r != ESP_OK) ESP_LOGE(TAG, "I2C core-1 reinstall with flags 0 failed: %s; the shared I2C bus is NOT installed", esp_err_to_name(r));
         }
     }
     i2c_c1_result = r;
@@ -839,7 +842,7 @@ void app_main(void)
         static i2c_config_t cfg1;
         cfg1 = shared_i2c;
         i2c_c1_done = xSemaphoreCreateBinary();
-        if (i2c_c1_done && xTaskCreatePinnedToCore(i2c_core1_install, "i2c_c1", 3072, &cfg1, 10, NULL, 1) == pdPASS) {
+        if (i2c_c1_done && xTaskCreatePinnedToCore(i2c_core1_install, "i2c_c1", 4096, &cfg1, 10, NULL, 1) == pdPASS) {
             xSemaphoreTake(i2c_c1_done, portMAX_DELAY);
             if (i2c_c1_result == ESP_OK) ESP_LOGI(TAG, "I2C driver reinstalled on core 1, interrupt flags %s: %s", i2c_c1_flags, esp_err_to_name(i2c_c1_result));
             else ESP_LOGE(TAG, "I2C driver reinstall on core 1 FAILED: %s (touch, RTC and IMU have no bus)", esp_err_to_name(i2c_c1_result));
