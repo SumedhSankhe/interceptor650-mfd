@@ -56,10 +56,10 @@ State and the unverified list: [PROJECT_STATE](PROJECT_STATE.md#night-ride-build
 
 Decision and gate: [ADR-024](adr/README.md#adr-024--one-image-tripperdash-navigation-over-wi-fi-as-a-fifth-screen); state: [PROJECT_STATE](PROJECT_STATE.md#one-image-with-tripperdash-navigation-2026-12-13-decided). Tracking issue #210; research PR #208.
 
-- **Plan.** Small PRs on `main`, each reviewed and merged by the owner; nothing stacked on `v2/wifi-nav`. Order: this docs PR; host-side portable K1G navigation provider with a mock provider and tests; build PR for `esp_h264`, its notices entry and `live-nav`; full capability on `ota_2`; measurements; then the `live` switch PR. Do not merge any implementation PR without the owner's approval.
+- **Plan.** Small PRs on `main`, each reviewed and merged by the owner; nothing stacked on `v2/wifi-nav`. Order: this docs PR; host-side portable K1G navigation provider with a mock provider and tests; build PR for `esp_h264`, its notices entry and `live-nav`; full capability on `ota_1`; measurements; then the `live` switch PR. Do not merge any implementation PR without the owner's approval.
 - **Approach.** Variant `live-nav` (option `MFD_MAPNAV`) on `main`, with the pod path off in that variant only. `live` is untouched until the owner switches it.
-- **Board work.** `ota_2` only. Never write `ota_1` (it holds the v2 build). Never erase `nvs` (it holds the phone bond). Restore the board to `live` after any bench session, as before.
-- **Before sealing.** App slot sizes may change (the partition table comment must follow). After sealing only OTA slots can be written. The first full build on the board and the Wi-Fi rollback proof come first; decide the fate of the v2 build in `ota_1`.
+- **Board work.** `live-nav` builds go to `ota_1` (owner, 2026-12-13: the stand-alone v2 build there is retired); `live` dev and bench builds stay in `ota_2`; factory holds release-tagged images only. Never erase `nvs` (it holds the phone bond). Restore the board to `live` after any bench session, as before.
+- **Before sealing.** App slot sizes may change (the partition table comment must follow). After sealing only OTA slots can be written. The first full build on the board and the Wi-Fi rollback proof come first.
 - **Licence.** TripperDash++ is read for protocol facts only; no app code is copied. `espressif/esp_h264` gets a notices entry when added.
 - **Measured so far.** Only the iPhone BLE reconnect without the RE app, on `live` (bench, 2026-12-13, [record](research/v1-v2-integration/7-b1-reconnect-2026-12-13.md)); the rest of the ADR-024 gate is not done. Do not push tags or publish releases; those are owner actions.
 
