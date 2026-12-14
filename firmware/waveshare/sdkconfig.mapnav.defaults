@@ -19,6 +19,25 @@ CONFIG_ESP_COEX_POWER_MANAGEMENT=n
 # internal RAM at 64), so it is the one lwIP value taken from v2. Not yet measured in the merged image.
 CONFIG_LWIP_UDP_RECVMBOX_SIZE=64
 
+# Internal RAM (first boot of aeaf466 on the board, 2026-12-13: esp_wifi_init and the access point took about 60 KB of internal RAM, 100.5 KB
+# free before them and 40.2 KB after, and the decoder task could not get its 12 KB stack). Where the Wi-Fi puts it (boot log, wifi:Init ...):
+#  - 16 static TX buffers of about 1.6 KB, in internal DMA-capable RAM (about 26 KB). IDF's dynamic TX buffers are not selectable beside
+#    SPIRAM_TRY_ALLOCATE_WIFI_LWIP (Kconfig: ESP_WIFI_DYNAMIC_TX_BUFFER depends on !(SPIRAM_TRY_ALLOCATE_WIFI_LWIP && !SPIRAM_IGNORE_NOTFOUND)), so the
+#    number is cut instead: 6. Frames the driver cannot place in a static buffer wait in the 32 cache TX buffers (PSRAM). The navigation
+#    transmits almost nothing (a 17-byte acknowledgement a second). Expected about 16 KB back, and a larger DMA-capable block.
+#  - 6 static RX buffers (about 9.6 KB): 4. The block-ack window stays 6, which IDF allows up to twice the static count. About 3 KB back.
+#  - 5 static management RX buffers: dynamic ones come from the heap (PSRAM preferred). About 2 to 3 KB.
+# Both TX and RX cuts also apply to the maintenance boot of this image: its upload and download speed is to be checked against
+# docs/verification-wifi-maintenance.md (the cache TX buffers and the 16 dynamic RX buffers in PSRAM stay).
+CONFIG_ESP_WIFI_STATIC_TX_BUFFER_NUM=6
+CONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM=4
+CONFIG_ESP_WIFI_STATIC_RX_MGMT_BUFFER=n
+CONFIG_ESP_WIFI_DYNAMIC_RX_MGMT_BUFFER=y
+
+# The I2C driver's interrupt and objects, for the reinstall in panel.c (MFD_MAPNAV only): with ESP_INTR_FLAG_IRAM the legacy driver needs its
+# interrupt path (the handler, the queue send, the ring buffer) in IRAM so that it can run with the cache off. Costs a few KB of DIRAM code.
+CONFIG_I2C_ISR_IRAM_SAFE=y
+
 # FreeRTOS run-time statistics for the per-core CPU load in the LOAD ride-log line (main/load_log.cpp, owner 2026-12-13: no USB console
 # after sealing, so every later measurement is in the log). The run-time counter is esp_timer microseconds, 64-bit so it does not wrap
 # (a 32-bit counter wraps after 71 minutes). The core id is in the task status (xCoreID). Costs a counter read at every task switch

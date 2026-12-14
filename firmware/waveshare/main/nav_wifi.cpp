@@ -180,15 +180,20 @@ void wifi_event(void *, esp_event_base_t, std::int32_t id, void *) {
 }  // namespace
 
 void log_start_step(const char *step) {
-    ESP_LOGI(TAG, "NAV start step=%s t_ms=%llu int_free=%u int_min=%u int_largest=%u stack_hwm=%u", step, static_cast<unsigned long long>(now_ms()),
+    constexpr std::uint32_t dma = MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA;
+    ESP_LOGI(TAG, "NAV start step=%s t_ms=%llu int_free=%u int_min=%u int_largest=%u dma_free=%u dma_min=%u dma_largest=%u stack_hwm=%u", step,
+             static_cast<unsigned long long>(now_ms()),
              static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)),
              static_cast<unsigned>(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL)),
              static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)),
+             static_cast<unsigned>(heap_caps_get_free_size(dma)), static_cast<unsigned>(heap_caps_get_minimum_free_size(dma)),
+             static_cast<unsigned>(heap_caps_get_largest_free_block(dma)),
              static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));  // the calling task's stack margin: the links task after the RSA key
 }
 
 namespace {
 bool start_ap() {
+    log_start_step("wifi_before");
     esp_err_t e = esp_netif_init();
     if (e != ESP_OK) {
         ESP_LOGE(TAG, "esp_netif_init: %s", esp_err_to_name(e));
@@ -199,6 +204,7 @@ bool start_ap() {
         ESP_LOGE(TAG, "event loop: %s", esp_err_to_name(e));
         return false;
     }
+    log_start_step("netif_ready");
     esp_netif_t *ap = esp_netif_create_default_wifi_ap();
     if (!ap) return false;
     esp_netif_dhcps_stop(ap);
@@ -213,6 +219,7 @@ bool start_ap() {
     esp_netif_dhcps_option(ap, ESP_NETIF_OP_SET, ESP_NETIF_ROUTER_SOLICITATION_ADDRESS, &offer_router, sizeof offer_router);
     esp_netif_dhcps_start(ap);
     wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
+    log_start_step("wifi_init_before");
     e = esp_wifi_init(&cfg);
     if (e != ESP_OK) {
         ESP_LOGE(TAG, "esp_wifi_init: %s (internal free %u, largest %u)", esp_err_to_name(e),
@@ -220,6 +227,7 @@ bool start_ap() {
                  static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)));
         return false;
     }
+    log_start_step("wifi_init_after");
     esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID, wifi_event, nullptr);
     esp_wifi_set_storage(WIFI_STORAGE_RAM);
     esp_wifi_set_mode(WIFI_MODE_AP);
@@ -286,7 +294,16 @@ void k1g_task(void *) {
         return;
     }
     mfd::navlog::NavLogger logger;
-    char line[mfd::navlog::line_max];
+    // The log line buffer is in PSRAM, not on the 6 KB stack (a log line is only formatted and written, never read by hardware).
+    auto *line = static_cast<char *>(heap_caps_malloc(mfd::navlog::line_max, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+    if (!line) {
+        ESP_LOGE(TAG, "k1g log buffer not allocated");
+        close(sock);
+        k1g_handle.store(nullptr);
+        vTaskDelete(nullptr);
+        return;
+    }
+    constexpr std::size_t line_size = mfd::navlog::line_max;
     std::uint64_t next_stat = now_ms() + 10000, next_stack = now_ms() + 60000;
     for (;;) {
         sockaddr_in peer{};
@@ -340,12 +357,12 @@ void k1g_task(void *) {
         const auto st = source.get(now);
         const char *why = pending_reason.load();
         if (!why && st.session_up && !st.link_up) why = "silent";
-        if (logger.link_line(st, now, why, line, sizeof line)) {
+        if (logger.link_line(st, now, why, line, line_size)) {
             ESP_LOGI(TAG, "%s", line);
             pending_reason.store(nullptr);
         }
-        if (logger.state_line(st, now, line, sizeof line)) ESP_LOGI(TAG, "%s", line);
-        else if (logger.overflowed()) ESP_LOGW(TAG, "NAV state line did not fit (%u bytes)", unsigned(sizeof line));
+        if (logger.state_line(st, now, line, line_size)) ESP_LOGI(TAG, "%s", line);
+        else if (logger.overflowed()) ESP_LOGW(TAG, "NAV state line did not fit (%u bytes)", unsigned(line_size));
         if (now >= next_stat) {
             next_stat = now + 10000;
             mfd::navlog::NavCounters c;
@@ -359,8 +376,8 @@ void k1g_task(void *) {
             c.unsupported = unsupported;
             c.records = published;
             c.map_state = map_state_name.load();
-            if (mfd::navlog::format_stat(line, sizeof line, static_cast<std::uint32_t>(now / 1000), c)) ESP_LOGI(TAG, "%s", line);
-            else ESP_LOGW(TAG, "NAV stat line did not fit (%u bytes)", unsigned(sizeof line));
+            if (mfd::navlog::format_stat(line, line_size, static_cast<std::uint32_t>(now / 1000), c)) ESP_LOGI(TAG, "%s", line);
+            else ESP_LOGW(TAG, "NAV stat line did not fit (%u bytes)", unsigned(line_size));
         }
         if (now >= next_stack) {
             next_stack = now + 60000;
@@ -379,11 +396,12 @@ bool start() {
     }
     // The handshake needs the key before the first public-key request is answered. The phone retries for about 26 s after joining
     // (6-app-source.md); the key takes under a few seconds, generated here at the links task's low priority.
+    log_start_step("rsa_before");
     crypto.generate();
     log_start_step("rsa_key");
     // The stack is in internal RAM: docs/verification-imu.md records an unexplained interrupt-watchdog panic with PSRAM stacks on this
-    // image and did not show them safe. The high-water mark is logged ("NAV stack") so 8 KB can be trimmed later.
-    const bool created = xTaskCreatePinnedToCore(k1g_task, "k1g", 8192, nullptr, 5, nullptr, 0) == pdPASS;  // the task publishes its own handle
+    // image and did not show them safe. The high-water mark is logged ("NAV stack") so 6 KB can be trimmed or grown with evidence.
+    const bool created = xTaskCreatePinnedToCore(k1g_task, "k1g", 6144, nullptr, 5, nullptr, 0) == pdPASS;  // the task publishes its own handle
     if (!created)
         ESP_LOGE(TAG, "k1g task not created: internal RAM low (free %u, largest %u)",
                  static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)),

@@ -675,11 +675,7 @@ static bool links_started_early; // the fallback in app_main already started the
 #endif
 static bool links_in_task = true;
 #ifdef MFD_MAPNAV
-// The links task also runs esp_wifi_init, the 1024-bit RSA key generation and the netif setup (nav_wifi.cpp): 8 KB, not 6 KB. Its stack
-// margin is logged after the key ("NAV start step=rsa_key ... stack_hwm=") and when the task ends ("links: navigation started ... stack_hwm=").
-#define MFD_LINKS_STACK 8192
-#else
-#define MFD_LINKS_STACK 6144
+static volatile bool links_done; // the links task has finished starting Bluetooth: the navigation starts after it (app_main)
 #endif
 static void links_task(void *unused)
 {
@@ -691,11 +687,7 @@ static void links_task(void *unused)
              (unsigned)uxTaskGetStackHighWaterMark(NULL),
              (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL));
 #ifdef MFD_MAPNAV
-    // Start-up order (ADR-024): Bluetooth first (its controller needs one 30 KB block of internal RAM that the other starts
-    // fragment), then the access point and the K1G listener, then the decoder warm-up, then the other tasks.
-    nav_start_links();
-    ESP_LOGI(TAG, "links: navigation started took_us=%lld stack_hwm=%u int_min=%u", (long long)(esp_timer_get_time() - begin),
-             (unsigned)uxTaskGetStackHighWaterMark(NULL), (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL));
+    links_done = true;
 #endif
     vTaskDelete(NULL);
 }
@@ -803,6 +795,24 @@ void app_main(void)
     };
     esp_err_t i2c_result = i2c_param_config(I2C_NUM_0, &shared_i2c);
     ESP_LOGI(TAG, "shared I2C 400 kHz: %s", esp_err_to_name(i2c_result));
+#ifdef MFD_MAPNAV
+    // HYPOTHESIS, not verified (core dump of live-nav aeaf466: the IDLE task in i2c_isr_handler_default, the driver object at 0x3c26f218, a
+    // cache-mapped external address): the vendor Touch_Init installs the legacy I2C driver with intr_alloc_flags 0, and then IDF allocates the
+    // driver object and its event queue with MALLOC_CAP_DEFAULT, which is allowed to land in PSRAM, and registers an interrupt that is not
+    // IRAM-safe. The driver is reinstalled here, before any task uses the bus, with ESP_INTR_FLAG_IRAM: IDF then allocates the object and the
+    // queue in internal RAM (i2c.c) and the interrupt keeps running with the cache off, which needs CONFIG_I2C_ISR_IRAM_SAFE
+    // (sdkconfig.mapnav.defaults). `live` is not changed. The probe lines tell what a default-capability allocation does on this board.
+    {
+        void *probe = heap_caps_calloc(1, 96, MALLOC_CAP_DEFAULT);
+        ESP_LOGI(TAG, "I2C probe: calloc(MALLOC_CAP_DEFAULT) external_ram=%d int_free=%u", probe ? (int)esp_ptr_external_ram(probe) : -1,
+                 (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
+        heap_caps_free(probe);
+        i2c_driver_delete(I2C_NUM_0);
+        i2c_param_config(I2C_NUM_0, &shared_i2c);
+        const esp_err_t again = i2c_driver_install(I2C_NUM_0, I2C_MODE_MASTER, 0, 0, ESP_INTR_FLAG_IRAM);
+        ESP_LOGI(TAG, "I2C driver reinstalled with the IRAM-safe interrupt: %s", esp_err_to_name(again));
+    }
+#endif
 #if defined(MFD_IMU) && !MFD_IMU_DELAY_START
     imu_start(); // the early start of the first slice; see imu_mem.h
 #endif
@@ -951,7 +961,7 @@ void app_main(void)
 #endif
         dashboard_start();
 #ifdef MFD_STARTUP_PARALLEL_LINKS
-        if (xTaskCreatePinnedToCore(links_task, "links", MFD_LINKS_STACK, NULL, 1, NULL, MFD_STARTUP_LINKS_CORE) != pdPASS) {
+        if (xTaskCreatePinnedToCore(links_task, "links", 6144, NULL, 1, NULL, MFD_STARTUP_LINKS_CORE) != pdPASS) {
             ESP_LOGE(TAG, "links task not created; radios start after the animation");
             links_in_task = false;
         }
@@ -969,19 +979,20 @@ void app_main(void)
         example_lvgl_unlock();
     }
 #ifdef MFD_MAPNAV
-    // Start-up order (ADR-024): Bluetooth, then the access point (RSA key) and K1G listener, then the decoder warm-up, and only then the
-    // other tasks, so nothing else allocates internal RAM while those take theirs. The links task does the first three during the startup
-    // animation; here the main task waits for it (bounded). Without that task (or without the parallel start) the same order runs here.
+    // Start-up order (ADR-024): Bluetooth first (the links task, during the animation), then the navigation here, AFTER the animation: the
+    // animation holds about 25 KB of internal RAM until it ends, and the first-boot measurement of aeaf466 showed the Wi-Fi, the RSA key
+    // and the decoder task did not fit beside it (decoder task not created, int_min 14,268 B). The phone retries the handshake for about
+    // 26 s after it joins, so starting about 6.5 s in is early enough. The other tasks start after it.
 #ifdef MFD_STARTUP_PARALLEL_LINKS
     if (links_in_task) {
-        nav_wait_started(10000);
+        for (int i = 0; i < 500 && !links_done; ++i) vTaskDelay(pdMS_TO_TICKS(10)); // Bluetooth is up (it took 46 ms): bounded at 5 s
     } else
 #endif
     {
         cts_bench_start();
-        nav_start_links();
         links_started_early = true;
     }
+    nav_start_links();
 #endif
 #if defined(MFD_IMU) && MFD_IMU_DELAY_START
     // QMI8658 sampler (imu_task.cpp); never takes the LVGL lock, takes the bus lock per transfer. Started here, after

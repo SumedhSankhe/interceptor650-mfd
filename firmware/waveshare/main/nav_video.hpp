@@ -22,7 +22,12 @@ struct Picture {
     std::uint64_t decoded_ms = 0;           // esp_timer time of the newest picture
 };
 
-// Allocates the picture buffers and the queue, starts the decoder task and waits (at most 3 s) for its warm-up. Returns false
+// prepare(): allocates the assembly buffer and the queue and creates the decoder task, PARKED, so its 12 KB stack is taken early (before the
+// Wi-Fi uses internal RAM). start(): releases it to warm up (after the radios) and waits (at most 3 s). cancel(): ends the parked task (the Wi-Fi
+// did not start). prepare() False: nothing was started.
+bool prepare();
+void cancel();
+// Allocates the picture buffers, then waits (at most 3 s) for the decoder's warm-up. Returns false
 // when anything could not be started (what was allocated is freed unless the decoder task may still run); the image then runs without the
 // map (Nav++ shows its text states).
 bool start();

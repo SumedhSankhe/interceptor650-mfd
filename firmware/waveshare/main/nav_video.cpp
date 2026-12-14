@@ -42,7 +42,8 @@ struct Unit {
 std::uint8_t *au_buffer = nullptr;
 mfd::rtp::H264Depacketiser *depack = nullptr;
 QueueHandle_t queue = nullptr;
-SemaphoreHandle_t warm_done = nullptr;
+SemaphoreHandle_t warm_done = nullptr, go_sem = nullptr;
+std::atomic<int> go_request{0};  // 0 wait, 1 warm up now, 2 cancel: the decoder task is created parked and released by start() or cancel()
 // Task handles for the stack high-water readers. Cleared by the task itself before it deletes itself, so a reader never touches a freed task.
 std::atomic<TaskHandle_t> decoder_task_handle{nullptr}, receiver_task_handle{nullptr};
 std::atomic<bool> ready{false};  // the decoder has warmed up and the picture buffers exist: the receiver may run (set by the decoder task)
@@ -88,6 +89,16 @@ bool resolution_of(esp_h264_dec_handle_t dec, esp_h264_resolution_t &res) {
 
 void decoder_task(void *) {
     decoder_task_handle.store(xTaskGetCurrentTaskHandle());
+    // Parked first: the task (and its 12 KB stack) is created before the Wi-Fi takes its internal RAM, but the decoder allocates its working
+    // memory only after the radios have started (decoding the warm-up unit before them took 41 KB and made esp_wifi_init fail in the v2
+    // prototype). start() or cancel() releases it.
+    xSemaphoreTake(go_sem, portMAX_DELAY);
+    if (go_request.load() != 1) {
+        decoder_task_handle.store(nullptr);
+        if (warm_done) xSemaphoreGive(warm_done);
+        vTaskDelete(nullptr);
+        return;
+    }
     esp_h264_dec_cfg_sw_t cfg{};
     cfg.pic_type = ESP_H264_RAW_FMT_I420;
     esp_h264_dec_handle_t dec = nullptr;
@@ -145,6 +156,7 @@ void decoder_task(void *) {
         vTaskDelete(nullptr);
         return;
     }
+    ESP_LOGI(TAG, "h264 task stack_hwm=%u after warm-up", static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));
     ready.store(true);  // before the semaphore: start() sees it, and a warm-up that finishes after start() gave up is picked up by poll_late_start()
     if (warm_done) xSemaphoreGive(warm_done);
 
@@ -235,7 +247,15 @@ void receiver_task(void *) {
     int sock = open_udp(mfd::k1g::video_port, rtp_rcvbuf_bytes);
     if (sock < 0) ESP_LOGE(TAG, "udp %u bind failed", unsigned(mfd::k1g::video_port));
     else ESP_LOGI(TAG, "listening on udp %u (rtp)", unsigned(mfd::k1g::video_port));
-    std::uint8_t buf[1600];
+    auto *buf = static_cast<std::uint8_t *>(heap_caps_malloc(1600, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));  // not on the stack: 4 KB is enough then
+    if (!buf) {
+        ESP_LOGE(TAG, "rtp buffer not allocated");
+        if (sock >= 0) close(sock);
+        receiver_task_handle.store(nullptr);
+        receiver_started.store(false);
+        vTaskDelete(nullptr);
+        return;
+    }
     unsigned errors = 0;
     for (;;) {
         if (sock < 0) {
@@ -243,7 +263,7 @@ void receiver_task(void *) {
             sock = open_udp(mfd::k1g::video_port, rtp_rcvbuf_bytes);
             continue;
         }
-        const int got = recv(sock, buf, sizeof buf, 0);
+        const int got = recv(sock, buf, 1600, 0);
         if (got < 0 && errno != EAGAIN && errno != EWOULDBLOCK) {
             if (errors++ < 20) ESP_LOGE(TAG, "rtp recv failed errno=%d count=%u; reopening", errno, errors);
             close(sock);
@@ -269,32 +289,67 @@ void receiver_task(void *) {
 }
 }  // namespace
 
-bool start() {
+namespace {
+void free_all() {
+    delete depack;
+    depack = nullptr;
+    heap_caps_free(au_buffer);
+    au_buffer = nullptr;
+    if (queue) vQueueDelete(queue);
+    queue = nullptr;
+    if (warm_done) vSemaphoreDelete(warm_done);
+    warm_done = nullptr;
+    if (go_sem) vSemaphoreDelete(go_sem);
+    go_sem = nullptr;
+}
+bool prepared = false;
+}  // namespace
+
+bool prepare() {
     au_buffer = static_cast<std::uint8_t *>(heap_caps_malloc(au_capacity, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
     depack = new (std::nothrow) mfd::rtp::H264Depacketiser(au_buffer, au_capacity);
     queue = xQueueCreate(queue_depth, sizeof(Unit));
     warm_done = xSemaphoreCreateBinary();
-    bool task_may_run = false;  // the decoder task exists and may still use the objects above
+    go_sem = xSemaphoreCreateBinary();
+    if (!au_buffer || !depack || !queue || !warm_done || !go_sem) {
+        ESP_LOGE(TAG, "video not prepared: buffers not allocated");
+        free_all();
+        return false;
+    }
+    // Priority 4 on core 1: below the IMU sampler (6) and the rotation workers (5), so pictures are shed before samples (owner,
+    // 2026-12-13). Stack in internal RAM; its high-water mark is logged ("NAV stack", and once after the warm-up) so it can be trimmed.
+    if (xTaskCreatePinnedToCore(decoder_task, "h264", 12 * 1024, nullptr, 4, nullptr, 1) != pdPASS) {
+        ESP_LOGE(TAG, "video not prepared: decoder task not created (internal free %u, largest %u)",
+                 static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)),
+                 static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)));
+        free_all();
+        return false;
+    }
+    prepared = true;
+    return true;
+}
+
+void cancel() {
+    if (!prepared) return;
+    prepared = false;
+    go_request.store(2);
+    xSemaphoreGive(go_sem);
+    xSemaphoreTake(warm_done, pdMS_TO_TICKS(1000));  // the task gives it just before it deletes itself
+    vTaskDelay(pdMS_TO_TICKS(50));
+    free_all();
+}
+
+bool start() {
+    if (!prepared) return false;
+    bool task_may_run = true;  // the decoder task exists and may still use the objects of prepare()
     auto fail = [&](const char *why) {
         ESP_LOGE(TAG, "video not started: %s", why);
-        if (!task_may_run) {  // nothing else uses them: free what was allocated
-            delete depack;
-            depack = nullptr;
-            heap_caps_free(au_buffer);
-            au_buffer = nullptr;
-            if (queue) vQueueDelete(queue);
-            queue = nullptr;
-            if (warm_done) vSemaphoreDelete(warm_done);
-            warm_done = nullptr;
-        }
+        if (!task_may_run) free_all();  // nothing else uses them
         return false;
     };
-    if (!au_buffer || !depack || !queue || !warm_done) return fail("buffers not allocated");
-    // Priority 4 on core 1: below the IMU sampler (6) and the rotation workers (5), so pictures are shed before samples (owner,
-    // 2026-12-13). Stack in internal RAM; its high-water mark is logged ("NAV stack") so it can be trimmed.
-    if (xTaskCreatePinnedToCore(decoder_task, "h264", 12 * 1024, nullptr, 4, nullptr, 1) != pdPASS) return fail("decoder task not created");
-    task_may_run = true;
     start_ms = now_ms();
+    go_request.store(1);
+    xSemaphoreGive(go_sem);
     // Returns after the decoder has taken its memory, so the caller can start the other tasks next.
     if (xSemaphoreTake(warm_done, pdMS_TO_TICKS(3000)) != pdTRUE) {
         // The task may still run: nothing is freed, and a late finish enables the video (poll_late_start). The wait is not extended, so
@@ -319,8 +374,8 @@ bool start_receiver() {
         return false;
     }
     // Priority 7 on core 0, beside the Wi-Fi task: it only receives, copies and queues. The stack is in internal RAM (docs/verification-imu.md:
-    // an unexplained interrupt-watchdog panic with PSRAM stacks); "NAV stack" logs its high-water mark so 6 KB can be trimmed later.
-    if (xTaskCreatePinnedToCore(receiver_task, "rtp", 6144, nullptr, 7, nullptr, 0) != pdPASS) {
+    // an unexplained interrupt-watchdog panic with PSRAM stacks); "NAV stack" logs its high-water mark so 4 KB can be trimmed or grown with evidence.
+    if (xTaskCreatePinnedToCore(receiver_task, "rtp", 4096, nullptr, 7, nullptr, 0) != pdPASS) {
         ESP_LOGE(TAG, "rtp task not created: internal RAM low (free %u, largest %u)",
                  static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)),
                  static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)));

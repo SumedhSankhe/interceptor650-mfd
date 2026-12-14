@@ -6,10 +6,6 @@
 #include "nav_video.hpp"
 #endif
 #include "nav_wifi.hpp"
-#include "esp_timer.h"
-#include "freertos/FreeRTOS.h"
-#include "freertos/semphr.h"
-#include <cstdio>
 #include "mfd/map_view.hpp"
 
 namespace {
@@ -50,38 +46,36 @@ void feed_map(std::uint64_t now_ms, const nav::NavState &st) {
 }
 }  // namespace
 
-// The navigation start-up, called once from the links task (panel.c) after the Bluetooth host is up: the access point and the K1G
-// listener first (the phone retries the handshake for about 26 s), then the decoder warm-up, then the RTP receiver. The tasks that
-// follow (IMU, ride log helpers) start after it.
-namespace {
-StaticSemaphore_t started_storage;
-SemaphoreHandle_t started = xSemaphoreCreateBinaryStatic(&started_storage);  // given when nav_start_links() has finished, whatever came of it
-}  // namespace
-
+// The navigation start-up (see nav_start_links).
 extern "C" void nav_start_links(void) {
-    // If the access point could not start, the video is not started either: the dash runs without navigation Wi-Fi.
+    // Order, from the first-boot measurement of aeaf466 (the Wi-Fi had taken 60 KB and the decoder task could not get its 12 KB stack):
+    //  1. the decoder task is created PARKED, while internal RAM is whole (it only reserves the 12 KB stack);
+    //  2. the access point, the RSA key and the K1G listener;
+    //  3. the decoder is released to warm up (its working memory is taken after the radios), then the RTP receiver.
+    // If the access point does not start, the parked decoder is ended and the dash runs without navigation Wi-Fi.
+    navwifi::log_start_step("nav_begin");
+#ifdef MFD_MAPNAV_VIDEO
+    const bool video = navvideo::prepare();
+    navwifi::log_start_step(video ? "decoder_task" : "video_failed");
+#endif
     if (navwifi::start()) {
 #ifdef MFD_MAPNAV_VIDEO
-        if (navvideo::start()) {
-            navwifi::log_start_step("decoder_warmup");
-            if (navvideo::start_receiver()) navwifi::log_start_step("rtp_receiver");
-            else navwifi::log_start_step("video_failed");
-        } else {
-            navwifi::log_start_step("video_failed");  // the K1G session still runs: Nav++ shows its text states
+        if (video) {
+            if (navvideo::start()) {
+                navwifi::log_start_step("decoder_warmup");
+                if (navvideo::start_receiver()) navwifi::log_start_step("rtp_receiver");
+                else navwifi::log_start_step("video_failed");
+            } else {
+                navwifi::log_start_step("video_failed");  // the K1G session still runs: Nav++ shows its text states
+            }
         }
 #endif
+    } else {
+#ifdef MFD_MAPNAV_VIDEO
+        if (video) navvideo::cancel();
+#endif
     }
-    xSemaphoreGive(started);
-}
-
-extern "C" bool nav_wait_started(uint32_t timeout_ms) {
-    const int64_t t0 = esp_timer_get_time();
-    const bool done = xSemaphoreTake(started, pdMS_TO_TICKS(timeout_ms)) == pdTRUE;
-    if (done) xSemaphoreGive(started);
-    char step[48];
-    std::snprintf(step, sizeof step, "%s wait_ms=%lld", done ? "wait_done" : "wait_timeout", static_cast<long long>((esp_timer_get_time() - t0) / 1000));
-    navwifi::log_start_step(step);
-    return done;
+    navwifi::log_start_step("nav_done");
 }
 
 extern "C" void nav_feed_render(uint64_t now_ms) {
