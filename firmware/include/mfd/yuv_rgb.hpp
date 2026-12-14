@@ -26,27 +26,37 @@ inline constexpr std::uint16_t filter_road = pack565_swapped(84, 86, 92);
 
 // `yuv` holds w*h luma bytes, then (w/2)*(h/2) U bytes, then (w/2)*(h/2) V bytes. w and h must be even. `out` holds w*h
 // pixels.
+// One pixel from its luma and the chroma terms of its 2x2 block (d = U - 128, e = V - 128; rv, gv, bu and sat as computed in
+// convert_row). The one place the roads-only rules live.
+template <bool RoadsOnly>
+inline std::uint16_t pixel(int yy, int d, int rv, int gv, int bu, int sat) {
+    const int c = (yy - 16) * 298;
+    const int r = clamp8((c + rv) >> 8), g = clamp8((c + gv) >> 8), b = clamp8((c + bu) >> 8);
+    if (RoadsOnly) {
+        const bool keep = yy > 140 || (yy > 95 && sat < 22) || (b > r + 50 && b > g - 10 && yy > 60) || (r > 140 && g < 110 && b > 80);
+        if (keep) return pack565_swapped(r, g, b);
+        if (yy < 30 && sat < 14 && d <= 3) return filter_road;  // neutral dark: a road (the sky is blue-tinted)
+        return filter_background;
+    }
+    return pack565_swapped(r, g, b);
+}
+
+struct Chroma {
+    int d, rv, gv, bu, sat;
+};
+inline Chroma chroma(int u, int v) {
+    const int d = u - 128, e = v - 128;
+    const int ad = d < 0 ? -d : d, ae = e < 0 ? -e : e;
+    return {d, 409 * e + 128, -100 * d - 208 * e + 128, 516 * d + 128, ad > ae ? ad : ae};
+}
+
 // One row from pixel x0 to x1 (both even, x0 < x1 <= w). yr, ur and vr point at the row's luma and chroma rows; o at its output row.
 template <bool RoadsOnly>
 inline void convert_row(const std::uint8_t *yr, const std::uint8_t *ur, const std::uint8_t *vr, int x0, int x1, std::uint16_t *o) {
     for (int x = x0; x < x1; x += 2) {
-        const int d = ur[x / 2] - 128, e = vr[x / 2] - 128;
-        const int rv = 409 * e + 128, gv = -100 * d - 208 * e + 128, bu = 516 * d + 128;
-        const int ad = d < 0 ? -d : d, ae = e < 0 ? -e : e;
-        const int sat = ad > ae ? ad : ae;
-        for (int k = 0; k < 2; ++k) {
-            const int yy = yr[x + k], c = (yy - 16) * 298;
-            const int r = clamp8((c + rv) >> 8), g = clamp8((c + gv) >> 8), b = clamp8((c + bu) >> 8);
-            if (RoadsOnly) {
-                const bool keep = yy > 140 || (yy > 95 && sat < 22) || (b > r + 50 && b > g - 10 && yy > 60) ||
-                                  (r > 140 && g < 110 && b > 80);
-                if (keep) o[x + k] = pack565_swapped(r, g, b);
-                else if (yy < 30 && sat < 14 && d <= 3) o[x + k] = filter_road;  // neutral dark: a road (the sky is blue-tinted)
-                else o[x + k] = filter_background;
-            } else {
-                o[x + k] = pack565_swapped(r, g, b);
-            }
-        }
+        const Chroma k = chroma(ur[x / 2], vr[x / 2]);
+        o[x] = pixel<RoadsOnly>(yr[x], k.d, k.rv, k.gv, k.bu, k.sat);
+        o[x + 1] = pixel<RoadsOnly>(yr[x + 1], k.d, k.rv, k.gv, k.bu, k.sat);
     }
 }
 
@@ -95,6 +105,38 @@ inline long i420_to_rgb565_visible(const std::uint8_t *yuv, int w, int h, int pa
         const Span s = visible_span(y, w, h, panel);
         if (s.x0 >= s.x1) continue;
         convert_row<RoadsOnly>(Y + y * w, U + (y / 2) * (w / 2), V + (y / 2) * (w / 2), s.x0, s.x1, out + y * w);
+        n += s.x1 - s.x0;
+    }
+    return n;
+}
+
+// Cover: the centred square of the picture's content (cw x ch of the decoded w x h; the decoder pads to whole macroblocks) scaled
+// so that it fills the round panel, nearest neighbour, into a panel x panel buffer. Only the pixels inside the glass are written;
+// the content outside the square (left and right of a wide picture) is not shown. Returns the number of pixels written.
+template <bool RoadsOnly>
+inline long i420_to_rgb565_cover(const std::uint8_t *yuv, int w, int h, int cw, int ch, int panel, std::uint16_t *out) {
+    const std::uint8_t *Y = yuv, *U = yuv + w * h, *V = U + (w / 2) * (h / 2);
+    if (cw > w) cw = w;
+    if (ch > h) ch = h;
+    const int side = ch < cw ? ch : cw;
+    const int xb = (cw - side) / 2, yb = (ch - side) / 2;
+    long n = 0;
+    for (int oy = 0; oy < panel; ++oy) {
+        const Span s = visible_span(oy, panel, panel, panel);
+        if (s.x0 >= s.x1) continue;
+        const int sy = yb + ((2 * oy + 1) * side) / (2 * panel);
+        const std::uint8_t *yr = Y + sy * w, *ur = U + (sy / 2) * (w / 2), *vr = V + (sy / 2) * (w / 2);
+        std::uint16_t *o = out + oy * panel;
+        int last_cx = -1;
+        Chroma k{};
+        for (int ox = s.x0; ox < s.x1; ++ox) {
+            const int sx = xb + ((2 * ox + 1) * side) / (2 * panel);
+            if (sx / 2 != last_cx) {  // neighbouring output pixels mostly share a chroma sample
+                last_cx = sx / 2;
+                k = chroma(ur[last_cx], vr[last_cx]);
+            }
+            o[ox] = pixel<RoadsOnly>(yr[sx], k.d, k.rv, k.gv, k.bu, k.sat);
+        }
         n += s.x1 - s.x0;
     }
     return n;

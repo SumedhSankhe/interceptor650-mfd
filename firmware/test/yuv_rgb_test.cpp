@@ -148,6 +148,39 @@ void check_visible_matches_full() {
     std::cout << "visible pixels " << n << " of " << w * h << "\n";
 }
 
+// Cover: every pixel inside the glass is the plain conversion of its nearest source pixel in the centred content square; the
+// pixels outside the glass are untouched; a flat picture stays flat.
+void check_cover() {
+    constexpr int w = 528, h = 304, cw = 526, ch = 300, panel = 466;
+    std::vector<std::uint8_t> yuv(w * h * 3 / 2);
+    for (std::size_t i = 0; i < yuv.size(); ++i) yuv[i] = static_cast<std::uint8_t>((i * 2654435761u) >> 24);
+    std::vector<std::uint16_t> full(w * h), out(panel * panel, 0xBEEF);
+    i420_to_rgb565<false>(yuv.data(), w, h, full.data());
+    const long n = i420_to_rgb565_cover<false>(yuv.data(), w, h, cw, ch, panel, out.data());
+    long inside = 0;
+    for (int oy = 0; oy < panel; ++oy) {
+        for (int ox = 0; ox < panel; ++ox) {
+            const int px2 = 2 * ox + 1 - panel, py2 = 2 * oy + 1 - panel;
+            const std::uint16_t got = out[static_cast<std::size_t>(oy * panel + ox)];
+            const Span s = visible_span(oy, panel, panel, panel);
+            const bool written = ox >= s.x0 && ox < s.x1;
+            if (px2 * px2 + py2 * py2 <= panel * panel) {
+                ++inside;
+                assert(written);
+            }
+            if (!written) {
+                assert(got == 0xBEEF);
+                continue;
+            }
+            const int sx = (cw - ch) / 2 + ((2 * ox + 1) * ch) / (2 * panel), sy = ((2 * oy + 1) * ch) / (2 * panel);
+            assert(sx >= (cw - ch) / 2 && sx < (cw + ch) / 2 && sy >= 0 && sy < ch);  // never the padding, never outside the square
+            assert(got == full[static_cast<std::size_t>(sy * w + sx)]);
+        }
+    }
+    assert(n >= inside && n <= inside + 2 * panel);
+    std::cout << "cover pixels " << n << " of " << panel * panel << "\n";
+}
+
 int main() {
     check_packing();
     check_plain_conversion();
@@ -155,5 +188,6 @@ int main() {
     check_roads_only_rules();
     check_filter_constants();
     check_visible_matches_full();
+    check_cover();
     std::cout << "yuv_rgb tests passed\n";
 }

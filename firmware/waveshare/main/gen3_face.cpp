@@ -1797,14 +1797,14 @@ struct MapScene {
     const Palette *palette = nullptr;
     mapnav::MapState state = mapnav::MapState::NoPhone;
     uint32_t child_count = 0;
-    lv_obj_t *first = nullptr, *canvas = nullptr, *clock = nullptr;
+    lv_obj_t *first = nullptr, *canvas = nullptr;
     std::uint32_t serial = 0;  // the picture the canvas shows
-    std::string clock_text;
 };
 MapScene map_scene;
 
-// Where the picture sits: centred on the panel (the phone composes the map for a round view). The video is 526 x 300, so the band
-// is 304 px tall and wider than the panel; the round glass cuts the corners.
+// Where the picture sits: centred on the panel. With the fill (nav_video.cpp, map_fill_glass) the picture is a panel x panel square
+// made from the centre of the phone's 526 x 300 map and the round glass shows all of it but the corners; without it, a band 304 px
+// tall and wider than the panel. Nav++ has no clock (owner, 2026-12-14): the map fills the glass, as Radar has none either.
 constexpr int map_stale_top = 392, map_stale_lh = 24;
 
 void map_point_canvas(lv_obj_t *canvas) {
@@ -1843,27 +1843,19 @@ void build_map_scene(const ApplicationSnapshot &s, g3::GuidanceView view, const 
         text(mapnav::headline(st), &gen3_l32, centre, 156, 40, p.primary);
         text(mapnav::subline(st), &gen3_l22, centre, 206, 28, p.secondary);
     }
-    map_scene.clock_text = gen3_clock_text(s);
-    map_scene.clock = text(map_scene.clock_text, &gen3_l30, centre, clock_top, clock_lh, p.primary);
     draw_footer(options, p);
     map_scene.child_count = lv_obj_get_child_cnt(scr);
     if (!map_scene.first && map_scene.child_count) map_scene.first = lv_obj_get_child(scr, 0);
     map_scene.built = true;
 }
 
-// Reuse the picture scene: only the clock and the canvas change. False when the scene must be rebuilt.
-bool map_apply(const ApplicationSnapshot &s, const Palette &p) {
+// Reuse the picture scene: only the canvas changes. False when the scene must be rebuilt.
+bool map_apply(const ApplicationSnapshot &, const Palette &p) {
     auto *scr = lv_scr_act();
     if (!map_scene.built || map_scene.palette != &p || map_scene.state != map_view.state || !map_scene.canvas ||
         !mapnav::shows_picture(map_view.state) || lv_obj_get_child_cnt(scr) != map_scene.child_count ||
         lv_obj_get_child(scr, 0) != map_scene.first)
         return false;
-    const auto clock = gen3_clock_text(s);
-    if (clock != map_scene.clock_text) {
-        map_scene.clock_text = clock;
-        lv_label_set_text(map_scene.clock, clock.c_str());
-        lv_obj_align(map_scene.clock, LV_ALIGN_TOP_MID, 0, clock_top + (clock_lh - gen3_l30.line_height) / 2);
-    }
     if (map_view.serial != map_scene.serial && map_view.pixels) {
         map_scene.serial = map_view.serial;
         map_point_canvas(map_scene.canvas);

@@ -85,6 +85,11 @@ Window win;
 portMUX_TYPE win_mux = portMUX_INITIALIZER_UNLOCKED;
 // The round panel the picture is centred on (gen3_face.cpp, map_point_canvas): only what its glass shows is converted.
 constexpr int panel_px = 466;
+// Nav++ fills the round glass (owner, 2026-12-14): the centred square of the phone's picture scaled to the panel, a panel x panel
+// buffer. false: the whole picture width as a band across the middle, unscaled. The phone draws 526 x 300
+// (docs/research/v1-v2-integration/6-app-source.md); the decoder returns it padded to whole macroblocks (528 x 304).
+constexpr bool map_fill_glass = true;
+constexpr int content_w = 526, content_h = 300;
 // A decoded picture is not converted while a newer access unit waits, unless the screen has had no new picture for this long:
 // the decoder catches up instead of spending about 50 ms on a picture that is replaced at once.
 constexpr std::uint64_t skip_convert_max_ms = 500;
@@ -200,10 +205,11 @@ void decoder_task(void *) {
     const bool known = resolution_of(dec, res);
     const std::size_t w = known ? static_cast<std::size_t>(res.width) : fallback_width,
                       h = known ? static_cast<std::size_t>(res.height) : fallback_height;
-    pic_capacity_px = w * h;
+    pic_capacity_px = map_fill_glass ? static_cast<std::size_t>(panel_px) * panel_px : w * h;
     bool buffers_ok = true;
     for (auto &p : pic) {
         p = static_cast<std::uint16_t *>(heap_caps_malloc(pic_capacity_px * sizeof(std::uint16_t), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+        if (p) std::memset(p, 0, pic_capacity_px * sizeof(std::uint16_t));  // the pixels outside the glass are never written
         buffers_ok = buffers_ok && p;
     }
     if (!buffers_ok) {
@@ -213,7 +219,8 @@ void decoder_task(void *) {
             p = nullptr;
         }
     } else {
-        ESP_LOGI(TAG, "picture buffers %ux%u x%d in PSRAM (%u KB)", unsigned(w), unsigned(h), pic_count, unsigned(pic_count * pic_capacity_px * 2 / 1024));
+        ESP_LOGI(TAG, "picture buffers %ux%u x%d in PSRAM (%u KB) fill_glass=%d", map_fill_glass ? unsigned(panel_px) : unsigned(w),
+                 map_fill_glass ? unsigned(panel_px) : unsigned(h), pic_count, unsigned(pic_count * pic_capacity_px * 2 / 1024), map_fill_glass ? 1 : 0);
     }
     if (!buffers_ok) {  // nothing to decode into: the task ends and start() reports the failure
         esp_h264_dec_close(dec);
@@ -294,7 +301,7 @@ void decoder_task(void *) {
             if (out.out_size > 0 && out.outbuf) {
                 esp_h264_resolution_t r{};
                 if (resolution_of(dec, r) && out.out_size >= static_cast<std::uint32_t>(r.width) * static_cast<std::uint32_t>(r.height) * 3 / 2) {
-                    if (static_cast<std::size_t>(r.width) * static_cast<std::size_t>(r.height) > pic_capacity_px) {
+                    if (!map_fill_glass && static_cast<std::size_t>(r.width) * static_cast<std::size_t>(r.height) > pic_capacity_px) {
                         ++n_size_fail;  // the phone changed its picture size: the buffers would need to be larger
                     } else if (uxQueueMessagesWaiting(queue) > 0 && now_ms() - last_decoded_ms.load() < skip_convert_max_ms) {
                         portENTER_CRITICAL(&win_mux);
@@ -303,8 +310,16 @@ void decoder_task(void *) {
                     } else {
                         const int back = slots.claim_back();  // never the newest picture, never the one the face holds
                         const std::int64_t tc0 = esp_timer_get_time();
-                        if (roads_only) mfd::yuv::i420_to_rgb565_visible<true>(out.outbuf, r.width, r.height, panel_px, pic[back]);
-                        else mfd::yuv::i420_to_rgb565_visible<false>(out.outbuf, r.width, r.height, panel_px, pic[back]);
+                        int pw = r.width, ph = r.height;
+                        if (map_fill_glass) {
+                            pw = ph = panel_px;
+                            if (roads_only) mfd::yuv::i420_to_rgb565_cover<true>(out.outbuf, r.width, r.height, content_w, content_h, panel_px, pic[back]);
+                            else mfd::yuv::i420_to_rgb565_cover<false>(out.outbuf, r.width, r.height, content_w, content_h, panel_px, pic[back]);
+                        } else if (roads_only) {
+                            mfd::yuv::i420_to_rgb565_visible<true>(out.outbuf, r.width, r.height, panel_px, pic[back]);
+                        } else {
+                            mfd::yuv::i420_to_rgb565_visible<false>(out.outbuf, r.width, r.height, panel_px, pic[back]);
+                        }
                         const auto conv_us = static_cast<std::uint64_t>(esp_timer_get_time() - tc0);
                         conv_us_sum += conv_us;
                         portENTER_CRITICAL(&win_mux);
@@ -314,7 +329,7 @@ void decoder_task(void *) {
                         ++timed;
                         const std::uint64_t at = now_ms();
                         last_decoded_ms.store(at);
-                        slots.publish(back, r.width, r.height, at);
+                        slots.publish(back, pw, ph, at);
                         ++n_decoded;
                     }
                 } else {
