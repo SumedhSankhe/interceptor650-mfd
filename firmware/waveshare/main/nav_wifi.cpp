@@ -267,6 +267,7 @@ void k1g_task(void *) {
     local.sin_addr.s_addr = htonl(INADDR_ANY);
     if (sock < 0 || bind(sock, reinterpret_cast<sockaddr *>(&local), sizeof local) != 0) {
         ESP_LOGE(TAG, "udp %u bind failed", unsigned(mfd::k1g::control_port));
+        if (sock >= 0) close(sock);
         k1g_handle.store(nullptr);
         vTaskDelete(nullptr);
         return;
@@ -279,6 +280,7 @@ void k1g_task(void *) {
     auto *buf = static_cast<std::uint8_t *>(heap_caps_malloc(1500, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
     if (!responder || !buf) {
         ESP_LOGE(TAG, "k1g buffers not allocated");
+        close(sock);
         k1g_handle.store(nullptr);
         vTaskDelete(nullptr);
         return;
@@ -325,6 +327,16 @@ void k1g_task(void *) {
             vTaskDelay(pdMS_TO_TICKS(100));
         }
         now = now_ms();
+#ifdef MFD_MAPNAV_VIDEO
+        {   // the decoder finished its warm-up after start() stopped waiting: the video starts now
+            std::uint64_t late_ms = 0;
+            if (navvideo::poll_late_start(late_ms)) {
+                char step[48];
+                std::snprintf(step, sizeof step, "decoder_late ready_ms=%llu", static_cast<unsigned long long>(late_ms));
+                log_start_step(step);
+            }
+        }
+#endif
         const auto st = source.get(now);
         const char *why = pending_reason.load();
         if (!why && st.session_up && !st.link_up) why = "silent";

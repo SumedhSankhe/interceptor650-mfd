@@ -28,6 +28,9 @@ struct Picture {
 bool start();
 // The RTP receiver task (UDP 5000, stack in internal RAM). Only after a successful start(); false (and nothing started) otherwise.
 bool start_receiver();
+// After a start() that gave up on the decoder warm-up: true once, when the decoder has finished late and the receiver was started now;
+// ready_ms is the time since start(). Call it periodically (the K1G task does). False otherwise.
+bool poll_late_start(std::uint64_t &ready_ms);
 
 void set_active(bool on);
 bool active();

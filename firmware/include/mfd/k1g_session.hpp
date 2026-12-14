@@ -70,8 +70,9 @@ public:
     static constexpr std::size_t max_peers = 4;
 
     // Handles every segment of one packet in order. `peer` identifies the sender (its IPv4 address) and `now_ms` is the receive time; they
-    // matter only for the session-key rate limit. The returned reference is valid until the next call.
-    const Outcome &handle(const std::uint8_t *data, std::size_t size, std::uint32_t peer = 0, std::uint64_t now_ms = 0) {
+    // matter only for the session-key rate limit (both are required: a caller that left them out would be limited for good after its first
+    // key). The limit is keyed by the sender's address, which a stranger could spoof to keep the phone limited: accepted for now. The returned reference is valid until the next call.
+    const Outcome &handle(const std::uint8_t *data, std::size_t size, std::uint32_t peer, std::uint64_t now_ms) {
         out_.clear();
         std::array<Segment, max_segments> segments{};
         const std::size_t count = decode(data, size, segments.data(), segments.size());

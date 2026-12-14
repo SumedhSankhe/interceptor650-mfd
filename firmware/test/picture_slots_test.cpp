@@ -104,10 +104,35 @@ void check_metadata_matches_the_buffer() {
     }
 }
 
-void check_a_busy_writer_makes_take_give_up_not_loop() {
+void check_retry_after_the_writer_cycled_back_to_the_first_buffer() {
     PictureSlots s;
     Snapshot snap;
+    const int a = decode(s, 100);
+    assert(s.take(snap) && snap.index == a);  // held = a
+    const int b = decode(s, 200);
+    assert(b != a);
+    // The face reads newest = b (held is still a). In the hook the writer publishes c, then b again (b is free: not newest after c, not
+    // held), so the face's first-read buffer was rewritten; its re-check fails and it retries to the newest picture.
+    int round = 0;
+    int c = -1, b_again = -1;
+    Snapshot got;
+    assert(s.take(got, [&] {
+        if (round++ == 0) {
+            c = decode(s, 300);
+            b_again = decode(s, 400);
+        }
+    }));
+    assert(c != b && b_again == b);
+    assert(got.index == b_again && got.serial == 4 && got.time_ms == 400);
+    assert(s.held() == got.index);
+    for (int k = 0; k < 6; ++k) assert(decode(s, 500 + k) != got.index);
+}
+
+void check_a_busy_writer_makes_take_give_up_not_loop() {
+    PictureSlots s;
+    Snapshot snap, first;
     decode(s, 100);
+    assert(s.take(first));  // the face holds this buffer
     unsigned calls = 0;
     // The writer publishes at every attempt: take() gives up after its bounded retries and says so.
     assert(!s.take(snap, [&] {
@@ -115,6 +140,7 @@ void check_a_busy_writer_makes_take_give_up_not_loop() {
         decode(s, 200 + calls);
     }));
     assert(calls == 8);
+    assert(s.held() == first.index);  // the buffer the canvas shows is still protected after the give-up
     assert(s.take(snap));  // the next call, with the writer quiet, succeeds
 }
 }  // namespace
@@ -126,6 +152,7 @@ int main() {
     check_take_just_updated();
     check_writer_finishes_between_the_two_front_loads();
     check_metadata_matches_the_buffer();
+    check_retry_after_the_writer_cycled_back_to_the_first_buffer();
     check_a_busy_writer_makes_take_give_up_not_loop();
     std::cout << "picture_slots tests passed\n";
 }

@@ -27,9 +27,12 @@ public:
     static constexpr int count = 3;
 
     // Writer. A buffer that is neither the newest nor the held one; with three buffers there is always one.
+    // The two sides are a store-then-load handshake (take: store held, load front; publish: store front, then claim_back: load held and front).
+    // Release/acquire does not order a store before a later load of another variable, so both sides could miss each other's store and the
+    // writer could claim the buffer take() returned. Every access of front_ and held_ on these paths is sequentially consistent, which does.
     int claim_back() const {
-        const int newest = front_.load(std::memory_order_acquire);
-        const int held = held_.load(std::memory_order_acquire);
+        const int newest = front_.load(std::memory_order_seq_cst);
+        const int held = held_.load(std::memory_order_seq_cst);
         int i = 0;
         while (i == newest || i == held) ++i;
         return i;
@@ -42,23 +45,25 @@ public:
         m.time_ms = time_ms;
         m.width = width;
         m.height = height;
-        front_.store(index, std::memory_order_release);
+        front_.store(index, std::memory_order_seq_cst);
     }
 
     // Reader. False when no picture has been published. `between` runs after the newest buffer was read and before it is marked held; the
     // host test uses it to run the writer at that point (the default does nothing).
     template <class Between>
     bool take(Snapshot &out, Between &&between) {
+        const int previous = held_.load(std::memory_order_seq_cst);
         for (int attempt = 0; attempt < 8; ++attempt) {
-            const int f = front_.load(std::memory_order_acquire);
+            const int f = front_.load(std::memory_order_seq_cst);
             if (f < 0) return false;
             between();
-            held_.store(f, std::memory_order_release);
-            if (front_.load(std::memory_order_acquire) != f) continue;  // the writer published meanwhile: take the newer one
+            held_.store(f, std::memory_order_seq_cst);
+            if (front_.load(std::memory_order_seq_cst) != f) continue;  // the writer published meanwhile: take the newer one
             const Meta &m = meta_[f];
             out = Snapshot{f, m.serial, m.time_ms, m.width, m.height};
             return true;
         }
+        held_.store(previous, std::memory_order_seq_cst);  // giving up: the buffer the canvas still shows stays protected
         return false;  // the writer published eight times during one call: the caller tries again at the next tick
     }
     bool take(Snapshot &out) {

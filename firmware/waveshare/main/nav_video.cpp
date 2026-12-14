@@ -45,7 +45,10 @@ QueueHandle_t queue = nullptr;
 SemaphoreHandle_t warm_done = nullptr;
 // Task handles for the stack high-water readers. Cleared by the task itself before it deletes itself, so a reader never touches a freed task.
 std::atomic<TaskHandle_t> decoder_task_handle{nullptr}, receiver_task_handle{nullptr};
-std::atomic<bool> ready{false};  // start() finished with everything up: the receiver may run
+std::atomic<bool> ready{false};  // the decoder has warmed up and the picture buffers exist: the receiver may run (set by the decoder task)
+std::atomic<bool> late_pending{false};  // start() gave up waiting for the warm-up; a late finish still starts the receiver (poll_late_start)
+std::atomic<bool> receiver_started{false};
+std::uint64_t start_ms = 0;
 
 // Three picture buffers and their bookkeeping (mfd/picture_slots.hpp): the decoder writes one that is neither the newest picture nor the one
 // the face last took with latest(), which the canvas may be drawing; metadata belongs to the buffer slot. The face calls latest() in the LVGL
@@ -142,6 +145,7 @@ void decoder_task(void *) {
         vTaskDelete(nullptr);
         return;
     }
+    ready.store(true);  // before the semaphore: start() sees it, and a warm-up that finishes after start() gave up is picked up by poll_late_start()
     if (warm_done) xSemaphoreGive(warm_done);
 
     bool wait_idr = true;
@@ -290,21 +294,28 @@ bool start() {
     // 2026-12-13). Stack in internal RAM; its high-water mark is logged ("NAV stack") so it can be trimmed.
     if (xTaskCreatePinnedToCore(decoder_task, "h264", 12 * 1024, nullptr, 4, nullptr, 1) != pdPASS) return fail("decoder task not created");
     task_may_run = true;
+    start_ms = now_ms();
     // Returns after the decoder has taken its memory, so the caller can start the other tasks next.
-    if (xSemaphoreTake(warm_done, pdMS_TO_TICKS(3000)) != pdTRUE) return fail("decoder warm-up did not finish in 3 s");  // the task may still run: nothing is freed
+    if (xSemaphoreTake(warm_done, pdMS_TO_TICKS(3000)) != pdTRUE) {
+        // The task may still run: nothing is freed, and a late finish enables the video (poll_late_start). The wait is not extended, so
+        // the other tasks are not held up longer.
+        late_pending.store(true);
+        return fail("decoder warm-up did not finish in 3 s");
+    }
     if (!pic[0]) {  // the task ended itself (decoder open or buffers failed) after giving the semaphore
         vTaskDelay(pdMS_TO_TICKS(50));  // let it finish deleting itself
         task_may_run = false;
         return fail("decoder or picture buffers failed");
     }
-    ready.store(true);
-    return true;
+    return ready.load();
 }
 
 bool start_receiver() {
+    if (receiver_started.exchange(true)) return true;  // already running (a late start and the normal one cannot both create it)
     // Only after start() succeeded: queue, assembly buffer, pictures and the decoder task are all up.
     if (!ready.load() || !depack || !queue || !au_buffer || !pic[0]) {
         ESP_LOGE(TAG, "rtp receiver not started: video is not up");
+        receiver_started.store(false);
         return false;
     }
     // Priority 7 on core 0, beside the Wi-Fi task: it only receives, copies and queues. The stack is in internal RAM (docs/verification-imu.md:
@@ -313,9 +324,17 @@ bool start_receiver() {
         ESP_LOGE(TAG, "rtp task not created: internal RAM low (free %u, largest %u)",
                  static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)),
                  static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)));
+        receiver_started.store(false);
         return false;
     }
     return true;
+}
+
+bool poll_late_start(std::uint64_t &ready_ms) {
+    if (!late_pending.load() || !ready.load()) return false;
+    if (!late_pending.exchange(false)) return false;
+    ready_ms = now_ms() - start_ms;
+    return start_receiver();
 }
 
 void set_active(bool on) {
@@ -332,13 +351,20 @@ void set_active(bool on) {
 bool active() { return is_active.load(); }
 
 bool latest(Picture &out) {
+    static Picture last;  // the face's thread only: what the canvas was given last
     mfd::picture::Snapshot snap;
-    if (!ready.load() || !slots.take(snap) || snap.index < 0 || !pic[snap.index]) return false;  // marks the buffer held
+    if (!ready.load()) return false;
+    if (!slots.take(snap) || snap.index < 0 || !pic[snap.index]) {  // take() restores the held buffer when it gives up
+        if (!last.pixels) return false;
+        out = last;  // the canvas stays on its old buffer, which is still protected
+        return true;
+    }
     out.pixels = pic[snap.index];
     out.width = snap.width;
     out.height = snap.height;
     out.serial = snap.serial;
     out.decoded_ms = snap.time_ms;
+    last = out;
     return true;
 }
 

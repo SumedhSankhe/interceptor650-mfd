@@ -49,7 +49,7 @@ void check_public_key_reply() {
     for (std::size_t i = 0; i < 128; ++i) crypto.mod[i] = static_cast<std::uint8_t>(i + 1);
     k::Responder r(ssid, sizeof ssid - 1, crypto);
     const auto pk = request_pubkey();
-    const auto &o = r.handle(pk.data(), pk.size());
+    const auto &o = r.handle(pk.data(), pk.size(), 1, 0);
     assert(o.new_handshake && o.reply_count == 1 && !o.session_established);
     const auto bytes = reply_bytes(o.replies[0]);
     assert(k::envelope_valid(bytes.data(), bytes.size()));
@@ -66,10 +66,10 @@ void check_no_key_no_reply() {
     crypto.is_ready = false;
     k::Responder r(ssid, sizeof ssid - 1, crypto);
     const auto pk = request_pubkey();
-    const auto &o = r.handle(pk.data(), pk.size());
+    const auto &o = r.handle(pk.data(), pk.size(), 1, 0);
     assert(o.new_handshake && o.reply_count == 0 && o.pubkey_unanswered == 1);
     const auto key = session_key(ssid);
-    const auto &o2 = r.handle(key.data(), key.size());
+    const auto &o2 = r.handle(key.data(), key.size(), 1, 0);
     assert(o2.auth_failed && !o2.session_established && o2.reply_count == 1);
     assert(crypto.decrypts == 0);  // no key: nothing to decrypt with
 }
@@ -107,7 +107,7 @@ void check_heartbeat_acks_count() {
     k::Responder r(ssid, sizeof ssid - 1, crypto);
     const auto hb = mfd::nav::sim::build_heartbeat(80, 3);
     for (std::uint8_t i = 0; i < 3; ++i) {
-        const auto &o = r.handle(hb.data(), hb.size());
+        const auto &o = r.handle(hb.data(), hb.size(), 1, 0);
         assert(o.heartbeats == 1 && o.reply_count == 1 && o.replies[0].size == 17);
         assert(o.replies[0].bytes[16] == i && o.replies[0].bytes[1] == 0x11);  // the counter counts up
         assert(!o.new_handshake && !o.session_established);
@@ -119,17 +119,17 @@ void check_other_records_get_no_reply() {
     k::Responder r(ssid, sizeof ssid - 1, crypto);
     mfd::nav::sim::Tick t;
     const auto tick = mfd::nav::sim::build_tick(t);
-    assert(r.handle(tick.data(), tick.size()).reply_count == 0);
+    assert(r.handle(tick.data(), tick.size(), 1, 0).reply_count == 0);
     const auto clock = mfd::nav::sim::build_clock(10, 20, 30);
-    assert(r.handle(clock.data(), clock.size()).reply_count == 0);
+    assert(r.handle(clock.data(), clock.size(), 1, 0).reply_count == 0);
     const auto bare = mfd::nav::sim::build_bare();
-    assert(r.handle(bare.data(), bare.size()).reply_count == 0);
+    assert(r.handle(bare.data(), bare.size(), 1, 0).reply_count == 0);
     const Bytes junk = {1, 2, 3};
-    assert(r.handle(junk.data(), junk.size()).reply_count == 0);
+    assert(r.handle(junk.data(), junk.size(), 1, 0).reply_count == 0);
     // A call/music/joystick-looking record (type 05/21, 09/xx) is ignored.
     const Bytes p = {0x01};
     const auto call = mfd::nav::sim::pack({{0x05, 0x21, p.data(), p.size()}, {0x09, 0x01, p.data(), p.size()}}, 0);
-    const auto &o = r.handle(call.data(), call.size());
+    const auto &o = r.handle(call.data(), call.size(), 1, 0);
     assert(o.reply_count == 0 && !o.new_handshake);
 }
 
@@ -139,7 +139,7 @@ void check_burst_in_one_packet() {
     k::Responder r(ssid, sizeof ssid - 1, crypto);
     const Bytes b = {0xA2}, none;
     const auto both = mfd::nav::sim::pack({{0x06, 0x04, b.data(), b.size()}, {0x08, 0x04, none.data(), 0}}, 0);
-    const auto &o = r.handle(both.data(), both.size());
+    const auto &o = r.handle(both.data(), both.size(), 1, 0);
     assert(o.heartbeats == 1 && o.new_handshake && o.reply_count == 2);
     assert(o.replies[0].size == 17);
 }
@@ -170,9 +170,9 @@ void check_outcome_is_reset_between_packets() {
     FakeCrypto crypto;
     k::Responder r(ssid, sizeof ssid - 1, crypto);
     const auto pk = request_pubkey();
-    assert(r.handle(pk.data(), pk.size()).new_handshake);
+    assert(r.handle(pk.data(), pk.size(), 1, 0).new_handshake);
     const auto bare = mfd::nav::sim::build_bare();
-    const auto &o = r.handle(bare.data(), bare.size());
+    const auto &o = r.handle(bare.data(), bare.size(), 1, 0);
     assert(!o.new_handshake && o.reply_count == 0 && o.heartbeats == 0);
 }
 }  // namespace
