@@ -406,11 +406,11 @@ void health_task(void *) {
 }  // namespace
 
 void start_links() {
-    // Bluetooth first: its controller needs one 30 KB block of internal RAM (BLE_INIT "Malloc failed" otherwise), and the animation and the
+    // The decoder first (about 15 KB of internal RAM), then Bluetooth: its controller needs one 30 KB block of internal RAM (BLE_INIT "Malloc failed" otherwise), and the animation and the
     // other starts below use and fragment that RAM within milliseconds.
     ble_scan_start();
     start_wifi();
-    video_start();
+    video_start();  // the decoder takes its working memory here (video.cpp), after the radios' buffers and before the other tasks
     have_key = make_key();
     if (MFD_TASK_CREATE(k1g_task, "k1g", 8192, nullptr, 5, nullptr) != pdPASS) ESP_LOGE(TAG, "task k1g not created: internal RAM low (free %u, largest %u)", static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)), static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)));
     if (MFD_TASK_CREATE(rtp_task, "rtp", 6144, nullptr, 7, nullptr) != pdPASS) ESP_LOGE(TAG, "task rtp not created: internal RAM low (free %u, largest %u)", static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)), static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)));

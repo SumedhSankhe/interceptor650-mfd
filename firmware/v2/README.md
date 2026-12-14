@@ -128,6 +128,25 @@ are free and the lowest seen is 26 KB, with Wi-Fi, Bluetooth, the decoder, the d
   Not measured: the load with the phone streaming video (earlier runs put the decoder at 30% of a core), so the core assignment is unchanged:
   Wi-Fi and Bluetooth on core 0 (the defaults), the decoder pinned to core 1, the other tasks free.
 
+## Decoder warm-up
+
+The software decoder takes its working memory (15.4 KB of internal RAM and about 0.5 MB of PSRAM) when it first sees the stream's
+parameter sets. Left to the phone's first keyframe, that happened under traffic: with the phone already streaming at boot, free internal
+RAM fell to 4,996 B (board, 2026-12-13). `video_start()` now decodes one built-in access unit (`main/video_warmup.h`, written by
+`gen_warmup.py`: the phone's SPS and PPS, Baseline level 2.1, 528x304, CAVLC, and one flat intra picture) after Bluetooth and Wi-Fi have
+started and before the other tasks, and returns when it is done.
+
+- Order matters: with the warm-up before the radios it took 41 KB of internal RAM and `esp_wifi_init` failed (`ESP_ERR_NO_MEM`, 2 of 10
+  static receive buffers); after the radios it takes 15.4 KB. The Wi-Fi static receive buffers are internal RAM.
+- Measured on the board, 2026-12-13 (one iPhone, TripperDash++ App Store build): the phone's first keyframe after the warm-up changed free
+  internal RAM by 0 B (26,727 B before and after) and PSRAM by 1.7 KB; 96 pictures, 0 decode failures, 0 packets lost, decoder 57 to 68% busy,
+  lowest internal RAM since boot 9,092 B. Without the warm-up the same boot sequence lowest was 12,168 B with no phone and 4,996 B with the
+  phone streaming at boot.
+- If the phone's parameter sets change (another app version or encoder setting), the decoder reallocates at the first keyframe, as before.
+  Dump them with a temporary log of NAL types 7 and 8 and regenerate the header.
+- Not changed: the interrupt-watchdog panics in the I2C interrupt handler (3 in about 3.5 minutes on this board with the Bluetooth
+  controller running); the lowest free internal RAM is still far under 24,576 B.
+
 ## Status (2026-12-08 to 12-09, bench, one iPhone and the TripperDash++ App Store build)
 
 Verified on the board:
