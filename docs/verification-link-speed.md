@@ -9,7 +9,7 @@ Owner decision from the 2026-12-12 night ride (items 4 and 5 of the build list).
 
 ## Decision (owner)
 
-Three states, chosen from the engine and the RE app. Decision logic: `firmware/include/mfd/link_speed.hpp` (portable, host-tested by `firmware/test/link_speed_test.cpp`). NimBLE side: `firmware/waveshare/main/link_speed.cpp`, option `MFD_LINK_SPEED`, on in `live-alerts` only (off in `live`, like phone battery logging).
+Three states, chosen from the engine and the RE app. Decision logic: `firmware/include/mfd/link_speed.hpp` (portable, host-tested by `firmware/test/link_speed_test.cpp`). NimBLE side: `firmware/waveshare/main/link_speed.cpp`, option `MFD_LINK_SPEED`, on in `live` from the owner's decision of 2026-12-13 and in `live-alerts` (previously off in `live`, like phone battery logging).
 
 | State | Entered when | Request | Why these numbers |
 |---|---|---|---|

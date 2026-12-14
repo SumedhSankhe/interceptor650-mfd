@@ -1,6 +1,6 @@
 # Display rotation: verification record (ADR-021)
 
-Status: implemented behind `-DMFD_DISPLAY_ROTATION=ON` (default OFF). On in the `live-alerts` bench variant, off in `live`. Host-tested and built 2026-12-11; flashed and measured on the board 2026-12-12 (below; the earlier sections describe the first version and are kept as the record). Decision and alternatives: [ADR-021](adr/README.md#adr-021--display-rotation-for-the-tilted-mounting-one-combined-rotation-in-the-flush-path).
+Status: implemented behind `-DMFD_DISPLAY_ROTATION=ON` (default OFF). On in `live` from the owner's decision of 2026-12-13 (see ADR-021 for the gate items still open) and in the `live-alerts` bench variant. Host-tested and built 2026-12-11; flashed and measured on the board 2026-12-12 (below; the earlier sections describe the first version and are kept as the record). Decision and alternatives: [ADR-021](adr/README.md#adr-021--display-rotation-for-the-tilted-mounting-one-combined-rotation-in-the-flush-path).
 
 ## What was checked, and how
 
