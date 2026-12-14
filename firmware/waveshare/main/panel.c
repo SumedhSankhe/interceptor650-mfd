@@ -28,6 +28,7 @@ extern void obd_bench_start(void);
 
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "freertos/semphr.h"
 #include "driver/gpio.h"
 #include "driver/i2c.h"
 #include "driver/spi_master.h"
@@ -693,6 +694,21 @@ static void links_task(void *unused)
 }
 #endif
 
+#ifdef MFD_MAPNAV
+// The shared I2C driver reinstalled from core 1 (see app_main, MFD_MAPNAV only).
+static SemaphoreHandle_t i2c_c1_done;
+static esp_err_t i2c_c1_result;
+static void i2c_core1_install(void *arg)
+{
+    const i2c_config_t *cfg = (const i2c_config_t *)arg;
+    i2c_driver_delete(I2C_NUM_0);
+    i2c_param_config(I2C_NUM_0, cfg);
+    i2c_c1_result = i2c_driver_install(I2C_NUM_0, I2C_MODE_MASTER, 0, 0, ESP_INTR_FLAG_IRAM);
+    xSemaphoreGive(i2c_c1_done);
+    vTaskDelete(NULL);
+}
+#endif
+
 void app_main(void)
 {
 #ifdef MFD_SCANNER
@@ -796,21 +812,22 @@ void app_main(void)
     esp_err_t i2c_result = i2c_param_config(I2C_NUM_0, &shared_i2c);
     ESP_LOGI(TAG, "shared I2C 400 kHz: %s", esp_err_to_name(i2c_result));
 #ifdef MFD_MAPNAV
-    // HYPOTHESIS, not verified (core dump of live-nav aeaf466: the IDLE task in i2c_isr_handler_default, the driver object at 0x3c26f218, a
-    // cache-mapped external address): the vendor Touch_Init installs the legacy I2C driver with intr_alloc_flags 0, and then IDF allocates the
-    // driver object and its event queue with MALLOC_CAP_DEFAULT, which is allowed to land in PSRAM, and registers an interrupt that is not
-    // IRAM-safe. The driver is reinstalled here, before any task uses the bus, with ESP_INTR_FLAG_IRAM: IDF then allocates the object and the
-    // queue in internal RAM (i2c.c) and the interrupt keeps running with the cache off, which needs CONFIG_I2C_ISR_IRAM_SAFE
-    // (sdkconfig.mapnav.defaults). `live` is not changed. The probe lines tell what a default-capability allocation does on this board.
+    // The shared I2C driver (touch, RTC, IMU) is reinstalled from a task pinned to core 1, so its interrupt is allocated on core 1 (an
+    // interrupt is allocated on the core that installs it), IRAM-safe (ESP_INTR_FLAG_IRAM with CONFIG_I2C_ISR_IRAM_SAFE; IDF then also keeps
+    // the driver object and queue in internal RAM). Measured on the board, 2026-12-13 (docs/verification-live-nav-i2c-2026-12-13.md): with
+    // the interrupt on core 0, beside the Bluetooth controller, and the IMU sampler on core 1 at priority 6, live-nav took interrupt-watchdog
+    // resets (the Bluetooth controller task interrupted by the I2C handler, the #165 signature) within 0.5 to 3 minutes; with the interrupt on
+    // core 1 the same image ran 11.8 minutes clean. The vendor Touch_Init installed it on core 0 with flags 0. `live` is not changed.
     {
-        void *probe = heap_caps_calloc(1, 96, MALLOC_CAP_DEFAULT);
-        ESP_LOGI(TAG, "I2C probe: calloc(MALLOC_CAP_DEFAULT) external_ram=%d int_free=%u", probe ? (int)esp_ptr_external_ram(probe) : -1,
-                 (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
-        heap_caps_free(probe);
-        i2c_driver_delete(I2C_NUM_0);
-        i2c_param_config(I2C_NUM_0, &shared_i2c);
-        const esp_err_t again = i2c_driver_install(I2C_NUM_0, I2C_MODE_MASTER, 0, 0, ESP_INTR_FLAG_IRAM);
-        ESP_LOGI(TAG, "I2C driver reinstalled with the IRAM-safe interrupt: %s", esp_err_to_name(again));
+        static i2c_config_t cfg1;
+        cfg1 = shared_i2c;
+        i2c_c1_done = xSemaphoreCreateBinary();
+        if (i2c_c1_done && xTaskCreatePinnedToCore(i2c_core1_install, "i2c_c1", 3072, &cfg1, 10, NULL, 1) == pdPASS) {
+            xSemaphoreTake(i2c_c1_done, portMAX_DELAY);
+            ESP_LOGI(TAG, "I2C driver reinstalled on core 1, IRAM-safe interrupt: %s", esp_err_to_name(i2c_c1_result));
+        } else {
+            ESP_LOGE(TAG, "I2C core-1 reinstall not started; the driver stays as Touch_Init installed it");
+        }
     }
 #endif
 #if defined(MFD_IMU) && !MFD_IMU_DELAY_START

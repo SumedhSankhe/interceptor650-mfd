@@ -397,10 +397,11 @@ if(MFD_MAPNAV)
     target_sources(${COMPONENT_LIB} PRIVATE nav_wifi.cpp nav_feed.cpp nav_video.cpp load_log.cpp)
     # MFD_MAPNAV_VIDEO: the map video path. Without it (not set by any variant) the image runs the K1G session and Nav++'s text states only.
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_MAPNAV=1 MFD_MAPNAV_VIDEO=1)
-    # The IMU sampler's measured settings from the v2 prototype (imu_task.cpp), for this image only: the sampler on core 1 at priority 6
-    # (its stack stays in internal RAM), and a 100 ms I2C transfer timeout.
+    # The IMU sampler for this image only (imu_task.cpp): core 1 at priority 6, above the rotation workers and the decoder, its stack in
+    # internal RAM, and the 20 ms I2C transfer timeout of `live`. Stable only with the shared I2C interrupt on core 1 (panel.c); the v2
+    # prototype's 100 ms timeout was not needed (docs/verification-live-nav-i2c-2026-12-13.md).
     if(MFD_IMU)
-        target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_IMU_CORE=1 MFD_IMU_PRIORITY=6 MFD_IMU_I2C_TIMEOUT_MS=100)
+        target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_IMU_CORE=1 MFD_IMU_PRIORITY=6 MFD_IMU_I2C_TIMEOUT_MS=20)
     endif()
 endif()
 if(MFD_SD_CARD)
