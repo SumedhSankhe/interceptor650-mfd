@@ -5,6 +5,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "mfd/imu_log.hpp"
+#include "mfd/radar_state.hpp"
 
 extern "C" void imu_start(void); // after the shared I2C bus is configured (panel.c); starts the sampler
 
@@ -16,3 +17,13 @@ const mfd::imu::Probe &imu_probe_result(); // valid once imu_probe_state() is no
 using ImuRing = mfd::imu::SampleRing<256>;
 ImuRing *imu_ring(); // built only with MFD_IMU_LOG; PSRAM, null if it could not be allocated (the writer is then not started)
 #endif
+
+// The IMU radar (mfd/radar_state.hpp): the sampler feeds every sample it already reads (no extra I2C traffic) to a mfd::radar::Radar
+// that lives in PSRAM, and publishes a RadarView about every 50 ms through a seqlock. Any task may call these.
+// False when the radar is not running (no sensor, no PSRAM): `out` is then a view in state Missing.
+bool imu_radar_view(std::uint64_t now_ms, mfd::radar::RadarView &out);
+// The engine is running now (OBD RPM above 0 and fresh); the face's render calls it. Never called: peaks reset per boot.
+void imu_radar_set_engine(bool running);
+// Console command `tilt` (cts_bench.c): `tilt` prints the state, `tilt cal` calibrates from one still second (the bike upright and
+// still, the engine on or off), `tilt clear` forgets the stored value. Returns an esp_err_t.
+extern "C" int imu_tilt_command(const char *argument);

@@ -11,6 +11,9 @@
 LV_FONT_DECLARE(gen3_l16);
 LV_FONT_DECLARE(gen3_l32);
 #include "mfd/phone_alert.hpp"
+#include "mfd/radar_state.hpp"
+#include "radar_sim.hpp"
+#include <chrono>
 #include <cstdio>
 #include <string>
 #include <vector>
@@ -48,7 +51,9 @@ namespace {
 constexpr int size = 466;
 std::vector<lv_color_t> frame(size * size);
 
+unsigned long flushed_pixels = 0;  // pixels the last flushes covered (the radar's partial-update measurement)
 void flush(lv_disp_drv_t *drv, const lv_area_t *a, lv_color_t *px) {
+    flushed_pixels += unsigned(a->x2 - a->x1 + 1) * unsigned(a->y2 - a->y1 + 1);
     for (int y = a->y1; y <= a->y2; ++y)
         for (int x = a->x1; x <= a->x2; ++x) frame[y * size + x] = *px++;
     lv_disp_flush_ready(drv);
@@ -150,6 +155,7 @@ struct FaceSink {
     void on_removed(std::uint32_t uid, std::uint64_t at) { gen3_face_alert_removed(uid, at); }
     void on_link_lost(std::uint64_t at) { gen3_face_alert_link_lost(at); }
 };
+
 } // namespace
 
 int main() {
@@ -716,6 +722,160 @@ int main() {
             gen3_face_swipe(SwipeDirection::Up, t2);
             gen3_face_swipe(SwipeDirection::Left, t2 + 1000);
             shot("telemetry-paused-riding", light_on(t2 + 2000), t2 + 2000);
+        }
+    }
+
+
+    // IMU radar (owner decision 2026-12-13; docs/research/mfd-hmi-gen3.md "IMU radar"). Every motion below is a SYNTHETIC stream from
+    // firmware/test/radar_sim.hpp (a rigid body with a coordinated turn, the measured gyro bias and noise) put through the real chain
+    // (raw counts, axis rotation of MFD_DISPLAY_ROTATION_DEG, tilt calibration, fusion, peaks), not a measurement of a bike. Names:
+    // radar-<scene>. The wall time of each full draw and of one 100 ms tick (a partial update) is printed as RADAR_COST: x86 under
+    // Docker, not the board.
+    {
+        render_day = false;
+        std::uint64_t t = 4000000;
+        auto idle = [&]() {  // no route: nothing pulls the face off the radar
+            auto s = base(t);
+            s.navigation.state = NavState::Idle;
+            return s;
+        };
+        gen3_face_render(idle(), t, Gen3FaceOptions{});
+        for (int i = 0; i < 8 && gen3_face_mode() != gen3::Mode::SpeedRpm; ++i) gen3_face_swipe(SwipeDirection::Up, t += 100);
+        gen3_face_swipe(SwipeDirection::Left, t += 100);  // the sideways page of Speed and RPM
+        t += 1000;
+
+        struct Ride {
+            radar::Radar radar;
+            radar_sim::Body body;
+            std::int64_t us = 100000000;
+            std::uint32_t n = 0;
+            bool engine = true;
+            explicit Ride(bool calibrate) : radar(radar::Config{}, MFD_DISPLAY_ROTATION_DEG) {
+                if (calibrate) radar.start_calibration();
+            }
+            // Roll rate (deg/s, right positive), forward acceleration (g) and speed (m/s) held for `seconds`.
+            void run(double seconds, double roll, double long_g, double speed = 15, bool coordinated = true) {
+                const double dt = radar_sim::sample_period_us * 1e-6;
+                for (double x = 0; x < seconds; x += dt) {
+                    const auto s = body.step(dt, roll, 0, coordinated, 0, long_g, speed);
+                    radar.set_engine(engine, std::uint64_t(us / 1000));
+                    radar.on_sample(radar_sim::raw_sample(s, MFD_DISPLAY_ROTATION_DEG, us, ++n));
+                    us += radar_sim::sample_period_us;
+                }
+            }
+            radar::RadarView view() const { return radar.view(std::uint64_t(us / 1000)); }
+        };
+        using Clock = std::chrono::steady_clock;
+        auto micros = [](Clock::time_point a, Clock::time_point b) { return (long long)std::chrono::duration_cast<std::chrono::microseconds>(b - a).count(); };
+        // One radar scene: the full draw, then one more 100 ms of riding applied through the tick (a partial update).
+        auto radar_shot = [&](const char *name, Ride &ride, double next_roll, double next_long) {
+            auto view = ride.view();
+            gen3_face_set_radar(view);
+            const auto t0 = Clock::now();
+            gen3_face_render(idle(), t, Gen3FaceOptions{});
+            lv_obj_invalidate(lv_scr_act());
+            lv_refr_now(nullptr);
+            const auto t1 = Clock::now();
+            const unsigned conflicts = gen3_face_layout_conflicts();
+            save(name);
+            std::printf("%s mode=%u page=%u layout_conflicts=%u\n", name, unsigned(gen3_face_mode()), unsigned(gen3_face_page()), conflicts);
+            ride.run(0.1, next_roll, next_long);
+            gen3_face_set_radar(ride.view());
+            lv_disp_get_default()->driver->full_refresh = 0;  // a partial update, as on the board
+            flushed_pixels = 0;
+            const auto t2 = Clock::now();
+            const bool applied = gen3_face_radar_tick(t + 100);
+            lv_refr_now(nullptr);
+            const auto t3 = Clock::now();
+            lv_disp_get_default()->driver->full_refresh = 1;
+            std::printf("RADAR_COST %s full_draw_us=%lld tick_applied=%d tick_draw_us=%lld tick_pixels=%lu (%.1f%% of the screen)\n", name,
+                        micros(t0, t1), int(applied), micros(t2, t3), flushed_pixels, 100.0 * double(flushed_pixels) / (size * size));
+            // The frame now holds the tick's partial result over the full one; draw it whole again so later scenes start clean.
+            gen3_face_render(idle(), t, Gen3FaceOptions{});
+            lv_obj_invalidate(lv_scr_act());
+            lv_refr_now(nullptr);
+            t += 2000;
+        };
+
+        {   // The view before any sample: no IMU.
+            Ride none(false);
+            gen3_face_set_radar(none.view());
+            shot("radar-no-imu", idle(), t);
+            t += 1000;
+        }
+        {   // Straight and upright, calibrated: the dot at the middle, the peaks near zero.
+            Ride r(true);
+            r.run(0.9, 0, 0);       // the calibration stretch
+            r.run(8, 0, 0, 15, false);
+            radar_shot("radar-upright", r, 0, 0);
+        }
+        {   // A steady 30 degree right-hand corner, 1.8 s after rolling in: the trail from upright is still on screen.
+            Ride r(true);
+            r.run(0.9, 0, 0);
+            r.run(10, 0, 0, 15, false);
+            r.run(1.0, 30, 0);
+            r.run(1.8, 0, 0);
+            radar_shot("radar-lean-right-30", r, 0, 0);
+        }
+        {   // Hard braking past the threshold (0.8 of the 0.75 g ring is 0.6 g): the dot and the braking peak are the alert colour.
+            Ride r(true);
+            r.run(0.9, 0, 0);
+            r.run(8, 0, 0, 15, false);
+            r.run(1.0, 22, 0);  r.run(1.5, 0, 0);       // a ride so far: right 22
+            r.run(1.0, -22, 0); r.run(0.6, 0, 0);
+            r.run(1.0, -30, 0); r.run(1.0, 0, 0);       // and left 30
+            r.run(1.0, 30, 0);  r.run(3.0, 0, 0, 15, false);
+            r.run(1.2, 0, -0.72, 15, false);
+            radar_shot("radar-hard-braking", r, 0, -0.72);
+        }
+        {   // Acceleration out of a corner: 0.45 g with a few degrees of lean left.
+            Ride r(true);
+            r.run(0.9, 0, 0);
+            r.run(8, 0, 0, 15, false);
+            r.run(0.5, -14, 0);
+            r.run(1.2, 0, 0.45);
+            radar_shot("radar-acceleration", r, 0, 0.45);
+        }
+        Ride envelope(true);  // the long ride the next scenes share
+        {   // A full ride: leans both ways with braking and acceleration mixed in, so the envelope has a body.
+            Ride &r = envelope;
+            r.run(0.9, 0, 0);
+            r.run(8, 0, 0, 15, false);
+            const double w = 2 * 3.14159265358979 / 9.0, dt = 0.02;
+            for (double x = 0; x < 60; x += dt) r.run(dt, 31 * w * std::cos(w * x), 0.5 * std::sin(2.3 * w * x) - 0.08 * std::sin(0.7 * w * x));
+            r.run(1.5, -31 * w * std::cos(w * 60), 0);
+            radar_shot("radar-full-envelope", r, 0, 0);
+        }
+        {   // The same ride in the day palette.
+            render_day = true;
+            radar_shot("radar-day-palette", envelope, 0, 0);
+            render_day = false;
+        }
+        {   // A phone message over the radar: the takeover, as on Telemetry (the radar has no alert layout of its own).
+            gen3_face_alert_message(alerts::App::WhatsApp, "Alex Rider", 7000, t);
+            gen3_face_set_radar(envelope.view());
+            t += 500;
+            shot("radar-alert-message", idle(), t);
+            t += 8000;
+            gen3_face_set_radar(envelope.view());
+            shot("radar-after-alert", idle(), t);  // the alert has run out: the radar scene is rebuilt
+            t += 1000;
+        }
+        {   // Not calibrated: the radar works with no tilt correction and says so.
+            Ride r(false);
+            r.run(8, 0, 0, 15, false);
+            r.run(1.0, 18, 0);
+            r.run(1.5, 0, 0.2);
+            radar_shot("radar-uncalibrated", r, 0, 0);
+        }
+        {   // The data stops: the last view reads Stale after 500 ms.
+            Ride r(true);
+            r.run(0.9, 0, 0);
+            r.run(6, 0, 0, 15, false);
+            auto view = r.radar.view(std::uint64_t(r.us / 1000) + 2000);
+            gen3_face_set_radar(view);
+            shot("radar-stale", idle(), t);
+            t += 1000;
         }
     }
 

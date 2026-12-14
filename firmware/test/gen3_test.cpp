@@ -78,12 +78,45 @@ void test_mode_cycle() {
     // Other modes do not rotate and ignore horizontal swipes.
     nav.swipe(SwipeDirection::Up, 20000);
     assert(nav.mode() == Mode::SpeedRpm);
-    assert(!nav.swipe(SwipeDirection::Left, 21000) && !nav.swipe(SwipeDirection::Right, 21000));
+    // Speed and RPM does not page, but a sideways swipe takes it to the radar and back.
+    assert(nav.swipe(SwipeDirection::Left, 21000) && nav.mode() == Mode::Radar);
+    assert(nav.swipe(SwipeDirection::Right, 21000) && nav.mode() == Mode::SpeedRpm);
     assert(!nav.tick(90000) && nav.mode() == Mode::SpeedRpm);
     // Re-entering Telemetry starts on Health, rotating.
     nav.swipe(SwipeDirection::Down, 100000);
     assert(nav.mode() == Mode::Telemetry && nav.page() == Page::Health && !nav.paused());
     assert(nav.tick(100000 + dwell) && nav.page() == Page::Riding);
+}
+
+// Radar is the sideways page of Speed and RPM (owner, 2026-12-13), not a step of the vertical cycle.
+void test_radar_is_sideways() {
+    Navigator nav(0);
+    nav.swipe(SwipeDirection::Up, 0);
+    assert(nav.mode() == Mode::SpeedRpm);
+    assert(nav.swipe(SwipeDirection::Left, 1) && nav.mode() == Mode::Radar);
+    assert(nav.swipe(SwipeDirection::Right, 2) && nav.mode() == Mode::SpeedRpm);
+    assert(nav.swipe(SwipeDirection::Right, 3) && nav.mode() == Mode::Radar);  // either direction toggles
+    assert(!nav.paused() && nav.page_left_ms() == 0);
+    // Vertical from Radar goes where it would from Speed and RPM.
+    assert(nav.swipe(SwipeDirection::Up, 4) && nav.mode() == Mode::Hybrid);
+    nav.swipe(SwipeDirection::Down, 5);
+    nav.swipe(SwipeDirection::Left, 6);
+    assert(nav.mode() == Mode::Radar);
+    assert(nav.swipe(SwipeDirection::Down, 7) && nav.mode() == Mode::Telemetry && nav.page() == Page::Health);
+    // The vertical cycle never lands on it, in either direction, with or without codes.
+    for (bool codes_present : {false, true}) {
+        Navigator c(0);
+        c.set_conditions(codes(codes_present), 0);
+        for (int i = 0; i < 12; ++i) assert(c.swipe(SwipeDirection::Up, 0) && c.mode() != Mode::Radar);
+        for (int i = 0; i < 12; ++i) assert(c.swipe(SwipeDirection::Down, 0) && c.mode() != Mode::Radar);
+    }
+    // Horizontal swipes elsewhere still do nothing, and Telemetry still pages.
+    Navigator h(0);
+    h.swipe(SwipeDirection::Up, 0);
+    h.swipe(SwipeDirection::Up, 0);
+    assert(h.mode() == Mode::Hybrid && !h.swipe(SwipeDirection::Left, 1) && h.mode() == Mode::Hybrid);
+    Navigator t(0);
+    assert(t.swipe(SwipeDirection::Left, 1) && t.mode() == Mode::Telemetry && t.page() == Page::Riding);
 }
 
 void test_manual_paging() {
@@ -314,6 +347,7 @@ int main() {
     test_rotation();
     test_page_time_left();
     test_mode_cycle();
+    test_radar_is_sideways();
     test_manual_paging();
     test_engine_data_and_conditions();
     test_ride_time();

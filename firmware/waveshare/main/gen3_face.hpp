@@ -1,11 +1,12 @@
 #pragma once
 // The gen3 LVGL face (docs/research/mfd-hmi-gen3.md): Telemetry (Health, Riding, Tuning and Codes pages), Speed and RPM,
-// Hybrid, Navigation and the Codes mode. It owns the gen3 navigator, the ride timer and the voltage average.
+// the IMU radar, Hybrid, Navigation and the Codes mode. It owns the gen3 navigator, the ride timer and the voltage average.
 //
 // Called from the LVGL task only (the gesture callback and the render timer): there is no locking.
 #include "mfd/application.hpp"
 #include "mfd/gen3_navigator.hpp"
 #include "mfd/phone_alert.hpp"
+#include "mfd/radar_state.hpp"
 #include <cstdint>
 #include <string_view>
 
@@ -35,6 +36,12 @@ void gen3_face_alert_link_lost(std::uint64_t now_ms);
 // draws no badge. The face shows min(count, 9) and "9+" above that.
 void gen3_face_set_missed(unsigned count);
 #endif
+
+// The IMU radar (mfd/radar_state.hpp): give the face the latest view before each render, and call gen3_face_radar_tick() between
+// renders (the board: every 100 ms) so the dot and trail move at more than the render's rate. The tick changes nothing unless the
+// mode is Radar with its scene built and no phone alert on show, and returns whether it applied the view. LVGL task only.
+void gen3_face_set_radar(const mfd::radar::RadarView &view);
+bool gen3_face_radar_tick(std::uint64_t now_ms);
 
 mfd::gen3::Mode gen3_face_mode();
 mfd::gen3::Page gen3_face_page();

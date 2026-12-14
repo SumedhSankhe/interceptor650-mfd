@@ -12,6 +12,7 @@
 #include "mfd/gen3_text.hpp"
 #include "mfd/phone_alert.hpp"  // header only: the AlertView type is in the signatures below even when alerts are off
 #include "mfd/pod_navigation.hpp"
+#include "mfd/radar_state.hpp"
 #include "mfd/hmi.hpp"
 #include "lvgl.h"
 #include <algorithm>
@@ -26,6 +27,7 @@
 LV_FONT_DECLARE(gen3_l14);
 LV_FONT_DECLARE(gen3_l16);  // the missed-call badge count (digits and "+")
 LV_FONT_DECLARE(gen3_l19);
+LV_FONT_DECLARE(gen3_l22);  // the radar's status line: printable ASCII (the maintenance screen's size)
 LV_FONT_DECLARE(gen3_l23);
 LV_FONT_DECLARE(gen3_l28);  // phone alert sender names: printable ASCII, no custom glyph set needed
 LV_FONT_DECLARE(gen3_l30);
@@ -1029,6 +1031,322 @@ bool update_speed_scene(const ApplicationSnapshot &s, const status::LampView &la
 }
 #endif
 
+
+// ---- IMU radar (friction circle) ---------------------------------------------------------------------------------
+// Mode Radar (owner decision 2026-12-13; mfd/radar_state.hpp has the data, docs/research/mfd-hmi-gen3.md the design). Lean is the
+// horizontal axis, acceleration (up) and braking (down) the vertical. The rings are static objects; the envelope and the live
+// dot with its trail are two overlay objects drawn by callbacks, so a change redraws only the area it touches. The view comes from
+// gen3_face_set_radar() and is applied by gen3_face_radar_tick() as often as the caller likes (the board: every 100 ms while this
+// mode shows) and by every render. Ranges, rings and the red threshold are PLACEHOLDERS (mfd::radar::Config). Texts are
+// placeholders too (the owner will rework all labels).
+constexpr int radar_cx = centre, radar_cy = 248, radar_r = 120;
+constexpr int radar_num_lh = 30, radar_num_dy = 12;  // the peak numbers' line height, and the gap from the outer ring (the dot stops at the ring)
+constexpr int radar_top_top = radar_cy - radar_r - radar_num_dy - radar_num_lh;  // above the top of the rings
+constexpr int radar_bottom_top = radar_cy + radar_r + radar_num_dy;
+constexpr int radar_side_dx = radar_r + 46;       // the side numbers' centre, from the middle
+constexpr int radar_status_top = 408, radar_status_lh = 22;  // clear of the bottom number (ends 407) and the bench label (starts 430)
+constexpr int radar_dot_r = 9, radar_trail_w = 5, radar_env_w = 2;
+
+mfd::radar::RadarView radar_view;  // the latest view given by gen3_face_set_radar()
+const mfd::radar::Config radar_cfg{};
+
+struct RadarScene {
+    bool built = false;
+    const Palette *palette = nullptr;
+    unsigned missed = 0;
+    uint32_t child_count = 0;
+    lv_obj_t *first = nullptr, *envelope = nullptr, *live = nullptr, *top = nullptr, *bottom = nullptr, *left = nullptr, *right = nullptr,
+             *status = nullptr, *clock = nullptr, *footer = nullptr, *badge_label = nullptr;
+    mfd::radar::RadarView drawn;  // what the overlays last drew
+    std::string top_text, bottom_text, left_text, right_text, status_text, clock_text;
+    unsigned top_color = 0, bottom_color = 0, left_color = 0, right_color = 0;
+    unsigned draws = 0;           // callbacks run (host render counts)
+};
+RadarScene radar_scene;
+
+struct Px {
+    int x, y;
+};
+
+// Panel pixel of a position on the friction circle, kept within the outer ring (a dot past the range sits on it, clear of the numbers).
+Px radar_px(float lean_deg, float long_g) {
+    float x = lean_deg / radar_cfg.lean_full_deg, y = long_g / radar_cfg.accel_full_g;
+    const float r = std::sqrt(x * x + y * y);
+    if (r > 1.0f) {
+        x /= r;
+        y /= r;
+    }
+    return {int(std::lround(radar_cx + x * radar_r)), int(std::lround(radar_cy - y * radar_r))};
+}
+
+float radar_fraction(float lean_deg, float long_g) {
+    const float x = lean_deg / radar_cfg.lean_full_deg, y = long_g / radar_cfg.accel_full_g;
+    return std::sqrt(x * x + y * y);
+}
+
+// The envelope's point for a bin: its direction (the bin's middle, clockwise from straight up) and the stored radius. The 36 bins
+// are 10 degrees wide, so the sine and cosine of a bin's middle (5, 15 ... 355 degrees) come from nine values (5 to 85 degrees,
+// thousandths) by symmetry: no trigonometry in the draw, and no sine or cosine function in the image for it.
+Px radar_env_px(unsigned bin, unsigned q) {
+    static constexpr int16_t sin5[9] = {87, 259, 423, 574, 707, 819, 906, 966, 996};  // sin(5 + 10 j degrees) * 1000
+    static_assert(mfd::radar::envelope_bins == 36, "the sine table is for 10 degree bins");
+    const unsigned quadrant = bin / 9, j = bin % 9;
+    const int lo = sin5[j], hi = sin5[8 - j];  // sine and cosine of the angle inside its quadrant
+    int sine, cosine;                          // thousandths, for the angle measured clockwise from straight up
+    switch (quadrant) {
+    case 0: sine = lo, cosine = hi; break;
+    case 1: sine = hi, cosine = -lo; break;
+    case 2: sine = -lo, cosine = -hi; break;
+    default: sine = -hi, cosine = lo; break;
+    }
+    const int r = std::min<int>(q, 255) * radar_r / 255;
+    return {radar_cx + (r * sine + (sine < 0 ? -500 : 500)) / 1000, radar_cy - (r * cosine + (cosine < 0 ? -500 : 500)) / 1000};
+}
+
+lv_area_t radar_live_box(const mfd::radar::RadarView &v) {
+    if (v.state != mfd::radar::ViewState::Ok || !v.dot_valid) return lv_area_t{1, 1, 0, 0};  // empty
+    Px d = radar_px(v.lean_deg, v.long_g);
+    int x1 = d.x, y1 = d.y, x2 = d.x, y2 = d.y;
+    for (unsigned i = 0; i < v.trail_count; ++i) {
+        const Px t = radar_px(v.trail[i].lean_cdeg / 100.0f, v.trail[i].long_mg / 1000.0f);
+        x1 = std::min(x1, t.x), x2 = std::max(x2, t.x), y1 = std::min(y1, t.y), y2 = std::max(y2, t.y);
+    }
+    const int pad = radar_dot_r + 3;
+    return lv_area_t{lv_coord_t(x1 - pad), lv_coord_t(y1 - pad), lv_coord_t(x2 + pad), lv_coord_t(y2 + pad)};
+}
+
+bool radar_box_empty(const lv_area_t &a) { return a.x1 > a.x2 || a.y1 > a.y2; }
+
+void radar_unite(lv_area_t &into, const lv_area_t &a) {
+    if (radar_box_empty(a)) return;
+    if (radar_box_empty(into)) { into = a; return; }
+    into.x1 = std::min(into.x1, a.x1), into.y1 = std::min(into.y1, a.y1), into.x2 = std::max(into.x2, a.x2), into.y2 = std::max(into.y2, a.y2);
+}
+
+void radar_env_draw(lv_event_t *e) {
+    auto *ctx = lv_event_get_draw_ctx(e);
+    ++radar_scene.draws;
+    const Palette &p = *radar_scene.palette;
+    const auto &env = radar_scene.drawn.envelope;
+    lv_draw_line_dsc_t line_dsc;
+    lv_draw_line_dsc_init(&line_dsc);
+    line_dsc.color = lv_color_hex(p.secondary);
+    line_dsc.width = radar_env_w;
+    line_dsc.round_start = line_dsc.round_end = 1;
+    lv_draw_rect_dsc_t dot;
+    lv_draw_rect_dsc_init(&dot);
+    dot.bg_color = lv_color_hex(p.secondary);
+    dot.radius = LV_RADIUS_CIRCLE;
+    for (unsigned b = 0; b < mfd::radar::envelope_bins; ++b) {
+        if (!env[b]) continue;
+        const Px a = radar_env_px(b, env[b]);
+        const unsigned nb = (b + 1) % mfd::radar::envelope_bins;
+        if (env[nb]) {
+            const Px c = radar_env_px(nb, env[nb]);
+            const lv_point_t pa{lv_coord_t(a.x), lv_coord_t(a.y)}, pc{lv_coord_t(c.x), lv_coord_t(c.y)};
+            lv_draw_line(ctx, &line_dsc, &pa, &pc);
+        }
+        const lv_area_t da{lv_coord_t(a.x - 2), lv_coord_t(a.y - 2), lv_coord_t(a.x + 2), lv_coord_t(a.y + 2)};
+        lv_draw_rect(ctx, &dot, &da);
+    }
+}
+
+unsigned radar_dot_color(const mfd::radar::RadarView &v, const Palette &p) {
+    return radar_fraction(v.lean_deg, v.long_g) >= radar_cfg.alert_fraction ? p.alert : p.accent;
+}
+
+void radar_live_draw(lv_event_t *e) {
+    auto *ctx = lv_event_get_draw_ctx(e);
+    ++radar_scene.draws;
+    const auto &v = radar_scene.drawn;
+    if (v.state != mfd::radar::ViewState::Ok || !v.dot_valid) return;
+    const Palette &p = *radar_scene.palette;
+    lv_draw_line_dsc_t line_dsc;
+    lv_draw_line_dsc_init(&line_dsc);
+    line_dsc.width = radar_trail_w;
+    line_dsc.round_start = line_dsc.round_end = 1;
+    // The trail fades from nearly the ground colour to the dot's: each segment's opacity grows with the position in the list.
+    Px prev{0, 0};
+    for (unsigned i = 0; i <= v.trail_count; ++i) {
+        const Px cur = i < v.trail_count ? radar_px(v.trail[i].lean_cdeg / 100.0f, v.trail[i].long_mg / 1000.0f) : radar_px(v.lean_deg, v.long_g);
+        if (i) {
+            const float age = float(i) / float(v.trail_count + 1);  // 0 oldest .. 1 newest
+            line_dsc.opa = lv_opa_t(24 + 200 * age * age);
+            line_dsc.color = lv_color_hex(p.accent);
+            const lv_point_t a{lv_coord_t(prev.x), lv_coord_t(prev.y)}, b{lv_coord_t(cur.x), lv_coord_t(cur.y)};
+            const lv_area_t box{lv_coord_t(std::min(a.x, b.x) - radar_trail_w), lv_coord_t(std::min(a.y, b.y) - radar_trail_w),
+                                lv_coord_t(std::max(a.x, b.x) + radar_trail_w), lv_coord_t(std::max(a.y, b.y) + radar_trail_w)};
+            if (_lv_area_is_on(&box, ctx->clip_area)) lv_draw_line(ctx, &line_dsc, &a, &b);
+        }
+        prev = cur;
+    }
+    const Px d = radar_px(v.lean_deg, v.long_g);
+    lv_draw_rect_dsc_t dot;
+    lv_draw_rect_dsc_init(&dot);
+    dot.bg_color = lv_color_hex(radar_dot_color(v, p));
+    dot.radius = LV_RADIUS_CIRCLE;
+    dot.border_color = lv_color_hex(p.ground);
+    dot.border_width = 2;
+    const lv_area_t da{lv_coord_t(d.x - radar_dot_r), lv_coord_t(d.y - radar_dot_r), lv_coord_t(d.x + radar_dot_r), lv_coord_t(d.y + radar_dot_r)};
+    lv_draw_rect(ctx, &dot, &da);
+}
+
+std::string radar_g_text(bool have, float g) {
+    if (!have) return "--";
+    char b[16];
+    std::snprintf(b, sizeof b, "%.2fg", double(g));
+    return b;
+}
+std::string radar_deg_text(bool have, float deg) {
+    if (!have) return "--";
+    char b[16];
+    std::snprintf(b, sizeof b, "%.0f\xC2\xB0", double(deg));
+    return b;
+}
+const char *radar_status_for(const mfd::radar::RadarView &v) {
+    using mfd::radar::ViewState;
+    if (v.state == ViewState::Missing) return "NO IMU";
+    if (v.state == ViewState::Stale) return "NO DATA";
+    if (!v.calibrated) return "UNCALIBRATED";
+    return "";
+}
+
+lv_obj_t *radar_overlay(lv_event_cb_t draw) {  // a full-screen object with a draw callback and nothing else
+    auto *o = lv_obj_create(lv_scr_act());
+    lv_obj_remove_style_all(o);
+    lv_obj_clear_flag(o, lv_obj_flag_t(LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE));
+    lv_obj_set_size(o, 466, 466);
+    lv_obj_set_pos(o, 0, 0);
+    lv_obj_add_event_cb(o, draw, LV_EVENT_DRAW_MAIN, nullptr);
+    return o;
+}
+
+void radar_set_text(lv_obj_t *label, std::string &held, const std::string &next) {
+    if (held == next) return;
+    held = next;
+    lv_label_set_text(label, held.c_str());
+}
+
+lv_obj_t *radar_ring(int r, int width, unsigned color) {
+    auto *o = lv_obj_create(lv_scr_act());
+    lv_obj_remove_style_all(o);
+    lv_obj_clear_flag(o, lv_obj_flag_t(LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE));
+    lv_obj_set_size(o, 2 * r, 2 * r);
+    lv_obj_set_pos(o, radar_cx - r, radar_cy - r);
+    lv_obj_set_style_radius(o, LV_RADIUS_CIRCLE, 0);
+    lv_obj_set_style_border_width(o, width, 0);
+    lv_obj_set_style_border_color(o, lv_color_hex(color), 0);
+    lv_obj_set_style_border_opa(o, LV_OPA_COVER, 0);
+    return o;
+}
+
+// The four peak numbers, their colours and the status line from a view: the text a view shows, kept apart so the build and the
+// update agree.
+struct RadarTexts {
+    std::string top, bottom, left, right, status;
+    unsigned top_color, bottom_color, left_color, right_color;
+};
+RadarTexts radar_texts(const mfd::radar::RadarView &v, const Palette &p) {
+    const bool have = v.state != mfd::radar::ViewState::Missing;
+    const auto &k = v.peaks;
+    const auto hot = [&](float value, float full) { return value / full >= radar_cfg.alert_fraction ? p.alert : p.primary; };
+    return {radar_g_text(have, k.accel_g), radar_g_text(have, k.brake_g), radar_deg_text(have, k.lean_left_deg),
+            radar_deg_text(have, k.lean_right_deg), radar_status_for(v),
+            hot(k.accel_g, radar_cfg.accel_full_g), hot(k.brake_g, radar_cfg.accel_full_g), hot(k.lean_left_deg, radar_cfg.lean_full_deg),
+            hot(k.lean_right_deg, radar_cfg.lean_full_deg)};
+}
+
+void radar_collect_texts() {
+    texts = {radar_scene.top, radar_scene.bottom, radar_scene.left, radar_scene.right, radar_scene.clock};
+    if (radar_scene.status) texts.push_back(radar_scene.status);
+    if (radar_scene.footer) texts.push_back(radar_scene.footer);
+    if (radar_scene.badge_label) texts.push_back(radar_scene.badge_label);
+}
+
+void build_radar_scene(const ApplicationSnapshot &s, const Palette &p, const Gen3FaceOptions &options) {
+    radar_scene = RadarScene{};
+    radar_scene.palette = &p;
+    radar_scene.drawn = radar_view;
+    // Static: the rings (outer to inner so the inner ones sit on top), the threshold ring, the two axes.
+    radar_scene.first = radar_ring(radar_r, 2, p.dim);
+    for (unsigned k = radar_cfg.ring_count - 1; k >= 1; --k) radar_ring(radar_r * int(k) / int(radar_cfg.ring_count), 2, p.off);
+    radar_ring(int(std::lround(radar_r * radar_cfg.alert_fraction)), 2, p.zone);
+    line(radar_cx - radar_r, radar_cy, radar_cx + radar_r, radar_cy, 2, p.off, false);
+    line(radar_cx, radar_cy - radar_r, radar_cx, radar_cy + radar_r, 2, p.off, false);
+    radar_scene.envelope = radar_overlay(radar_env_draw);
+    radar_scene.live = radar_overlay(radar_live_draw);
+
+    const auto t = radar_texts(radar_view, p);
+    radar_scene.top_text = t.top, radar_scene.bottom_text = t.bottom, radar_scene.left_text = t.left, radar_scene.right_text = t.right;
+    radar_scene.top_color = t.top_color, radar_scene.bottom_color = t.bottom_color, radar_scene.left_color = t.left_color,
+    radar_scene.right_color = t.right_color;
+    radar_scene.top = text(t.top, &gen3_l28, radar_cx, radar_top_top, radar_num_lh, t.top_color);
+    radar_scene.bottom = text(t.bottom, &gen3_l28, radar_cx, radar_bottom_top, radar_num_lh, t.bottom_color);
+    radar_scene.left = text(t.left, &gen3_l28, radar_cx - radar_side_dx, radar_cy - radar_num_lh / 2, radar_num_lh, t.left_color);
+    radar_scene.right = text(t.right, &gen3_l28, radar_cx + radar_side_dx, radar_cy - radar_num_lh / 2, radar_num_lh, t.right_color);
+    radar_scene.status_text = t.status;
+    radar_scene.status = text(t.status, &gen3_l22, radar_cx, radar_status_top, radar_status_lh, p.secondary);
+    radar_scene.clock_text = gen3_clock_text(s);
+    radar_scene.clock = text(radar_scene.clock_text, &gen3_l30, centre, clock_top, clock_lh, p.primary);
+#ifdef MFD_PHONE_ALERTS
+    radar_scene.missed = missed_calls;
+    const auto before_badge = texts.size();
+    draw_missed_badge(p);
+    if (texts.size() > before_badge) radar_scene.badge_label = texts.back();
+#endif
+    if (options.bench_label) radar_scene.footer = text(options.bench_label, &gen3_l14, centre, footer_top, footer_lh, p.secondary);
+    radar_scene.child_count = lv_obj_get_child_cnt(lv_scr_act());
+    radar_scene.built = true;
+    radar_collect_texts();
+}
+
+// Bring the overlays and the numbers up to `radar_view`, invalidating only what changed. False when the scene cannot be reused.
+bool radar_apply(const Palette &p) {
+    auto *scr = lv_scr_act();
+    if (!radar_scene.built || radar_scene.palette != &p || lv_obj_get_child_cnt(scr) != radar_scene.child_count ||
+        lv_obj_get_child(scr, 0) != radar_scene.first)
+        return false;
+    const auto &next = radar_view;
+    auto &was = radar_scene.drawn;
+    // Live layer: the dot and trail, old and new boxes together.
+    const bool live_changed = was.state != next.state || was.dot_valid != next.dot_valid || was.lean_deg != next.lean_deg ||
+                              was.long_g != next.long_g || was.trail_count != next.trail_count ||
+                              std::memcmp(was.trail.data(), next.trail.data(), sizeof(mfd::radar::Point) * next.trail_count) != 0;
+    lv_area_t live_area{1, 1, 0, 0};
+    if (live_changed) {
+        radar_unite(live_area, radar_live_box(was));
+        radar_unite(live_area, radar_live_box(next));
+    }
+    // Envelope layer: the changed bins with their neighbours.
+    lv_area_t env_area{1, 1, 0, 0};
+    for (unsigned b = 0; b < mfd::radar::envelope_bins; ++b) {
+        if (was.envelope[b] == next.envelope[b]) continue;
+        for (int d = -1; d <= 1; ++d) {
+            const unsigned k = (b + mfd::radar::envelope_bins + unsigned(d + int(mfd::radar::envelope_bins))) % mfd::radar::envelope_bins;
+            const std::uint8_t *const arrays[2] = {was.envelope.data(), next.envelope.data()};
+            for (const std::uint8_t *arr : arrays) {
+                const Px q = radar_env_px(k, arr[k]);
+                radar_unite(env_area, lv_area_t{lv_coord_t(q.x - 4), lv_coord_t(q.y - 4), lv_coord_t(q.x + 4), lv_coord_t(q.y + 4)});
+            }
+        }
+    }
+    was = next;
+    if (!radar_box_empty(env_area)) lv_obj_invalidate_area(radar_scene.envelope, &env_area);
+    if (!radar_box_empty(live_area)) lv_obj_invalidate_area(radar_scene.live, &live_area);
+    const auto t = radar_texts(next, p);
+    const auto put = [](lv_obj_t *label, std::string &held, const std::string &text_next, unsigned &held_color, unsigned color) {
+        if (held != text_next) { held = text_next; lv_label_set_text(label, held.c_str()); }
+        if (held_color != color) { held_color = color; lv_obj_set_style_text_color(label, lv_color_hex(color), 0); }
+    };
+    put(radar_scene.top, radar_scene.top_text, t.top, radar_scene.top_color, t.top_color);
+    put(radar_scene.bottom, radar_scene.bottom_text, t.bottom, radar_scene.bottom_color, t.bottom_color);
+    put(radar_scene.left, radar_scene.left_text, t.left, radar_scene.left_color, t.left_color);
+    put(radar_scene.right, radar_scene.right_text, t.right, radar_scene.right_color, t.right_color);
+    radar_set_text(radar_scene.status, radar_scene.status_text, t.status);
+    radar_collect_texts();
+    return true;
+}
+
 // ---- Navigation and Hybrid ---------------------------------------------------------------------------------------
 constexpr std::uint64_t extras_fresh_ms = 5000;     // extras older than this are not used (the app resends ~1.3 s)
 constexpr std::uint64_t warning_show_ms = 5000;     // PLACEHOLDER: how long a phone warning takes the bottom line
@@ -1413,12 +1731,14 @@ void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const 
         nav.jump_to(*go, now_ms);
     }
     const Palette &p = gen3_is_day(s) ? day : night;
+    if (nav.mode() != g3::Mode::Radar) radar_scene.built = false;  // another mode cleans the screen: the radar's objects are gone
 
     // A phone alert on show draws the whole screen by the plain path (the retained scenes are dropped and rebuilt when
     // it ends): it changes the layout of every mode, lasts a few seconds and is redrawn once a render.
 #ifdef MFD_PHONE_ALERTS
     if (const auto alert = phone_alert.view(now_ms)) {
         const bool call = alert->kind == alerts::Kind::Call;
+        radar_scene.built = false;  // the alert is drawn by the plain path on a cleaned screen
 #ifdef MFD_GEN3_RETAINED_SPEED
         scene.built = false;
 #endif
@@ -1454,6 +1774,7 @@ void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const 
             break;
         case g3::Mode::Hybrid: draw_hybrid(s, d, view, extras, lamp, p, &*alert); break;
         case g3::Mode::Telemetry:
+        case g3::Mode::Radar:  // the radar has no alert layout of its own: the takeover, as on Telemetry
         case g3::Mode::Codes:  // the status row (warning lamp, or the ECU chip) stays under the takeover
             draw_alert_takeover(*alert, p);
             draw_status_row(s, d, nav.mode() == g3::Mode::Telemetry ? nav.page() : g3::Page::Health, p);
@@ -1486,6 +1807,34 @@ void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const 
         draw_missed_badge(p);
 #endif
         draw_footer(options, p);
+        return;
+    }
+
+    if (nav.mode() == g3::Mode::Radar) {  // its own scene, updated in place (gen3_face_radar_tick draws between renders)
+#ifdef MFD_GEN3_RETAINED_SPEED
+        scene.built = false;
+#endif
+#ifdef MFD_GEN3_RETAINED_SCENES
+        scenes_valid = false;
+#endif
+        if (!radar_apply(p)) {
+            auto *scr = lv_scr_act();
+            lv_obj_clean(scr);
+            lv_obj_set_style_bg_color(scr, lv_color_hex(p.ground), 0);
+            lv_obj_set_style_bg_opa(scr, LV_OPA_COVER, 0);
+            build_radar_scene(s, p, options);
+        } else {
+            radar_set_text(radar_scene.clock, radar_scene.clock_text, gen3_clock_text(s));
+#ifdef MFD_PHONE_ALERTS
+            if (radar_scene.missed != missed_calls) {  // the badge appears or changes: rebuild
+                radar_scene.built = false;
+                lv_obj_clean(lv_scr_act());
+                lv_obj_set_style_bg_color(lv_scr_act(), lv_color_hex(p.ground), 0);
+                lv_obj_set_style_bg_opa(lv_scr_act(), LV_OPA_COVER, 0);
+                build_radar_scene(s, p, options);
+            }
+#endif
+        }
         return;
     }
 
@@ -1562,6 +1911,17 @@ void gen3_face_set_missed(unsigned count) { missed_calls = count; }
 
 void gen3_face_alert_link_lost(std::uint64_t now_ms) { phone_alert.on_link_lost(now_ms); }
 #endif
+
+void gen3_face_set_radar(const mfd::radar::RadarView &view) { radar_view = view; }
+
+bool gen3_face_radar_tick(std::uint64_t now_ms) {
+    (void)now_ms;
+    if (!navigator || navigator->mode() != g3::Mode::Radar || !radar_scene.built) return false;
+#ifdef MFD_PHONE_ALERTS
+    if (phone_alert.view(now_ms)) return false;  // an alert is on show: the render owns the screen
+#endif
+    return radar_apply(*radar_scene.palette);
+}
 
 bool gen3_face_swipe(g3::SwipeDirection direction, std::uint64_t now_ms) {
     return nav_at(now_ms).swipe(direction, now_ms);

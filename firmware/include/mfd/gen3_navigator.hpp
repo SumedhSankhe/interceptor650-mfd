@@ -3,13 +3,16 @@
 // (docs/research/mfd-hmi-gen3.md, owner decisions of 2026-12-03). Portable and deterministic: no I/O, no clock of
 // its own, no allocation. The caller supplies the monotonic time on every call.
 //
-// Modes and their cycle: Telemetry, SpeedRpm, Hybrid, Navigation, Codes, then back to Telemetry. Codes is in the
-// cycle only while trouble codes are present (Conditions::codes_present).
+// Modes and their vertical cycle: Telemetry, SpeedRpm, Hybrid, Navigation, Codes, then back to Telemetry. Codes is in the cycle
+// only while trouble codes are present (Conditions::codes_present). Radar (the IMU friction circle) is NOT in the vertical cycle:
+// it is the sideways page of Speed and RPM (owner, 2026-12-13): a Left or Right swipe on SpeedRpm goes to Radar and on Radar back
+// to SpeedRpm; a vertical swipe from Radar goes where one from SpeedRpm would (Up to Hybrid, Down to Telemetry).
 //
 // Gestures. SwipeDirection names the direction the finger travels across the glass.
 //   * Vertical swipes change mode: Up moves to the NEXT mode, Down to the PREVIOUS one (as gen2).
-//   * Horizontal swipes page the telemetry pages, only while the mode is Telemetry: Left moves to the NEXT page,
-//     Right to the PREVIOUS one, wrapping (Health, Riding, Tuning). In any other mode they do nothing.
+//   * Horizontal swipes page the telemetry pages while the mode is Telemetry: Left moves to the NEXT page,
+//     Right to the PREVIOUS one, wrapping (Health, Riding, Tuning). On SpeedRpm and Radar they switch between the two. In any
+//     other mode they do nothing.
 //   * Taps do nothing but advance time.
 //
 // Rotation. While the mode is Telemetry and rotation is not paused, the pages advance by one every `dwell_ms`
@@ -35,9 +38,9 @@
 
 namespace mfd::gen3 {
 
-enum class Mode : std::uint8_t { Telemetry, SpeedRpm, Hybrid, Navigation, Codes };
+enum class Mode : std::uint8_t { Telemetry, SpeedRpm, Radar, Hybrid, Navigation, Codes };
 enum class Page : std::uint8_t { Health, Riding, Tuning, Codes };
-inline constexpr unsigned mode_count = 5;
+inline constexpr unsigned mode_count = 6;
 inline constexpr unsigned page_count = 3;      // the pages always in the rotation
 inline constexpr unsigned max_page_count = 4;  // with the Codes page
 
@@ -105,6 +108,10 @@ public:
         }
         case SwipeDirection::Left:
         case SwipeDirection::Right:
+            if (mode_ == Mode::SpeedRpm || mode_ == Mode::Radar) {
+                enter(mode_ == Mode::SpeedRpm ? Mode::Radar : Mode::SpeedRpm);
+                break;
+            }
             if (mode_ != Mode::Telemetry) break;
             page_ = static_cast<Page>((static_cast<unsigned>(page_) + (direction == SwipeDirection::Left ? 1 : pages() - 1)) %
                                       pages());
@@ -134,10 +141,11 @@ private:
     unsigned pages() const { return conditions_.codes_present ? max_page_count : page_count; }
 
     Mode step_mode(int delta) const {
-        int index = static_cast<int>(mode_);
+        int index = static_cast<int>(mode_ == Mode::Radar ? Mode::SpeedRpm : mode_);  // Radar steps from Speed and RPM's place
         for (unsigned i = 0; i < mode_count; ++i) {
             index = (index + delta + static_cast<int>(mode_count)) % static_cast<int>(mode_count);
             const auto candidate = static_cast<Mode>(index);
+            if (candidate == Mode::Radar) continue;  // reached sideways only
             if (candidate != Mode::Codes || conditions_.codes_present) return candidate;
         }
         return mode_;

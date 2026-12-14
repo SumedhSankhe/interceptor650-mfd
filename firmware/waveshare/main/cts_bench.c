@@ -1203,6 +1203,13 @@ static esp_err_t command(char *line) {
     if (!strcmp(line, "crash") || !strcmp(line, "dump"))
         return coredump_test_command(line, argument);
 #endif
+#ifdef MFD_IMU
+    // IMU radar tilt calibration (imu_task.cpp): `tilt` shows it, `tilt cal` sets it from one still second, `tilt clear` forgets it.
+    if (!strcmp(line, "tilt")) {
+        extern int imu_tilt_command(const char *argument);
+        return imu_tilt_command(argument);
+    }
+#endif
 #line 1117
 #ifdef MFD_MAINTENANCE
     // Wi-Fi maintenance mode (#116): `maint` restarts into it; `maint pass <8-63 characters>` stores the access point

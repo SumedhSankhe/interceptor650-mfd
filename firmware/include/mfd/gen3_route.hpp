@@ -8,12 +8,12 @@
 // or when the link comes back after the Reconnecting grace has run out. NOT a start: the link returning inside the grace
 // (Reconnecting, then Live; including the render or two in which the link is back and the app has sent no frame yet, which
 // the Navigation model reports as Unavailable), the app moving to its next step, or a reroute (the app's Rerouting state sits
-// between two Live spells and does not end the route). On a start Telemetry, SpeedRpm and Codes go to Navigation; Navigation and Hybrid stay.
+// between two Live spells and does not end the route). On a start Telemetry, SpeedRpm, Radar and Codes go to Navigation; Navigation and Hybrid stay.
 //
 // Route end. Nothing switches.
 //
 // Pull-back. During a route, a step that has handed over from the cruise view to the turn arrow (CruiseGate::turn_shown:
-// about 1 mi or 60 s, placeholders) pulls a rider who is on Telemetry, SpeedRpm or Codes back to the last-used nav screen,
+// about 1 mi or 60 s, placeholders) pulls a rider who is on Telemetry, SpeedRpm, Radar or Codes back to the last-used nav screen,
 // once for that step. A step already inside that range when it arrives has no cruise phase and is pulled at once. A rider
 // who swipes away again during the same step stays there until the next step. Navigation and Hybrid are never pulled off.
 // The last-used nav screen is tracked per route: Navigation, unless the rider was on Hybrid when the route started, and

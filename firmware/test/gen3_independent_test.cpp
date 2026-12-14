@@ -246,7 +246,7 @@ void test_horizontal_paging() {
     assert(many.page() == Page::Tuning);  // (1 - 1001) mod 3 = -1000 mod 3 = 2
     assert(many.paused());
     // Left/Right in other modes do nothing and do not pause anything.
-    for (auto m : {Mode::SpeedRpm, Mode::Hybrid, Mode::Navigation}) {
+    for (auto m : {Mode::Hybrid, Mode::Navigation}) {  // Speed and RPM and Radar switch between each other (gen3_test)
         Navigator n(0);
         while (n.mode() != m) n.swipe(SwipeDirection::Up, 0);
         assert(!n.swipe(SwipeDirection::Left, 1) && !n.swipe(SwipeDirection::Right, 2));
@@ -364,6 +364,7 @@ void test_swipes_at_boundaries() {
     // Swipe return values: true for a page move, false for ignored horizontal swipes.
     Navigator r(0);
     r.swipe(SwipeDirection::Up, 0);
+    r.swipe(SwipeDirection::Up, 0);  // Hybrid: a horizontal swipe is ignored (on Speed and RPM it goes to the radar)
     assert(!r.swipe(SwipeDirection::Left, 0));
 }
 

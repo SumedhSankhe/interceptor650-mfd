@@ -1,7 +1,7 @@
 /*******************************************************************************
  * Size: 28 px
  * Bpp: 4
- * Opts: --font LiberationSans-Bold.ttf --size 28 --bpp 4 --format lvgl --symbols= !"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{|}~ --lv-include lvgl.h -o gen3_l28.c
+ * Opts: --font LiberationSans-Bold.ttf --size 28 --bpp 4 --format lvgl --symbols= !"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{|}~° --lv-include lvgl.h -o gen3_l28.c
  ******************************************************************************/
 
 #ifdef LV_LVGL_H_INCLUDE_SIMPLE
@@ -1235,7 +1235,15 @@ static LV_ATTRIBUTE_LARGE_CONST const uint8_t glyph_bitmap[] = {
     0x4a, 0xdf, 0xf6, 0xd3, 0x10, 0x6, 0x63, 0xa5,
     0x20, 0x1, 0x2c, 0xef, 0xef, 0x7c, 0xb8, 0x4,
     0x42, 0x1, 0xc4, 0x20, 0x14, 0xe7, 0xef, 0x72,
-    0xdc, 0xc4, 0x0, 0x4e, 0xa0
+    0xdc, 0xc4, 0x0, 0x4e, 0xa0,
+
+    /* U+00B0 "°" */
+    0x0, 0x36, 0xff, 0x40, 0x5, 0x32, 0x20, 0x17,
+    0xc0, 0x46, 0x9, 0xeb, 0x13, 0x8e, 0x6, 0x60,
+    0xa4, 0x2, 0x88, 0x78, 0x4, 0xa0, 0x42, 0x1e,
+    0x1, 0x28, 0x17, 0x3, 0x30, 0x12, 0x1, 0x51,
+    0x42, 0x7e, 0xc4, 0xe0, 0x2a, 0x48, 0x5, 0xf0,
+    0x0
 };
 
 
@@ -1339,7 +1347,8 @@ static const lv_font_fmt_txt_glyph_dsc_t glyph_dsc[] = {
     {.bitmap_index = 7666, .adv_w = 174, .box_w = 11, .box_h = 26, .ofs_x = 0, .ofs_y = -6},
     {.bitmap_index = 7751, .adv_w = 125, .box_w = 4, .box_h = 26, .ofs_x = 2, .ofs_y = -6},
     {.bitmap_index = 7760, .adv_w = 174, .box_w = 11, .box_h = 26, .ofs_x = 0, .ofs_y = -6},
-    {.bitmap_index = 7845, .adv_w = 262, .box_w = 15, .box_h = 4, .ofs_x = 1, .ofs_y = 7}
+    {.bitmap_index = 7845, .adv_w = 262, .box_w = 15, .box_h = 4, .ofs_x = 1, .ofs_y = 7},
+    {.bitmap_index = 7874, .adv_w = 179, .box_w = 9, .box_h = 9, .ofs_x = 1, .ofs_y = 11}
 };
 
 /*---------------------
@@ -1353,6 +1362,10 @@ static const lv_font_fmt_txt_cmap_t cmaps[] =
 {
     {
         .range_start = 32, .range_length = 95, .glyph_id_start = 1,
+        .unicode_list = NULL, .glyph_id_ofs_list = NULL, .list_length = 0, .type = LV_FONT_FMT_TXT_CMAP_FORMAT0_TINY
+    },
+    {
+        .range_start = 176, .range_length = 1, .glyph_id_start = 96,
         .unicode_list = NULL, .glyph_id_ofs_list = NULL, .list_length = 0, .type = LV_FONT_FMT_TXT_CMAP_FORMAT0_TINY
     }
 };
@@ -1378,7 +1391,7 @@ static lv_font_fmt_txt_dsc_t font_dsc = {
     .cmaps = cmaps,
     .kern_dsc = NULL,
     .kern_scale = 0,
-    .cmap_num = 1,
+    .cmap_num = 2,
     .bpp = 4,
     .kern_classes = 0,
     .bitmap_format = 1,

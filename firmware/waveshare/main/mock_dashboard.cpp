@@ -1,4 +1,7 @@
 #include "gen3_face.hpp"
+#ifdef MFD_IMU
+#include "imu_task.hpp"
+#endif
 #ifdef MFD_PHONE_ALERTS
 #include "ancs_alerts.h"
 #endif
@@ -280,6 +283,15 @@ void maintenance_press_event(lv_event_t *event) {
 }
 #endif
 
+#ifdef MFD_IMU
+// The newest radar view to the face (the sampler publishes about every 50 ms); a view in state Missing when there is none.
+void feed_radar() {
+    mfd::radar::RadarView view;
+    imu_radar_view(now_ms(),view);
+    gen3_face_set_radar(view);
+}
+#endif
+
 void render() {
 #ifdef MFD_LEGACY_FACES
 #ifdef MFD_VGATE_BENCH
@@ -310,7 +322,14 @@ void render() {
     }
     gen3_face_set_missed(ancs_alerts_missed_count());
 #endif
-    gen3_face_render(make_snapshot(),now_ms(),options);
+    const auto snapshot=make_snapshot();
+#ifdef MFD_IMU
+    // IMU radar: the engine state for the ride rule (imu_task.cpp) and the latest view for the face. No-ops until the sampler
+    // runs; the face then shows "no IMU" on its radar screen.
+    imu_radar_set_engine(snapshot.engine==EngineState::Running);
+    feed_radar();
+#endif
+    gen3_face_render(snapshot,now_ms(),options);
 #endif
 #ifdef MFD_ENDURANCE
     // Read back the actual LVGL labels after the new tree has replaced the previous view.
@@ -431,6 +450,15 @@ extern "C" void dashboard_start(void) {
     },500,nullptr);
 #else
     },1000,nullptr);
+#endif
+#ifdef MFD_IMU
+    // The radar's dot and trail move faster than the 1 s render: while the mode is Radar, a 100 ms tick gives the face the newest
+    // view and redraws only the area that changed (gen3_face_radar_tick). It does nothing on any other mode or under an alert.
+    lv_timer_create([](lv_timer_t *) {
+        if (gen3_face_mode()!=gen3::Mode::Radar) return;
+        feed_radar();
+        gen3_face_radar_tick(now_ms());
+    },100,nullptr);
 #endif
 }
 
