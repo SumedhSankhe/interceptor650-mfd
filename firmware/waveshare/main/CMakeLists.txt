@@ -377,9 +377,9 @@ if(MFD_MAPNAV)
     # Build-level plumbing for the TripperDash++ map navigation (#210, docs/research/v1-v2-integration/): the Wi-Fi settings
     # layer sdkconfig.mapnav.defaults and the espressif/esp_h264 dependency (main/idf_component.yml). No navigation code is
     # in the image yet, so this option adds no run-time behaviour; the compile definition is for the code that follows.
-    # The phone link is still hosted in pod_listen.c, so MFD_POD_LISTEN stays on until that is split out.
-    if(NOT MFD_OBD_PHONE OR NOT MFD_POD_LISTEN OR NOT MFD_MAINTENANCE)
-        message(FATAL_ERROR "MFD_MAPNAV is an addition to the live image (MFD_OBD_PHONE, MFD_POD_LISTEN, MFD_MAINTENANCE)")
+    # The phone link is hosted by phone_link.c, so the image runs without the Tripper-pod stand-in (MFD_POD_LISTEN off).
+    if(NOT MFD_OBD_PHONE OR NOT MFD_MAINTENANCE)
+        message(FATAL_ERROR "MFD_MAPNAV is an addition to the live image (MFD_OBD_PHONE, MFD_MAINTENANCE)")
     endif()
     # The lean Wi-Fi settings come from sdkconfig.maintenance.defaults (IRAM options off); the mapnav layer adds the rest.
     if(CONFIG_ESP_WIFI_IRAM_OPT OR CONFIG_ESP_WIFI_RX_IRAM_OPT OR CONFIG_ESP_PHY_IRAM_OPT
