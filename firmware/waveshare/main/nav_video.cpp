@@ -183,9 +183,16 @@ void decoder_task(void *) {
             esp_h264_dec_out_frame_t out{};
             in.raw_data.buffer = const_cast<std::uint8_t *>(video_warmup_au) + woff;
             in.raw_data.len = static_cast<std::uint32_t>(video_warmup_size - woff);
+            // Internal RAM around the decode call alone, with the low point inside it (a system-wide low: other tasks count too).
+            const std::size_t f0 = heap_caps_get_free_size(MALLOC_CAP_INTERNAL);
+            const bool mon = heap_caps_monitor_local_minimum_free_size_start() == ESP_OK;
             const esp_h264_err_t rc = esp_h264_dec_process(dec, &in, &out);
-            ESP_LOGI(TAG, "warm-up decode rc=%d consume=%u out=%u", static_cast<int>(rc), static_cast<unsigned>(in.consume),
-                     static_cast<unsigned>(out.out_size));
+            const std::size_t lmin = mon ? heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL) : 0;
+            if (mon) heap_caps_monitor_local_minimum_free_size_stop();
+            const std::size_t f1 = heap_caps_get_free_size(MALLOC_CAP_INTERNAL);
+            ESP_LOGI(TAG, "warm-up decode rc=%d consume=%u out=%u int_free_before=%u int_free_after=%u int_low_during=%u",
+                     static_cast<int>(rc), static_cast<unsigned>(in.consume), static_cast<unsigned>(out.out_size), unsigned(f0), unsigned(f1),
+                     unsigned(lmin));
             if (rc != ESP_H264_ERR_OK || in.consume == 0) break;
             woff += in.consume;
         }

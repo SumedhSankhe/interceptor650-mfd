@@ -73,6 +73,28 @@ extern void maint_screen_create(void);
 #ifdef MFD_IMU
 #include "imu_mem.h"
 void imu_start(void); // imu_task.cpp
+#ifdef MFD_MAPNAV
+#ifdef MFD_HEALTH_LOG
+void board_health_start(void);
+#endif
+// The tasks that start after the navigation (live-nav): run by the navigation start task once app_main has returned (nav_feed.h), or by
+// app_main itself when the navigation start timed out. Same order as the image without MFD_MAPNAV.
+static void nav_late_start(void)
+{
+#if defined(MFD_IMU) && MFD_IMU_DELAY_START
+    imu_start();
+#endif
+#if defined(MFD_RESOURCE_MONITOR) || defined(MFD_NVS_STRESS)
+    resource_monitor_start();
+#endif
+#ifdef MFD_HEAP_REFRESH_LOG
+    mfd_lvp_start();
+#endif
+#ifdef MFD_HEALTH_LOG
+    board_health_start();
+#endif
+}
+#endif
 void imu_start_maintenance(void); // imu_task.cpp: the sampler and the radar without the raw writer, for the maintenance page
 #endif
 #include "read_lcd_id_bsp.h"
@@ -1035,8 +1057,11 @@ void app_main(void)
         cts_bench_start();
         links_started_early = true;
     }
-    nav_start_links();
+    const bool late_by_nav = nav_start_links(nav_late_start);
 #endif
+#ifdef MFD_MAPNAV
+    if (!late_by_nav) nav_late_start();  // the navigation start timed out: start them here, as before
+#else
 #if defined(MFD_IMU) && MFD_IMU_DELAY_START
     // QMI8658 sampler (imu_task.cpp); never takes the LVGL lock, takes the bus lock per transfer. Started here, after
     // the startup animation and the parallel radio start, not before LVGL: the animation and the Bluetooth bring-up
@@ -1053,6 +1078,7 @@ void app_main(void)
 #ifdef MFD_HEALTH_LOG
     board_health_start();
 #endif
+#endif  // MFD_MAPNAV
 #ifdef MFD_WIFI_BENCH
 
     wifi_bench_start();

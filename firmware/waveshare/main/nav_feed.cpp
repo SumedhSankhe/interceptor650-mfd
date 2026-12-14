@@ -10,6 +10,7 @@
 #include <atomic>
 #include "esp_log.h"
 #include "esp_timer.h"
+#include "esp_heap_caps.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
@@ -60,14 +61,25 @@ constexpr int start_wait_ms = 15000;  // app_main waits at most this long for th
 StaticSemaphore_t mem_done_storage;  // static: a start that outlives the wait can still give it
 SemaphoreHandle_t mem_done = nullptr;
 std::atomic<const char *> pending_step{"not_started"};  // the step the start task is in, for the wait_timeout line
+// After its last step the start task also starts the tasks that follow the navigation (late_start, from app_main), once app_main has
+// returned: the main task's 12 KB stack, the start task's own 8 KB and those tasks' stacks (about 22 KB) were all held at once, the
+// boot's internal-RAM low (8 to 15 KB, 2026-12-14). 0 running, 1 finished in time (this task runs late_start), 2 app_main stopped waiting
+// (app_main runs it).
+std::atomic<int> handoff{0};
+void (*late_start_fn)(void) = nullptr;
+constexpr int main_gone_wait_ms = 3000;  // the main task normally ends within a few ms of the wait
 
 void begin_step(const char *step) { pending_step.store(step); }
 
 void nav_start_task(void *) {
     // Order, from the first-boot measurement of aeaf466 (the Wi-Fi had taken 60 KB and the decoder task could not get its stack):
     //  1. the decoder task is created PARKED, while internal RAM is whole (it only reserves its stack);
-    //  2. the access point, the RSA key and the K1G listener;   -> mem_done is given here: app_main goes on to start its tasks
-    //  3. the decoder is released to warm up (its working memory is taken after the radios), then the RTP receiver.
+    //  2. the access point, the RSA key and the K1G listener;
+    //  3. the decoder is released to warm up (its working memory is taken after the radios), then the RTP receiver;
+    //  4. mem_done is given: app_main goes on to start its tasks (the IMU sampler first).
+    // Step 3 is not free of internal RAM: the warm-up decode dips it by about 12 KB while it runs and the RTP task takes a 6 KB stack.
+    // With mem_done given before step 3 (until 2026-12-14) the IMU start (11.5 KB) ran during the warm-up and the two stacked into
+    // the boot's lowest internal RAM (14.2 KB); the decoder itself keeps no internal RAM after the warm-up.
     // If the access point does not start, the parked decoder is ended and the dash runs without navigation Wi-Fi.
     begin_step("nav_begin");
     navwifi::log_start_step("nav_begin");
@@ -84,9 +96,6 @@ void nav_start_task(void *) {
         navvideo::cancel();
     }
 #endif
-    // Wi-Fi, the RSA key and the K1G task have taken their internal RAM (or failed): the tasks that allocate after the animation may start.
-    // The decoder warm-up and the RTP receiver below take almost no internal RAM (the decoder works in PSRAM, nav_video.cpp).
-    xSemaphoreGive(mem_done);
 #ifdef MFD_MAPNAV_VIDEO
     if (wifi_ok && video) {
         begin_step("decoder_warmup");
@@ -102,13 +111,27 @@ void nav_start_task(void *) {
 #else
     (void)wifi_ok;
 #endif
+    // Every memory-taking step has run (or failed): the tasks that allocate after the animation may start.
+    xSemaphoreGive(mem_done);
     begin_step("done");
     navwifi::log_start_step("nav_done");  // its stack_hwm field is this task's margin
+    int expected = 0;
+    if (handoff.compare_exchange_strong(expected, 1) && late_start_fn) {
+        // app_main returns right after the wait; its task is deleted and the idle task frees its stack. Wait for that (bounded), then start.
+        int waited = 0;
+        while (xTaskGetHandle("main") != nullptr && waited < main_gone_wait_ms) {
+            vTaskDelay(pdMS_TO_TICKS(10));
+            waited += 10;
+        }
+        ESP_LOGI(TAG, "NAV start late_start main_gone=%d waited_ms=%d int_free=%u", xTaskGetHandle("main") == nullptr ? 1 : 0, waited,
+                 static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)));
+        late_start_fn();
+    }
     vTaskDelete(nullptr);
 }
 }  // namespace
 
-extern "C" void nav_start_links(void) {
+extern "C" bool nav_start_links(void (*late_start)(void)) {
     // Core 1, priority 1, stack 8 KB in internal RAM (freed when the sequence ends).
     //  - Core 1: the Bluetooth controller and host, the Wi-Fi tasks, lwIP and the K1G and RTP tasks are on core 0, so the sequence (the RSA key is
     //    CPU work of unmeasured length; "NAV start step=rsa_before" and "rsa_key" time it) does not compete with them for the core; the decoder
@@ -116,18 +139,22 @@ extern "C" void nav_start_links(void) {
     //  - Priority 1, above idle: the sequence gets the core ahead of the idle task, so it finishes as soon as the rotation workers and the decoder
     //    (priorities 5 and 4) leave room. The task watchdog watches both idle tasks (CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU0/1, 5 s) but only
     //    warns here (CONFIG_ESP_TASK_WDT_PANIC is not set); a key generation that starved idle for over 5 s would print a warning, not reset.
-    //  - app_main waits for the memory-taking part (Wi-Fi, RSA, K1G), at most 15 s, so that imu_start, the health log and the other tasks do not
-    //    allocate while Wi-Fi bring-up still does; the warm-up and RTP start continue in the task afterwards.
+    //  - app_main waits for the whole sequence (Wi-Fi, RSA, K1G, decoder warm-up, RTP receiver), at most 15 s, so that imu_start, the health log
+    //    and the other tasks do not allocate while those steps do; after a timeout the sequence goes on in its task.
     mem_done = xSemaphoreCreateBinaryStatic(&mem_done_storage);
+    late_start_fn = late_start;
     if (xTaskCreatePinnedToCore(nav_start_task, "navstart", 8192, nullptr, 1, nullptr, 1) != pdPASS) {
         ESP_LOGE(TAG, "NAV start step=task_failed: navigation start task not created; the dash runs without navigation Wi-Fi");
-        return;
+        return false;
     }
     const std::int64_t t0 = esp_timer_get_time();
     const bool done = xSemaphoreTake(mem_done, pdMS_TO_TICKS(start_wait_ms)) == pdTRUE;
     const long waited_ms = static_cast<long>((esp_timer_get_time() - t0) / 1000);
     if (done) ESP_LOGI(TAG, "NAV start step=wait_done wait_ms=%ld pending=%s", waited_ms, pending_step.load());
     else ESP_LOGE(TAG, "NAV start step=wait_timeout wait_ms=%ld pending=%s (the sequence continues in its task; the other tasks start now)", waited_ms, pending_step.load());
+    int expected = 0;
+    if (!done && handoff.compare_exchange_strong(expected, 2)) return false;  // still running: the caller starts the other tasks now
+    return late_start != nullptr;  // finished (or finished just after the timeout): the start task runs late_start
 }
 
 extern "C" void nav_feed_render(uint64_t now_ms) {

@@ -33,7 +33,14 @@
 #endif
 
 #define RING_SIZE (128 * 1024)
+// The writer's chunk is in PSRAM, which the SD host cannot read by DMA: each fwrite of it makes the SD driver allocate a temporary
+// DMA buffer in internal RAM as large as the write (sdmmc_write_sectors, halving only when that fails). In live-nav, with less
+// internal RAM, 8 KB writes took the DMA-capable low to 276 B during start-up (2026-12-14); 4 KB, one FATFS sector, halves it.
+#ifdef MFD_MAPNAV
+#define CHUNK 4096
+#else
 #define CHUNK 8192
+#endif
 #define DRAIN_MS 500
 #define SYNC_MS 2000
 #define LOG_DIR SD_MOUNT_POINT "/LOGS"

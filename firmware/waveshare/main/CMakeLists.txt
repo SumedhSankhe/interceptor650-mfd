@@ -403,6 +403,7 @@ if(MFD_MAPNAV)
     # The prebuilt H.264 decoder (libtinyh264.a) allocates all its working memory with heap_caps_malloc_prefer and heap_caps_calloc_prefer,
     # internal RAM first and PSRAM second (about 33 KB of internal RAM measured on the board, 2026-12-13). nav_video.cpp wraps the two
     # functions: for the decoder task only, PSRAM comes first; every other caller is passed through unchanged.
+    # (libtinyh264.a also references malloc, but measured on the board it makes no malloc call while decoding: not wrapped, 2026-12-14.)
     target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=heap_caps_malloc_prefer" "-Wl,--wrap=heap_caps_calloc_prefer")
     # The IMU sampler for this image only (imu_task.cpp): core 1 at priority 6, above the rotation workers and the decoder, its stack in
     # internal RAM, and the 20 ms I2C transfer timeout of `live`. Stable only with the shared I2C interrupt on core 1 (panel.c); the v2

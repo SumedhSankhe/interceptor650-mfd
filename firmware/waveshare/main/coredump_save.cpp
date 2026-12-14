@@ -225,6 +225,14 @@ void save_task(void *) {
 }  // namespace
 
 extern "C" void coredump_save_start(void) {
+#ifdef MFD_MAPNAV
+    // No task for a blank partition (run()'s first check, made here): its 6 KB stack was held for the 5 s start delay on every boot,
+    // across the boot's internal-RAM low (live-nav, 2026-12-14). A dump of any other content still gets the task and run() decides.
+    const esp_partition_t *part = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_COREDUMP, nullptr);
+    std::uint32_t first = 0;
+    if (part && esp_partition_read(part, 0, &first, sizeof first) == ESP_OK && first == 0xFFFFFFFFu)
+        return;
+#endif
     xTaskCreate(save_task, "cd_save", kStackBytes, nullptr, 1, nullptr);
 }
 
