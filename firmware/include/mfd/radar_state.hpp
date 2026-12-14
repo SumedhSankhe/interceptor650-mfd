@@ -228,6 +228,10 @@ public:
         r.gyr_housing = calib_.gyro_mean();
         r.acc_spread = calib_.acc_spread();
         r.gyr_spread = calib_.gyro_spread();
+        r.acc_std = calib_.acc_std();
+        r.gyr_std = calib_.gyro_std();
+        r.acc_block_spread = calib_.block_spread_acc();
+        r.gyr_block_spread = calib_.block_spread_gyro();
         if (calib_state_ == CalState::Done) {
             r.pitch_deg = tilt_.pitch_rad * rad_to_deg;
             r.roll_deg = tilt_.roll_rad * rad_to_deg;

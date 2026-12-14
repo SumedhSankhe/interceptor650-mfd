@@ -22,7 +22,7 @@ Recorded 2026-12-13 (Pacific) for the owner-approved radar mode. **Host tests, h
 | +X toward the USB port (6 o'clock in the bench pose), +Y toward 9 o'clock; right-handed with +Z out of the back | **Inferred** from the order the owner used (12, 3, 6, 9 o'clock at the top gave X-, Y-, X+, Y+); the log has no marks. Tested for consistency with that order, not against the board |
 | Rotation by `MFD_DISPLAY_ROTATION_DEG` (the port at 4 o'clock is 60 degrees anticlockwise of 6 o'clock; the picture turns clockwise by the same angle) | **Derived**: sensor to housing `forward = z`, `left = -x sin t + y cos t`, `up = -x cos t - y sin t`; the same constant, `display_rotation::rotation_deg` (no second copy); tested at 0, 30, 60, 90 and 135 degrees (determinant +1, the port at 4 o'clock at 60) |
 | Housing frame x forward, y left, z up | **Chosen** (right-handed, so angular rate maps like acceleration) |
-| Tilt calibration | **Computed**: one still second, pitch about y then roll about x, gravity onto +z |
+| Tilt calibration | **Computed**: 8 still seconds, pitch about y then roll about x, gravity onto +z |
 
 ## Host tests (real output)
 
@@ -97,10 +97,10 @@ The `live` image built from `3b6a520` (PR #206: no clock on the radar screen, ri
 
 ## Calibrating from the maintenance page, and the calibration log (2026-12-14; built, not yet run on the board)
 
-The console needs a laptop on the USB port, which a closed housing may not allow. The Wi-Fi maintenance page now has a **Tilt calibration** section: **Calibrate tilt** and **Forget calibration** buttons and a line saying what is stored. It is the same calibration as `tilt cal` (one still second, pitch and roll stored in NVS key `radar/tilt`), done through `imu_tilt_page_calibrate()` in `imu_task.cpp`.
+The console needs a laptop on the USB port, which a closed housing may not allow. The Wi-Fi maintenance page now has a **Tilt calibration** section: **Calibrate tilt** and **Forget calibration** buttons and a line saying what is stored. It is the same calibration as `tilt cal`: **8 still seconds** (888 samples; owner 2026-12-14, 5 to 10 s, so that engine off and engine on can be compared), pitch and roll stored in NVS key `radar/tilt`, done through `imu_tilt_page_calibrate()` in `imu_task.cpp`.
 
 1. Bike **upright and still** (centre stand or held vertical, not on the side stand). Enter maintenance as usual ([HANDOFF](HANDOFF.md#wi-fi-maintenance-handoff-116): with the adapter linked, speed 0, throttle at or below 16.5 %, hold 3 s; or `maint` on the console). Join `MFD-MAINT` from the phone and open `http://192.168.4.1`.
-2. Under **Tilt calibration** the line says `not calibrated` or `stored: pitch .. deg, roll .. deg`. Press **Calibrate tilt** and keep the bike still until the answer (about 2 s). It shows JSON: `result` (`ok`, `rejected`, `timeout` or `unavailable`), `pitch_deg`, `roll_deg`, `stored`, `logged`, `samples`, `mag_g` (about 1.0 when still), `acc_spread_g` and `gyr_spread_dps` (how still it was; a rejection is a spread above 0.03 g or 3 dps, or more than 30 degrees from upright).
+2. Under **Tilt calibration** the line says `not calibrated` or `stored: pitch .. deg, roll .. deg`. Press **Calibrate tilt** and keep the bike still until the answer (about 8 to 10 s). It shows JSON: `result` (`ok`, `rejected`, `timeout` or `unavailable`), `pitch_deg`, `roll_deg`, `stored`, `logged`, `samples`, `mag_g` (about 1.0 when still), `acc_spread_g` and `gyr_spread_dps` (raw largest minus smallest, so vibration shows in it). It is rejected when the **one-second block means** move by more than 0.02 g or 2 dps (the bike moved: engine vibration averages out inside a second and does not reject), or when gravity is more than 30 degrees from upright.
 3. The calibration is stored at once and is used from the next normal boot (the radar there reads it at start-up). Maintenance ends by itself after 180 s without page activity, or press **Restart into normal operation**.
 
 **The maintenance boot runs the sampler for this alone** (`imu_start_maintenance()`: the sensor and the radar, no raw writer task and no `.IMU` file, because the card belongs to the page there). Its extra internal RAM (a 4.6 KB task stack) in a boot that already runs Wi-Fi and the HTTP server is unmeasured: read `internal_min` on the page's status table before and after.
@@ -108,22 +108,25 @@ The console needs a laptop on the USB port, which a closed housing may not allow
 **The calibration log.** Every calibration attempt, from the page or the console, good or not, appends one line to `LOGTILT.TXT` in `/LOGS` on the card, and prints the same line on the console (in a normal boot that puts it in the ride log too). The name fits the page's log list, so it appears under **Ride logs** and downloads like a ride log ([log-download.md](log-download.md)); the page's **Clear all logs** deletes it with the rest, so download it first. One line, `key=value` fields:
 
 ```
-TILTCAL uptime_ms=.. app=<version> src=page|console result=ok|rejected|timeout|unavailable n=110 rot_deg=60 pitch_deg=.. roll_deg=.. stored=0|1 err=0 mag_g=..
+TILTCAL uptime_ms=.. app=<version> src=page|console result=ok|rejected|timeout|unavailable n=888 rot_deg=60 pitch_deg=.. roll_deg=.. stored=0|1 err=0 mag_g=..
   acc_sensor_g=x,y,z gyr_sensor_dps=x,y,z acc_housing_g=x,y,z gyr_housing_dps=x,y,z acc_spread_g=x,y,z gyr_spread_dps=x,y,z
+  acc_std_g=x,y,z gyr_std_dps=x,y,z acc_block_spread_g=x,y,z gyr_block_spread_dps=x,y,z
 ```
+
+**Engine off against engine on** (owner 2026-12-14): run the calibration twice, engine off and engine on, bike upright and still both times, and compare the two lines. `acc_std_g` and `gyr_std_dps` are the vibration (near constant with the engine off, larger with it on); `acc_block_spread_g` is how much the one-second means moved, which is what is judged (0.02 g and 2 dps are placeholders to set from these lines); the `acc_housing_g` of the two should agree to a fraction of a degree of pitch and roll. If the engine-on run is rejected or its angles differ by more than the vibration explains, the window or the thresholds change.
 
 (`acc_sensor_g` and `gyr_sensor_dps` are the means in the sensor's own axes, before any rotation; the `housing` ones are after the axis rotation by `rot_deg` and before the tilt; the spreads are largest minus smallest over the stretch.) With the bike upright, `acc_housing_g` should be close to `0,0,1` plus the housing's lean, and `acc_sensor_g` shows which sensor axes carry gravity, which is the measured check on the inferred X and Y axes. The format is host-tested (`radar_test`: `test_calibration_record`). If there is no card or no `/LOGS`, the answer says `logged:false`, the line is still on the console, and the calibration is still stored. Not tested on the board.
 
 ## How to run and test the tilt calibration over the console (procedure; not yet run on the board)
 
-The calibration reads one still second (110 samples) of the radar's own samples, rotates them into the housing frame and stores the housing's pitch and roll in NVS. It is a USB console command, so nothing on the face changes. Needs the `live` or `live-alerts` image from PR #204 or later (the image on `ota_2` since 2026-12-14 has it).
+The calibration reads 8 still seconds (888 samples) of the radar's own samples, rotates them into the housing frame and stores the housing's pitch and roll in NVS. It is a USB console command, so nothing on the face changes. Needs the `live` or `live-alerts` image from PR #204 or later (the image on `ota_2` since 2026-12-14 has it).
 
 **Set-up.** The board in its housing, or held in the housing's pose (screen facing you, upright, USB port at about 4 o'clock). For the bike: **upright and still**, on the centre stand or held vertical, **not on the side stand** (the stand's lean would become the zero). The engine may be on or off. Open the console with `python tools/cts/bench.py COM3` (it does not reset the board; use the port Windows shows for the board, and close any other program holding it). Type the commands below; the board's replies start with `TILT`. They also go to the SD card log.
 
 | Step | Type | Expect |
 |---|---|---|
 | 1. State | `tilt` | `TILT radar=1 in_use=0 stored=0 pitch_deg=0.00 roll_deg=0.00 nvs=ESP_ERR_NVS_NOT_FOUND` on a board that was never calibrated (`radar=0` means no PSRAM block or no sensor: stop) |
-| 2. Calibrate | `tilt cal`, then **keep it still for about 1.5 s** | `TILT cal=ok pitch_deg=<p> roll_deg=<r> stored=ESP_OK`. The angles are how far the housing leans back (pitch) and sideways (roll); a few degrees is expected, more than 30 is refused |
+| 2. Calibrate | `tilt cal`, then **keep it still for about 10 s** | `TILT cal=ok pitch_deg=<p> roll_deg=<r> stored=ESP_OK`. The angles are how far the housing leans back (pitch) and sideways (roll); a few degrees is expected, more than 30 is refused |
 | 3. Confirm | `tilt` | `in_use=1 stored=1` with the same angles |
 | 4. Survives a reboot | `restart`, then read the boot log | `imu: radar tilt from nvs valid=1 pitch_deg=<p> roll_deg=<r>` (without a stored value: `radar tilt not stored (...): uncalibrated`) |
 | 5. Forget | `tilt clear`, then `tilt` | `TILT clear=ESP_OK`, then `in_use=0 stored=0` |

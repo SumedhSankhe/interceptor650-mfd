@@ -761,10 +761,10 @@ static esp_err_t h_tilt_cal(httpd_req_t *req) {
     GUARD_POST(req);
     touch_activity();
     card_refresh(true); // the log file needs the card mounted; a missing card only means "logged":false
-    char body[360];
+    char body[420];
     xSemaphoreTake(card_lock, portMAX_DELAY);
     set_state("Calibrating tilt");
-    imu_tilt_page_calibrate(body, sizeof(body)); // about 1.5 s
+    imu_tilt_page_calibrate(body, sizeof(body)); // about 8 s
     set_state("Ready");
     xSemaphoreGive(card_lock);
     touch_activity();

@@ -357,7 +357,7 @@ using mfd::radar::Radar;
 // LOGTILT.TXT in /LOGS (owner 2026-12-14: results to a separate log to extract and decide firmware changes from). The name matches
 // the page's log list (mfd_log_name_valid), so the page lists and downloads it; "Clear all logs" deletes it with the rest.
 bool tilt_log_append(const CalReport &report, const char *source) {
-    char line[640];
+    char line[900];
     const int len = mfd::radar::format_cal_record(report, source, esp_app_get_description()->version,
                                                   static_cast<std::uint32_t>(esp_timer_get_time() / 1000), line, sizeof line);
     if (!len) return false;
@@ -384,8 +384,8 @@ esp_err_t tilt_nvs_write(const std::array<std::uint8_t, mfd::radar::tilt_blob_si
     return e;
 }
 
-// One calibration: ask the sampler for 110 still samples, wait up to 5 s, store the result in NVS when it is good, and record it
-// (console and LOGTILT.TXT) whatever the outcome. Blocks about 1.5 s; call from a task that may (the console, the HTTP server).
+// One calibration: ask the sampler for 888 still samples (8 s), wait up to 20 s, store the result in NVS when it is good, and record it
+// (console and LOGTILT.TXT) whatever the outcome. Blocks about 8 s; call from a task that may (the console, the HTTP server).
 CalReport tilt_calibrate(const char *source, bool &logged) {
     CalReport report;
     logged = false;
@@ -397,7 +397,7 @@ CalReport tilt_calibrate(const char *source, bool &logged) {
     radar_cal_state.store(static_cast<int>(Radar::CalState::Running));
     radar_cal_request.store(true);
     int state = static_cast<int>(Radar::CalState::Running);
-    for (int waited = 0; waited < 5000 && state == static_cast<int>(Radar::CalState::Running); waited += 50) {
+    for (int waited = 0; waited < 20000 && state == static_cast<int>(Radar::CalState::Running); waited += 50) {
         vTaskDelay(pdMS_TO_TICKS(50));
         state = radar_cal_state.load(std::memory_order_acquire);
     }

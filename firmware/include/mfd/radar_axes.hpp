@@ -138,15 +138,19 @@ inline Tilt decode_tilt(const std::uint8_t *b, std::size_t n) {
     return make_tilt(static_cast<float>(p) / 100.0f * deg_to_rad, static_cast<float>(r) / 100.0f * deg_to_rad);
 }
 
-// Collects a stationary stretch of housing-frame readings and turns it into a Tilt. The caller feeds every sample (housing
-// frame, before the tilt, gravity in g and angular rate in dps) for `needed` samples; the stretch is rejected if
-// the readings were not still: the spread of any accelerometer axis above max_spread_g, or any gyro axis above
-// max_gyro_dps between its smallest and largest value. The thresholds are PLACEHOLDERS to tune on the bike with the engine running.
+// Collects a stationary stretch of housing-frame readings and turns it into a Tilt. The caller feeds every sample (housing frame, before
+// the tilt, gravity in g and angular rate in dps) for `needed` samples (8 s at 110.8 sets/s; owner 2026-12-14: 5 to 10 s, to compare
+// engine off and engine on). Engine vibration is noise within a second and averages out, so the stretch is judged by its one-second
+// block means, not by its raw largest and smallest values: it is rejected when the block means of any accelerometer axis differ by more
+// than max_block_spread_g, or of any gyro axis by more than max_block_gyro_dps (the bike moved or was touched). The raw spread and the
+// standard deviation are kept for the record. All thresholds are PLACEHOLDERS to set from the calibration log.
 class TiltCalibrator {
 public:
-    static constexpr unsigned needed = 110;  // about 1 s at 110.8 sets/s
-    static constexpr float max_spread_g = 0.03f;
-    static constexpr float max_gyro_dps = 3.0f;
+    static constexpr unsigned block = 111;                 // about 1 s
+    static constexpr unsigned blocks = 8;
+    static constexpr unsigned needed = block * blocks;     // about 8 s
+    static constexpr float max_block_spread_g = 0.02f;
+    static constexpr float max_block_gyro_dps = 2.0f;
 
     void start() { *this = TiltCalibrator{}; active_ = true; }
     bool active() const { return active_; }
@@ -155,15 +159,29 @@ public:
     // Returns true when the stretch is complete; read result().
     bool add(const Vec3 &acc, const Vec3 &gyr) {
         if (!active_ || done_) return done_;
-        if (n_ == 0) lo_ = hi_ = acc;
+        if (n_ == 0) lo_ = hi_ = acc, glo_ = ghi_ = gyr;
         lo_ = {std::fmin(lo_.x, acc.x), std::fmin(lo_.y, acc.y), std::fmin(lo_.z, acc.z)};
         hi_ = {std::fmax(hi_.x, acc.x), std::fmax(hi_.y, acc.y), std::fmax(hi_.z, acc.z)};
-        sum_ = sum_ + acc;
-        gsum_ = gsum_ + gyr;
-        if (n_ == 0) glo_ = ghi_ = gyr;
         glo_ = {std::fmin(glo_.x, gyr.x), std::fmin(glo_.y, gyr.y), std::fmin(glo_.z, gyr.z)};
         ghi_ = {std::fmax(ghi_.x, gyr.x), std::fmax(ghi_.y, gyr.y), std::fmax(ghi_.z, gyr.z)};
-        if (++n_ >= needed) {
+        welford(acc, amean_, am2_);
+        welford(gyr, gmean_, gm2_);
+        bsum_ = bsum_ + acc;
+        gbsum_ = gbsum_ + gyr;
+        ++n_;
+        ++in_block_;
+        if (in_block_ == block) {  // one block done: its means, then the spread of the block means so far
+            const Vec3 bm = bsum_ * (1.0f / static_cast<float>(block)), gbm = gbsum_ * (1.0f / static_cast<float>(block));
+            if (blocks_done_ == 0) blo_ = bhi_ = bm, gblo_ = gbhi_ = gbm;
+            blo_ = {std::fmin(blo_.x, bm.x), std::fmin(blo_.y, bm.y), std::fmin(blo_.z, bm.z)};
+            bhi_ = {std::fmax(bhi_.x, bm.x), std::fmax(bhi_.y, bm.y), std::fmax(bhi_.z, bm.z)};
+            gblo_ = {std::fmin(gblo_.x, gbm.x), std::fmin(gblo_.y, gbm.y), std::fmin(gblo_.z, gbm.z)};
+            gbhi_ = {std::fmax(gbhi_.x, gbm.x), std::fmax(gbhi_.y, gbm.y), std::fmax(gbhi_.z, gbm.z)};
+            ++blocks_done_;
+            in_block_ = 0;
+            bsum_ = gbsum_ = Vec3{};
+        }
+        if (n_ >= needed) {
             active_ = false;
             done_ = true;
         }
@@ -171,27 +189,43 @@ public:
     }
 
     bool done() const { return done_; }
-    // Valid only when the stretch was complete and still.
+    // Valid only when the stretch was complete and still (block means within the thresholds) and gravity is within 30 degrees of up.
     Tilt result() const {
         if (!done_) return {};
-        const float inv = 1.0f / static_cast<float>(n_);
-        const Vec3 mean = sum_ * inv;
-        if (hi_.x - lo_.x > max_spread_g || hi_.y - lo_.y > max_spread_g || hi_.z - lo_.z > max_spread_g) return {};
-        // The mean rate itself is the sensor's bias (about 1 dps measured, so it is not judged); only the spread counts.
-        if (ghi_.x - glo_.x > max_gyro_dps || ghi_.y - glo_.y > max_gyro_dps || ghi_.z - glo_.z > max_gyro_dps) return {};
-        return tilt_from_gravity(mean);
+        if (block_spread_acc().x > max_block_spread_g || block_spread_acc().y > max_block_spread_g || block_spread_acc().z > max_block_spread_g) return {};
+        // The mean rate itself is the sensor's bias (about 1 dps measured, so it is not judged); only how it moved between blocks counts.
+        if (block_spread_gyro().x > max_block_gyro_dps || block_spread_gyro().y > max_block_gyro_dps || block_spread_gyro().z > max_block_gyro_dps) return {};
+        return tilt_from_gravity(acc_mean());
     }
     // What the stretch looked like, for the calibration record (mfd/radar_calibration.hpp). Zero until done.
-    Vec3 acc_mean() const { return done_ ? sum_ * (1.0f / static_cast<float>(n_)) : Vec3{}; }
-    Vec3 acc_spread() const { return done_ ? hi_ - lo_ : Vec3{}; }
+    Vec3 acc_mean() const { return done_ ? amean_ : Vec3{}; }
+    Vec3 acc_spread() const { return done_ ? hi_ - lo_ : Vec3{}; }          // raw largest minus smallest
     Vec3 gyro_spread() const { return done_ ? ghi_ - glo_ : Vec3{}; }
+    Vec3 acc_std() const { return done_ ? stddev(am2_) : Vec3{}; }
+    Vec3 gyro_std() const { return done_ ? stddev(gm2_) : Vec3{}; }
+    Vec3 block_spread_acc() const { return done_ ? bhi_ - blo_ : Vec3{}; }   // largest minus smallest one-second mean
+    Vec3 block_spread_gyro() const { return done_ ? gbhi_ - gblo_ : Vec3{}; }
     // The gyro mean of the stretch: the bias, for a caller that wants to seed its filter. Zero until done.
-    Vec3 gyro_mean() const { return done_ ? gsum_ * (1.0f / static_cast<float>(n_)) : Vec3{}; }
+    Vec3 gyro_mean() const { return done_ ? gmean_ : Vec3{}; }
 
 private:
+    // Welford's running mean and sum of squared deviations, per axis (float is enough for 886 samples and does not lose the small
+    // variance of a still accelerometer next to a mean of 1 g).
+    void welford(const Vec3 &v, Vec3 &mean, Vec3 &m2) const {
+        const float k = static_cast<float>(n_ + 1);
+        const Vec3 d = v - mean;
+        mean = mean + d * (1.0f / k);
+        const Vec3 d2 = v - mean;
+        m2 = {m2.x + d.x * d2.x, m2.y + d.y * d2.y, m2.z + d.z * d2.z};
+    }
+    Vec3 stddev(const Vec3 &m2) const {
+        const float inv = n_ > 1 ? 1.0f / static_cast<float>(n_ - 1) : 0.0f;
+        return {std::sqrt(m2.x * inv), std::sqrt(m2.y * inv), std::sqrt(m2.z * inv)};
+    }
+
     bool active_ = false, done_ = false;
-    unsigned n_ = 0;
-    Vec3 lo_{}, hi_{}, sum_{}, gsum_{}, glo_{}, ghi_{};
+    unsigned n_ = 0, in_block_ = 0, blocks_done_ = 0;
+    Vec3 lo_{}, hi_{}, glo_{}, ghi_{}, amean_{}, am2_{}, gmean_{}, gm2_{}, bsum_{}, gbsum_{}, blo_{}, bhi_{}, gblo_{}, gbhi_{};
 };
 
 }  // namespace mfd::radar
