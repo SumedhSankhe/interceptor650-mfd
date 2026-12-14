@@ -18,15 +18,15 @@
     <meta property="og:url" content="https://sumedhsankhe.github.io/interceptor650-mfd/how-it-works.html">
     <meta property="og:title" content="How the Interceptor 650 MFD works">
     <meta property="og:description" content="How the Interceptor 650 MFD is built: the links to the engine and the phone, the hardware, the simulator and what comes next.">
-    <meta property="og:image" content="https://sumedhsankhe.github.io/interceptor650-mfd/assets/img/gen3-hybrid.jpg">
-    <meta property="og:image:alt" content="Round display showing a turn arrow above oil temperature and voltage">
+    <meta property="og:image" content="https://sumedhsankhe.github.io/interceptor650-mfd/assets/img/gen3-navigation.jpg">
+    <meta property="og:image:alt" content="Round display showing a turn arrow and the distance to the turn">
     <meta property="og:image:width" content="466">
     <meta property="og:image:height" content="466">
     <meta property="og:locale" content="en_US">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="How the Interceptor 650 MFD works">
     <meta name="twitter:description" content="How the Interceptor 650 MFD is built: the links to the engine and the phone, the hardware, the simulator and what comes next.">
-    <meta name="twitter:image" content="https://sumedhsankhe.github.io/interceptor650-mfd/assets/img/gen3-hybrid.jpg">
+    <meta name="twitter:image" content="https://sumedhsankhe.github.io/interceptor650-mfd/assets/img/gen3-navigation.jpg">
 
 
     <link rel="preload" href="assets/fonts/fredoka-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -153,8 +153,8 @@
                     <article class="card fade-in"><h3>Two links, one radio</h3><p class="muted">The board is a Bluetooth central to the OBD adapter and a peripheral to the phone at once, on one NimBLE host.</p></article>
                     <article class="card fade-in"><h3>Read-only by construction</h3><p class="muted">Every byte sent to the adapter comes from one tested allowlist. It has no ECU write and no clear-codes request.</p></article>
                     <article class="card fade-in"><h3>Retained redraw</h3><p class="muted">Screens change objects in place. A Speed and RPM refresh fell from 82 ms to 11 ms.</p></article>
-                    <article class="card fade-in"><h3>Cruise view</h3><p class="muted">On a long straight, a road-ahead glyph replaces the turn arrow until about 60 s or 1 mi before the turn.</p></article>
-                    <article class="card fade-in"><h3>Pinned builds</h3><p class="muted">Firmware builds in a container pinned by digest and writes a manifest of hashes. <a href="https://github.com/SumedhSankhe/interceptor650-mfd/releases">Download v0.1.0</a>.</p></article>
+                    <article class="card fade-in"><h3>Cruise view</h3><p class="muted">On a long straight, a road-ahead glyph replaces the turn arrow until shortly before the turn.</p></article>
+                    <article class="card fade-in"><h3>Pinned builds</h3><p class="muted">Firmware builds in a container pinned by digest and writes a manifest of hashes. <a href="https://github.com/SumedhSankhe/interceptor650-mfd/releases">Download v0.2.0</a>.</p></article>
                 </div>
             </div>
         </section>
@@ -174,8 +174,9 @@
                             <tr><th scope="row">Display</th><td>466 × 466 AMOLED with LVGL</td><td>Round, touch, readable at a glance</td></tr>
                             <tr><th scope="row">Memory</th><td>16 MiB flash, 8 MiB PSRAM</td><td>Room for the animation and ride logs</td></tr>
                             <tr><th scope="row">Radios</th><td>Wi-Fi and Bluetooth LE</td><td>Both Bluetooth links run at once: one to the engine adapter, one to the phone.</td></tr>
-                            <tr><th scope="row">Clock</th><td>On-board RTC</td><td>The display shows the Royal Enfield app's time.</td></tr>
+                            <tr><th scope="row">Clock</th><td>On-board RTC</td><td>The time comes from the phone over Bluetooth. It needs one tap in iPhone Settings after each power-on.</td></tr>
                             <tr><th scope="row">Touch</th><td>Capacitive panel</td><td>Swipe to change modes and page through telemetry.</td></tr>
+                            <tr><th scope="row">Motion</th><td>QMI8658 accelerometer and gyroscope</td><td>Measures lean, acceleration and braking for the Radar screen.</td></tr>
                             <tr><th scope="row">Diagnostics</th><td>Vgate iCar Pro BLE adapter</td><td>Reads engine data and trouble codes. Never writes.</td></tr>
                         </tbody>
                     </table>
@@ -189,7 +190,7 @@
                 <div class="section-header fade-in">
                     <p class="section-label">Demo</p>
                     <h2 class="section-title" id="demo-title">Explore the original simulator</h2>
-                    <p class="section-description">Step through ignition, signal loss and recovery using the early display concepts.</p>
+                    <p class="section-description">Step through ignition, signal loss and recovery. The faces here are design concepts from the simulator, not what the bike's display shows.</p>
                 </div>
 
                 <div class="demo">
@@ -317,7 +318,7 @@
 
     <footer>
         <p><a href="./">← Back to the demo</a> · <a href="https://sumedhsankhe.github.io/projects.html">Portfolio</a></p>
-        <p><a href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/LICENSE">Apache-2.0</a> · <a href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/NOTICE">Attribution</a> · <a href="https://github.com/SumedhSankhe/interceptor650-mfd/releases">Firmware pre-releases</a></p>
+        <p><a href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/LICENSE">Apache-2.0</a> · <a href="https://github.com/SumedhSankhe/interceptor650-mfd/blob/main/NOTICE">Attribution</a> · <a href="https://github.com/SumedhSankhe/interceptor650-mfd/releases">Firmware</a></p>
         <p>Independent project, not affiliated with Royal Enfield. No analytics or cookies.</p>
     </footer>
 
