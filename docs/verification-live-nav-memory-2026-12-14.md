@@ -63,5 +63,10 @@ write from the PSRAM log chunk (as large as the write).
 | Steady internal free | 36.8 KB | 36.8 KB | 40 KB: not met |
 | Free internal RAM when the IMU starts | 24 to 41 KB | 45.7 KB | |
 
-Not checked on this image yet: a phone stream (the video path is unchanged), and the start timeout path (app_main starting the
-tasks itself), which needs a start that takes over 15 s.
+Phone stream on `1850afe` (TripperDash++, dark map style, Nav++ on screen, about 2 min after the board had run 47 min idle): the map
+shown (`map=live`), 222 pictures decoded and `decode_fail=0`, `frame_age_ms=38`, RTP 62 of 2,822 packets lost. 60 s window: 178
+pictures converted, 5 skipped, conversion 45 ms (the filter is off), decode IDR 161 ms and P 127 ms on average. Core 1 62 to 63 %.
+Internal free 35,063 B with the stream, lowest unchanged at 26,508 B; DMA lowest 18,720 B. Stacks left: k1g 4,444, rtp 3,396, h264
+5,280, sys_evt 1,612, wifi 1,440 B. IMU 110.8 sets/s, 0 lost. No reset, no watchdog report.
+
+Not checked: the start timeout path (app_main starting the tasks itself), which needs a start that takes over 15 s.
