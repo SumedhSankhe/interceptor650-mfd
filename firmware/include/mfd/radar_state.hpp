@@ -18,6 +18,7 @@
 #include "mfd/imu.hpp"
 #include "mfd/link_speed.hpp"
 #include "mfd/radar_axes.hpp"
+#include "mfd/radar_calibration.hpp"
 #include "mfd/radar_fusion.hpp"
 #include <algorithm>
 #include <array>
@@ -149,7 +150,7 @@ private:
 class Radar {
 public:
     explicit Radar(const Config &config = {}, int rotation_deg = display_rotation::rotation_deg)
-        : cfg_(config), mount_(rotation_deg), fusion_(config.fusion), ride_(config.ride_end_ms) {}
+        : cfg_(config), mount_(rotation_deg), mount_deg_(rotation_deg), fusion_(config.fusion), ride_(config.ride_end_ms) {}
 
     void set_tilt(const Tilt &t) {
         tilt_ = t;
@@ -170,13 +171,15 @@ public:
     // One raw sample (mfd/imu.hpp), converted with the range it was taken at.
     void on_sample(const imu::Sample &s, const imu::Config &range = imu::default_config) {
         const std::uint64_t now_ms = static_cast<std::uint64_t>(s.acquired_us / 1000);
-        Vec3 acc = sensor_to_housing(static_cast<float>(imu::to_g(s.raw.acc[0], range.acc_range)),
-                                     static_cast<float>(imu::to_g(s.raw.acc[1], range.acc_range)),
-                                     static_cast<float>(imu::to_g(s.raw.acc[2], range.acc_range)), mount_);
-        Vec3 gyr = sensor_to_housing(static_cast<float>(imu::to_dps(s.raw.gyr[0], range.gyr_range)),
-                                     static_cast<float>(imu::to_dps(s.raw.gyr[1], range.gyr_range)),
-                                     static_cast<float>(imu::to_dps(s.raw.gyr[2], range.gyr_range)), mount_);
+        const float ax = static_cast<float>(imu::to_g(s.raw.acc[0], range.acc_range)), ay = static_cast<float>(imu::to_g(s.raw.acc[1], range.acc_range)),
+                    az = static_cast<float>(imu::to_g(s.raw.acc[2], range.acc_range));
+        const float gx = static_cast<float>(imu::to_dps(s.raw.gyr[0], range.gyr_range)), gy = static_cast<float>(imu::to_dps(s.raw.gyr[1], range.gyr_range)),
+                    gz = static_cast<float>(imu::to_dps(s.raw.gyr[2], range.gyr_range));
+        Vec3 acc = sensor_to_housing(ax, ay, az, mount_);
+        Vec3 gyr = sensor_to_housing(gx, gy, gz, mount_);
         if (calib_.active()) {
+            cal_acc_sensor_ = cal_acc_sensor_ + Vec3{ax, ay, az};  // the sensor's own axes, for the calibration record
+            cal_gyr_sensor_ = cal_gyr_sensor_ + Vec3{gx, gy, gz};
             calib_.add(acc, gyr);
             if (calib_.done()) finish_calibration();
         }
@@ -203,10 +206,38 @@ public:
     }
 
     // Start the tilt calibration: the next TiltCalibrator::needed samples must be still. Poll calibration_result().
-    void start_calibration() { calib_.start(); calib_state_ = CalState::Running; }
+    void start_calibration() {
+        calib_.start();
+        calib_state_ = CalState::Running;
+        cal_acc_sensor_ = cal_gyr_sensor_ = Vec3{};
+    }
     enum class CalState : std::uint8_t { Idle, Running, Done, Rejected };
     CalState calibration_state() const { return calib_state_; }
     unsigned calibration_progress() const { return calib_.count(); }
+    // What the finished (or rejected) stretch read, for the calibration log; `result` is Ok or Rejected, the caller sets the rest
+    // (Timeout, Unavailable, stored). Meaningful once calibration_state() is Done or Rejected.
+    CalReport calibration_report() const {
+        CalReport r;
+        r.result = calib_state_ == CalState::Done ? CalResult::Ok : CalResult::Rejected;
+        r.samples = calib_.count();
+        r.rotation_deg = mount_deg_;
+        const float inv = r.samples ? 1.0f / static_cast<float>(r.samples) : 0.0f;
+        r.acc_sensor = cal_acc_sensor_ * inv;
+        r.gyr_sensor = cal_gyr_sensor_ * inv;
+        r.acc_housing = calib_.acc_mean();
+        r.gyr_housing = calib_.gyro_mean();
+        r.acc_spread = calib_.acc_spread();
+        r.gyr_spread = calib_.gyro_spread();
+        r.acc_std = calib_.acc_std();
+        r.gyr_std = calib_.gyro_std();
+        r.acc_block_spread = calib_.block_spread_acc();
+        r.gyr_block_spread = calib_.block_spread_gyro();
+        if (calib_state_ == CalState::Done) {
+            r.pitch_deg = tilt_.pitch_rad * rad_to_deg;
+            r.roll_deg = tilt_.roll_rad * rad_to_deg;
+        }
+        return r;
+    }
     // The bias learned from the same stretch (dps, housing frame): seeds the filter so the first corner starts clean.
     Vec3 calibration_bias() const { return calib_.gyro_mean(); }
 
@@ -288,6 +319,8 @@ private:
 
     Config cfg_;
     Mount mount_;
+    int mount_deg_;
+    Vec3 cal_acc_sensor_{}, cal_gyr_sensor_{};  // sums over the calibration stretch, in the sensor's axes
     Tilt tilt_{};
     Fusion fusion_;
     RideTracker ride_;

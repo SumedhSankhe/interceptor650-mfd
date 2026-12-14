@@ -22,7 +22,7 @@ Recorded 2026-12-13 (Pacific) for the owner-approved radar mode. **Host tests, h
 | +X toward the USB port (6 o'clock in the bench pose), +Y toward 9 o'clock; right-handed with +Z out of the back | **Inferred** from the order the owner used (12, 3, 6, 9 o'clock at the top gave X-, Y-, X+, Y+); the log has no marks. Tested for consistency with that order, not against the board |
 | Rotation by `MFD_DISPLAY_ROTATION_DEG` (the port at 4 o'clock is 60 degrees anticlockwise of 6 o'clock; the picture turns clockwise by the same angle) | **Derived**: sensor to housing `forward = z`, `left = -x sin t + y cos t`, `up = -x cos t - y sin t`; the same constant, `display_rotation::rotation_deg` (no second copy); tested at 0, 30, 60, 90 and 135 degrees (determinant +1, the port at 4 o'clock at 60) |
 | Housing frame x forward, y left, z up | **Chosen** (right-handed, so angular rate maps like acceleration) |
-| Tilt calibration | **Computed**: one still second, pitch about y then roll about x, gravity onto +z |
+| Tilt calibration | **Computed**: 8 still seconds, pitch about y then roll about x, gravity onto +z |
 
 ## Host tests (real output)
 
@@ -91,13 +91,64 @@ Recorded from a message of the session that owned the board, and a photo the own
 
 The photo (board on a desk, day palette, unmounted) shows the radar mode drawing: rings, dot, trail, envelope, the four peak numbers in the alert colour and `UNCALIBRATED`. The lean peaks of 173 and 178 degrees and the 0.90 g and 0.61 g peaks are the board being handled, not a bike: flat on a desk the housing's up axis is out of the screen, so lean reads about 90 degrees, and flipping it wraps through 180. The long chords in the trail and envelope are the dot jumping across the ring when lean wraps. Not yet checked on the board: the direction of each axis (the inferred X and Y), the swipe from Speed and RPM, the `tilt` command, the tick's smoothness.
 
+## Layout on the panel (2026-12-14, owner)
+
+The `live` image built from `3b6a520` (PR #206: no clock on the radar screen, rings 170 px and centred, left and right numbers turned a quarter turn through two canvases, no `UNCALIBRATED` text) was written to **ota_2 only** from this session at the owner's request: app 2,541,264 B, SHA-256 `12ef7575…767f13`, `write-flash` "Hash of data verified", `verify-flash` "digest matched"; otadata `6bcdd11f…` before and after; nvs, factory, ota_0, ota_1 and the coredump area not written. **Owner, after looking at the panel: "looks good".** That covers the look of the enlarged layout, including the turned side numbers (so the canvas rotation draws on the panel and the two columns read acceptably). It does not cover the dot's smoothness at 100 ms, the axis directions, the calibration or lean on a bike, which stay in the list below. No boot log or console was read in this session.
+
+## Calibrating from the maintenance page, and the calibration log (2026-12-14; built, not yet run on the board)
+
+The console needs a laptop on the USB port, which a closed housing may not allow. The Wi-Fi maintenance page now has a **Tilt calibration** section: **Calibrate tilt** and **Forget calibration** buttons and a line saying what is stored. It is the same calibration as `tilt cal`: **8 still seconds** (888 samples; owner 2026-12-14, 5 to 10 s, so that engine off and engine on can be compared), pitch and roll stored in NVS key `radar/tilt`, done through `imu_tilt_page_calibrate()` in `imu_task.cpp`.
+
+1. Bike **upright and still** (centre stand or held vertical, not on the side stand). Enter maintenance as usual ([HANDOFF](HANDOFF.md#wi-fi-maintenance-handoff-116): with the adapter linked, speed 0, throttle at or below 16.5 %, hold 3 s; or `maint` on the console). Join `MFD-MAINT` from the phone and open `http://192.168.4.1`.
+2. Under **Tilt calibration** the line says `not calibrated` or `stored: pitch .. deg, roll .. deg`. Press **Calibrate tilt** and keep the bike still until the answer (about 8 to 10 s). It shows JSON: `result` (`ok`, `rejected`, `timeout` or `unavailable`), `pitch_deg`, `roll_deg`, `stored`, `logged`, `samples`, `mag_g` (about 1.0 when still), `acc_spread_g` and `gyr_spread_dps` (raw largest minus smallest, so vibration shows in it). It is rejected when the **one-second block means** move by more than 0.02 g or 2 dps (the bike moved: engine vibration averages out inside a second and does not reject), or when gravity is more than 30 degrees from upright.
+3. The calibration is stored at once and is used from the next normal boot (the radar there reads it at start-up). Maintenance ends by itself after 180 s without page activity, or press **Restart into normal operation**.
+
+**The maintenance boot runs the sampler for this alone** (`imu_start_maintenance()`: the sensor and the radar, no raw writer task and no `.IMU` file, because the card belongs to the page there). Its extra internal RAM (a 4.6 KB task stack) in a boot that already runs Wi-Fi and the HTTP server is unmeasured: read `internal_min` on the page's status table before and after.
+
+**The calibration log.** Every calibration attempt, from the page or the console, good or not, appends one line to `LOGTILT.TXT` in `/LOGS` on the card, and prints the same line on the console (in a normal boot that puts it in the ride log too). The name fits the page's log list, so it appears under **Ride logs** and downloads like a ride log ([log-download.md](log-download.md)); the page's **Clear all logs** deletes it with the rest, so download it first. One line, `key=value` fields:
+
+```
+TILTCAL uptime_ms=.. app=<version> src=page|console result=ok|rejected|timeout|unavailable n=888 rot_deg=60 pitch_deg=.. roll_deg=.. stored=0|1 err=0 mag_g=..
+  acc_sensor_g=x,y,z gyr_sensor_dps=x,y,z acc_housing_g=x,y,z gyr_housing_dps=x,y,z acc_spread_g=x,y,z gyr_spread_dps=x,y,z
+  acc_std_g=x,y,z gyr_std_dps=x,y,z acc_block_spread_g=x,y,z gyr_block_spread_dps=x,y,z
+```
+
+**Engine off against engine on** (owner 2026-12-14): run the calibration twice, engine off and engine on, bike upright and still both times, and compare the two lines. `acc_std_g` and `gyr_std_dps` are the vibration (near constant with the engine off, larger with it on); `acc_block_spread_g` is how much the one-second means moved, which is what is judged (0.02 g and 2 dps are placeholders to set from these lines); the `acc_housing_g` of the two should agree to a fraction of a degree of pitch and roll. If the engine-on run is rejected or its angles differ by more than the vibration explains, the window or the thresholds change.
+
+(`acc_sensor_g` and `gyr_sensor_dps` are the means in the sensor's own axes, before any rotation; the `housing` ones are after the axis rotation by `rot_deg` and before the tilt; the spreads are largest minus smallest over the stretch.) With the bike upright, `acc_housing_g` should be close to `0,0,1` plus the housing's lean, and `acc_sensor_g` shows which sensor axes carry gravity, which is the measured check on the inferred X and Y axes. The format is host-tested (`radar_test`: `test_calibration_record`). If there is no card or no `/LOGS`, the answer says `logged:false`, the line is still on the console, and the calibration is still stored. Not tested on the board.
+
+## How to run and test the tilt calibration over the console (procedure; not yet run on the board)
+
+The calibration reads 8 still seconds (888 samples) of the radar's own samples, rotates them into the housing frame and stores the housing's pitch and roll in NVS. It is a USB console command, so nothing on the face changes. Needs the `live` or `live-alerts` image from PR #204 or later (the image on `ota_2` since 2026-12-14 has it).
+
+**Set-up.** The board in its housing, or held in the housing's pose (screen facing you, upright, USB port at about 4 o'clock). For the bike: **upright and still**, on the centre stand or held vertical, **not on the side stand** (the stand's lean would become the zero). The engine may be on or off. Open the console with `python tools/cts/bench.py COM3` (it does not reset the board; use the port Windows shows for the board, and close any other program holding it). Type the commands below; the board's replies start with `TILT`. They also go to the SD card log.
+
+| Step | Type | Expect |
+|---|---|---|
+| 1. State | `tilt` | `TILT radar=1 in_use=0 stored=0 pitch_deg=0.00 roll_deg=0.00 nvs=ESP_ERR_NVS_NOT_FOUND` on a board that was never calibrated (`radar=0` means no PSRAM block or no sensor: stop) |
+| 2. Calibrate | `tilt cal`, then **keep it still for about 10 s** | `TILT cal=ok pitch_deg=<p> roll_deg=<r> stored=ESP_OK`. The angles are how far the housing leans back (pitch) and sideways (roll); a few degrees is expected, more than 30 is refused |
+| 3. Confirm | `tilt` | `in_use=1 stored=1` with the same angles |
+| 4. Survives a reboot | `restart`, then read the boot log | `imu: radar tilt from nvs valid=1 pitch_deg=<p> roll_deg=<r>` (without a stored value: `radar tilt not stored (...): uncalibrated`) |
+| 5. Forget | `tilt clear`, then `tilt` | `TILT clear=ESP_OK`, then `in_use=0 stored=0` |
+
+**Refusals to check** (each must leave nothing stored): `tilt cal` while moving the board by hand returns `TILT cal=rejected (moving, or more than 30 degrees from upright)`; `tilt cal` with the board flat on a desk, or tipped more than 30 degrees, returns the same; with no IMU, `TILT cal=unavailable (no IMU)`; no answer within 5 s, `TILT cal=timeout`.
+
+**What to look at on the radar after a calibration** (swipe left or right on Speed and RPM; the first three are the axis check, the inferred part of the chain):
+1. Upright and still: the dot sits at the middle and the peaks stay near zero (a calibration that had been taken tilted would show a constant offset instead).
+2. Tilt the board or lean the bike to its **right** about 10 degrees (a corner on the road, or by hand with the bike held): the dot moves **right** and the right-hand number grows. If it goes left, the Y axis is mirrored.
+3. A firm push forward or a brake: forward acceleration moves the dot **up** and the top number grows; braking moves it **down**. If they are swapped, the X axis is.
+4. After the checks the peaks are what the hand or ride produced; they clear when the engine next runs after a 45 s stop, or at the next boot with no RPM.
+If any of 2 or 3 is mirrored or swapped, do not recalibrate: report which way each moved, and the axis map in `mfd/radar_axes.hpp` (`sensor_to_housing`) is changed once from that.
+
+**Limits of this procedure.** Not run yet. A `tilt cal` clears the peaks, the trail and the filter and learns the gyro bias from the same second, so keep the bike still for it, and again afterwards for a second or two while the filter settles. The calibration fixes pitch and roll only; the sideways turn of the board in the housing comes from `MFD_DISPLAY_ROTATION_DEG`, not from it.
+
 ## Not tested (everything on the board)
 
 - Mounting, the housing's tilt, and the calibration on the bike (`tilt cal`, its NVS write and the first-boot read); the effect of a side stand on the zero.
 - The inferred X and Y axes: the first check on the bike is a lean to one side, then a brake; a wrong guess swaps lean and braking or mirrors left and right.
 - Real lean: the filter against any reference, including the gyro bias with the engine running, stillness detection under engine vibration (placeholder thresholds), and a long corner.
 - The sampler's stack with the radar: 1,460 B free at 66 s after boot (see the first look above); a longer run and the radar mode on screen are not measured. The CPU share of the imu task with the filter (a float filter at 110.8 Hz; not measured). The interrupt-watchdog resets with I2C on rides are unexplained and the I2C path is unchanged.
-- The dot's frame rate and the cost of the 100 ms tick on the panel with the display rotation; the look of the rings, the trail and the numbers on the panel, in sun and at night.
+- The dot's frame rate and the cost of the 100 ms tick on the panel with the display rotation; the look of the rings, the trail and the numbers in sun and at night (the layout itself was judged on the panel, see above).
 - A phone alert over the radar on the panel; a route start and a turn pull-back with the radar on screen (host-tested only).
 - The ride rule with a real engine: the RPM source for it is `EngineState::Running` of the snapshot; the first running moment after boot clears the peaks.
 - Ranges, the red threshold (0.8 of the outer radius), the trail time and all wording are placeholders.

@@ -741,6 +741,45 @@ static esp_err_t h_clear(httpd_req_t *req) {
     return send_json(req, "200 OK", body);
 }
 
+#ifdef MFD_IMU
+// IMU radar tilt calibration (imu_task.cpp): the bike upright and still, one still second of the sensor's samples gives the housing's
+// pitch and roll, stored in NVS; every attempt is also appended to LOGTILT.TXT in /LOGS (listed above with the ride logs, so it can be
+// downloaded). The sampler runs in this boot for this alone (panel.c: imu_start_maintenance).
+extern int imu_tilt_page_state(char *json, size_t n);
+extern int imu_tilt_page_calibrate(char *json, size_t n);
+extern int imu_tilt_page_clear(char *json, size_t n);
+
+static esp_err_t h_tilt(httpd_req_t *req) {
+    GUARD_GET(req);
+    touch_activity();
+    char body[200];
+    imu_tilt_page_state(body, sizeof(body));
+    return send_json(req, "200 OK", body);
+}
+
+static esp_err_t h_tilt_cal(httpd_req_t *req) {
+    GUARD_POST(req);
+    touch_activity();
+    card_refresh(true); // the log file needs the card mounted; a missing card only means "logged":false
+    char body[420];
+    xSemaphoreTake(card_lock, portMAX_DELAY);
+    set_state("Calibrating tilt");
+    imu_tilt_page_calibrate(body, sizeof(body)); // about 8 s
+    set_state("Ready");
+    xSemaphoreGive(card_lock);
+    touch_activity();
+    return send_json(req, "200 OK", body);
+}
+
+static esp_err_t h_tilt_clear(httpd_req_t *req) {
+    GUARD_POST(req);
+    touch_activity();
+    char body[120];
+    imu_tilt_page_clear(body, sizeof(body));
+    return send_json(req, "200 OK", body);
+}
+#endif
+
 #ifdef MFD_MAINT_BENCH
 // Network-only transfer for the speed record: GET /zero/<bytes> streams <bytes> from a PSRAM buffer, no card involved.
 static esp_err_t h_zero(httpd_req_t *req) {
@@ -1044,7 +1083,7 @@ static esp_err_t server_start(void) {
     c.stack_size = 8192; // internal: the handlers call flash-write code (esp_ota_write)
     c.core_id = 1;       // the Wi-Fi task is on core 0; BLE never runs in this boot
     c.max_open_sockets = 3; // httpd needs 3 of the CONFIG_LWIP_MAX_SOCKETS for itself; one client plus the self-test
-    c.max_uri_handlers = 12;
+    c.max_uri_handlers = 16;
     c.lru_purge_enable = true;
     c.recv_wait_timeout = 10;
     c.send_wait_timeout = 10;
@@ -1062,6 +1101,11 @@ static esp_err_t server_start(void) {
         {.uri = "/update", .method = HTTP_POST, .handler = h_update},
         {.uri = "/exit", .method = HTTP_POST, .handler = h_exit},
         {.uri = "/rollback", .method = HTTP_POST, .handler = h_rollback},
+#ifdef MFD_IMU
+        {.uri = "/tilt", .method = HTTP_GET, .handler = h_tilt},
+        {.uri = "/tilt/cal", .method = HTTP_POST, .handler = h_tilt_cal},
+        {.uri = "/tilt/clear", .method = HTTP_POST, .handler = h_tilt_clear},
+#endif
 #ifdef MFD_MAINT_BENCH
         {.uri = "/zero/*", .method = HTTP_GET, .handler = h_zero},
 #endif
