@@ -13,6 +13,7 @@
 #include "freertos/queue.h"
 #include "freertos/task.h"
 #include "mbedtls/base64.h"
+#include "video_warmup.h"
 
 static const char *TAG = "v2video";
 
@@ -37,6 +38,7 @@ int64_t dec_us = 0, conv_us = 0, commit_us = 0;
 unsigned timed = 0;
 bool dumped = false;
 constexpr bool dump_one_frame = false;  // bench aid: print one decoded picture to the console, once per boot
+SemaphoreHandle_t warm_done = nullptr;
 unsigned last_out = 0, last_consume = 0, last_w = 0, last_h = 0;
 
 bool append(const std::uint8_t *p, std::size_t n) {
@@ -145,6 +147,18 @@ void dump_frame(const std::uint8_t *yuv, int w, int h) {
     std::fflush(stdout);
 }
 
+}  // namespace
+
+static void mem_mark(const char *tag) {
+    ESP_LOGI(TAG, "MEM %s int_free=%u int_largest=%u int_min=%u psram_free=%u", tag,
+             static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)),
+             static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)),
+             static_cast<unsigned>(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL)),
+             static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_SPIRAM)));
+}
+
+namespace {
+
 void decoder_task(void *) {
     esp_h264_dec_cfg_sw_t cfg{};
     cfg.pic_type = ESP_H264_RAW_FMT_I420;
@@ -155,6 +169,26 @@ void decoder_task(void *) {
         return;
     }
     ESP_LOGI(TAG, "h264 software decoder open");
+    // The decoder takes its working memory (about 15 KB of internal RAM and 0.5 MB of PSRAM) when it first sees the stream's
+    // parameter sets. A flat intra picture with the phone's parameter sets makes that allocation here, at start, before the radios
+    // and the animation fragment internal RAM; the phone's own first keyframe then finds the same parameter sets already active.
+    mem_mark("warmup-before");
+    {
+        std::size_t woff = 0;
+        int wguard = 0;
+        while (woff < video_warmup_size && wguard++ < 8) {
+            esp_h264_dec_in_frame_t in{};
+            esp_h264_dec_out_frame_t out{};
+            in.raw_data.buffer = const_cast<std::uint8_t *>(video_warmup_au) + woff;
+            in.raw_data.len = static_cast<std::uint32_t>(video_warmup_size - woff);
+            const esp_h264_err_t rc = esp_h264_dec_process(dec, &in, &out);
+            ESP_LOGI(TAG, "warm-up decode rc=%d consume=%u out=%u", static_cast<int>(rc), static_cast<unsigned>(in.consume), static_cast<unsigned>(out.out_size));
+            if (rc != ESP_H264_ERR_OK || in.consume == 0) break;
+            woff += in.consume;
+        }
+    }
+    mem_mark("warmup-after");
+    if (warm_done) xSemaphoreGive(warm_done);
     bool wait_idr = true;
     unsigned decoded = 0, failed = 0;
     int64_t window = esp_timer_get_time(), busy_us = 0;
@@ -251,7 +285,10 @@ void video_start() {
         ESP_LOGE(TAG, "video buffers not allocated");
         return;
     }
+    warm_done = xSemaphoreCreateBinary();
     xTaskCreatePinnedToCore(decoder_task, "h264", 12 * 1024, nullptr, 5, nullptr, 1);
+    // Returns after the decoder has taken its memory, so the caller can start the radios next.
+    if (warm_done && xSemaphoreTake(warm_done, pdMS_TO_TICKS(3000)) != pdTRUE) ESP_LOGE(TAG, "decoder warm-up did not finish in 3 s");
 }
 
 void video_set_active(bool on) {
