@@ -33,3 +33,35 @@ Steady state at 626 s: `LOAD core0=5% core1=5% int_free=37179 int_min=15952 int_
 ## Not covered
 
 No phone, so no K1G handshake (the K1G stack mark has not seen the RSA private-key operation), no RTP traffic (the RTP and decoder marks have not seen a real stream), no video on Nav++ (`decode_ms`, core-1 load, `rtp_lost` unmeasured), no iPhone BLE link and no Vgate link during these runs. A run with the phone streaming is the next measurement.
+
+## Start-up low, second pass (later on 2026-12-14, `1850afe`)
+
+Bench, `live-nav` in `ota_1`, no phone joined, no Vgate. Boots of 45 s; figures are the `VGATE mem` and `LOAD` lines after the
+start-up.
+
+**Cause, measured.** The decoder was not the low. Around the warm-up decode call alone the probe showed internal RAM unchanged
+(`int_free_before=39555 int_free_after=39555 int_low_during=39555`) once nothing else ran beside it. The earlier attribution
+("the decoder keeps 10.6 KB") was the IMU start (11.5 KB), which ran at the same moment because app_main stopped waiting before the
+warm-up. A diagnostic image with heap allocation hooks (not merged) listed the internal allocations of 1 KB or more: at the low,
+the main task's 12 KB stack (held until app_main returns), the start task's 8 KB stack (a self-deleted task is freed later by the
+idle task), the IMU sampler and log stacks (4.6 and 6.1 KB), the health log stack (5.1 KB), the core-dump saver's 6.1 KB stack
+(created on every boot, held for its 5 s start delay even with a blank partition) and the SD driver's temporary DMA buffer for each
+write from the PSRAM log chunk (as large as the write).
+
+**Changes** (all `live-nav` only):
+- The navigation start sequence runs to its end (warm-up and RTP receiver included) before app_main goes on.
+- The start task then waits for the main task to end (10 ms on the bench) and starts the IMU, resource and health tasks itself; after a
+  15 s timeout app_main starts them as before.
+- No core-dump saver task when the coredump partition's first word is blank.
+- The SD log writes 4 KB pieces (one FATFS sector) instead of 8 KB.
+
+| Measure | Before (`9402de7` and the intermediate images, 6 boots) | `1850afe` and the same code built dirty (4 boots) | Target |
+|---|---|---|---|
+| Lowest internal RAM | 8,064 to 14,804 B | 26,508 to 27,100 B | 24,576 B: met |
+| Lowest DMA-capable RAM | 276 to 7,016 B | 18,720 to 19,312 B | 8 KB: met |
+| Largest DMA-capable block | 12,800 B | 18,432 B | 16 KB: met |
+| Steady internal free | 36.8 KB | 36.8 KB | 40 KB: not met |
+| Free internal RAM when the IMU starts | 24 to 41 KB | 45.7 KB | |
+
+Not checked on this image yet: a phone stream (the video path is unchanged), and the start timeout path (app_main starting the
+tasks itself), which needs a start that takes over 15 s.
