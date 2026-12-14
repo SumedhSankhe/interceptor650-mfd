@@ -2124,6 +2124,15 @@ void gen3_face_set_map(const Gen3MapView &view) { map_view = view; }
 
 void gen3_face_enable_map(bool enabled) { map_enabled = enabled; }
 
+bool gen3_face_alert_on_screen(std::uint64_t now_ms) {
+#ifdef MFD_PHONE_ALERTS
+    return phone_alert.view(now_ms).has_value();
+#else
+    (void)now_ms;
+    return false;
+#endif
+}
+
 bool gen3_face_map_tick(std::uint64_t now_ms) {
     (void)now_ms;
     if (!navigator || navigator->mode() != g3::Mode::MapNav) return false;

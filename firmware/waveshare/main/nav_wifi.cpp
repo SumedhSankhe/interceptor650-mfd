@@ -153,10 +153,10 @@ RsaCrypto crypto;
 std::atomic<int> station_count{0};
 std::atomic<const char *> map_state_name{"-"};       // mapnav::name of the Nav++ state, set by the feed (nav_feed.cpp)
 std::atomic<const char *> pending_reason{nullptr};  // why the session just ended, for the next "NAV link ev=down" line
-TaskHandle_t k1g_handle = nullptr;
+std::atomic<TaskHandle_t> k1g_handle{nullptr};  // cleared by the task before it deletes itself
 
 struct Counters {
-    std::atomic<std::uint32_t> sessions{0}, handshakes{0}, auth_fail{0}, packets{0}, heartbeats{0};
+    std::atomic<std::uint32_t> sessions{0}, handshakes{0}, auth_fail{0}, key_limited{0}, packets{0}, heartbeats{0};
 } counters;
 
 // The station's address is never logged: only the count.
@@ -180,10 +180,11 @@ void wifi_event(void *, esp_event_base_t, std::int32_t id, void *) {
 }  // namespace
 
 void log_start_step(const char *step) {
-    ESP_LOGI(TAG, "NAV start step=%s t_ms=%llu int_free=%u int_min=%u int_largest=%u", step, static_cast<unsigned long long>(now_ms()),
+    ESP_LOGI(TAG, "NAV start step=%s t_ms=%llu int_free=%u int_min=%u int_largest=%u stack_hwm=%u", step, static_cast<unsigned long long>(now_ms()),
              static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)),
              static_cast<unsigned>(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL)),
-             static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)));
+             static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)),
+             static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));  // the calling task's stack margin: the links task after the RSA key
 }
 
 namespace {
@@ -258,6 +259,7 @@ void log_stack_line() {
 }
 
 void k1g_task(void *) {
+    k1g_handle.store(xTaskGetCurrentTaskHandle());
     const int sock = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
     sockaddr_in local{};
     local.sin_family = AF_INET;
@@ -265,6 +267,7 @@ void k1g_task(void *) {
     local.sin_addr.s_addr = htonl(INADDR_ANY);
     if (sock < 0 || bind(sock, reinterpret_cast<sockaddr *>(&local), sizeof local) != 0) {
         ESP_LOGE(TAG, "udp %u bind failed", unsigned(mfd::k1g::control_port));
+        k1g_handle.store(nullptr);
         vTaskDelete(nullptr);
         return;
     }
@@ -276,6 +279,7 @@ void k1g_task(void *) {
     auto *buf = static_cast<std::uint8_t *>(heap_caps_malloc(1500, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
     if (!responder || !buf) {
         ESP_LOGE(TAG, "k1g buffers not allocated");
+        k1g_handle.store(nullptr);
         vTaskDelete(nullptr);
         return;
     }
@@ -290,7 +294,7 @@ void k1g_task(void *) {
         if (got > 0) {
             if (source.ingest(buf, static_cast<std::size_t>(got), now)) {
                 ++counters.packets;
-                const auto &o = responder->handle(buf, static_cast<std::size_t>(got));
+                const auto &o = responder->handle(buf, static_cast<std::size_t>(got), ntohl(peer.sin_addr.s_addr), now);
                 // Replies go to the phone's address on port 2002. TripperDash++ behaviour (DashSocket.swift:25-27, :94-98,
                 // K1GConstants.swift:43): one socket bound to local port 2002 sends to :2000 and receives on it, so the
                 // packet's source port is 2002 as well and the reply port is the one the phone listens on.
@@ -298,6 +302,7 @@ void k1g_task(void *) {
                 for (std::size_t i = 0; i < o.reply_count; ++i)
                     sendto(sock, o.replies[i].bytes.data(), o.replies[i].size, 0, reinterpret_cast<sockaddr *>(&peer), sizeof peer);
                 counters.heartbeats += o.heartbeats;
+                counters.key_limited += o.key_rate_limited;
                 if (o.new_handshake) {
                     ++counters.handshakes;
                     if (source.get(now).link_up) pending_reason.store("new_handshake");
@@ -366,12 +371,13 @@ bool start() {
     log_start_step("rsa_key");
     // The stack is in internal RAM: docs/verification-imu.md records an unexplained interrupt-watchdog panic with PSRAM stacks on this
     // image and did not show them safe. The high-water mark is logged ("NAV stack") so 8 KB can be trimmed later.
-    if (xTaskCreatePinnedToCore(k1g_task, "k1g", 8192, nullptr, 5, &k1g_handle, 0) != pdPASS)
+    const bool created = xTaskCreatePinnedToCore(k1g_task, "k1g", 8192, nullptr, 5, nullptr, 0) == pdPASS;  // the task publishes its own handle
+    if (!created)
         ESP_LOGE(TAG, "k1g task not created: internal RAM low (free %u, largest %u)",
                  static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)),
                  static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)));
     log_start_step("k1g_listener");
-    return k1g_handle != nullptr;
+    return created;
 }
 
 mfd::nav::NavState state(std::uint64_t now) { return source.get(now); }
@@ -385,10 +391,14 @@ void fill_counters(mfd::navlog::NavCounters &c) {
     c.sessions = counters.sessions.load();
     c.handshakes = counters.handshakes.load();
     c.auth_fail = counters.auth_fail.load();
+    c.key_limited = counters.key_limited.load();
     c.packets = counters.packets.load();
     c.heartbeats = counters.heartbeats.load();
 }
 
-unsigned k1g_stack_hwm_bytes() { return k1g_handle ? static_cast<unsigned>(uxTaskGetStackHighWaterMark(k1g_handle)) : 0; }
+unsigned k1g_stack_hwm_bytes() {
+    const TaskHandle_t h = k1g_handle.load();
+    return h ? static_cast<unsigned>(uxTaskGetStackHighWaterMark(h)) : 0;
+}
 
 }  // namespace navwifi

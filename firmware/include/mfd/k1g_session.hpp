@@ -50,12 +50,13 @@ struct Outcome {
     bool ssid_match = false;           // with session_established: the Wi-Fi name in the plaintext is this access point's
     std::uint32_t heartbeats = 0;      // heartbeat acknowledgements built
     std::uint32_t pubkey_unanswered = 0;  // public-key requests seen while no key was ready (no reply possible)
+    std::uint32_t key_rate_limited = 0;   // session-key packets dropped without a decryption (too soon after one from the same peer)
 
     // Clears the flags and the reply count without touching the reply buffers (about 1.3 KB): a stack temporary would cost that.
     void clear() {
         reply_count = 0;
         new_handshake = session_established = auth_failed = ssid_match = false;
-        heartbeats = pubkey_unanswered = 0;
+        heartbeats = pubkey_unanswered = key_rate_limited = 0;
     }
 };
 
@@ -63,8 +64,14 @@ class Responder {
 public:
     Responder(const char *ssid, std::size_t ssid_len, Crypto &crypto) : ssid_(ssid), ssid_len_(ssid_len), crypto_(crypto) {}
 
-    // Handles every segment of one packet in order. The returned reference is valid until the next call.
-    const Outcome &handle(const std::uint8_t *data, std::size_t size) {
+    // A session key is decrypted (RSA, a heavy operation) at most once in key_min_interval_ms for each peer. The access point's passphrase is
+    // a public constant of the app, so anyone in range can join and send session keys; the phone's own handshake sends one per attempt.
+    static constexpr std::uint64_t key_min_interval_ms = 1000;
+    static constexpr std::size_t max_peers = 4;
+
+    // Handles every segment of one packet in order. `peer` identifies the sender (its IPv4 address) and `now_ms` is the receive time; they
+    // matter only for the session-key rate limit. The returned reference is valid until the next call.
+    const Outcome &handle(const std::uint8_t *data, std::size_t size, std::uint32_t peer = 0, std::uint64_t now_ms = 0) {
         out_.clear();
         std::array<Segment, max_segments> segments{};
         const std::size_t count = decode(data, size, segments.data(), segments.size());
@@ -84,6 +91,10 @@ public:
                 break;
             }
             case Kind::session_key: {
+                if (key_rate_limited_for(peer, now_ms)) {
+                    ++out_.key_rate_limited;  // dropped: no decryption, no reply
+                    break;
+                }
                 std::array<std::uint8_t, 160> plain{};
                 const auto n = crypto_.ready() ? crypto_.decrypt(s.payload, s.size, plain.data(), plain.size()) : std::nullopt;
                 const bool ok = n && *n > aes_key_size;
@@ -118,6 +129,36 @@ public:
     }
 
 private:
+    // True when this peer's last session key was less than key_min_interval_ms ago; otherwise records this one.
+    bool key_rate_limited_for(std::uint32_t peer, std::uint64_t now_ms) {
+        Slot *use = nullptr;
+        for (auto &s : slots_) {
+            if (s.used && s.peer == peer) {
+                if (now_ms >= s.at_ms && now_ms - s.at_ms < key_min_interval_ms) return true;
+                use = &s;
+                break;
+            }
+        }
+        if (!use) {  // a new peer takes a free slot, or the oldest one
+            use = &slots_[0];
+            for (auto &s : slots_) {
+                if (!s.used) { use = &s; break; }
+                if (s.at_ms < use->at_ms) use = &s;
+            }
+        }
+        use->used = true;
+        use->peer = peer;
+        use->at_ms = now_ms;
+        return false;
+    }
+
+    struct Slot {
+        bool used = false;
+        std::uint32_t peer = 0;
+        std::uint64_t at_ms = 0;
+    };
+    Slot slots_[max_peers];
+
     void push(const Segment *segments, std::size_t n) {
         if (out_.reply_count >= Outcome::max_replies) return;
         Reply &r = out_.replies[out_.reply_count];

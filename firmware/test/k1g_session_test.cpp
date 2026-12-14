@@ -75,11 +75,12 @@ void check_no_key_no_reply() {
 }
 
 void check_session_key() {
+    std::uint64_t t = 0;  // the keys are a second apart: the per-peer rate limit lets each through
     FakeCrypto crypto;
     k::Responder r(ssid, sizeof ssid - 1, crypto);
     crypto.plain_len = sizeof ssid - 1 + 32;
     const auto key = session_key(ssid);
-    const auto &o = r.handle(key.data(), key.size());
+    const auto &o = r.handle(key.data(), key.size(), 1, t += 1000);
     assert(o.session_established && o.ssid_match && !o.auth_failed && o.reply_count == 1);
     auto bytes = reply_bytes(o.replies[0]);
     std::array<k::Segment, k::max_segments> segs{};
@@ -88,17 +89,17 @@ void check_session_key() {
     // A different Wi-Fi name still authenticates (the phone checks only the answer), and is reported.
     const auto other = session_key("RE_XXXX_000002");
     crypto.plain_len = std::strlen("RE_XXXX_000002") + 32;
-    const auto &o2 = r.handle(other.data(), other.size());
+    const auto &o2 = r.handle(other.data(), other.size(), 1, t += 1000);
     assert(o2.session_established && !o2.ssid_match);
     // Too short a plaintext, or a failed decryption: auth fail (0).
     crypto.plain_len = 32;
-    const auto &o3 = r.handle(key.data(), key.size());
+    const auto &o3 = r.handle(key.data(), key.size(), 1, t += 1000);
     assert(o3.auth_failed && !o3.session_established);
     bytes = reply_bytes(o3.replies[0]);
     assert(k::decode(bytes.data(), bytes.size(), segs.data(), segs.size()) == 1 && segs[0].payload[0] == 0);
     crypto.decrypt_ok = false;
     crypto.plain_len = 46;
-    assert(r.handle(key.data(), key.size()).auth_failed);
+    assert(r.handle(key.data(), key.size(), 1, t += 1000).auth_failed);
 }
 
 void check_heartbeat_acks_count() {
@@ -143,6 +144,28 @@ void check_burst_in_one_packet() {
     assert(o.replies[0].size == 17);
 }
 
+void check_session_key_rate_limit_per_peer() {
+    FakeCrypto crypto;
+    k::Responder r(ssid, sizeof ssid - 1, crypto);
+    crypto.plain_len = sizeof ssid - 1 + 32;
+    const auto key = session_key(ssid);
+    const std::uint32_t phone = 0xC0A80164, stranger = 0xC0A80165;
+    // The first key of a peer is decrypted; a second within a second is dropped without a decryption or a reply.
+    assert(r.handle(key.data(), key.size(), phone, 1000).session_established);
+    assert(crypto.decrypts == 1);
+    const auto &limited = r.handle(key.data(), key.size(), phone, 1500);
+    assert(limited.key_rate_limited == 1 && limited.reply_count == 0 && !limited.session_established && crypto.decrypts == 1);
+    // Another peer has its own allowance, so a stranger's flood cannot starve the phone.
+    for (int i = 0; i < 50; ++i) r.handle(key.data(), key.size(), stranger, 1600 + i);
+    assert(crypto.decrypts == 2);
+    assert(r.handle(key.data(), key.size(), phone, 2000).session_established && crypto.decrypts == 3);  // a second after its first
+    // Many peers: the oldest slot is reused and nothing breaks.
+    for (std::uint32_t p = 10; p < 30; ++p) assert(r.handle(key.data(), key.size(), p, 5000 + p).session_established);
+    // Packets that are not session keys are never limited.
+    const auto hb = mfd::nav::sim::build_heartbeat(80, 1);
+    for (int i = 0; i < 5; ++i) assert(r.handle(hb.data(), hb.size(), phone, 2010).heartbeats == 1);
+}
+
 void check_outcome_is_reset_between_packets() {
     FakeCrypto crypto;
     k::Responder r(ssid, sizeof ssid - 1, crypto);
@@ -161,6 +184,7 @@ int main() {
     check_heartbeat_acks_count();
     check_other_records_get_no_reply();
     check_burst_in_one_packet();
+    check_session_key_rate_limit_per_peer();
     check_outcome_is_reset_between_packets();
     std::cout << "k1g_session tests passed\n";
 }

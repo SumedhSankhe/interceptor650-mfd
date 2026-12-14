@@ -147,6 +147,7 @@ void check_stat_line() {
     c.sessions = 2;
     c.handshakes = 3;
     c.auth_fail = 0;
+    c.key_limited = 7;
     c.packets = 300;
     c.heartbeats = 120;
     c.records = 118;
@@ -169,7 +170,7 @@ void check_stat_line() {
     char out[512];
     assert(nl::format_stat(out, sizeof out, 321, c));
     assert(std::string(out) ==
-           "NAV stat t_s=321 stations=1 sessions=2 handshakes=3 auth_fail=0 pkts=300 hb=120 records=118 incomplete=1 unsupported=2 "
+           "NAV stat t_s=321 stations=1 sessions=2 handshakes=3 auth_fail=0 key_limited=7 pkts=300 hb=120 records=118 incomplete=1 unsupported=2 "
            "rtp_pkts=4000 rtp_frames=400 rtp_lost=5 rtp_dropped=6 rtp_waiting=7 decoded=380 decode_fail=1 drain_limit=4 decode_ms=41 convert_ms=9 "
            "shown=1 au_max=52000 frame_age_ms=180 map=live");
     char tiny[40];
@@ -181,7 +182,7 @@ void check_stat_line() {
 void check_worst_case_lines_fit() {
     // Every counter at the largest u32 and the longest state name: the line must fit the board's buffer with room to spare.
     nl::NavCounters c;
-    std::uint32_t* fields[] = {&c.stations, &c.sessions, &c.handshakes, &c.auth_fail, &c.packets, &c.heartbeats, &c.records,
+    std::uint32_t* fields[] = {&c.stations, &c.sessions, &c.handshakes, &c.auth_fail, &c.key_limited, &c.packets, &c.heartbeats, &c.records,
                                &c.incomplete, &c.unsupported, &c.rtp_packets, &c.rtp_frames, &c.rtp_lost, &c.rtp_dropped,
                                &c.rtp_waiting, &c.decoded, &c.decode_fail, &c.drain_limit, &c.decode_ms_avg, &c.convert_ms_avg,
                                &c.shown, &c.max_au_bytes, &c.frame_age_ms};

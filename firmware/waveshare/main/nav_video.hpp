@@ -23,10 +23,11 @@ struct Picture {
 };
 
 // Allocates the picture buffers and the queue, starts the decoder task and waits (at most 3 s) for its warm-up. Returns false
-// when memory is short; the image then runs without the map (Nav++ shows its text states).
+// when anything could not be started (what was allocated is freed unless the decoder task may still run); the image then runs without the
+// map (Nav++ shows its text states).
 bool start();
-// The RTP receiver task (UDP 5000, stack in internal RAM). Call after start().
-void start_receiver();
+// The RTP receiver task (UDP 5000, stack in internal RAM). Only after a successful start(); false (and nothing started) otherwise.
+bool start_receiver();
 
 void set_active(bool on);
 bool active();

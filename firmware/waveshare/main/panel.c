@@ -674,6 +674,13 @@ static bool links_started_early; // the fallback in app_main already started the
 #define MFD_STARTUP_LINKS_CORE 0 // test option (docs/verification-parallel-links.md): the core of the links task
 #endif
 static bool links_in_task = true;
+#ifdef MFD_MAPNAV
+// The links task also runs esp_wifi_init, the 1024-bit RSA key generation and the netif setup (nav_wifi.cpp): 8 KB, not 6 KB. Its stack
+// margin is logged after the key ("NAV start step=rsa_key ... stack_hwm=") and when the task ends ("links: navigation started ... stack_hwm=").
+#define MFD_LINKS_STACK 8192
+#else
+#define MFD_LINKS_STACK 6144
+#endif
 static void links_task(void *unused)
 {
     (void)unused;
@@ -944,7 +951,7 @@ void app_main(void)
 #endif
         dashboard_start();
 #ifdef MFD_STARTUP_PARALLEL_LINKS
-        if (xTaskCreatePinnedToCore(links_task, "links", 6144, NULL, 1, NULL, MFD_STARTUP_LINKS_CORE) != pdPASS) {
+        if (xTaskCreatePinnedToCore(links_task, "links", MFD_LINKS_STACK, NULL, 1, NULL, MFD_STARTUP_LINKS_CORE) != pdPASS) {
             ESP_LOGE(TAG, "links task not created; radios start after the animation");
             links_in_task = false;
         }

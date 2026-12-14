@@ -66,6 +66,8 @@ bool gen3_face_map_tick(std::uint64_t now_ms);
 // Whether Nav++ is in the vertical cycle. True from the start in an image built with MFD_MAPNAV; the off-board render turns it off for
 // the scenes that show the cycle of an image without it.
 void gen3_face_enable_map(bool enabled);
+// True while a phone alert (message or call) is on screen, covering the current mode. False in an image without phone alerts.
+bool gen3_face_alert_on_screen(std::uint64_t now_ms);
 #endif
 
 mfd::gen3::Mode gen3_face_mode();

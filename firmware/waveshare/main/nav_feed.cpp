@@ -18,7 +18,8 @@ using namespace mfd;
 // Decides the Nav++ state from the link, the navigation source and the age of the newest picture, and hands it with the picture to the
 // face. The picture buffer is the video module's; the face points its canvas at it.
 void feed_map(std::uint64_t now_ms, const nav::NavState &st) {
-    const bool shown = gen3_face_mode() == gen3::Mode::MapNav;
+    // Decode only while Nav++ is on screen and no phone alert covers it.
+    const bool shown = gen3_face_mode() == gen3::Mode::MapNav && !gen3_face_alert_on_screen(now_ms);
     mapnav::MapInputs in;
     in.stations = navwifi::stations();
     in.session_up = st.session_up;
@@ -61,10 +62,13 @@ extern "C" void nav_start_links(void) {
     // If the access point could not start, the video is not started either: the dash runs without navigation Wi-Fi.
     if (navwifi::start()) {
 #ifdef MFD_MAPNAV_VIDEO
-        navvideo::start();
-        navwifi::log_start_step("decoder_warmup");
-        navvideo::start_receiver();
-        navwifi::log_start_step("rtp_receiver");
+        if (navvideo::start()) {
+            navwifi::log_start_step("decoder_warmup");
+            if (navvideo::start_receiver()) navwifi::log_start_step("rtp_receiver");
+            else navwifi::log_start_step("video_failed");
+        } else {
+            navwifi::log_start_step("video_failed");  // the K1G session still runs: Nav++ shows its text states
+        }
 #endif
     }
     xSemaphoreGive(started);

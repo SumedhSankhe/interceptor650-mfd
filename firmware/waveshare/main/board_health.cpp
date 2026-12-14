@@ -148,6 +148,13 @@ extern "C" void board_health_boot(void) {
 }
 
 extern "C" void board_health_start(void) {
-    xTaskCreate(health_task, "health", 4096, nullptr, 1, nullptr);
+#ifdef MFD_MAPNAV
+    // The health task also runs the LOAD sample (task status arrays and a 300 byte line): 1 KB more than the 4,096 B that left a margin of
+    // 912 B. The "health stack_hwm_bytes" line logs the margin once a minute.
+    constexpr uint32_t stack_bytes = 5120;
+#else
+    constexpr uint32_t stack_bytes = 4096;
+#endif
+    xTaskCreate(health_task, "health", stack_bytes, nullptr, 1, nullptr);
     coredump_save_start(); // a dump left by the previous boot goes to the card (coredump_save.cpp)
 }

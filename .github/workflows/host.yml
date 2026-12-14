@@ -79,6 +79,7 @@ jobs:
           g++ "${flags[@]}" firmware/test/gen3_mapnav_test.cpp -o simulator/build/gen3_mapnav_test
           g++ "${flags[@]}" firmware/test/rtp_h264_test.cpp -o simulator/build/rtp_h264_test
           g++ "${flags[@]}" firmware/test/yuv_rgb_test.cpp -o simulator/build/yuv_rgb_test
+          g++ "${flags[@]}" firmware/test/picture_slots_test.cpp -o simulator/build/picture_slots_test
           g++ "${flags[@]}" firmware/test/cpu_load_test.cpp -o simulator/build/cpu_load_test
           g++ "${flags[@]}" firmware/test/recording_test.cpp -o simulator/build/recording_test
           g++ "${flags[@]}" firmware/test/application_test.cpp -o simulator/build/application_test
@@ -141,6 +142,7 @@ jobs:
           simulator/build/gen3_mapnav_test
           simulator/build/rtp_h264_test
           simulator/build/yuv_rgb_test
+          simulator/build/picture_slots_test
           simulator/build/cpu_load_test
           simulator/build/recording_test
           simulator/build/application_test

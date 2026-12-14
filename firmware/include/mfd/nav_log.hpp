@@ -151,6 +151,7 @@ struct NavCounters {
     std::uint32_t sessions = 0;          // K1G sessions established since boot
     std::uint32_t handshakes = 0;        // public-key requests seen
     std::uint32_t auth_fail = 0;         // session keys refused
+    std::uint32_t key_limited = 0;       // session-key packets dropped by the per-peer rate limit (no decryption)
     std::uint32_t packets = 0;           // K1G packets received
     std::uint32_t heartbeats = 0;        // heartbeat acknowledgements sent
     std::uint32_t records = 0;           // packets that set a published navigation step
@@ -175,10 +176,10 @@ struct NavCounters {
 inline bool format_stat(char *out, std::size_t cap, std::uint32_t t_s, const NavCounters &c) {
     const int n = std::snprintf(
         out, cap,
-        "NAV stat t_s=%u stations=%u sessions=%u handshakes=%u auth_fail=%u pkts=%u hb=%u records=%u incomplete=%u unsupported=%u "
+        "NAV stat t_s=%u stations=%u sessions=%u handshakes=%u auth_fail=%u key_limited=%u pkts=%u hb=%u records=%u incomplete=%u unsupported=%u "
         "rtp_pkts=%u rtp_frames=%u rtp_lost=%u rtp_dropped=%u rtp_waiting=%u decoded=%u decode_fail=%u drain_limit=%u decode_ms=%u convert_ms=%u "
         "shown=%u au_max=%u frame_age_ms=%u map=%s",
-        unsigned(t_s), unsigned(c.stations), unsigned(c.sessions), unsigned(c.handshakes), unsigned(c.auth_fail), unsigned(c.packets),
+        unsigned(t_s), unsigned(c.stations), unsigned(c.sessions), unsigned(c.handshakes), unsigned(c.auth_fail), unsigned(c.key_limited), unsigned(c.packets),
         unsigned(c.heartbeats), unsigned(c.records), unsigned(c.incomplete), unsigned(c.unsupported), unsigned(c.rtp_packets),
         unsigned(c.rtp_frames), unsigned(c.rtp_lost), unsigned(c.rtp_dropped), unsigned(c.rtp_waiting), unsigned(c.decoded),
         unsigned(c.decode_fail), unsigned(c.drain_limit), unsigned(c.decode_ms_avg), unsigned(c.convert_ms_avg), unsigned(c.shown), unsigned(c.max_au_bytes),

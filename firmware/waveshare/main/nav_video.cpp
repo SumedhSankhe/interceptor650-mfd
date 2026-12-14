@@ -17,6 +17,7 @@
 #include "freertos/task.h"
 #include "lwip/sockets.h"
 #include "mfd/k1g.hpp"
+#include "mfd/picture_slots.hpp"
 #include "mfd/rtp_h264.hpp"
 #include "mfd/yuv_rgb.hpp"
 #include "video_warmup.h"
@@ -42,19 +43,17 @@ std::uint8_t *au_buffer = nullptr;
 mfd::rtp::H264Depacketiser *depack = nullptr;
 QueueHandle_t queue = nullptr;
 SemaphoreHandle_t warm_done = nullptr;
-TaskHandle_t decoder_task_handle = nullptr, receiver_task_handle = nullptr;
+// Task handles for the stack high-water readers. Cleared by the task itself before it deletes itself, so a reader never touches a freed task.
+std::atomic<TaskHandle_t> decoder_task_handle{nullptr}, receiver_task_handle{nullptr};
+std::atomic<bool> ready{false};  // start() finished with everything up: the receiver may run
 
-// Three picture buffers: the decoder writes one that is neither the newest picture (`front`) nor the one the face last took with latest()
-// (`shown`), which the canvas may be drawing. The face calls latest() between refreshes, in the LVGL task, so the buffer it took before is
-// not being read any more.
-constexpr int pic_count = 3;
+// Three picture buffers and their bookkeeping (mfd/picture_slots.hpp): the decoder writes one that is neither the newest picture nor the one
+// the face last took with latest(), which the canvas may be drawing; metadata belongs to the buffer slot. The face calls latest() in the LVGL
+// task between refreshes, so the buffer it took before is not being read any more.
+constexpr int pic_count = mfd::picture::PictureSlots::count;
 std::uint16_t *pic[pic_count] = {nullptr, nullptr, nullptr};
-std::atomic<int> shown{-1};
 std::size_t pic_capacity_px = 0;
-std::atomic<int> front{-1};
-std::atomic<std::uint32_t> serial{0};
-std::atomic<std::uint64_t> decoded_ms{0};
-std::atomic<int> front_w{0}, front_h{0};
+mfd::picture::PictureSlots slots;
 
 std::atomic<bool> is_active{false};
 std::atomic<bool> resync_request{false};
@@ -64,6 +63,7 @@ std::atomic<std::uint32_t> resumed_serial{0};
 // Counters (one writing task each; read by the ride log).
 std::atomic<std::uint32_t> rtp_packets_all{0}, queue_full{0};
 std::atomic<std::uint32_t> n_decoded{0}, n_decode_fail{0}, n_size_fail{0}, n_res_fail{0}, n_drain_limit{0};
+std::atomic<std::uint64_t> last_decoded_ms{0};
 std::atomic<std::uint64_t> dec_us_sum{0}, conv_us_sum{0};
 std::atomic<std::uint32_t> timed{0};
 
@@ -84,11 +84,13 @@ bool resolution_of(esp_h264_dec_handle_t dec, esp_h264_resolution_t &res) {
 }
 
 void decoder_task(void *) {
+    decoder_task_handle.store(xTaskGetCurrentTaskHandle());
     esp_h264_dec_cfg_sw_t cfg{};
     cfg.pic_type = ESP_H264_RAW_FMT_I420;
     esp_h264_dec_handle_t dec = nullptr;
     if (esp_h264_dec_sw_new(&cfg, &dec) != ESP_H264_ERR_OK || esp_h264_dec_open(dec) != ESP_H264_ERR_OK) {
         ESP_LOGE(TAG, "decoder open failed");
+        decoder_task_handle.store(nullptr);  // before the delete: nothing may read the stack mark of a freed task
         if (warm_done) xSemaphoreGive(warm_done);
         vTaskDelete(nullptr);
         return;
@@ -134,6 +136,12 @@ void decoder_task(void *) {
     } else {
         ESP_LOGI(TAG, "picture buffers %ux%u x%d in PSRAM (%u KB)", unsigned(w), unsigned(h), pic_count, unsigned(pic_count * pic_capacity_px * 2 / 1024));
     }
+    if (!buffers_ok) {  // nothing to decode into: the task ends and start() reports the failure
+        decoder_task_handle.store(nullptr);
+        if (warm_done) xSemaphoreGive(warm_done);
+        vTaskDelete(nullptr);
+        return;
+    }
     if (warm_done) xSemaphoreGive(warm_done);
 
     bool wait_idr = true;
@@ -154,7 +162,8 @@ void decoder_task(void *) {
         int guard = 0;
         while (off < u.size) {
             if (guard++ >= max_drain_calls) {
-                ++n_drain_limit;  // the rest of this access unit is not decoded
+                ++n_drain_limit;  // the rest of this access unit is not decoded: the decoder stands mid-unit, so wait for the next IDR
+                wait_idr = true;
                 break;
             }
             esp_h264_dec_in_frame_t in{};
@@ -176,19 +185,15 @@ void decoder_task(void *) {
                     if (static_cast<std::size_t>(r.width) * static_cast<std::size_t>(r.height) > pic_capacity_px) {
                         ++n_size_fail;  // the phone changed its picture size: the buffers would need to be larger
                     } else {
-                        const int cur = front.load(), held = shown.load();
-                        int back = 0;
-                        while (back == cur || back == held) ++back;  // three buffers: one is always free
+                        const int back = slots.claim_back();  // never the newest picture, never the one the face holds
                         const std::int64_t tc0 = esp_timer_get_time();
                         if (roads_only) mfd::yuv::i420_to_rgb565<true>(out.outbuf, r.width, r.height, pic[back]);
                         else mfd::yuv::i420_to_rgb565<false>(out.outbuf, r.width, r.height, pic[back]);
                         conv_us_sum += static_cast<std::uint64_t>(esp_timer_get_time() - tc0);
                         ++timed;
-                        front_w.store(r.width);
-                        front_h.store(r.height);
-                        decoded_ms.store(now_ms());
-                        front.store(back);
-                        serial.fetch_add(1);
+                        const std::uint64_t at = now_ms();
+                        last_decoded_ms.store(at);
+                        slots.publish(back, r.width, r.height, at);
                         ++n_decoded;
                     }
                 } else {
@@ -220,6 +225,7 @@ int open_udp(std::uint16_t port, int rcvbuf) {
 }
 
 void receiver_task(void *) {
+    receiver_task_handle.store(xTaskGetCurrentTaskHandle());
     // A failed socket is closed and opened again, after a pause: a loop that retried at once starved the idle task in the v2
     // prototype (ride log 2026-12-09: recv() failing for good a few seconds after boot).
     int sock = open_udp(mfd::k1g::video_port, rtp_rcvbuf_bytes);
@@ -264,36 +270,59 @@ bool start() {
     depack = new (std::nothrow) mfd::rtp::H264Depacketiser(au_buffer, au_capacity);
     queue = xQueueCreate(queue_depth, sizeof(Unit));
     warm_done = xSemaphoreCreateBinary();
-    if (!au_buffer || !depack || !queue || !warm_done) {
-        ESP_LOGE(TAG, "video buffers not allocated");
+    bool task_may_run = false;  // the decoder task exists and may still use the objects above
+    auto fail = [&](const char *why) {
+        ESP_LOGE(TAG, "video not started: %s", why);
+        if (!task_may_run) {  // nothing else uses them: free what was allocated
+            delete depack;
+            depack = nullptr;
+            heap_caps_free(au_buffer);
+            au_buffer = nullptr;
+            if (queue) vQueueDelete(queue);
+            queue = nullptr;
+            if (warm_done) vSemaphoreDelete(warm_done);
+            warm_done = nullptr;
+        }
         return false;
-    }
+    };
+    if (!au_buffer || !depack || !queue || !warm_done) return fail("buffers not allocated");
     // Priority 4 on core 1: below the IMU sampler (6) and the rotation workers (5), so pictures are shed before samples (owner,
     // 2026-12-13). Stack in internal RAM; its high-water mark is logged ("NAV stack") so it can be trimmed.
-    if (xTaskCreatePinnedToCore(decoder_task, "h264", 12 * 1024, nullptr, 4, &decoder_task_handle, 1) != pdPASS) {
-        ESP_LOGE(TAG, "decoder task not created");
-        return false;
-    }
+    if (xTaskCreatePinnedToCore(decoder_task, "h264", 12 * 1024, nullptr, 4, nullptr, 1) != pdPASS) return fail("decoder task not created");
+    task_may_run = true;
     // Returns after the decoder has taken its memory, so the caller can start the other tasks next.
-    if (xSemaphoreTake(warm_done, pdMS_TO_TICKS(3000)) != pdTRUE) ESP_LOGE(TAG, "decoder warm-up did not finish in 3 s");
-    return pic[0] != nullptr;
+    if (xSemaphoreTake(warm_done, pdMS_TO_TICKS(3000)) != pdTRUE) return fail("decoder warm-up did not finish in 3 s");  // the task may still run: nothing is freed
+    if (!pic[0]) {  // the task ended itself (decoder open or buffers failed) after giving the semaphore
+        vTaskDelay(pdMS_TO_TICKS(50));  // let it finish deleting itself
+        task_may_run = false;
+        return fail("decoder or picture buffers failed");
+    }
+    ready.store(true);
+    return true;
 }
 
-void start_receiver() {
-    if (!depack) return;
+bool start_receiver() {
+    // Only after start() succeeded: queue, assembly buffer, pictures and the decoder task are all up.
+    if (!ready.load() || !depack || !queue || !au_buffer || !pic[0]) {
+        ESP_LOGE(TAG, "rtp receiver not started: video is not up");
+        return false;
+    }
     // Priority 7 on core 0, beside the Wi-Fi task: it only receives, copies and queues. The stack is in internal RAM (docs/verification-imu.md:
     // an unexplained interrupt-watchdog panic with PSRAM stacks); "NAV stack" logs its high-water mark so 6 KB can be trimmed later.
-    if (xTaskCreatePinnedToCore(receiver_task, "rtp", 6144, nullptr, 7, &receiver_task_handle, 0) != pdPASS)
+    if (xTaskCreatePinnedToCore(receiver_task, "rtp", 6144, nullptr, 7, nullptr, 0) != pdPASS) {
         ESP_LOGE(TAG, "rtp task not created: internal RAM low (free %u, largest %u)",
                  static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)),
                  static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)));
+        return false;
+    }
+    return true;
 }
 
 void set_active(bool on) {
     if (on == is_active.load()) return;
     if (on) {
         resumed.store(now_ms());
-        resumed_serial.store(serial.load());
+        resumed_serial.store(slots.serial());
         resync_request.store(true);  // start again from a keyframe
     }
     is_active.store(on);
@@ -303,14 +332,13 @@ void set_active(bool on) {
 bool active() { return is_active.load(); }
 
 bool latest(Picture &out) {
-    const int f = front.load();
-    if (f < 0 || !pic[f]) return false;
-    shown.store(f);  // the canvas is about to point at it: the decoder keeps off it until the next call
-    out.pixels = pic[f];
-    out.width = front_w.load();
-    out.height = front_h.load();
-    out.serial = serial.load();
-    out.decoded_ms = decoded_ms.load();
+    mfd::picture::Snapshot snap;
+    if (!ready.load() || !slots.take(snap) || snap.index < 0 || !pic[snap.index]) return false;  // marks the buffer held
+    out.pixels = pic[snap.index];
+    out.width = snap.width;
+    out.height = snap.height;
+    out.serial = snap.serial;
+    out.decoded_ms = snap.time_ms;
     return true;
 }
 
@@ -334,7 +362,7 @@ void fill_counters(mfd::navlog::NavCounters &c, bool reset_averages) {
     c.decode_ms_avg = t ? static_cast<std::uint32_t>(dec_us_sum.load() / t / 1000) : 0;
     c.convert_ms_avg = t ? static_cast<std::uint32_t>(conv_us_sum.load() / t / 1000) : 0;
     c.shown = is_active.load() ? 1 : 0;
-    const std::uint64_t d = decoded_ms.load();
+    const std::uint64_t d = last_decoded_ms.load();
     c.frame_age_ms = d ? static_cast<std::uint32_t>(now_ms() - d) : 0;
     if (reset_averages) {
         dec_us_sum.store(0);
@@ -343,7 +371,13 @@ void fill_counters(mfd::navlog::NavCounters &c, bool reset_averages) {
     }
 }
 
-unsigned decoder_stack_hwm_bytes() { return decoder_task_handle ? static_cast<unsigned>(uxTaskGetStackHighWaterMark(decoder_task_handle)) : 0; }
-unsigned receiver_stack_hwm_bytes() { return receiver_task_handle ? static_cast<unsigned>(uxTaskGetStackHighWaterMark(receiver_task_handle)) : 0; }
+unsigned decoder_stack_hwm_bytes() {
+    const TaskHandle_t h = decoder_task_handle.load();
+    return h ? static_cast<unsigned>(uxTaskGetStackHighWaterMark(h)) : 0;
+}
+unsigned receiver_stack_hwm_bytes() {
+    const TaskHandle_t h = receiver_task_handle.load();
+    return h ? static_cast<unsigned>(uxTaskGetStackHighWaterMark(h)) : 0;
+}
 
 }  // namespace navvideo
