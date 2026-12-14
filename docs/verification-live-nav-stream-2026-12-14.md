@@ -82,6 +82,14 @@ The decoder itself is slower with the full-screen picture, by more than the conv
 466 x 466 canvas with the 60-degree rotation share the PSRAM bandwidth and the data cache (a reading, not measured
 separately). About 2.6 to 3 pictures a second are shown, against about 3.5 with the band.
 
+## Map colours, `a6c29cd`
+
+The board's roads-only filter (`mfd/yuv_rgb.hpp`, thresholds tuned on one dark-theme picture) was tried on the app's dark map
+(`9402de7`): route and position marker stood out, roads solid, with speckled road edges and red-tinted fringe pixels from the
+marker rule (the TripperDash++ marker is blue). Owner: turn the filter off and compare the app's own styles. With the filter off
+(`a6c29cd`) the board shows the app's picture as drawn. Owner, on the board: the app's dark map looks better; keep it. The map
+style is the app's setting (Light, Dark or Auto in TripperDash++); the board does not choose it.
+
 ## Open
 
 - Core 1 stays at 63 to 86 % with the stream (decoder about half of it). No watchdog report after `185cec1`.
