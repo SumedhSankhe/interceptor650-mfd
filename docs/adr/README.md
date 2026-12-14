@@ -478,7 +478,7 @@ Reading it: binary is about 3 to 4 times smaller than raw-count text, and the ga
 
 **Consequences:**
 - The Royal Enfield app is no longer used for navigation. ADR-018's pod pairing note stops applying once `live` switches.
-- NAV-003 and UI-003 are amended, and NAV-006 is noted, in [requirements](requirements.md).
+- NAV-003 and UI-003 are amended, and NAV-006 is noted, in [requirements](../requirements.md).
 - The navigation path is unverified on the bike. The map stream is new content on the dash, and its glance check against V08 is a later UX item (NAV-006).
 - The K1G session runs on every screen, so Nav and Hybrid stay live while Nav++ is not shown. Video decoding runs only while Nav++ is on screen.
 - The image grows by the decoder and the K1G and RTP code. Its size is measured before any release. The factory slot is 3 MiB; a larger factory slot needs one partition table rewrite that keeps `nvs`, which holds the phone bond.
