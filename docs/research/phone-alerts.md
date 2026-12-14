@@ -38,7 +38,7 @@ Calls are full screen in every mode (Stage 2, below). A missed call gets a small
 | 3 | Missed-call badge with a count beside the clock | **pull request open; host-tested and rendered; bench test not done** |
 | 4 | Official app logos with NOTICE entries | **WhatsApp only** (owner, 2026-12-11); pull request open; host-tested and rendered, not bench-tested. iMessage and Teams keep their stand-ins (see Stage 4) |
 
-Each stage after 1 needs its own owner go-ahead. The alerts are not in `live`; enabling them there is a separate owner decision after the bench test (below).
+Each stage after 1 needs its own owner go-ahead. The alerts are in `live` from the owner's decision of 2026-12-13 (`-DMFD_PHONE_ALERTS=ON`, enabled together with display rotation, phone battery logging and link speed); `live-alerts` carries the same options.
 
 ## Freeze exception for Stage 1
 

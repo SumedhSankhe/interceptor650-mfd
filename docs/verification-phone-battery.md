@@ -29,7 +29,7 @@ Consequence: charging can only be inferred (the percentage rises). A charger tha
 
 ## Design
 
-`firmware/waveshare/main/phone_battery.c`, option `-DMFD_PHONE_BATTERY=ON`, on in `live-alerts`, off in `live`.
+`firmware/waveshare/main/phone_battery.c`, option `-DMFD_PHONE_BATTERY=ON`, on in `live` from the owner's decision of 2026-12-13 and in `live-alerts` (the same options).
 
 - On every phone link, once it is encrypted and authenticated: discover the Battery Service by UUID, Battery Level in it by UUID, and the CCCD after it; read Battery Level once (`src=read`); write the CCCD to enable notifications; log each notification (`src=notify`). iOS sends one when the percentage changes. Nothing is polled. The one CCCD write is the same kind of write the CTS and ANCS clients already make to the phone.
 - Log lines (decoding and format in `firmware/include/mfd/phone_battery.h`, host-tested):

@@ -360,7 +360,7 @@ Reading it: binary is about 3 to 4 times smaller than raw-count text, and the ga
 
 ## ADR-021 — Display rotation for the tilted mounting: one combined rotation in the flush path
 
-**Status:** Proposed, pending owner. Not accepted: nothing here is merged or released, and nothing has run on the board. On in the `live-alerts` bench variant only; off in `live`, until the owner checks the picture on the panel in the housing. Record: [verification-display-rotation.md](../verification-display-rotation.md).
+**Status:** Enabled in `live` by the owner on 2026-12-13 (the same change turns on phone alerts, phone battery logging and the three-state link speed; ADR-022). The code is merged and has run on the board in `live-alerts` since 2026-12-12. Gate items still open at that decision, not claimed as done: swipes checked in all four directions (only "Level, works" is recorded), the QR code of the maintenance screen scanned from the panel, and the by-eye items 3 to 6 of the record's list (seams during a mode change, the startup animation's look, sharpness, alert and call overlays). Level picture, refresh cost, startup animation and ribbon figures and the internal-heap low point are recorded as measured (ribbon longest refresh is an accepted deviation). Record: [verification-display-rotation.md](../verification-display-rotation.md).
 
 **Context:**
 - In the housing the board's USB port points to about 4 o'clock (owner, 2026-12-11). Until now the picture was upright with the port at 6 o'clock.
@@ -389,7 +389,7 @@ Reading it: binary is about 3 to 4 times smaller than raw-count text, and the ga
 - The round panel is an exact circle, so rotation about its middle loses no content: every visible pixel has a source pixel.
 - Not yet verified: the direction and angle on the panel, touch directions, and the QR code of the maintenance screen scanned from the panel.
 
-**Gate:** owner acceptance before any merge to `main`. Before `live` turns it on: the picture checked level in the housing, swipes checked in all four directions, the refresh cost, startup animation and ribbon checked on the board, and the internal-heap low point read from a boot log.
+**Gate (met by the owner's decision of 2026-12-13, with the open items listed in Status):** owner acceptance before any merge to `main`. Before `live` turns it on: the picture checked level in the housing, swipes checked in all four directions, the refresh cost, startup animation and ribbon checked on the board, and the internal-heap low point read from a boot log.
 
 ## ADR-022 — Phone link speed in three states, asked of the iPhone within Apple's rules
 
