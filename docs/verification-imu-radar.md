@@ -95,7 +95,26 @@ The photo (board on a desk, day palette, unmounted) shows the radar mode drawing
 
 The `live` image built from `3b6a520` (PR #206: no clock on the radar screen, rings 170 px and centred, left and right numbers turned a quarter turn through two canvases, no `UNCALIBRATED` text) was written to **ota_2 only** from this session at the owner's request: app 2,541,264 B, SHA-256 `12ef7575…767f13`, `write-flash` "Hash of data verified", `verify-flash` "digest matched"; otadata `6bcdd11f…` before and after; nvs, factory, ota_0, ota_1 and the coredump area not written. **Owner, after looking at the panel: "looks good".** That covers the look of the enlarged layout, including the turned side numbers (so the canvas rotation draws on the panel and the two columns read acceptably). It does not cover the dot's smoothness at 100 ms, the axis directions, the calibration or lean on a bike, which stay in the list below. No boot log or console was read in this session.
 
-## How to run and test the tilt calibration (procedure; not yet run on the board)
+## Calibrating from the maintenance page, and the calibration log (2026-12-14; built, not yet run on the board)
+
+The console needs a laptop on the USB port, which a closed housing may not allow. The Wi-Fi maintenance page now has a **Tilt calibration** section: **Calibrate tilt** and **Forget calibration** buttons and a line saying what is stored. It is the same calibration as `tilt cal` (one still second, pitch and roll stored in NVS key `radar/tilt`), done through `imu_tilt_page_calibrate()` in `imu_task.cpp`.
+
+1. Bike **upright and still** (centre stand or held vertical, not on the side stand). Enter maintenance as usual ([HANDOFF](HANDOFF.md#wi-fi-maintenance-handoff-116): with the adapter linked, speed 0, throttle at or below 16.5 %, hold 3 s; or `maint` on the console). Join `MFD-MAINT` from the phone and open `http://192.168.4.1`.
+2. Under **Tilt calibration** the line says `not calibrated` or `stored: pitch .. deg, roll .. deg`. Press **Calibrate tilt** and keep the bike still until the answer (about 2 s). It shows JSON: `result` (`ok`, `rejected`, `timeout` or `unavailable`), `pitch_deg`, `roll_deg`, `stored`, `logged`, `samples`, `mag_g` (about 1.0 when still), `acc_spread_g` and `gyr_spread_dps` (how still it was; a rejection is a spread above 0.03 g or 3 dps, or more than 30 degrees from upright).
+3. The calibration is stored at once and is used from the next normal boot (the radar there reads it at start-up). Maintenance ends by itself after 180 s without page activity, or press **Restart into normal operation**.
+
+**The maintenance boot runs the sampler for this alone** (`imu_start_maintenance()`: the sensor and the radar, no raw writer task and no `.IMU` file, because the card belongs to the page there). Its extra internal RAM (a 4.6 KB task stack) in a boot that already runs Wi-Fi and the HTTP server is unmeasured: read `internal_min` on the page's status table before and after.
+
+**The calibration log.** Every calibration attempt, from the page or the console, good or not, appends one line to `LOGTILT.TXT` in `/LOGS` on the card, and prints the same line on the console (in a normal boot that puts it in the ride log too). The name fits the page's log list, so it appears under **Ride logs** and downloads like a ride log ([log-download.md](log-download.md)); the page's **Clear all logs** deletes it with the rest, so download it first. One line, `key=value` fields:
+
+```
+TILTCAL uptime_ms=.. app=<version> src=page|console result=ok|rejected|timeout|unavailable n=110 rot_deg=60 pitch_deg=.. roll_deg=.. stored=0|1 err=0 mag_g=..
+  acc_sensor_g=x,y,z gyr_sensor_dps=x,y,z acc_housing_g=x,y,z gyr_housing_dps=x,y,z acc_spread_g=x,y,z gyr_spread_dps=x,y,z
+```
+
+(`acc_sensor_g` and `gyr_sensor_dps` are the means in the sensor's own axes, before any rotation; the `housing` ones are after the axis rotation by `rot_deg` and before the tilt; the spreads are largest minus smallest over the stretch.) With the bike upright, `acc_housing_g` should be close to `0,0,1` plus the housing's lean, and `acc_sensor_g` shows which sensor axes carry gravity, which is the measured check on the inferred X and Y axes. The format is host-tested (`radar_test`: `test_calibration_record`). If there is no card or no `/LOGS`, the answer says `logged:false`, the line is still on the console, and the calibration is still stored. Not tested on the board.
+
+## How to run and test the tilt calibration over the console (procedure; not yet run on the board)
 
 The calibration reads one still second (110 samples) of the radar's own samples, rotates them into the housing frame and stores the housing's pitch and roll in NVS. It is a USB console command, so nothing on the face changes. Needs the `live` or `live-alerts` image from PR #204 or later (the image on `ota_2` since 2026-12-14 has it).
 
