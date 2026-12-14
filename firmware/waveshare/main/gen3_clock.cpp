@@ -12,7 +12,8 @@ using namespace mfd::gen2;
 std::string gen3_clock_text(const ApplicationSnapshot &s) {
     auto clock = display_clock(s.timestamp, s.clock);
 #ifdef MFD_POD_LISTEN
-    // Pod stand-in: without trusted time, show the RE app's local time.
+    // Pod stand-in: without trusted time, show the RE app's local time. Without MFD_POD_LISTEN (live-nav) no pod symbol
+    // is referenced and the clock is the trusted time only (CTS, RTC), or the `--:--` placeholder.
     unsigned pod_hour, pod_minute;
     if (clock.availability != ClockAvailability::Shown && pod_local_time(&pod_hour, &pod_minute)) {
         char text[24];

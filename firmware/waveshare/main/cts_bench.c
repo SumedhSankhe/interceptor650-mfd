@@ -58,6 +58,9 @@
 #define MFD_ANCS_CLIENT 1
 #include "ancs_capture.h"
 #endif
+#ifdef MFD_PHONE_LINK
+#include "phone_link.h"
+#endif
 #ifdef MFD_POD_LISTEN
 #include "pod_listen.h"
 #endif
@@ -81,8 +84,8 @@
 #define UUID_GATT 0x1801
 #define UUID_SERVICE_CHANGED 0x2a05
 #define UUID_CCCD 0x2902
-#ifdef MFD_POD_LISTEN
-#define DEVICE_NAME POD_NAME // the pod stand-in advertises and is named as the real pod
+#ifdef MFD_PHONE_LINK
+#define DEVICE_NAME PHONE_LINK_NAME // the phone link host's name (phone_link.h); the pod handler needs this one
 #else
 #define DEVICE_NAME "MFD-CTS-BENCH"
 #endif
@@ -270,13 +273,16 @@ static void start_advertising(bool fast) {
     static const ble_uuid128_t solicited128[] = {BLE_UUID128_INIT(0xd0, 0x00, 0x2d, 0x12, 0x1e, 0x4b, 0x0f, 0xa4,
                                                                   0x99, 0x4e, 0xce, 0xb5, 0x31, 0xf4, 0x05, 0x79)};
     struct ble_hs_adv_fields fields = {0}, response = {0};
-#ifdef MFD_POD_LISTEN
-    // Pod stand-in: flags, the pod's 128-bit service UUID and the complete name RE_DISP (30 bytes) fill the
-    // advertisement; the CTS/ANCS solicitation and TX power move to the scan response.
+#ifdef MFD_PHONE_LINK
+    // Phone link host: flags and the complete name fill the advertisement; the CTS/ANCS solicitation and TX power
+    // move to the scan response. With the pod handler the advertisement also carries the pod's 128-bit service UUID
+    // (30 bytes in all); without it that UUID is not advertised.
     struct ble_hs_adv_fields *identity = &fields;
+#ifdef MFD_POD_LISTEN
     fields.uuids128 = pod_service_uuid();
     fields.num_uuids128 = 1;
     fields.uuids128_is_complete = 1;
+#endif
     response.sol_uuids16 = solicited16;
     response.sol_num_uuids16 = 1;
     if (solicit_ancs) {
@@ -380,7 +386,7 @@ static void request_security(const char *reason) {
     if (security_requested || conn == BLE_HS_CONN_HANDLE_NONE)
         return;
     security_requested = true;
-#ifdef MFD_POD_LISTEN
+#ifdef MFD_PHONE_LINK
     // A real Tripper pod never starts Bluetooth pairing. Starting it here put an iOS system PIN prompt in front
     // of the RE app's own pairing and the SMP timeout ended the link (bench 2026-12-02), so the stand-in never
     // initiates security; a bonded phone still encrypts on its own.
@@ -536,8 +542,8 @@ static void start_discovery(void) {
     if (conn == BLE_HS_CONN_HANDLE_NONE)
         return;
     if (busy
-#ifdef MFD_POD_LISTEN
-        || pod_busy() // one GATT procedure at a time on the phone link
+#ifdef MFD_PHONE_LINK
+        || phone_link_busy() // one GATT procedure at a time on the phone link
 #endif
 #ifdef MFD_PHONE_BATTERY
         || phone_battery_busy()
@@ -569,13 +575,13 @@ static void finish_busy(void) {
 #ifdef MFD_ANCS_CLIENT
         ancs_on_phone_idle();
 #endif
-#ifdef MFD_POD_LISTEN
-        pod_on_phone_idle();
+#ifdef MFD_PHONE_LINK
+        phone_link_on_idle();
 #endif
     }
 }
 
-#if defined(MFD_ANCS_CLIENT) || defined(MFD_POD_LISTEN)
+#if defined(MFD_ANCS_CLIENT) || defined(MFD_PHONE_LINK)
 bool cts_client_busy(void) { return busy; }
 
 void cts_on_ancs_idle(void) {
@@ -583,9 +589,9 @@ void cts_on_ancs_idle(void) {
         pending_read = false;
         start_read();
     }
-#ifdef MFD_POD_LISTEN
+#ifdef MFD_PHONE_LINK
     if (!busy)
-        pod_on_phone_idle();
+        phone_link_on_idle();
 #endif
 }
 #endif
@@ -746,8 +752,8 @@ static void start_read(void) {
         return;
     }
 #endif
-#ifdef MFD_POD_LISTEN
-    if (pod_busy()) { // the pod's own discovery ends with cts_on_ancs_idle()
+#ifdef MFD_PHONE_LINK
+    if (phone_link_busy()) { // the pod's own discovery ends with cts_on_ancs_idle()
         pending_read = true;
         return;
     }
@@ -820,7 +826,7 @@ static void on_notify(const struct ble_gap_event *event) {
 static void on_auth_deadline(struct ble_npl_event *ev) {
     const struct cts_link link = link_now();
     if (conn != BLE_HS_CONN_HANDLE_NONE && !(link.encrypted && link.authenticated)) {
-#ifdef MFD_POD_LISTEN
+#ifdef MFD_PHONE_LINK
         // The official app's link to the pod is unencrypted by design: log, never drop it.
         printf("CTS auth-timeout=1 link-kept=1\n");
 #else
@@ -835,8 +841,8 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
     switch (event->type) {
     case BLE_GAP_EVENT_CONNECT:
         if (event->connect.status == 0) {
-#ifdef MFD_POD_LISTEN
-            // The pod stand-in keeps advertising while the phone is linked (iOS reuses that link for the RE
+#ifdef MFD_PHONE_LINK
+            // The phone link keeps advertising while the phone is linked (iOS reuses that link for the RE
             // app). A second, different central is refused so the single phone-link state is never replaced.
             if (conn != BLE_HS_CONN_HANDLE_NONE && conn != event->connect.conn_handle) {
                 printf("CTS second-link handle=%u refused us=%lld\n", event->connect.conn_handle,
@@ -852,8 +858,8 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
 #ifdef MFD_ANCS_CLIENT
             ancs_on_connect(conn);
 #endif
-#ifdef MFD_POD_LISTEN
-            pod_on_connect(conn);
+#ifdef MFD_PHONE_LINK
+            phone_link_on_connect(conn);
 #endif
 #ifdef MFD_PHONE_BATTERY
             phone_battery_on_connect(conn);
@@ -864,7 +870,7 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
             print_link("link=1");
             ble_npl_callout_reset(&auth_timer, ble_npl_time_ms_to_ticks32(AUTH_DEADLINE_MS));
             start_discovery();
-#ifdef MFD_POD_LISTEN
+#ifdef MFD_PHONE_LINK
             if (advertise)
                 start_advertising(false);
 #endif
@@ -886,8 +892,8 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
 #ifdef MFD_ANCS_CLIENT
         ancs_on_disconnect();
 #endif
-#ifdef MFD_POD_LISTEN
-        pod_on_disconnect(event->disconnect.reason);
+#ifdef MFD_PHONE_LINK
+        phone_link_on_disconnect(event->disconnect.reason);
 #endif
 #ifdef MFD_PHONE_BATTERY
         phone_battery_on_disconnect();
@@ -900,7 +906,7 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
         break;
     case BLE_GAP_EVENT_ADV_COMPLETE:
         // The fast phase ends by timeout; continue at the slower interval.
-#ifdef MFD_POD_LISTEN
+#ifdef MFD_PHONE_LINK
         if (advertise && event->adv_complete.reason == BLE_HS_ETIMEOUT)
 #else
         if (advertise && conn == BLE_HS_CONN_HANDLE_NONE && event->adv_complete.reason == BLE_HS_ETIMEOUT)
@@ -926,7 +932,7 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
                 ble_store_util_delete_peer(&desc.peer_id_addr);
             printf("CTS secured=0 status=%d enc=%u auth=%u stale_key=%d\n", event->enc_change.status,
                    link.encrypted, link.authenticated, stale);
-#ifdef MFD_POD_LISTEN
+#ifdef MFD_PHONE_LINK
             printf("CTS secured-failed link-kept=1\n"); // an unencrypted link carries the official app's frames
 #else
             // Unauthenticated security never keeps the link.
@@ -944,7 +950,7 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
             printf("CTS passkey-used=1\n");
         } else {
             printf("CTS pairing-refused action=%d key_provisioned=%d\n", event->passkey.params.action, passkey_set);
-#ifndef MFD_POD_LISTEN // the pairing attempt fails on its own; the link may carry the official app
+#ifndef MFD_PHONE_LINK // the pairing attempt fails on its own; the link may carry the official app
             ble_gap_terminate(event->passkey.conn_handle, BLE_ERR_AUTH_FAIL);
 #endif
         }
@@ -1022,8 +1028,8 @@ static void on_reset(int reason) {
 #ifdef MFD_ANCS_CLIENT
     ancs_on_disconnect();
 #endif
-#ifdef MFD_POD_LISTEN
-    pod_on_disconnect(POD_REASON_HOST_RESET);
+#ifdef MFD_PHONE_LINK
+    phone_link_on_disconnect(PHONE_LINK_REASON_HOST_RESET);
 #endif
 #ifdef MFD_PHONE_BATTERY
     phone_battery_on_disconnect();

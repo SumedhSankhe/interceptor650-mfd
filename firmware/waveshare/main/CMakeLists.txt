@@ -310,6 +310,17 @@ endif()
 if(MFD_MAINT_TEST_FAULT AND NOT MFD_MAINTENANCE)
     message(FATAL_ERROR "MFD_MAINT_TEST_FAULT needs MFD_MAINTENANCE")
 endif()
+if(MFD_POD_LISTEN OR MFD_PHONE_ALERTS OR MFD_PHONE_BATTERY OR MFD_LINK_SPEED)
+    # Phone link host (phone_link.c, #210): the live image's iPhone link duties that do not depend on the Royal Enfield
+    # app: the LINK connect/disconnect lines and counters, the advertised name, GATT serialisation between the
+    # phone clients, and the link policy cts_bench.c applies for them (no security initiation, link kept on an
+    # unauthenticated link). The pod handler (MFD_POD_LISTEN) is an optional part on top of it.
+    if(NOT MFD_OBD_PHONE)
+        message(FATAL_ERROR "The phone link host (MFD_POD_LISTEN, MFD_PHONE_ALERTS, MFD_PHONE_BATTERY, MFD_LINK_SPEED) is an addition to the live image (MFD_OBD_PHONE)")
+    endif()
+    target_sources(${COMPONENT_LIB} PRIVATE phone_link.c)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_PHONE_LINK=1)
+endif()
 if(MFD_ANCS_CAPTURE)
     # ANCS capture bench (docs/research/native-google-maps-ios/validation-plan.md, stages B-D): the live image plus
     # ancs_capture.c on the phone link. Local-only variant `ancs`; capture is off at every boot.
@@ -323,8 +334,8 @@ if(MFD_PHONE_ALERTS)
     # Phone alerts (docs/research/phone-alerts.md): message alerts from the iPhone's ANCS, drawn by the gen3 face. The
     # production client ancs_alerts.c takes the bench capture's place on the phone link, so the two never coexist.
     # Local-only variant `live-alerts` until the owner decides to enable it in `live`.
-    if(NOT MFD_OBD_PHONE OR NOT MFD_POD_LISTEN)
-        message(FATAL_ERROR "MFD_PHONE_ALERTS is an addition to the live image (MFD_OBD_PHONE and MFD_POD_LISTEN)")
+    if(NOT MFD_OBD_PHONE)
+        message(FATAL_ERROR "MFD_PHONE_ALERTS is an addition to the live image (MFD_OBD_PHONE)")
     endif()
     if(MFD_ANCS_CAPTURE)
         message(FATAL_ERROR "MFD_PHONE_ALERTS and MFD_ANCS_CAPTURE are both ANCS clients on the phone link: pick one")
@@ -335,8 +346,8 @@ endif()
 if(MFD_PHONE_BATTERY)
     # Phone battery logging (owner, 2026-12-12; docs/verification-phone-battery.md): the iPhone's Battery Level over the
     # phone link, read on every connection and then notified, one "PHONEBATT level" line each. Read plus one CCCD write.
-    if(NOT MFD_OBD_PHONE OR NOT MFD_POD_LISTEN OR NOT MFD_SD_LOG)
-        message(FATAL_ERROR "MFD_PHONE_BATTERY is an addition to the live image (MFD_OBD_PHONE and MFD_POD_LISTEN) and needs MFD_SD_LOG")
+    if(NOT MFD_OBD_PHONE OR NOT MFD_SD_LOG)
+        message(FATAL_ERROR "MFD_PHONE_BATTERY is an addition to the live image (MFD_OBD_PHONE) and needs MFD_SD_LOG")
     endif()
     if(MFD_ANCS_CAPTURE)
         message(FATAL_ERROR "MFD_PHONE_BATTERY does not wait for the bench ANCS capture; build it with MFD_PHONE_ALERTS")
@@ -347,8 +358,8 @@ endif()
 if(MFD_LINK_SPEED)
     # Phone link speed (owner, 2026-12-12; docs/verification-link-speed.md): connection parameter update requests to the
     # iPhone in three states (engine running and navigating, engine running, engine off), within Apple's rules.
-    if(NOT MFD_OBD_PHONE OR NOT MFD_POD_LISTEN)
-        message(FATAL_ERROR "MFD_LINK_SPEED is an addition to the live image (MFD_OBD_PHONE and MFD_POD_LISTEN)")
+    if(NOT MFD_OBD_PHONE)
+        message(FATAL_ERROR "MFD_LINK_SPEED is an addition to the live image (MFD_OBD_PHONE)")
     endif()
     target_sources(${COMPONENT_LIB} PRIVATE link_speed.cpp)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_LINK_SPEED=1)
@@ -366,9 +377,9 @@ if(MFD_MAPNAV)
     # Build-level plumbing for the TripperDash++ map navigation (#210, docs/research/v1-v2-integration/): the Wi-Fi settings
     # layer sdkconfig.mapnav.defaults and the espressif/esp_h264 dependency (main/idf_component.yml). No navigation code is
     # in the image yet, so this option adds no run-time behaviour; the compile definition is for the code that follows.
-    # The phone link is still hosted in pod_listen.c, so MFD_POD_LISTEN stays on until that is split out.
-    if(NOT MFD_OBD_PHONE OR NOT MFD_POD_LISTEN OR NOT MFD_MAINTENANCE)
-        message(FATAL_ERROR "MFD_MAPNAV is an addition to the live image (MFD_OBD_PHONE, MFD_POD_LISTEN, MFD_MAINTENANCE)")
+    # The phone link is hosted by phone_link.c, so the image runs without the Tripper-pod stand-in (MFD_POD_LISTEN off).
+    if(NOT MFD_OBD_PHONE OR NOT MFD_MAINTENANCE)
+        message(FATAL_ERROR "MFD_MAPNAV is an addition to the live image (MFD_OBD_PHONE, MFD_MAINTENANCE)")
     endif()
     # The lean Wi-Fi settings come from sdkconfig.maintenance.defaults (IRAM options off); the mapnav layer adds the rest.
     if(CONFIG_ESP_WIFI_IRAM_OPT OR CONFIG_ESP_WIFI_RX_IRAM_OPT OR CONFIG_ESP_PHY_IRAM_OPT
