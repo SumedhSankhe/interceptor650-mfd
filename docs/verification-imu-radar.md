@@ -91,13 +91,17 @@ Recorded from a message of the session that owned the board, and a photo the own
 
 The photo (board on a desk, day palette, unmounted) shows the radar mode drawing: rings, dot, trail, envelope, the four peak numbers in the alert colour and `UNCALIBRATED`. The lean peaks of 173 and 178 degrees and the 0.90 g and 0.61 g peaks are the board being handled, not a bike: flat on a desk the housing's up axis is out of the screen, so lean reads about 90 degrees, and flipping it wraps through 180. The long chords in the trail and envelope are the dot jumping across the ring when lean wraps. Not yet checked on the board: the direction of each axis (the inferred X and Y), the swipe from Speed and RPM, the `tilt` command, the tick's smoothness.
 
+## Layout on the panel (2026-12-14, owner)
+
+The `live` image built from `3b6a520` (PR #206: no clock on the radar screen, rings 170 px and centred, left and right numbers turned a quarter turn through two canvases, no `UNCALIBRATED` text) was written to **ota_2 only** from this session at the owner's request: app 2,541,264 B, SHA-256 `12ef7575…767f13`, `write-flash` "Hash of data verified", `verify-flash` "digest matched"; otadata `6bcdd11f…` before and after; nvs, factory, ota_0, ota_1 and the coredump area not written. **Owner, after looking at the panel: "looks good".** That covers the look of the enlarged layout, including the turned side numbers (so the canvas rotation draws on the panel and the two columns read acceptably). It does not cover the dot's smoothness at 100 ms, the axis directions, the calibration or lean on a bike, which stay in the list below. No boot log or console was read in this session.
+
 ## Not tested (everything on the board)
 
 - Mounting, the housing's tilt, and the calibration on the bike (`tilt cal`, its NVS write and the first-boot read); the effect of a side stand on the zero.
 - The inferred X and Y axes: the first check on the bike is a lean to one side, then a brake; a wrong guess swaps lean and braking or mirrors left and right.
 - Real lean: the filter against any reference, including the gyro bias with the engine running, stillness detection under engine vibration (placeholder thresholds), and a long corner.
 - The sampler's stack with the radar: 1,460 B free at 66 s after boot (see the first look above); a longer run and the radar mode on screen are not measured. The CPU share of the imu task with the filter (a float filter at 110.8 Hz; not measured). The interrupt-watchdog resets with I2C on rides are unexplained and the I2C path is unchanged.
-- The dot's frame rate and the cost of the 100 ms tick on the panel with the display rotation; the look of the rings, the trail and the numbers on the panel, in sun and at night.
+- The dot's frame rate and the cost of the 100 ms tick on the panel with the display rotation; the look of the rings, the trail and the numbers in sun and at night (the layout itself was judged on the panel, see above).
 - A phone alert over the radar on the panel; a route start and a turn pull-back with the radar on screen (host-tested only).
 - The ride rule with a real engine: the RPM source for it is `EngineState::Running` of the snapshot; the first running moment after boot clears the peaks.
 - Ranges, the red threshold (0.8 of the outer radius), the trail time and all wording are placeholders.
