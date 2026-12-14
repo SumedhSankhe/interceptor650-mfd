@@ -78,6 +78,22 @@ PACKAGES: tuple[Package, ...] = (
     Package("sh8601", "esp_lcd_sh8601 (Espressif component registry)", "Apache-2.0",
             roots=("{project}/firmware/waveshare/managed_components/espressif__esp_lcd_sh8601/",),
             licence_files=("{project}/firmware/waveshare/managed_components/espressif__esp_lcd_sh8601/license.txt",)),
+    # H.264 decoder for the TripperDash++ map video (MFD_MAPNAV, #210). Reviewed from esp_h264 1.5.1 as fetched by the
+    # component manager: its LICENSE is the standard Apache License 2.0 text, its sources carry Espressif Apache-2.0
+    # headers, and the decoder is the prebuilt libtinyh264.a (sw/libs/<target>/), whose shipped headers
+    # (sw/libs/tinyh264_inc/) read "Copyright (C) 2009 The Android Open Source Project", "Modified for use by h264bsd
+    # standalone library", "Modified by Espressif for use by esp_h264 component", Apache License 2.0. The component ships no
+    # separate tinyH264 licence file, so the Apache text is the component's LICENSE. libopenh264.a (the software encoder,
+    # Cisco Systems 2013, BSD-2-Clause per sw/libs/openh264_inc) is deliberately not listed: nothing here uses the encoder,
+    # and if it is ever linked this check fails until it is reviewed.
+    Package("esp-h264", "esp_h264 (Espressif component registry)", "Apache-2.0",
+            roots=("{project}/firmware/waveshare/managed_components/espressif__esp_h264/",),
+            licence_files=("{project}/firmware/waveshare/managed_components/espressif__esp_h264/LICENSE",)),
+    Package("tinyh264", "tinyH264 H.264 decoder, prebuilt in esp_h264 (derived from the Android h264bsd decoder)",
+            "Apache-2.0", archives=("libtinyh264.a",),
+            licence_files=("{project}/firmware/waveshare/managed_components/espressif__esp_h264/LICENSE",),
+            note="Copyright (C) 2009 The Android Open Source Project; modified for use by the h264bsd standalone library "
+                 "and by Espressif for esp_h264 (headers shipped with the component)."),
     Package("lvgl", "LVGL", "MIT",
             roots=("{vendor}/examples/esp-idf/07_LVGL_Test/components/lvgl/",),
             licence_files=("{vendor}/examples/esp-idf/07_LVGL_Test/components/lvgl/LICENCE.txt",)),
@@ -329,6 +345,8 @@ def package_versions(roots: dict[str, str], app_desc: dict | None, toolchain_hin
                               r'MBEDTLS_VERSION_STRING\s+"([^"]+)"'),
         "sh8601": read_first(project / "firmware/waveshare/managed_components/espressif__esp_lcd_sh8601/"
                                        "idf_component.yml", r"^version:\s*['\"]?([^'\"\s]+)"),
+        "esp-h264": read_first(project / "firmware/waveshare/managed_components/espressif__esp_h264/"
+                                         "idf_component.yml", r"^version:\s*['\"]?([^'\"\s]+)"),
         "waveshare": read_first(vendor / "VENDOR", r"^commit=(\S+)"),
         "gcc-runtime": toolchain_hint,
         "newlib": toolchain_hint,

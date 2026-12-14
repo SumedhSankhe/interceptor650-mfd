@@ -482,7 +482,7 @@ Reading it: binary is about 3 to 4 times smaller than raw-count text, and the ga
 - The navigation path is unverified on the bike. The map stream is new content on the dash, and its glance check against V08 is a later UX item (NAV-006).
 - The K1G session runs on every screen, so Nav and Hybrid stay live while Nav++ is not shown. Video decoding runs only while Nav++ is on screen.
 - The image grows by the decoder and the K1G and RTP code. Its size is measured before any release. The factory slot is 3 MiB; a larger factory slot needs one partition table rewrite that keeps `nvs`, which holds the phone bond.
-- Until the owner decides the fate of the v2 build in `ota_1`, board work for this image uses `ota_2` only. That decision is needed before sealing.
+- Slots (owner, 2026-12-13): the stand-alone v2 build in `ota_1` is retired. `live-nav` builds go to `ota_1`; `live` dev and bench builds stay in `ota_2`; factory holds release-tagged images only.
 - The decoder needs its notices entry and the NOTICE file must stay current (AGENTS.md).
 
 **Gate:** the owner switches `live` after the measurements below are recorded in a verification record, with raw readings and dates. Status of each:
