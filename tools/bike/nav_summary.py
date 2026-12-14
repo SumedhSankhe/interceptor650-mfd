@@ -39,13 +39,16 @@ def num(value, default=None):
 
 
 def summarize(lines):
-    r = {"start": [], "link": [], "states": Counter(), "state_lines": 0, "stat": None, "stat_count": 0, "load": [], "stack": None}
+    r = {"start": [], "wifi": [], "link": [], "states": Counter(), "state_lines": 0, "stat": None, "stat_count": 0, "load": [], "stack": None}
     for raw in lines:
         t, text = stamp(raw.rstrip("\r\n"))
         if "NAV start step=" in text:
             f = fields(text)
             r["start"].append({"step": f.get("step"), "t_ms": num(f.get("t_ms")), "int_free": num(f.get("int_free")),
                                "int_min": num(f.get("int_min")), "int_largest": num(f.get("int_largest"))})
+        elif "NAV wifi ev=" in text:
+            f = fields(text)
+            r["wifi"].append({"t": t, "ev": f.get("ev"), "stations": num(f.get("stations"))})
         elif "NAV link ev=" in text:
             f = fields(text)
             r["link"].append({"t": t, "ev": f.get("ev"), "session": num(f.get("session")), "reason": f.get("reason")})
@@ -89,6 +92,9 @@ def report(r):
         out.append("  (none: not a live-nav log)")
     for s in r["start"]:
         out.append(f"  {s['step']:<16} t_ms={s['t_ms']} int_free={s['int_free']} int_min={s['int_min']} int_largest={s['int_largest']}")
+    joins = sum(1 for w in r["wifi"] if w["ev"] == "station_join")
+    leaves = sum(1 for w in r["wifi"] if w["ev"] == "station_leave")
+    out.append(f"\nWi-Fi stations (NAV wifi): {joins} joined, {leaves} left")
     out.append("\nK1G link (NAV link)")
     sp = spans(r["link"])
     if not sp:

@@ -156,13 +156,19 @@ struct Counters {
     std::atomic<std::uint32_t> sessions{0}, handshakes{0}, auth_fail{0}, packets{0}, heartbeats{0};
 } counters;
 
+// The station's address is never logged: only the count.
 void wifi_event(void *, esp_event_base_t, std::int32_t id, void *) {
     if (id == WIFI_EVENT_AP_STACONNECTED) {
-        station_count.fetch_add(1);
+        const int n = station_count.fetch_add(1) + 1;
+        ESP_LOGI(TAG, "NAV wifi ev=station_join stations=%d", n);
     } else if (id == WIFI_EVENT_AP_STADISCONNECTED) {
-        if (station_count.load() > 0 && station_count.fetch_sub(1) == 1 && source.ready()) {
-            pending_reason.store("station_left");
-            source.session_down(now_ms());  // the phone left the access point: the session is over
+        if (station_count.load() > 0) {
+            const int left = station_count.fetch_sub(1) - 1;
+            ESP_LOGI(TAG, "NAV wifi ev=station_leave stations=%d", left);
+            if (left == 0 && source.ready()) {
+                pending_reason.store("station_left");
+                source.session_down(now_ms());  // the phone left the access point: the session is over
+            }
         }
     }
 }
@@ -281,7 +287,8 @@ void k1g_task(void *) {
             if (source.ingest(buf, static_cast<std::size_t>(got), now)) {
                 ++counters.packets;
                 const auto &o = responder->handle(buf, static_cast<std::size_t>(got));
-                // The phone listens for the replies on the port it sent from (it receives on 2002, mfd/k1g.hpp).
+                // Replies go to the address and port the packet came from, as in the v2 prototype's bench session with the app
+                // (the phone receives on 2002, 6-app-source.md).
                 for (std::size_t i = 0; i < o.reply_count; ++i)
                     sendto(sock, o.replies[i].bytes.data(), o.replies[i].size, 0, reinterpret_cast<sockaddr *>(&peer), sizeof peer);
                 counters.heartbeats += o.heartbeats;

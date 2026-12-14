@@ -155,6 +155,7 @@ What the image adds ([research](../../docs/research/v1-v2-integration/), [ADR-02
 
 ~~~
 NAV start step=<wifi_ap|rsa_key|k1g_listener|decoder_warmup|rtp_receiver> t_ms=<n> int_free=<B> int_min=<B> int_largest=<B>
+NAV wifi ev=station_join|station_leave stations=<n>
 NAV link ev=up|down session=<n> [reason=<silent|station_left|new_handshake>]
 NAV state state=<name> session=<n> seq=<n> glyph=0xNN dist=<n> unit=0xNN then=0xNN total=<n> total_unit=0xNN age_ms=<ms>   (on a change, at most 1/s, a keep-alive every 10 s; absent fields "-")
 NAV stat t_s=<s> stations= sessions= handshakes= auth_fail= pkts= hb= records= incomplete= unsupported= rtp_pkts= rtp_frames= rtp_lost= rtp_dropped= rtp_waiting= decoded= decode_fail= decode_ms= convert_ms= shown= au_max= frame_age_ms= map=   (every 10 s)
@@ -162,7 +163,9 @@ NAV stack k1g=<B left> rtp=<B left> h264=<B left>   (every 60 s)
 LOAD t_s=<s> core0=<%> core1=<%> int_free= int_min= int_largest= psram_free= psram_min= | task:core:%   (in the health interval, 10 s)
 ~~~
 
-Not measured yet (bench pause): internal RAM low-water over cold boots with the phone streaming, coexistence with a real Vgate and iPhone, core 1 load on Nav++, the cost of the 60 degree rotation of the map band, a logged TripperDash++ session. The decoder's `CONFIG_ESP_H264_DECODER_IRAM` is off (see `sdkconfig.mapnav.defaults`).
+Build sizes (clean builds, 2026-12-13, idf_size): the `live-nav` app image is 2,645,664 B (`live`: 2,546,432 B before this work, 2,546,464 B after; both fit the 4 MiB `ota_1` slot and the 3 MiB factory slot); static internal RAM (DIRAM) 188,195 B against 181,859 B for `live`, IRAM unchanged at 16,384 B (full). `live` is otherwise unchanged: DIRAM, IRAM and `.rodata` are byte-for-byte the same sizes, flash code differs by 32 B (the navigator's cycle table).
+
+Not measured yet (bench pause): internal RAM low-water over cold boots with the phone streaming, coexistence with a real Vgate and iPhone, core 1 load on Nav++, the cost of the 60 degree rotation of the map band, a logged TripperDash++ session. `CONFIG_ESP_H264_DECODER_IRAM` is off: two clean builds of this image differ by 21,396 B of static internal RAM (DIRAM 188,195 B off, 209,591 B on; flash code 17,352 B smaller with it on; the app image grows by 352 B), about 40 % of the 45 to 55 KB the research expects free in steady running, so it stays off until a logged ride shows the decoder needs the speed (`decode_ms`, `core1`).
 
 ## SD card ride log (development)
 
