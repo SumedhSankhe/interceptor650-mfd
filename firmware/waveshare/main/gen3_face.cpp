@@ -1039,13 +1039,15 @@ bool update_speed_scene(const ApplicationSnapshot &s, const status::LampView &la
 // gen3_face_set_radar() and is applied by gen3_face_radar_tick() as often as the caller likes (the board: every 100 ms while this
 // mode shows) and by every render. Ranges, rings and the red threshold are PLACEHOLDERS (mfd::radar::Config). Texts are
 // placeholders too (the owner will rework all labels).
-constexpr int radar_cx = centre, radar_cy = 248, radar_r = 120;
-constexpr int radar_num_lh = 30, radar_num_dy = 12;  // the peak numbers' line height, and the gap from the outer ring (the dot stops at the ring)
+// The radar has no clock (owner, 2026-12-14), so the rings are centred on the panel and use 155 of its 233 px radius, the four peak
+// numbers just outside them (the side numbers' boxes end 4 px short of the ring and stay inside the radius-226 content circle).
+constexpr int radar_cx = centre, radar_cy = centre, radar_r = 155;
+constexpr int radar_num_lh = 30, radar_num_dy = 5;  // the peak numbers' line height, and the gap from the outer ring (the dot stops at the ring)
 constexpr int radar_top_top = radar_cy - radar_r - radar_num_dy - radar_num_lh;  // above the top of the rings
 constexpr int radar_bottom_top = radar_cy + radar_r + radar_num_dy;
-constexpr int radar_side_dx = radar_r + 46;       // the side numbers' centre, from the middle
-constexpr int radar_status_top = 408, radar_status_lh = 22;  // clear of the bottom number (ends 407) and the bench label (starts 430)
-constexpr int radar_dot_r = 9, radar_trail_w = 5, radar_env_w = 2;
+constexpr int radar_side_dx = radar_r + 34;       // the side numbers' centre, from the middle
+constexpr int radar_status_top = radar_cy + 50, radar_status_lh = 22;  // inside the rings, under the middle; drawn under the dot and trail
+constexpr int radar_dot_r = 10, radar_trail_w = 6, radar_env_w = 2;
 
 mfd::radar::RadarView radar_view;  // the latest view given by gen3_face_set_radar()
 const mfd::radar::Config radar_cfg{};
@@ -1056,9 +1058,9 @@ struct RadarScene {
     unsigned missed = 0;
     uint32_t child_count = 0;
     lv_obj_t *first = nullptr, *envelope = nullptr, *live = nullptr, *top = nullptr, *bottom = nullptr, *left = nullptr, *right = nullptr,
-             *status = nullptr, *clock = nullptr, *footer = nullptr, *badge_label = nullptr;
+             *status = nullptr, *footer = nullptr, *badge_label = nullptr;
     mfd::radar::RadarView drawn;  // what the overlays last drew
-    std::string top_text, bottom_text, left_text, right_text, status_text, clock_text;
+    std::string top_text, bottom_text, left_text, right_text, status_text;
     unsigned top_color = 0, bottom_color = 0, left_color = 0, right_color = 0;
     unsigned draws = 0;           // callbacks run (host render counts)
 };
@@ -1207,7 +1209,7 @@ const char *radar_status_for(const mfd::radar::RadarView &v) {
     using mfd::radar::ViewState;
     if (v.state == ViewState::Missing) return "NO IMU";
     if (v.state == ViewState::Stale) return "NO DATA";
-    if (!v.calibrated) return "UNCALIBRATED";
+    // Uncalibrated says nothing: it is the normal state until `tilt cal` has run (owner, 2026-12-14: it must not take screen space).
     return "";
 }
 
@@ -1257,7 +1259,7 @@ RadarTexts radar_texts(const mfd::radar::RadarView &v, const Palette &p) {
 }
 
 void radar_collect_texts() {
-    texts = {radar_scene.top, radar_scene.bottom, radar_scene.left, radar_scene.right, radar_scene.clock};
+    texts = {radar_scene.top, radar_scene.bottom, radar_scene.left, radar_scene.right};
     if (radar_scene.status) texts.push_back(radar_scene.status);
     if (radar_scene.footer) texts.push_back(radar_scene.footer);
     if (radar_scene.badge_label) texts.push_back(radar_scene.badge_label);
@@ -1273,10 +1275,12 @@ void build_radar_scene(const ApplicationSnapshot &s, const Palette &p, const Gen
     radar_ring(int(std::lround(radar_r * radar_cfg.alert_fraction)), 2, p.zone);
     line(radar_cx - radar_r, radar_cy, radar_cx + radar_r, radar_cy, 2, p.off, false);
     line(radar_cx, radar_cy - radar_r, radar_cx, radar_cy + radar_r, 2, p.off, false);
+    const auto t = radar_texts(radar_view, p);
+    radar_scene.status_text = t.status;  // the status line goes under the overlays, so the dot and trail draw over it
+    radar_scene.status = text(t.status, &gen3_l22, radar_cx, radar_status_top, radar_status_lh, p.dim);
     radar_scene.envelope = radar_overlay(radar_env_draw);
     radar_scene.live = radar_overlay(radar_live_draw);
 
-    const auto t = radar_texts(radar_view, p);
     radar_scene.top_text = t.top, radar_scene.bottom_text = t.bottom, radar_scene.left_text = t.left, radar_scene.right_text = t.right;
     radar_scene.top_color = t.top_color, radar_scene.bottom_color = t.bottom_color, radar_scene.left_color = t.left_color,
     radar_scene.right_color = t.right_color;
@@ -1284,10 +1288,6 @@ void build_radar_scene(const ApplicationSnapshot &s, const Palette &p, const Gen
     radar_scene.bottom = text(t.bottom, &gen3_l28, radar_cx, radar_bottom_top, radar_num_lh, t.bottom_color);
     radar_scene.left = text(t.left, &gen3_l28, radar_cx - radar_side_dx, radar_cy - radar_num_lh / 2, radar_num_lh, t.left_color);
     radar_scene.right = text(t.right, &gen3_l28, radar_cx + radar_side_dx, radar_cy - radar_num_lh / 2, radar_num_lh, t.right_color);
-    radar_scene.status_text = t.status;
-    radar_scene.status = text(t.status, &gen3_l22, radar_cx, radar_status_top, radar_status_lh, p.secondary);
-    radar_scene.clock_text = gen3_clock_text(s);
-    radar_scene.clock = text(radar_scene.clock_text, &gen3_l30, centre, clock_top, clock_lh, p.primary);
 #ifdef MFD_PHONE_ALERTS
     radar_scene.missed = missed_calls;
     const auto before_badge = texts.size();
@@ -1824,7 +1824,6 @@ void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const 
             lv_obj_set_style_bg_opa(scr, LV_OPA_COVER, 0);
             build_radar_scene(s, p, options);
         } else {
-            radar_set_text(radar_scene.clock, radar_scene.clock_text, gen3_clock_text(s));
 #ifdef MFD_PHONE_ALERTS
             if (radar_scene.missed != missed_calls) {  // the badge appears or changes: rebuild
                 radar_scene.built = false;
