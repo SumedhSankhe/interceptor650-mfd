@@ -59,18 +59,31 @@ Limits shown by the numbers above: with the bias learned at rest the lean error 
 
 Wall time on x86 under Docker (`-O1`), from `render-log.txt` (`RADAR_COST`): a full draw of the radar scene 0.23 to 0.46 ms, one 100 ms tick (a partial update) 0.03 to 0.15 ms, flushing 0.6 to 4.6 % of the screen (1,225 to 9,963 pixels; the envelope's own growth can touch more). These are not board times: the ESP32-S3's LVGL draw, the PSRAM frame and the rotation path ([ADR-021](adr/README.md#adr-021--display-rotation-for-the-tilted-mounting-one-combined-rotation-in-the-flush-path)) decide the panel's cost, and the panel's 47 ms full refresh is the floor of the SPI transfer; the tick's changed area goes through the same dirty-tile rotation. **Frame rate concern:** the face renders once a second, so the dot and trail run on a separate 100 ms LVGL timer (10 fps) that is active only while the mode shows; a 60 degree rotation turns a small area into more dirty tiles than its pixel count. Whether 10 fps looks smooth and whether the tick starves the other tasks is not measured.
 
-## Memory and size
+## Memory and size (trimmed, owner request 2026-12-13)
 
-Clean builds (`firmware/build.sh`, manifest `dirty: false`, source `8f220e4`) against clean builds of `main` at `e5e0d55` made with the same script in a scratch worktree. The 3 MiB slot is 3,145,728 B.
+Clean builds (`firmware/build.sh`, `dirty: false`, source of the last commit of the branch) against clean builds of `main` at `e5e0d55` made the same way. Slot 3 MiB = 3,145,728 B. Sections from `size -A` on the ELF.
 
-| Image | `main` (e5e0d55) | with the radar | Change | Spare in the slot |
-|---|---|---|---|---|
-| `live` app | 2,452,496 B | 2,481,200 B | +28,704 B | 664,528 B |
-| `live-alerts` app | 2,523,456 B | 2,543,824 B | +20,368 B | 601,904 B |
+| | `live` main | `live` now | change | `live-alerts` main | `live-alerts` now | change |
+|---|---|---|---|---|---|---|
+| App .bin | 2,452,496 | 2,476,096 | +23,600 | 2,523,456 | 2,539,168 | +15,712 |
+| Spare in the slot | 693,232 | 669,632 | -23,600 | 622,272 | 606,560 | -15,712 |
+| `.flash.text` | 1,014,248 | 1,027,520 | +13,272 | 1,032,664 | 1,046,772 | +14,108 |
+| `.flash.rodata` | 1,289,020 | 1,298,540 | +9,520 | 1,337,248 | 1,338,032 | +784 |
+| `.iram0.text` | 126,515 | 126,699 | +184 | 130,615 | 130,799 | +184 |
+| `.dram0.data` | 21,280 | 21,904 | +624 | 21,504 | 22,128 | +624 |
+| `.dram0.bss` | 42,256 | 42,296 | +40 | 44,280 | 44,312 | +32 |
 
-The split of the flash growth was not analysed (the radar code and its float library routines, the face scene, the 28 px font's one added glyph, the sampler glue); `live` grows more than `live-alerts`, whose display-rotation code already links some of the same routines (a guess, not checked). `live` section sizes against `main` (`size -A` on the ELF): `.flash.text` +17,412 B, `.flash.rodata` +10,432 B, `.iram0.text` +184 B, `.dram0.data` +672 B, `.dram0.bss` +40 B.
+Static internal RAM (data + bss + IRAM text): **+848 B in `live`, +840 B in `live-alerts`**, plus the imu task's stack raised from 4,096 to 4,608 B (+512 B). About 1.3 KB of internal RAM in all, not zero. The data is the face's `radar_scene` (about 440 B: its object pointers, the last drawn view and six strings) and `radar_view` (192 B), which sit on the LVGL task's 1 s and 100 ms path and are compared every tick, so they stay internal; the imu task's flags and two 7-byte mailboxes are in `.bss`. The 184 B of IRAM text was not investigated. The stack's real use is unmeasured: the first boot's 60 s status line prints `stack_hwm_bytes`, and if the margin is large the 512 B can be given back. **PSRAM:** one block of about 0.65 KB (`Radar`, its seqlock and the view scratch), allocated by `imu_start()`. Boot-time internal-heap figures need the board and are not available on the host. The IMU sampling rate (110.8 sets/s), the `.IMU` record and the I2C code are unchanged: no bus traffic is added.
 
-**Internal RAM:** static +712 B (the face's `radar_scene` 448 B and `radar_view` 216 B in `.dram0.data`, the sampler's flags and two 7-byte mailboxes in `.bss`), and the imu task's stack raised from 4,096 to 4,608 B (+512 B). About +1.2 KB in all, not "zero" but small against the 32 KB low point of `live-alerts` (ADR-021); the stack's real use is unmeasured. **PSRAM:** one block of about 0.7 KB (`Radar`, its seqlock and the view scratch), allocated by `imu_start()`; the IMU ring buffers are unchanged. The IMU sampling rate (110.8 sets/s), the `.IMU` record and the I2C code are unchanged: the radar adds no bus traffic.
+What was trimmed (first version against now: `live` +28,704 B to +23,600 B, `live-alerts` +20,368 B to +15,712 B):
+- no `acosf` and no `asinf`: the accelerometer gate uses the cosine of the angle, and pitch is not an output (nothing draws it);
+- no `sinf` or `cosf`: the filter's rotation step is a series (steps of at most 0.25 rad, error under 1e-6), the mounting angle and the tilt calibration compute their sine and cosine once, in double, which the image already links, and the envelope's 36 bin directions come from a nine-value table by symmetry (the draw does no trigonometry, which was also double-precision trig per bin in the first version);
+- the trail holds 25 points, not 32, and the published view is 192 B, not 216 B (a `static_assert` ties the capacity to the configured trail time);
+- fonts: only the 28 px size is used, which already existed (printable ASCII, compressed); the one added glyph is U+00B0 (the lean peaks' degree sign); the status line uses the 22 px font that the maintenance screen already has; no new size and no new widget (obj, label and the two draw callbacks only: no arc, line or image objects beyond what gen3 uses, no theme);
+- no lookup table beyond the nine-value one; no allocation in the filter, tracker or trail (fixed arrays, `float` only);
+- the radar and its view are in PSRAM (the sampler's hot path touches them at 110.8 Hz, which PSRAM handles; the IMU ring buffers already live there);
+- platform settings (`sdkconfig`) untouched.
+The split of the remaining flash growth (the radar code and `expf`, `atan2f` and their helpers, the face scene, the sampler glue and the `tilt` command with its NVS calls) was not analysed further.
 
 ## Not tested (everything on the board)
 
