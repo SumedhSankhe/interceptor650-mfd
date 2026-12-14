@@ -109,6 +109,19 @@ bool resolution_of(esp_h264_dec_handle_t dec, esp_h264_resolution_t &res) {
            res.width > 0 && res.height > 0 && !((res.width | res.height) & 1);  // the colour conversion needs even sizes
 }
 
+
+// The NAL unit types of an Annex B access unit, "7,8,5" style, for the decode diagnostics; at most what fits.
+void nal_types(const std::uint8_t *d, std::size_t n, char *outs, std::size_t cap) {
+    std::size_t w = 0;
+    outs[0] = 0;
+    for (std::size_t i = 0; i + 4 < n && w + 4 < cap; ++i) {
+        if (d[i] == 0 && d[i + 1] == 0 && d[i + 2] == 0 && d[i + 3] == 1) {
+            w += static_cast<std::size_t>(std::snprintf(outs + w, cap - w, w ? ",%u" : "%u", unsigned(d[i + 4] & 0x1F)));
+            i += 3;
+        }
+    }
+}
+
 void decoder_task(void *) {
     decoder_task_handle.store(xTaskGetCurrentTaskHandle());
     // Parked first: the task (and its stack) is created before the Wi-Fi takes its internal RAM, but the decoder allocates its working
@@ -204,6 +217,7 @@ void decoder_task(void *) {
     if (warm_done) xSemaphoreGive(warm_done);
 
     bool wait_idr = true;
+    int diag_left = 12, fail_logged = 0;
     for (;;) {
         Unit u{};
         if (xQueueReceive(queue, &u, pdMS_TO_TICKS(500)) != pdTRUE) continue;
@@ -233,6 +247,19 @@ void decoder_task(void *) {
             const esp_h264_err_t rc = esp_h264_dec_process(dec, &in, &out);
             const std::int64_t td1 = esp_timer_get_time();
             dec_us_sum += static_cast<std::uint64_t>(td1 - td0);
+            if (rc != ESP_H264_ERR_OK || diag_left > 0) {
+                // The first decode calls of a session, and the first failures, with the NAL unit types of the access unit:
+                // the evidence for what the decoder refuses (2026-12-14: every keyframe failed with a real stream).
+                if (diag_left > 0 || fail_logged < 20) {
+                    if (diag_left > 0) --diag_left;
+                    if (rc != ESP_H264_ERR_OK) ++fail_logged;
+                    char types[64];
+                    nal_types(u.data, u.size, types, sizeof types);
+                    ESP_LOGI(TAG, "NAV decode rc=%d idr=%d size=%u off=%u consume=%u out=%u call=%d nals=%s", static_cast<int>(rc),
+                             u.idr ? 1 : 0, static_cast<unsigned>(u.size), static_cast<unsigned>(off), static_cast<unsigned>(in.consume),
+                             static_cast<unsigned>(out.out_size), guard, types);
+                }
+            }
             if (rc != ESP_H264_ERR_OK) {
                 ++n_decode_fail;
                 wait_idr = true;  // a decode error: resynchronise on the next keyframe
@@ -321,6 +348,7 @@ void receiver_task(void *) {
         if (depack->push(buf, static_cast<std::size_t>(got)) != mfd::rtp::H264Depacketiser::Event::FrameReady) continue;
         const std::size_t n = depack->frame_size();
         auto *copy = static_cast<std::uint8_t *>(heap_caps_malloc(n, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+        if (copy) std::memcpy(copy, depack->frame(), n);  // the access unit itself (missing until 2026-12-14: the decoder got uninitialised memory)
         Unit u{copy, n, depack->frame_has_idr()};
         if (!copy || xQueueSend(queue, &u, 0) != pdTRUE) {  // the decoder is behind (or memory is short): drop, wait for a keyframe
             heap_caps_free(copy);
