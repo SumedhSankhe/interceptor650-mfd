@@ -61,7 +61,7 @@ Decision and gate: [ADR-024](adr/README.md#adr-024--one-image-tripperdash-naviga
 - **Board work.** `ota_2` only. Never write `ota_1` (it holds the v2 build). Never erase `nvs` (it holds the phone bond). Restore the board to `live` after any bench session, as before.
 - **Before sealing.** App slot sizes may change (the partition table comment must follow). After sealing only OTA slots can be written. The first full build on the board and the Wi-Fi rollback proof come first; decide the fate of the v2 build in `ota_1`.
 - **Licence.** TripperDash++ is read for protocol facts only; no app code is copied. `espressif/esp_h264` gets a notices entry when added.
-- **Not claimed.** No measurement is done yet; the list is in the ADR-024 gate. Do not push tags or publish releases; those are owner actions.
+- **Measured so far.** Only the iPhone BLE reconnect without the RE app, on `live` (bench, 2026-12-13, [record](research/v1-v2-integration/7-b1-reconnect-2026-12-13.md)); the rest of the ADR-024 gate is not done. Do not push tags or publish releases; those are owner actions.
 
 ## IMU radar handoff (2026-12-13)
 

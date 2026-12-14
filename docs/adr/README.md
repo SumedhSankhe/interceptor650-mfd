@@ -447,7 +447,7 @@ Reading it: binary is about 3 to 4 times smaller than raw-count text, and the ga
 
 ## ADR-024 — One image: TripperDash++ navigation over Wi-Fi as a fifth screen
 
-**Status:** accepted by the owner 2026-12-13; implementation pending (#210). Research: PR #208 (read-only: nothing was built, flashed or run on the board). Supersedes ADR-018 for navigation and the rider clock source when `live` switches to the merged image; until then `live` keeps the pod path. Nothing in this record is measured on the board yet.
+**Status:** accepted by the owner 2026-12-13; implementation pending (#210). Research: PR #208 (read-only: nothing was built, flashed or run on the board). Supersedes ADR-018 for navigation and the rider clock source when `live` switches to the merged image; until then `live` keeps the pod path. Measured so far: the iPhone BLE reconnect check (Gate).
 
 **Context:**
 - `live` gets navigation from the official Royal Enfield app through the board's BLE Tripper-pod stand-in (ADR-018). The app sends a smaller navigation record set than the TripperDash++ app's K1G stream, and there is no map.
@@ -485,8 +485,8 @@ Reading it: binary is about 3 to 4 times smaller than raw-count text, and the ga
 - Until the owner decides the fate of the v2 build in `ota_1`, board work for this image uses `ota_2` only. That decision is needed before sealing.
 - The decoder needs its notices entry and the NOTICE file must stay current (AGENTS.md).
 
-**Gate:** the owner switches `live` after the measurements below are recorded in a verification record, with raw readings and dates. None is done yet:
-- iPhone BLE reconnect without the Royal Enfield app (power cycle and Bluetooth toggle).
+**Gate:** the owner switches `live` after the measurements below are recorded in a verification record, with raw readings and dates. Status of each:
+- iPhone BLE reconnect without the Royal Enfield app (power cycle and Bluetooth toggle): passed on the bench with `live` on 2026-12-13 ([record](../research/v1-v2-integration/7-b1-reconnect-2026-12-13.md)); to be repeated on `live-nav` with Wi-Fi up and after the BLE rename.
 - Internal RAM: boot low-water over cold boots with the phone streaming, and steady state over 60 minutes.
 - Radio coexistence with a real Vgate and an iPhone (ANCS on), 60 minutes on the bench, then a ride. Video flows during these tests on non-map screens too.
 - Nav++ core load: a per-core load line on Nav++.
