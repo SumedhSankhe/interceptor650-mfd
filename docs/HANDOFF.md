@@ -51,6 +51,10 @@ To cut a release of `live`, follow the checklist in [releases](releases.md).
 
 State and the unverified list: [PROJECT_STATE](PROJECT_STATE.md#night-ride-build-2026-12-12-pr-open). The owner reviews the renders in `docs/research/mfd-hmi-gen3/night-ride-2026-12-12/` before any board work, approves the `0103` wording and the roundabout fallback, and flashes `live-alerts` into `ota_2` (never `ota_1`; factory holds release-tagged images only). After a ride with it, read the `LINK src=phone ev=speed_req` and `speed_res` lines to see what the iPhone granted ([record](verification-link-speed.md)). Do not merge without the owner.
 
+## IMU radar handoff (2026-12-13)
+
+State, decisions and the untested list: [PROJECT_STATE](PROJECT_STATE.md#imu-radar-2026-12-13-pr-open); record: [verification-imu-radar.md](verification-imu-radar.md). Do not merge without the owner. Before any board work with it: flash to `ota_2` only (never `ota_1`); the first checks on the bike are the axis check (lean to each side, then a brake), then `tilt cal` with the bike upright and still, then the `imu` task's `stack_hwm_bytes` in the 60 s status line. The calibration reads one still second of the radar's own samples and stores it in NVS (`radar/tilt`); `tilt clear` removes it. A calibration taken on the side stand sets that lean as zero.
+
 ## Wi-Fi maintenance handoff (#116)
 
 Merged as #149 (`c28155c`). The board now runs `live` from `5eba8c4` (#158), which includes it. State, decisions and the untested list: [PROJECT_STATE.md](PROJECT_STATE.md#wi-fi-maintenance-mode-116-merged-2026-12-06-pacific); full record: [verification-wifi-maintenance.md](verification-wifi-maintenance.md).

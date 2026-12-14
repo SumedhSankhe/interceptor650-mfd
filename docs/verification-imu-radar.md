@@ -1,0 +1,84 @@
+# IMU radar (friction circle): host verification
+
+Recorded 2026-12-13 (Pacific) for the owner-approved radar mode. **Host tests, host renders and firmware builds only: the board was not flashed, connected to or opened, and nothing here is a measurement of the sensor or of a bike.** Every ride log that exists was recorded with the board in a jacket pocket, not mounted. Design: [ADR-023](adr/README.md#adr-023--imu-radar-lean-from-sensor-fusion-the-axis-chain-and-a-tilt-calibration) and the [gen3 record](research/mfd-hmi-gen3.md#imu-radar-owner-decisions-2026-12-13). Renders: [`research/mfd-hmi-gen3/imu-radar-2026-12-13/`](research/mfd-hmi-gen3/imu-radar-2026-12-13/README.md).
+
+## Owner decisions and where they are implemented
+
+| Decision (2026-12-13) | Implementation |
+|---|---|
+| 1. One screen, a friction circle: lean horizontal, acceleration up and braking down, no speed or GPS | `gen3_face.cpp` (radar scene); `mfd/radar_state.hpp` (`Config`: ranges, rings, threshold) |
+| 2. Lean from sensor fusion; longitudinal g with pitch's gravity removed | `mfd/radar_fusion.hpp` (`Fusion`) |
+| 3. Rings, live dot, 2 to 3 s trail, peak envelope, four peak numbers at the axis ends, no axis labels or centre readout, clock on top, alert colour past a threshold, night and day palettes, Liberation fonts | `gen3_face.cpp`: static rings, two overlay objects (envelope; trail and dot), four labels at 28 px; `Radar` keeps 25 trail points (2.5 s) and 36 envelope bins |
+| 4. Mode right after Speed and RPM; route switch treats it like Telemetry and Speed and RPM | `gen3_navigator.hpp` (`Mode::Radar`, `mode_count` 6); `gen3_route.hpp` comment; tests below |
+| 5. Peaks reset per ride (engine off 45 s, link speed's constant); per boot with no RPM | `RideTracker`; `link::engine_off_hold_ms` now shared by `link::Config` and the radar |
+| 6. Axis chain, tilt calibration as a function and a stored value, console command by default | `mfd/radar_axes.hpp`; NVS blob `radar/tilt`; `tilt` console command (`imu_task.cpp`, `cts_bench.c`) |
+| 7. Read-only; sampling rate, `.IMU` log and I2C path unchanged | the sampler feeds the radar the samples it already reads; the `EspBus` code and the log writer are untouched |
+
+## Axis chain (sensor to bike)
+
+| Step | Status |
+|---|---|
+| Sensor +Z points out of the back of the board (screen up reads az about -1.02 g) | **Measured** (six-position run, [verification-imu.md](verification-imu.md)) |
+| +X toward the USB port (6 o'clock in the bench pose), +Y toward 9 o'clock; right-handed with +Z out of the back | **Inferred** from the order the owner used (12, 3, 6, 9 o'clock at the top gave X-, Y-, X+, Y+); the log has no marks. Tested for consistency with that order, not against the board |
+| Rotation by `MFD_DISPLAY_ROTATION_DEG` (the port at 4 o'clock is 60 degrees anticlockwise of 6 o'clock; the picture turns clockwise by the same angle) | **Derived**: sensor to housing `forward = z`, `left = -x sin t + y cos t`, `up = -x cos t - y sin t`; the same constant, `display_rotation::rotation_deg` (no second copy); tested at 0, 30, 60, 90 and 135 degrees (determinant +1, the port at 4 o'clock at 60) |
+| Housing frame x forward, y left, z up | **Chosen** (right-handed, so angular rate maps like acceleration) |
+| Tilt calibration | **Computed**: one still second, pitch about y then roll about x, gravity onto +z |
+
+## Host tests (real output)
+
+Suites per `.github/workflows/host.yml`, run in the firmware build image (g++ with `-std=c++17 -Wall -Wextra -Werror -pedantic`), plus the Python steps; all passed (`rc=0`), including the changed `gen3_test`, `gen3_independent_test`, `gen3_route_test` (the cycle and the route switch with the Radar mode) and the new `radar_test` (`radar_test ok`). The font suite (`tools/fonts`, 36 tests) passes with the regenerated `gen3_l28.c`: one glyph added (U+00B0), nothing else changed.
+
+`radar_test` output (every stream is synthetic, from `firmware/test/radar_sim.hpp`: a rigid body with a coordinated turn, the gyro bias measured on 2026-12-06, noise sigma 0.001 g and 0.08 dps, 110.8 sets/s):
+
+```
+  steady lean +30: truth 30.1 est 30.0 worst error 0.02 deg; lateral g: raw sensor 0.002, estimated -0.501 (truth -0.501); |long| 0.001 g
+  steady lean -30: truth -30.1 est -30.0 worst error 0.05 deg; lateral g: raw sensor 0.002, estimated 0.500 (truth 0.501); |long| 0.002 g
+  steady lean +45: truth 45.1 est 45.1 worst error 0.03 deg; lateral g: raw sensor 0.002, estimated -0.708 (truth -0.708); |long| 0.001 g
+  steady lean +15: truth 15.0 est 15.0 worst error 0.03 deg; lateral g: raw sensor 0.002, estimated -0.259 (truth -0.259); |long| 0.001 g
+  no bias learned, 6 s corner at 30: worst error 1.35 deg
+  braking 0.7 g with 3 deg dive: long_g -0.699 (truth -0.700), pitch truth -3.1 est -3.0, worst lean 0.01
+  acceleration 0.4 g: long_g 0.400 lean -0.01
+  vibration 0.15 g at 37 Hz: worst |long| 0.028 g, |lean| 0.45 deg, still=0
+  chain rotation 0: lean 30.1 long 0.000 peaks R 30.1 L 0.0
+  chain rotation 60: lean 30.1 long 0.000 peaks R 30.1 L 0.0
+  peaks: accel 0.40 brake 0.60 left 30.1 right 30.1
+  after restart: lean 0.01 long 0.000 peaks accel 0.00 brake 0.00 L 0.0 R 4.1
+  RadarView is 216 bytes
+radar_test ok
+```
+
+What the tests cover: the axis rotation at 0 and 60 degrees and the six-position order; the tilt calibration (function, calibrator with still and shaken stretches, storage blob round trip and rejects); steady lean left and right at 15, 30 and 45 degrees; braking with a pitch dive; acceleration; engine vibration; a gap in the samples and wild input; the whole chain from raw counts at 0 and 60 degrees, and a wrong rotation reading a wrong lean; the ride rule to the millisecond (44.999 s against 45 s) and that its number is link speed's; peaks across a ride, a parked knock that adds nothing, a new ride clearing them, the first engine start clearing pre-start motion; per-boot reset with no RPM; the trail length, the envelope bins and the published view states; the seqlock under a writer thread.
+
+Limits shown by the numbers above: with the bias learned at rest the lean error is under 0.1 degree over a 6 to 8 s corner; with no still period (bias unknown, about 0.7 dps) it grows to 1.35 degrees over 6 s, and would keep growing in a longer corner. The accelerometer weight is near zero in corners and braking, so a long corner is the gyro's alone. The bias is learned only while the detector sees the bike still; engine vibration on a mounted board may prevent that (placeholder thresholds), so the `tilt cal` second also seeds the bias.
+
+## Real log replay (robustness only)
+
+`simulator/radar_replay.cpp` pushes a decoded `.IMU` log through the same code (`tools/imu/decode_imu_log.py --csv`, timed at 110.8 Hz). `LOG00061.IMU` of 2026-12-08 (61.2 min, 406,850 samples, board in a jacket pocket): no non-finite output; the lean ranged over -107.6 to +71.7 degrees and the longitudinal g over -0.298 to +0.045 g, because the pocket's orientation is arbitrary and the filter has no calibration for it. This says the code stays finite on a real stream and nothing about lean on a bike. The log stays private.
+
+## Cost (host, indicative only)
+
+Wall time on x86 under Docker (`-O1`), from `render-log.txt` (`RADAR_COST`): a full draw of the radar scene 0.23 to 0.46 ms, one 100 ms tick (a partial update) 0.03 to 0.15 ms, flushing 0.6 to 4.6 % of the screen (1,225 to 9,963 pixels; the envelope's own growth can touch more). These are not board times: the ESP32-S3's LVGL draw, the PSRAM frame and the rotation path ([ADR-021](adr/README.md#adr-021--display-rotation-for-the-tilted-mounting-one-combined-rotation-in-the-flush-path)) decide the panel's cost, and the panel's 47 ms full refresh is the floor of the SPI transfer; the tick's changed area goes through the same dirty-tile rotation. **Frame rate concern:** the face renders once a second, so the dot and trail run on a separate 100 ms LVGL timer (10 fps) that is active only while the mode shows; a 60 degree rotation turns a small area into more dirty tiles than its pixel count. Whether 10 fps looks smooth and whether the tick starves the other tasks is not measured.
+
+## Memory and size
+
+Clean builds (`firmware/build.sh`, manifest `dirty: false`, source `8f220e4`) against clean builds of `main` at `e5e0d55` made with the same script in a scratch worktree. The 3 MiB slot is 3,145,728 B.
+
+| Image | `main` (e5e0d55) | with the radar | Change | Spare in the slot |
+|---|---|---|---|---|
+| `live` app | 2,452,496 B | 2,481,200 B | +28,704 B | 664,528 B |
+| `live-alerts` app | 2,523,456 B | 2,543,824 B | +20,368 B | 601,904 B |
+
+The split of the flash growth was not analysed (the radar code and its float library routines, the face scene, the 28 px font's one added glyph, the sampler glue); `live` grows more than `live-alerts`, whose display-rotation code already links some of the same routines (a guess, not checked). `live` section sizes against `main` (`size -A` on the ELF): `.flash.text` +17,412 B, `.flash.rodata` +10,432 B, `.iram0.text` +184 B, `.dram0.data` +672 B, `.dram0.bss` +40 B.
+
+**Internal RAM:** static +712 B (the face's `radar_scene` 448 B and `radar_view` 216 B in `.dram0.data`, the sampler's flags and two 7-byte mailboxes in `.bss`), and the imu task's stack raised from 4,096 to 4,608 B (+512 B). About +1.2 KB in all, not "zero" but small against the 32 KB low point of `live-alerts` (ADR-021); the stack's real use is unmeasured. **PSRAM:** one block of about 0.7 KB (`Radar`, its seqlock and the view scratch), allocated by `imu_start()`; the IMU ring buffers are unchanged. The IMU sampling rate (110.8 sets/s), the `.IMU` record and the I2C code are unchanged: the radar adds no bus traffic.
+
+## Not tested (everything on the board)
+
+- Mounting, the housing's tilt, and the calibration on the bike (`tilt cal`, its NVS write and the first-boot read); the effect of a side stand on the zero.
+- The inferred X and Y axes: the first check on the bike is a lean to one side, then a brake; a wrong guess swaps lean and braking or mirrors left and right.
+- Real lean: the filter against any reference, including the gyro bias with the engine running, stillness detection under engine vibration (placeholder thresholds), and a long corner.
+- The sampler's stack with the radar (raised from 4,096 to 4,608 B; read `stack_hwm_bytes` of the `imu` task in the 60 s status line), and the CPU share of the imu task with the filter (a float filter at 110.8 Hz; not measured). The interrupt-watchdog resets with I2C on rides are unexplained and the I2C path is unchanged.
+- The dot's frame rate and the cost of the 100 ms tick on the panel with the display rotation; the look of the rings, the trail and the numbers on the panel, in sun and at night.
+- A phone alert over the radar on the panel; a route start and a turn pull-back with the radar on screen (host-tested only).
+- The ride rule with a real engine: the RPM source for it is `EngineState::Running` of the snapshot; the first running moment after boot clears the peaks.
+- Ranges, the red threshold (0.8 of the outer radius), the trail time and all wording are placeholders.
