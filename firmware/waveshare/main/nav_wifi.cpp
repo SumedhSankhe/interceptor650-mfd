@@ -24,7 +24,6 @@
 #include "mbedtls/rsa.h"
 #include "mfd/k1g.hpp"
 #include "mfd/k1g_session.hpp"
-#include "nav_task.h"
 #ifdef MFD_MAPNAV_VIDEO
 #include "nav_video.hpp"
 #endif
@@ -100,18 +99,22 @@ public:
         xSemaphoreGive(lock_);
         return st;
     }
+    // Every call is a no-op without the lock (a failed init), so a navigation fault cannot crash the dash.
     bool ingest(const std::uint8_t *d, std::size_t n, std::uint64_t now) {
+        if (!ready_.load()) return false;
         xSemaphoreTake(lock_, portMAX_DELAY);
         const bool k1g = provider_.ingest_packet(d, n, now);
         xSemaphoreGive(lock_);
         return k1g;
     }
     void session_up(std::uint64_t now) {
+        if (!ready_.load()) return;
         xSemaphoreTake(lock_, portMAX_DELAY);
         provider_.session_up(now);
         xSemaphoreGive(lock_);
     }
     void session_down(std::uint64_t now) {
+        if (!ready_.load()) return;
         xSemaphoreTake(lock_, portMAX_DELAY);
         provider_.session_down(now);
         xSemaphoreGive(lock_);
@@ -166,8 +169,9 @@ void wifi_event(void *, esp_event_base_t, std::int32_t id, void *) {
             const int left = station_count.fetch_sub(1) - 1;
             ESP_LOGI(TAG, "NAV wifi ev=station_leave stations=%d", left);
             if (left == 0 && source.ready()) {
-                pending_reason.store("station_left");
-                source.session_down(now_ms());  // the phone left the access point: the session is over
+                const auto now = now_ms();
+                if (source.get(now).link_up) pending_reason.store("station_left");  // only a link that is up can end with this reason
+                source.session_down(now);  // the phone left the access point: the session is over
             }
         }
     }
@@ -276,7 +280,7 @@ void k1g_task(void *) {
         return;
     }
     mfd::navlog::NavLogger logger;
-    char line[320];
+    char line[mfd::navlog::line_max];
     std::uint64_t next_stat = now_ms() + 10000, next_stack = now_ms() + 60000;
     for (;;) {
         sockaddr_in peer{};
@@ -287,14 +291,16 @@ void k1g_task(void *) {
             if (source.ingest(buf, static_cast<std::size_t>(got), now)) {
                 ++counters.packets;
                 const auto &o = responder->handle(buf, static_cast<std::size_t>(got));
-                // Replies go to the address and port the packet came from, as in the v2 prototype's bench session with the app
-                // (the phone receives on 2002, 6-app-source.md).
+                // Replies go to the phone's address on port 2002. TripperDash++ behaviour (DashSocket.swift:25-27, :94-98,
+                // K1GConstants.swift:43): one socket bound to local port 2002 sends to :2000 and receives on it, so the
+                // packet's source port is 2002 as well and the reply port is the one the phone listens on.
+                peer.sin_port = htons(mfd::k1g::reply_port);
                 for (std::size_t i = 0; i < o.reply_count; ++i)
                     sendto(sock, o.replies[i].bytes.data(), o.replies[i].size, 0, reinterpret_cast<sockaddr *>(&peer), sizeof peer);
                 counters.heartbeats += o.heartbeats;
                 if (o.new_handshake) {
                     ++counters.handshakes;
-                    pending_reason.store("new_handshake");
+                    if (source.get(now).link_up) pending_reason.store("new_handshake");
                     source.session_down(now);  // a new handshake ends any session in progress
                     if (o.pubkey_unanswered) ESP_LOGW(TAG, "public-key request before the key was ready");
                 }
@@ -322,6 +328,7 @@ void k1g_task(void *) {
             pending_reason.store(nullptr);
         }
         if (logger.state_line(st, now, line, sizeof line)) ESP_LOGI(TAG, "%s", line);
+        else if (logger.overflowed()) ESP_LOGW(TAG, "NAV state line did not fit (%u bytes)", unsigned(sizeof line));
         if (now >= next_stat) {
             next_stat = now + 10000;
             mfd::navlog::NavCounters c;
@@ -336,6 +343,7 @@ void k1g_task(void *) {
             c.records = published;
             c.map_state = map_state_name.load();
             if (mfd::navlog::format_stat(line, sizeof line, static_cast<std::uint32_t>(now / 1000), c)) ESP_LOGI(TAG, "%s", line);
+            else ESP_LOGW(TAG, "NAV stat line did not fit (%u bytes)", unsigned(sizeof line));
         }
         if (now >= next_stack) {
             next_stack = now + 60000;
@@ -345,21 +353,25 @@ void k1g_task(void *) {
 }
 }  // namespace
 
-void start() {
+bool start() {
     source.init();
     if (!start_ap()) {
         ESP_LOGE(TAG, "navigation Wi-Fi not started");
-        return;
+        log_start_step("wifi_failed");
+        return false;
     }
     // The handshake needs the key before the first public-key request is answered. The phone retries for about 26 s after joining
     // (6-app-source.md); the key takes under a few seconds, generated here at the links task's low priority.
     crypto.generate();
     log_start_step("rsa_key");
-    if (nav_task_create_psram(k1g_task, "k1g", 8192, nullptr, 5, 0, &k1g_handle) != pdPASS)
+    // The stack is in internal RAM: docs/verification-imu.md records an unexplained interrupt-watchdog panic with PSRAM stacks on this
+    // image and did not show them safe. The high-water mark is logged ("NAV stack") so 8 KB can be trimmed later.
+    if (xTaskCreatePinnedToCore(k1g_task, "k1g", 8192, nullptr, 5, &k1g_handle, 0) != pdPASS)
         ESP_LOGE(TAG, "k1g task not created: internal RAM low (free %u, largest %u)",
                  static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)),
                  static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)));
     log_start_step("k1g_listener");
+    return k1g_handle != nullptr;
 }
 
 mfd::nav::NavState state(std::uint64_t now) { return source.get(now); }

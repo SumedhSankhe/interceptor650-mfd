@@ -6,6 +6,10 @@
 #include "nav_video.hpp"
 #endif
 #include "nav_wifi.hpp"
+#include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
+#include <cstdio>
 #include "mfd/map_view.hpp"
 
 namespace {
@@ -48,14 +52,32 @@ void feed_map(std::uint64_t now_ms, const nav::NavState &st) {
 // The navigation start-up, called once from the links task (panel.c) after the Bluetooth host is up: the access point and the K1G
 // listener first (the phone retries the handshake for about 26 s), then the decoder warm-up, then the RTP receiver. The tasks that
 // follow (IMU, ride log helpers) start after it.
+namespace {
+StaticSemaphore_t started_storage;
+SemaphoreHandle_t started = xSemaphoreCreateBinaryStatic(&started_storage);  // given when nav_start_links() has finished, whatever came of it
+}  // namespace
+
 extern "C" void nav_start_links(void) {
-    navwifi::start();
+    // If the access point could not start, the video is not started either: the dash runs without navigation Wi-Fi.
+    if (navwifi::start()) {
 #ifdef MFD_MAPNAV_VIDEO
-    navvideo::start();
-    navwifi::log_start_step("decoder_warmup");
-    navvideo::start_receiver();
-    navwifi::log_start_step("rtp_receiver");
+        navvideo::start();
+        navwifi::log_start_step("decoder_warmup");
+        navvideo::start_receiver();
+        navwifi::log_start_step("rtp_receiver");
 #endif
+    }
+    xSemaphoreGive(started);
+}
+
+extern "C" bool nav_wait_started(uint32_t timeout_ms) {
+    const int64_t t0 = esp_timer_get_time();
+    const bool done = xSemaphoreTake(started, pdMS_TO_TICKS(timeout_ms)) == pdTRUE;
+    if (done) xSemaphoreGive(started);
+    char step[48];
+    std::snprintf(step, sizeof step, "%s wait_ms=%lld", done ? "wait_done" : "wait_timeout", static_cast<long long>((esp_timer_get_time() - t0) / 1000));
+    navwifi::log_start_step(step);
+    return done;
 }
 
 extern "C" void nav_feed_render(uint64_t now_ms) {

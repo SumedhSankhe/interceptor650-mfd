@@ -19,7 +19,6 @@
 #include "mfd/k1g.hpp"
 #include "mfd/rtp_h264.hpp"
 #include "mfd/yuv_rgb.hpp"
-#include "nav_task.h"
 #include "video_warmup.h"
 
 namespace navvideo {
@@ -30,6 +29,7 @@ constexpr std::size_t au_capacity = 128 * 1024;        // one picture's NAL unit
 constexpr int queue_depth = 3;                         // pictures waiting for the decoder; a full queue drops the new one
 constexpr int rtp_rcvbuf_bytes = 48 * 1024;            // a keyframe arrives as a burst of about 30 packets
 constexpr int fallback_width = 528, fallback_height = 304;  // the phone's picture (526x300 cropped from 33x19 macroblocks)
+constexpr int max_drain_calls = 16;  // decoder calls per access unit (SPS, PPS and the slices of one picture); counted when hit
 constexpr bool roads_only = true;                      // see mfd/yuv_rgb.hpp: PLACEHOLDER thresholds
 
 struct Unit {
@@ -44,7 +44,12 @@ QueueHandle_t queue = nullptr;
 SemaphoreHandle_t warm_done = nullptr;
 TaskHandle_t decoder_task_handle = nullptr, receiver_task_handle = nullptr;
 
-std::uint16_t *pic[2] = {nullptr, nullptr};
+// Three picture buffers: the decoder writes one that is neither the newest picture (`front`) nor the one the face last took with latest()
+// (`shown`), which the canvas may be drawing. The face calls latest() between refreshes, in the LVGL task, so the buffer it took before is
+// not being read any more.
+constexpr int pic_count = 3;
+std::uint16_t *pic[pic_count] = {nullptr, nullptr, nullptr};
+std::atomic<int> shown{-1};
 std::size_t pic_capacity_px = 0;
 std::atomic<int> front{-1};
 std::atomic<std::uint32_t> serial{0};
@@ -58,7 +63,7 @@ std::atomic<std::uint32_t> resumed_serial{0};
 
 // Counters (one writing task each; read by the ride log).
 std::atomic<std::uint32_t> rtp_packets_all{0}, queue_full{0};
-std::atomic<std::uint32_t> n_decoded{0}, n_decode_fail{0}, n_size_fail{0}, n_res_fail{0};
+std::atomic<std::uint32_t> n_decoded{0}, n_decode_fail{0}, n_size_fail{0}, n_res_fail{0}, n_drain_limit{0};
 std::atomic<std::uint64_t> dec_us_sum{0}, conv_us_sum{0};
 std::atomic<std::uint32_t> timed{0};
 
@@ -75,7 +80,7 @@ void mem_mark(const char *tag) {
 bool resolution_of(esp_h264_dec_handle_t dec, esp_h264_resolution_t &res) {
     esp_h264_dec_param_sw_handle_t ph = nullptr;
     return esp_h264_dec_sw_get_param_hd(dec, &ph) == ESP_H264_ERR_OK && esp_h264_dec_get_resolution(ph, &res) == ESP_H264_ERR_OK &&
-           res.width > 0 && res.height > 0;
+           res.width > 0 && res.height > 0 && !((res.width | res.height) & 1);  // the colour conversion needs even sizes
 }
 
 void decoder_task(void *) {
@@ -115,19 +120,22 @@ void decoder_task(void *) {
     const std::size_t w = known ? static_cast<std::size_t>(res.width) : fallback_width,
                       h = known ? static_cast<std::size_t>(res.height) : fallback_height;
     pic_capacity_px = w * h;
-    for (auto &p : pic) p = static_cast<std::uint16_t *>(heap_caps_malloc(pic_capacity_px * sizeof(std::uint16_t), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
-    if (!pic[0] || !pic[1]) {
+    bool buffers_ok = true;
+    for (auto &p : pic) {
+        p = static_cast<std::uint16_t *>(heap_caps_malloc(pic_capacity_px * sizeof(std::uint16_t), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+        buffers_ok = buffers_ok && p;
+    }
+    if (!buffers_ok) {
         ESP_LOGE(TAG, "picture buffers not allocated (%ux%u)", unsigned(w), unsigned(h));
         for (auto &p : pic) {
             heap_caps_free(p);
             p = nullptr;
         }
     } else {
-        ESP_LOGI(TAG, "picture buffers %ux%u x2 in PSRAM (%u KB)", unsigned(w), unsigned(h), unsigned(2 * pic_capacity_px * 2 / 1024));
+        ESP_LOGI(TAG, "picture buffers %ux%u x%d in PSRAM (%u KB)", unsigned(w), unsigned(h), pic_count, unsigned(pic_count * pic_capacity_px * 2 / 1024));
     }
     if (warm_done) xSemaphoreGive(warm_done);
 
-    int back = 0;
     bool wait_idr = true;
     for (;;) {
         Unit u{};
@@ -144,7 +152,11 @@ void decoder_task(void *) {
         wait_idr = false;
         std::size_t off = 0;
         int guard = 0;
-        while (off < u.size && guard++ < 8) {
+        while (off < u.size) {
+            if (guard++ >= max_drain_calls) {
+                ++n_drain_limit;  // the rest of this access unit is not decoded
+                break;
+            }
             esp_h264_dec_in_frame_t in{};
             esp_h264_dec_out_frame_t out{};
             in.raw_data.buffer = u.data + off;
@@ -164,6 +176,9 @@ void decoder_task(void *) {
                     if (static_cast<std::size_t>(r.width) * static_cast<std::size_t>(r.height) > pic_capacity_px) {
                         ++n_size_fail;  // the phone changed its picture size: the buffers would need to be larger
                     } else {
+                        const int cur = front.load(), held = shown.load();
+                        int back = 0;
+                        while (back == cur || back == held) ++back;  // three buffers: one is always free
                         const std::int64_t tc0 = esp_timer_get_time();
                         if (roads_only) mfd::yuv::i420_to_rgb565<true>(out.outbuf, r.width, r.height, pic[back]);
                         else mfd::yuv::i420_to_rgb565<false>(out.outbuf, r.width, r.height, pic[back]);
@@ -175,7 +190,6 @@ void decoder_task(void *) {
                         front.store(back);
                         serial.fetch_add(1);
                         ++n_decoded;
-                        back ^= 1;
                     }
                 } else {
                     ++n_res_fail;
@@ -267,8 +281,9 @@ bool start() {
 
 void start_receiver() {
     if (!depack) return;
-    // Priority 7 on core 0, beside the Wi-Fi task: it only receives, copies and queues. Stack in PSRAM (nav_task.h).
-    if (nav_task_create_psram(receiver_task, "rtp", 6144, nullptr, 7, 0, &receiver_task_handle) != pdPASS)
+    // Priority 7 on core 0, beside the Wi-Fi task: it only receives, copies and queues. The stack is in internal RAM (docs/verification-imu.md:
+    // an unexplained interrupt-watchdog panic with PSRAM stacks); "NAV stack" logs its high-water mark so 6 KB can be trimmed later.
+    if (xTaskCreatePinnedToCore(receiver_task, "rtp", 6144, nullptr, 7, &receiver_task_handle, 0) != pdPASS)
         ESP_LOGE(TAG, "rtp task not created: internal RAM low (free %u, largest %u)",
                  static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)),
                  static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)));
@@ -290,6 +305,7 @@ bool active() { return is_active.load(); }
 bool latest(Picture &out) {
     const int f = front.load();
     if (f < 0 || !pic[f]) return false;
+    shown.store(f);  // the canvas is about to point at it: the decoder keeps off it until the next call
     out.pixels = pic[f];
     out.width = front_w.load();
     out.height = front_h.load();
@@ -313,6 +329,7 @@ void fill_counters(mfd::navlog::NavCounters &c, bool reset_averages) {
     }
     c.decoded = n_decoded.load();
     c.decode_fail = n_decode_fail.load();
+    c.drain_limit = n_drain_limit.load();
     const std::uint32_t t = timed.load();
     c.decode_ms_avg = t ? static_cast<std::uint32_t>(dec_us_sum.load() / t / 1000) : 0;
     c.convert_ms_avg = t ? static_cast<std::uint32_t>(conv_us_sum.load() / t / 1000) : 0;

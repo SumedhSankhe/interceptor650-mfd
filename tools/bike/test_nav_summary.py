@@ -12,7 +12,7 @@ LOG = """+1.200 I (1200) nav: NAV start step=wifi_ap t_ms=1200 int_free=60000 in
 +30.000 I (30000) nav: NAV link ev=up session=1
 +30.100 I (30100) nav: NAV state state=active session=1 seq=1 glyph=0x14 dist=400 unit=0x30 then=- total=1230 total_unit=0x10 age_ms=100
 +31.200 I (31200) nav: NAV state state=active session=1 seq=2 glyph=0x14 dist=350 unit=0x30 then=- total=1230 total_unit=0x10 age_ms=200
-+40.000 I (40000) nav: NAV stat t_s=40 stations=1 sessions=1 handshakes=1 auth_fail=0 pkts=80 hb=10 records=9 incomplete=0 unsupported=0 rtp_pkts=300 rtp_frames=30 rtp_lost=2 rtp_dropped=0 rtp_waiting=0 decoded=28 decode_fail=0 decode_ms=41 convert_ms=9 shown=1 au_max=52000 frame_age_ms=180 map=live
++40.000 I (40000) nav: NAV stat t_s=40 stations=1 sessions=1 handshakes=1 auth_fail=0 pkts=80 hb=10 records=9 incomplete=0 unsupported=0 rtp_pkts=300 rtp_frames=30 rtp_lost=2 rtp_dropped=0 rtp_waiting=0 decoded=28 decode_fail=0 drain_limit=0 decode_ms=41 convert_ms=9 shown=1 au_max=52000 frame_age_ms=180 map=live
 +40.010 I (40010) load: LOAD t_s=40 core0=25% core1=70% int_free=38000 int_min=29000 int_largest=21000 psram_free=3000000 psram_min=2900000 | h264:1:55 imu:1:4
 +50.010 I (50010) load: LOAD t_s=50 core0=30% core1=82% int_free=37000 int_min=28000 int_largest=21000 psram_free=3000000 psram_min=2900000 | h264:1:66
 +60.000 I (60000) nav: NAV stack k1g=3000 rtp=2500 h264=5000

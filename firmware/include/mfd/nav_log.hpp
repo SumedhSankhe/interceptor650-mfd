@@ -44,7 +44,10 @@ inline const char *state_name(::mfd::NavState s) {
     return "?";
 }
 
-// Writes the line (without a newline) into out. Returns false when it did not fit.
+// The buffer the board formats a NAV line into. The longest line is the stat line with every counter at the largest u32 (tested).
+inline constexpr std::size_t line_max = 640;
+
+// True when snprintf wrote n characters into a buffer of cap without cutting them.
 inline bool fit(int n, std::size_t cap) { return n > 0 && static_cast<std::size_t>(n) < cap; }
 
 // Decides when the "NAV link" and "NAV state" lines are written. One instance, one calling task.
@@ -113,10 +116,14 @@ public:
                                     "NAV state state=%s session=%u seq=%u glyph=%s dist=%s unit=%s then=%s total=%s total_unit=%s age_ms=%s",
                                     state_name(cls), unsigned(st.session), unsigned(st.sequence), glyph, dist, unit, then, total,
                                     total_unit, age);
-        return fit(n, cap);
+        overflow_ = !fit(n, cap);
+        return !overflow_;
     }
+    // True when the last state_line() that was due did not fit its buffer (the board logs a marker then).
+    bool overflowed() const { return overflow_; }
 
 private:
+    bool overflow_ = false;
     struct Key {
         std::uint8_t cls = 0;
         std::uint32_t session = 0;
@@ -156,6 +163,7 @@ struct NavCounters {
     std::uint32_t rtp_waiting = 0;       // complete pictures discarded while waiting for an IDR
     std::uint32_t decoded = 0;           // pictures decoded and converted
     std::uint32_t decode_fail = 0;
+    std::uint32_t drain_limit = 0;       // access units that hit the decoder call limit (the rest of the unit was not decoded)
     std::uint32_t decode_ms_avg = 0;     // mean decode time over the last stat interval, milliseconds
     std::uint32_t convert_ms_avg = 0;    // mean colour conversion time
     std::uint32_t shown = 0;             // 1 while the decoder is switched on (Nav++ on screen)
@@ -168,12 +176,12 @@ inline bool format_stat(char *out, std::size_t cap, std::uint32_t t_s, const Nav
     const int n = std::snprintf(
         out, cap,
         "NAV stat t_s=%u stations=%u sessions=%u handshakes=%u auth_fail=%u pkts=%u hb=%u records=%u incomplete=%u unsupported=%u "
-        "rtp_pkts=%u rtp_frames=%u rtp_lost=%u rtp_dropped=%u rtp_waiting=%u decoded=%u decode_fail=%u decode_ms=%u convert_ms=%u "
+        "rtp_pkts=%u rtp_frames=%u rtp_lost=%u rtp_dropped=%u rtp_waiting=%u decoded=%u decode_fail=%u drain_limit=%u decode_ms=%u convert_ms=%u "
         "shown=%u au_max=%u frame_age_ms=%u map=%s",
         unsigned(t_s), unsigned(c.stations), unsigned(c.sessions), unsigned(c.handshakes), unsigned(c.auth_fail), unsigned(c.packets),
         unsigned(c.heartbeats), unsigned(c.records), unsigned(c.incomplete), unsigned(c.unsupported), unsigned(c.rtp_packets),
         unsigned(c.rtp_frames), unsigned(c.rtp_lost), unsigned(c.rtp_dropped), unsigned(c.rtp_waiting), unsigned(c.decoded),
-        unsigned(c.decode_fail), unsigned(c.decode_ms_avg), unsigned(c.convert_ms_avg), unsigned(c.shown), unsigned(c.max_au_bytes),
+        unsigned(c.decode_fail), unsigned(c.drain_limit), unsigned(c.decode_ms_avg), unsigned(c.convert_ms_avg), unsigned(c.shown), unsigned(c.max_au_bytes),
         unsigned(c.frame_age_ms), c.map_state ? c.map_state : "-");
     return fit(n, cap);
 }

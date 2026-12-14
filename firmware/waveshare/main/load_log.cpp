@@ -15,27 +15,43 @@
 #include "mfd/cpu_load.hpp"
 
 namespace {
-constexpr UBaseType_t max_tasks = 48;  // the image runs about 30 tasks (own and IDF's)
+constexpr UBaseType_t spare_slots = 8;  // tasks that start after a sample was sized
+UBaseType_t capacity = 0;
 TaskStatus_t *status = nullptr;
 mfd::load::TaskTime *before = nullptr, *now = nullptr;
 std::size_t before_n = 0;
 std::uint64_t before_us = 0;
 char line[320];
+
+// Arrays for `tasks` entries in PSRAM; the previous sample is dropped (no line this time).
+bool resize(UBaseType_t tasks) {
+    heap_caps_free(status);
+    heap_caps_free(before);
+    heap_caps_free(now);
+    capacity = tasks + spare_slots;
+    status = static_cast<TaskStatus_t *>(heap_caps_malloc(sizeof(TaskStatus_t) * capacity, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+    before = static_cast<mfd::load::TaskTime *>(heap_caps_malloc(sizeof(mfd::load::TaskTime) * capacity, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+    now = static_cast<mfd::load::TaskTime *>(heap_caps_malloc(sizeof(mfd::load::TaskTime) * capacity, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+    before_n = 0;
+    if (!status || !before || !now) {
+        ESP_LOGE("load", "LOAD buffers not allocated (%u tasks)", unsigned(tasks));
+        capacity = 0;
+        return false;
+    }
+    return true;
+}
 }  // namespace
 
 extern "C" void load_log_sample(void) {
-    if (!status) {  // first call: allocate in PSRAM, take the first sample, report from the next one
-        status = static_cast<TaskStatus_t *>(heap_caps_malloc(sizeof(TaskStatus_t) * max_tasks, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
-        before = static_cast<mfd::load::TaskTime *>(heap_caps_malloc(sizeof(mfd::load::TaskTime) * max_tasks, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
-        now = static_cast<mfd::load::TaskTime *>(heap_caps_malloc(sizeof(mfd::load::TaskTime) * max_tasks, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
-        if (!status || !before || !now) {
-            ESP_LOGE("load", "LOAD buffers not allocated");
-            status = nullptr;
-            return;
-        }
+    // Sized from the number of tasks, and again when more tasks exist than the arrays hold (uxTaskGetSystemState returns 0 then).
+    const UBaseType_t tasks = uxTaskGetNumberOfTasks();
+    if (tasks > capacity) {
+        if (capacity) ESP_LOGW("load", "LOAD task arrays too small (%u tasks, %u slots): resized", unsigned(tasks), unsigned(capacity));
+        if (!resize(tasks)) return;
     }
     configRUN_TIME_COUNTER_TYPE total = 0;
-    const UBaseType_t n = uxTaskGetSystemState(status, max_tasks, &total);
+    const UBaseType_t n = uxTaskGetSystemState(status, capacity, &total);
+    if (n == 0) return;  // a task was created between the two calls and the arrays are full: the next call resizes
     const std::uint64_t t_us = static_cast<std::uint64_t>(esp_timer_get_time());
     for (UBaseType_t i = 0; i < n; ++i) {
         now[i].id = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(status[i].xHandle));

@@ -25,12 +25,13 @@ struct Picture {
 // Allocates the picture buffers and the queue, starts the decoder task and waits (at most 3 s) for its warm-up. Returns false
 // when memory is short; the image then runs without the map (Nav++ shows its text states).
 bool start();
-// The RTP receiver task (UDP 5000). Call after start().
+// The RTP receiver task (UDP 5000, stack in internal RAM). Call after start().
 void start_receiver();
 
 void set_active(bool on);
 bool active();
-// The newest picture. False when none has been decoded since boot. The buffer stays valid for about two more pictures.
+// The newest picture. False when none has been decoded since boot. Call it from the LVGL task between refreshes: the buffer it returns is
+// then held back from the decoder (three buffers) until the next call, so the canvas never shows a buffer being rewritten.
 bool latest(Picture &out);
 // When the decoder last resumed (set_active(true)), and the picture serial at that moment; both 0 before the first resume.
 std::uint64_t resumed_ms();

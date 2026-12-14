@@ -21,8 +21,9 @@ namespace navwifi {
 inline constexpr char ssid[] = "RE_V2NV_000001";
 inline constexpr char passphrase[] = "12345678";
 
-// Starts the access point, generates the RSA key and starts the K1G task. Call once, after the Bluetooth host is up.
-void start();
+// Starts the access point, generates the RSA key and starts the K1G task. Call once, after the Bluetooth host is up. False when the
+// access point or the task could not be started: the dash then runs without navigation Wi-Fi.
+bool start();
 // One "NAV start step=<name> t_ms=<ms> int_free= int_min= int_largest=" ride-log line: the start-up order and what each step cost
 // in internal RAM (BLE, then Wi-Fi and the K1G listener, then the decoder warm-up, then the other tasks).
 void log_start_step(const char *step);

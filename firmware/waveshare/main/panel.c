@@ -661,6 +661,10 @@ static void monitor_refresh(lv_disp_drv_t *driver, uint32_t elapsed_ms, uint32_t
 #include "nav_feed.h"
 #endif
 
+#ifdef MFD_MAPNAV
+static bool links_started_early; // the fallback in app_main already started the links and the navigation, ahead of the other tasks
+#endif
+
 #ifdef MFD_STARTUP_PARALLEL_LINKS
 // Option, default OFF (#75, docs/verification-parallel-links.md): start NimBLE and both links (the Vgate central and
 // the phone/pod peripheral) during the startup animation instead of after it. A one-shot task on core 0, the core the
@@ -957,6 +961,21 @@ void app_main(void)
         // Release the mutex
         example_lvgl_unlock();
     }
+#ifdef MFD_MAPNAV
+    // Start-up order (ADR-024): Bluetooth, then the access point (RSA key) and K1G listener, then the decoder warm-up, and only then the
+    // other tasks, so nothing else allocates internal RAM while those take theirs. The links task does the first three during the startup
+    // animation; here the main task waits for it (bounded). Without that task (or without the parallel start) the same order runs here.
+#ifdef MFD_STARTUP_PARALLEL_LINKS
+    if (links_in_task) {
+        nav_wait_started(10000);
+    } else
+#endif
+    {
+        cts_bench_start();
+        nav_start_links();
+        links_started_early = true;
+    }
+#endif
 #if defined(MFD_IMU) && MFD_IMU_DELAY_START
     // QMI8658 sampler (imu_task.cpp); never takes the LVGL lock, takes the bus lock per transfer. Started here, after
     // the startup animation and the parallel radio start, not before LVGL: the animation and the Bluetooth bring-up
@@ -987,11 +1006,11 @@ void app_main(void)
 #ifdef MFD_STARTUP_PARALLEL_LINKS
     if (!links_in_task)
 #endif
+#ifdef MFD_MAPNAV
+    if (!links_started_early)
+#endif
     {
     cts_bench_start();
-#ifdef MFD_MAPNAV
-    nav_start_links(); // the links task is not running (it was not created): the same order, here
-#endif
     }
 #endif
 #ifdef MFD_COEX_BENCH

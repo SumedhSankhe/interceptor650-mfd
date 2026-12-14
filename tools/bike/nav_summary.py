@@ -109,7 +109,7 @@ def report(r):
     if r["stat"]:
         s = r["stat"]
         keys = ("t_s", "sessions", "pkts", "records", "incomplete", "unsupported", "rtp_pkts", "rtp_frames", "rtp_lost", "rtp_dropped",
-                "rtp_waiting", "decoded", "decode_fail", "decode_ms", "convert_ms", "au_max", "map")
+                "rtp_waiting", "decoded", "decode_fail", "drain_limit", "decode_ms", "convert_ms", "au_max", "map")
         out.append("  " + " ".join(f"{k}={s.get(k)}" for k in keys))
         pk, fr, lo = num(s.get("rtp_pkts")), num(s.get("rtp_frames")), num(s.get("rtp_lost"))
         if pk and lo is not None:
