@@ -1,7 +1,9 @@
 // Bench-only Tripper pod stand-in, listen-only. Built only with -DMFD_POD_LISTEN=ON (the `pod` variant:
 // `ancs` plus this flag). Not part of the ordinary image.
 //
-// The board advertises as `RE_DISP` with the pod service UUID and hosts the pod's GATT service (one
+// The pod handler sits on the phone link host (phone_link.h), which owns the LINK lines, the advertised name and the
+// GATT serialisation between the phone clients; pod_listen.c keeps only the pod GATT service, its frames and the
+// handler. The board advertises as PHONE_LINK_NAME (`RE_DISP`) with the pod service UUID and hosts the pod's GATT service (one
 // write-without-response characteristic). It logs every frame the official app writes and replies, as a GATT
 // client writing to the phone's mirror characteristic, only where the real pod was observed or is believed to reply.
 //
@@ -18,17 +20,14 @@
 extern "C" {
 #endif
 
-#define POD_NAME "RE_DISP"
-
 void pod_init(void);                                   // after ble_svc_gatt_init, before the host task starts
 const ble_uuid128_t *pod_service_uuid(void);           // for the advertisement
 void pod_on_adv(const char *detail);                   // advertising (re)started
-void pod_on_connect(uint16_t conn_handle);
-#define POD_REASON_HOST_RESET (-1)                    // no BLE disconnect reason: the host was reset
-void pod_on_disconnect(int reason);                    // BLE disconnect reason (BLE_HS_HCI_ERR form), or POD_REASON_HOST_RESET
+void pod_on_connect(uint16_t conn_handle);             // called by phone_link_on_connect()
+void pod_on_disconnect(void);                          // the phone link ended, or the host was reset; the LINK lines are phone_link.c's
 void pod_on_service_changed(void);
-void pod_on_phone_idle(void);                          // CTS and ANCS clients have no procedure in flight
-bool pod_busy(void);                                   // phone-service discovery in flight
+void pod_on_phone_idle(void);                          // CTS and ANCS clients have no procedure in flight (via phone_link_on_idle)
+bool pod_busy(void);                                   // phone-service discovery in flight (via phone_link_busy)
 void pod_note(const char *what, const char *detail);   // state line from cts_bench (host task)
 esp_err_t pod_command(const char *argument);           // "status" | "id <9 chars>" | "pin"
 bool pod_local_time(unsigned *hour, unsigned *minute);   // local time from the RE app, advanced; any task

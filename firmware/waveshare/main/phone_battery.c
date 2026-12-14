@@ -29,8 +29,8 @@ void cts_on_ancs_idle(void);  // cts_bench.c: resumes a CTS read held back while
 #if defined(MFD_ANCS_CAPTURE) || defined(MFD_PHONE_ALERTS)
 #include "ancs_capture.h"
 #endif
-#ifdef MFD_POD_LISTEN
-#include "pod_listen.h"
+#ifdef MFD_PHONE_LINK
+#include "phone_link.h"
 #endif
 
 #define WAIT_MS 1000                            // retry while another client holds the link
@@ -68,21 +68,21 @@ static bool others_busy(void) {
 #if defined(MFD_ANCS_CAPTURE) || defined(MFD_PHONE_ALERTS)
     b = b || ancs_setup_busy();
 #endif
-#ifdef MFD_POD_LISTEN
-    b = b || pod_busy();
+#ifdef MFD_PHONE_LINK
+    b = b || phone_link_busy();
 #endif
     return b;
 }
 
-// Hand the link back to the other clients, as pod_listen.c does after its discovery.
+// Hand the link back to the other clients, as the pod handler (pod_listen.c) does after its discovery.
 static void release(void) {
     busy = false;
     cts_on_ancs_idle();
 #if defined(MFD_ANCS_CAPTURE) || defined(MFD_PHONE_ALERTS)
     ancs_on_phone_idle();
 #endif
-#ifdef MFD_POD_LISTEN
-    pod_on_phone_idle();
+#ifdef MFD_PHONE_LINK
+    phone_link_on_idle();
 #endif
 }
 

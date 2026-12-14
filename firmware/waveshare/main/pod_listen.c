@@ -366,27 +366,21 @@ static void reset_link(void) {
     ble_npl_callout_stop(&retry_timer);
 }
 
+// The LINK connect/disconnect lines and counters are logged by phone_link.c, which calls these.
 void pod_on_connect(uint16_t conn_handle) {
     conn = conn_handle;
     reset_link();
-    link_note_connect(LINK_PHONE, 1);
-    link_event_bare(LINK_PHONE, "connected");
     post_state("connected", "-");
     pod_nav_link(true);
     schedule_retry(1500); // the app may not have published its service yet
 }
 
-void pod_on_disconnect(int reason) {
+void pod_on_disconnect(void) {
     const bool was = conn != BLE_HS_CONN_HANDLE_NONE;
     conn = BLE_HS_CONN_HANDLE_NONE;
     reset_link();
     pin_valid = false;
     if (was) {
-        link_note_disconnect(LINK_PHONE, reason);
-        if (reason >= 0)
-            link_event(LINK_PHONE, "disconnect", "reason=0x%x", (unsigned)reason);
-        else
-            link_event(LINK_PHONE, "disconnect", "reason=host_reset");
         pod_nav_link(false);
         post_state("disconnected", "-");
     }
