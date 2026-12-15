@@ -400,6 +400,11 @@ if(MFD_MAPNAV)
     target_sources(${COMPONENT_LIB} PRIVATE nav_wifi.cpp nav_feed.cpp nav_video.cpp load_log.cpp)
     # MFD_MAPNAV_VIDEO: the map video path. Without it (not set by any variant) the image runs the K1G session and Nav++'s text states only.
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_MAPNAV=1 MFD_MAPNAV_VIDEO=1)
+    # MFD_NAV_START_TEST_DELAY_MS (bench only, variant live-nav-slowstart): the start task waits this long before its first step, so that
+    # the 15 s timeout path of nav_feed.cpp runs (the other tasks start from the timer, the sequence follows).
+    if(MFD_NAV_START_TEST_DELAY_MS)
+        target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_NAV_START_TEST_DELAY_MS=${MFD_NAV_START_TEST_DELAY_MS})
+    endif()
     # The prebuilt H.264 decoder (libtinyh264.a) allocates all its working memory with heap_caps_malloc_prefer and heap_caps_calloc_prefer,
     # internal RAM first and PSRAM second (about 33 KB of internal RAM measured on the board, 2026-12-13). nav_video.cpp wraps the two
     # functions: for the decoder task only, PSRAM comes first; every other caller is passed through unchanged.

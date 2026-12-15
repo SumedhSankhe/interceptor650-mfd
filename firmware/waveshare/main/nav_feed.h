@@ -11,11 +11,12 @@ extern "C" {
 // Called once from app_main after the startup animation (the animation's internal RAM is free again) and after the Bluetooth host is up:
 // the decoder task parked, the access point and K1G listener (with the RSA key), the decoder warm-up, the RTP receiver, in that order,
 // each step logged with internal and DMA RAM ("NAV start step="). The sequence runs in its own task (core 1, priority 1). This call returns
-// when the whole sequence is done, or after 15 s ("NAV start step=wait_done|wait_timeout wait_ms= pending=<step>").
+// at once ("NAV start step=handoff"), so app_main ends and its 12 KB stack is freed while the Wi-Fi starts (memory pass Build B).
 //
 // `late_start` (may be NULL) starts the tasks that come after the navigation (IMU sampler and log, health log). Returns true when the
-// navigation start task takes it over: it runs late_start once app_main has returned and the main task's 12 KB stack is free, so those
-// stacks are not allocated beside it (the boot's internal-RAM low, 2026-12-14). Returns false after a timeout: the caller runs it.
+// navigation side takes it over: exactly once, either a short-lived task (4 KB) runs it after the sequence, once the start task's 8 KB
+// stack and the main task's stack are freed ("NAV start late_start by=nav"), or a 15 s timer starts it while the sequence still runs
+// ("NAV start step=wait_timeout", then "late_start by=timeout"). Returns false when the start task could not be created: the caller runs it.
 bool nav_start_links(void (*late_start)(void));
 
 // Before each render: the adapted navigation state for Nav and Hybrid (extras), the rider clock's phone time, the Nav++ state and

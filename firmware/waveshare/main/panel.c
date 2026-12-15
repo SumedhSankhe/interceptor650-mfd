@@ -1060,7 +1060,7 @@ void app_main(void)
     const bool late_by_nav = nav_start_links(nav_late_start);
 #endif
 #ifdef MFD_MAPNAV
-    if (!late_by_nav) nav_late_start();  // the navigation start timed out: start them here, as before
+    if (!late_by_nav) nav_late_start();  // the navigation start task could not be created: start them here, as before
 #else
 #if defined(MFD_IMU) && MFD_IMU_DELAY_START
     // QMI8658 sampler (imu_task.cpp); never takes the LVGL lock, takes the bus lock per transfer. Started here, after
