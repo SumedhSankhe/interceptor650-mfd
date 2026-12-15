@@ -12,6 +12,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "esp_heap_caps.h"
+#include "esp_attr.h"
 #include "i2c_bus.h"
 #include "imu_mem.h"
 #include "mfd/imu.hpp"
@@ -148,7 +149,13 @@ public:
 // Only in the -cpu variants (sdkconfig.resource-monitor.defaults): the share of one core's time used by the imu and
 // imu_log tasks since the previous call, from FreeRTOS run-time statistics.
 void log_task_cpu() {
+#ifdef MFD_MAPNAV
+    // 48 task records (2,304 B) in PSRAM, not internal .bss (live-nav memory pass, 2026-12-15): read by this task once a
+    // minute, never by an interrupt or with the flash cache off. Other images keep it internal.
+    EXT_RAM_BSS_ATTR static TaskStatus_t tasks[48];
+#else
     static TaskStatus_t tasks[48];
+#endif
     using rt_t = configRUN_TIME_COUNTER_TYPE;  // 32 bit by default, 64 bit with CONFIG_FREERTOS_RUN_TIME_COUNTER_TYPE_U64 (sdkconfig.mapnav.defaults)
     static rt_t last_imu, last_log, last_total;
     rt_t total = 0;
