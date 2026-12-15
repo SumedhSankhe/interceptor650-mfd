@@ -1,0 +1,8 @@
+# EXPERIMENT (memory pass Build C, #210, 2026-12-15; bench variants live-nav-lvflash and live-nav-lvflash-timing only, not live and not
+# live-nav): LVGL's LV_ATTRIBUTE_FAST_MEM functions (the software blend, fill and image drawing) are left in flash instead of internal
+# instruction RAM. On the ESP32-S3 that RAM is the same SRAM as the heap: the diagnostic build of 2026-12-14 measured liblvgl.a's
+# .iram0.text at 21,903 B, so the internal heap should start about 21.9 KB lower. The cost is speed: those functions then run through
+# the 16 KB instruction cache, shared with the H.264 decoder and everything else that runs from flash or PSRAM. LVGL is never called
+# from an interrupt or with the flash cache off, so the change is about time, not safety. Kept only if the matched comparison with
+# Build B passes (docs/verification-live-nav-memory-2026-12-14.md).
+CONFIG_LV_ATTRIBUTE_FAST_MEM_USE_IRAM=n
