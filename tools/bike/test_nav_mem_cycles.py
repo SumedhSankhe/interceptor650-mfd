@@ -58,6 +58,13 @@ class Cycles(unittest.TestCase):
         rows = m.profile(samples, m.cycles(events), settle_s=10_000)
         self.assertIsNone(rows[0]["post"])
 
+    def test_link_anchor(self):
+        lines = ["I (1000) nav: NAV link ev=up session=1", "I (5000) nav: NAV link ev=down session=1 reason=silent",
+                 "I (9000) nav: NAV wifi ev=station_leave stations=0", "I (9100) nav: NAV wifi ev=station_join stations=1",
+                 "I (9200) nav: NAV link ev=up session=2", "I (12000) nav: NAV link ev=down session=2 reason=silent"]
+        _, events = m.parse(lines)
+        self.assertEqual(m.cycles(events, "link"), [(1.0, 5.0), (9.2, 12.0)])
+
     def test_card_stamp(self):
         self.assertEqual(m.stamp("+12.345 NAV wifi ev=station_join"), 12.345)
 

@@ -1,9 +1,9 @@
 """Internal-memory profile of TripperDash++ connect / stream / disconnect cycles (image `live-nav`, MFD_MAPNAV, #210).
 
-    python3 tools/bike/nav_mem_cycles.py <log> [--settle S] [--pre S]
+    python3 tools/bike/nav_mem_cycles.py <log> [--settle S] [--pre S] [--anchor station|link]
 
 Reads a console capture ("I (<ms>) tag: ...") or an SD card ride log ("+<s>.<ms> ..."). A cycle runs from a
-`NAV wifi ev=station_join` to the next `NAV wifi ev=station_leave`. For each cycle it reports, from the LOAD lines (10 s) and the
+`NAV wifi ev=station_join` to the next `NAV wifi ev=station_leave`, or with --anchor link from `NAV link ev=up` to `ev=down`. For each cycle it reports, from the LOAD lines (10 s) and the
 VGATE mem lines (5 s):
 
   pre     the last sample at most --pre seconds before the join (default 30 s)
@@ -43,6 +43,10 @@ def parse(lines):
             events.append((t, "join"))
         elif "NAV wifi ev=station_leave" in line:
             events.append((t, "leave"))
+        elif "NAV link ev=up" in line:
+            events.append((t, "up"))
+        elif "NAV link ev=down" in line:
+            events.append((t, "down"))
         elif " LOAD t_s=" in line or "VGATE mem" in line:
             kv = {k: int(v) for k, v in KV.findall(line)}
             for k in KEYS:
@@ -53,14 +57,17 @@ def parse(lines):
     return samples, events
 
 
-def cycles(events):
-    out, join = [], None
+def cycles(events, anchor="station"):
+    """(start, end) pairs: station join to leave, or with anchor="link" K1G session up to down (the phone's station can stay
+    associated for minutes after the app is closed, so the next join may follow its leave within seconds)."""
+    start_kind, end_kind = ("join", "leave") if anchor == "station" else ("up", "down")
+    out, start = [], None
     for t, kind in events:
-        if kind == "join" and join is None:
-            join = t
-        elif kind == "leave" and join is not None:
-            out.append((join, t))
-            join = None
+        if kind == start_kind and start is None:
+            start = t
+        elif kind == end_kind and start is not None:
+            out.append((start, t))
+            start = None
     return out
 
 
@@ -114,10 +121,12 @@ def main(argv=None):
     ap.add_argument("log")
     ap.add_argument("--settle", type=float, default=120.0)
     ap.add_argument("--pre", type=float, default=30.0)
+    ap.add_argument("--anchor", choices=("station", "link"), default="station",
+                    help="cycle boundaries: station join/leave (default) or K1G link up/down")
     a = ap.parse_args(argv)
     with open(a.log, encoding="utf-8", errors="replace") as f:
         samples, events = parse(f)
-    rows = profile(samples, cycles(events), a.pre, a.settle)
+    rows = profile(samples, cycles(events, a.anchor), a.pre, a.settle)
     if not rows:
         print("no complete join/leave cycle")
         return 1
