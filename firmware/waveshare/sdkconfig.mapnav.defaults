@@ -55,3 +55,10 @@ CONFIG_FREERTOS_VTASKLIST_INCLUDE_COREID=y
 # OFF here until a logged ride shows the decoder needs the speed (LOAD and NAV stat lines: decode_ms, core 1). The static cost of
 # turning it on was measured from two builds of this image and is in firmware/waveshare/README.md ("TripperDash++ navigation").
 CONFIG_ESP_H264_DECODER_IRAM=n
+
+# NVS keeps its page objects (one per 4 KB page of the 24 KB `nvs` partition) and key hash lists in RAM; this asks for PSRAM first
+# (ESP-IDF 5.5.6 nvs_memory_management.hpp: heap_caps_malloc_prefer with SPIRAM first, internal as the fallback). Calculated from the
+# NVS source, not measured: about 1.5 to 2.5 KB of internal RAM (the earlier "about 24 KB" for NVS was the partition size). The
+# partition, the phone bond and every key are unchanged; NVS reads and writes touch these structures only with the cache on.
+# live-nav memory pass Build A, 2026-12-15; bench checks: bond survives a reboot, maintenance counters, radar calibration save.
+CONFIG_NVS_ALLOCATE_CACHE_IN_SPIRAM=y
