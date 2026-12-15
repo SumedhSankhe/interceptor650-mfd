@@ -14,6 +14,9 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "freertos/timers.h"
+#ifdef MFD_LATE_HEAP_TRACE
+#include "esp_heap_trace.h"
+#endif
 
 namespace {
 using namespace mfd;
@@ -69,7 +72,11 @@ std::atomic<const char *> pending_step{"not_started"};  // the step the start ta
 std::atomic<int> handoff{0};
 void (*late_start_fn)(void) = nullptr;
 constexpr int gone_wait_ms = 3000;     // a deleted task's stack is freed by the idle task, normally within a few ms
+#ifdef MFD_LATE_HEAP_TRACE
+constexpr uint32_t late_stack = 8192;  // the trace dump prints from this task
+#else
 constexpr uint32_t late_stack = 4096;  // late_start: task creation, PSRAM allocations and log lines; its mark is logged (late_done)
+#endif
 StaticTimer_t timeout_storage;          // static: nothing to allocate or fail at the start
 TimerHandle_t timeout_timer = nullptr;
 
@@ -100,7 +107,24 @@ void late_task(void *arg) {
         }
     }
     mem_line("late_start", by, xTaskGetHandle("navstart") == nullptr ? 1 : 0, xTaskGetHandle("main") == nullptr ? 1 : 0, waited);
+#ifdef MFD_LATE_HEAP_TRACE
+    // Bench diagnostic only (variant live-nav-latetrace): every heap allocation and free for 1.5 s from the late start, with callers, to
+    // find the transient that sets the boot's internal-RAM low; the records live in PSRAM. Dumped below for internal RAM only.
+    constexpr size_t trace_records = 600;
+    auto *records = static_cast<heap_trace_record_t *>(heap_caps_calloc(trace_records, sizeof(heap_trace_record_t), MALLOC_CAP_SPIRAM));
+    const bool tracing = records && heap_trace_init_standalone(records, trace_records) == ESP_OK && heap_trace_start(HEAP_TRACE_ALL) == ESP_OK;
+    heap_caps_monitor_local_minimum_free_size_start();
+#endif
     if (late_start_fn) late_start_fn();
+#ifdef MFD_LATE_HEAP_TRACE
+    vTaskDelay(pdMS_TO_TICKS(1500));
+    if (tracing) heap_trace_stop();
+    ESP_LOGI(TAG, "NAV start late_trace window_ms=1500 int_low=%u int_free=%u",
+             static_cast<unsigned>(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL)),
+             static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)));
+    heap_caps_monitor_local_minimum_free_size_stop();
+    if (tracing) heap_trace_dump_caps(MALLOC_CAP_INTERNAL);
+#endif
     ESP_LOGI(TAG, "NAV start late_done stack_hwm=%u", static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));
     vTaskDelete(nullptr);
 }

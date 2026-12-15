@@ -402,6 +402,11 @@ if(MFD_MAPNAV)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_MAPNAV=1 MFD_MAPNAV_VIDEO=1)
     # MFD_NAV_START_TEST_DELAY_MS (bench only, variant live-nav-slowstart): the start task waits this long before its first step, so that
     # the 15 s timeout path of nav_feed.cpp runs (the other tasks start from the timer, the sequence follows).
+    # MFD_LATE_HEAP_TRACE (bench only, variant live-nav-latetrace, needs sdkconfig.heaptrace.defaults): heap trace of the 1.5 s after the
+    # late start, dumped for internal RAM (memory pass, 2026-12-15).
+    if(MFD_LATE_HEAP_TRACE)
+        target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_LATE_HEAP_TRACE=1)
+    endif()
     if(MFD_NAV_START_TEST_DELAY_MS)
         target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_NAV_START_TEST_DELAY_MS=${MFD_NAV_START_TEST_DELAY_MS})
     endif()
