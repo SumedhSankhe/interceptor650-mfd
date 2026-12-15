@@ -5,7 +5,8 @@
 Reads console captures ("I (<ms>) tag: ...", optionally prefixed with a host timestamp) of one boot each. Per log:
   memory    steady internal free (median of the LOAD lines with no phone joined), streaming internal free (median while a phone
             is joined), lifetime internal low (last int_min), DMA-capable low and largest block (VGATE mem), PSRAM low
-  refresh   every "refresh_big" line (MFD_REFRESH_TIMING variants): count, p50, p95, max in ms, all and full-screen (>= 200,000 px)
+  refresh   every "refresh_big" line (MFD_REFRESH_TIMING variants): count, p50, p95, max in ms, all, inside the bench driver's swipe
+            routine (between its "HOST swipe routine start/end" lines) and full-screen (>= 200,000 px; Nav++ map redraws count here)
   start-up  the ribbon summary (refresh_us_max, frames) and the startup animation line (late, dropped)
   video     the 60 s NAV video windows with pictures: shown per second (conv_n / 60) p50, decode and conversion means, P-frame max
   cpu       LOAD core0 / core1 while a phone is joined: p50, p95, max
@@ -39,7 +40,8 @@ def kv(line):
 
 def summarize(lines):
     joined = False
-    r = {"load_idle": [], "load_join": [], "core0": [], "core1": [], "refresh": [], "refresh_full": [], "video": [],
+    swiping = False
+    r = {"swipe": [], "load_idle": [], "load_join": [], "core0": [], "core1": [], "refresh": [], "refresh_full": [], "video": [],
          "dma_min": None, "dma_largest_min": None, "int_min": None, "psram_min": None, "wslow": [], "werr": None,
          "stat": None, "imu_dropped": None, "imu_samples": None, "ribbon": None, "anim": None,
          "wdt": 0, "guru": 0, "alloc_fail": 0, "boots": 0}
@@ -52,6 +54,10 @@ def summarize(lines):
             r["guru"] += 1
         if "alloc_fail" in line:
             r["alloc_fail"] += 1
+        if "HOST swipe routine start" in line:
+            swiping = True
+        elif "HOST swipe routine end" in line:
+            swiping = False
         if "NAV wifi ev=station_join" in line:
             joined = True
         elif "NAV wifi ev=station_leave" in line:
@@ -73,13 +79,15 @@ def summarize(lines):
         elif "refresh_big" in line:
             d = kv(line)
             r["refresh"].append(d["us"] / 1000)
+            if swiping:
+                r["swipe"].append(d["us"] / 1000)
             if d.get("pixels", 0) >= 200000:
                 r["refresh_full"].append(d["us"] / 1000)
         elif "NAV video" in line:
             d = kv(line)
             if d.get("conv_n", 0) > 0:
                 r["video"].append(d)
-        elif "NAV stat" in line:
+        elif "NAV stat t_s=" in line:
             r["stat"] = kv(line)
         elif "imu_log: status" in line:
             r["imu_dropped"] = kv(line).get("dropped_total")
@@ -114,6 +122,10 @@ def rows(r):
         ("refresh p50 (ms)", pct(r["refresh"], 50)),
         ("refresh p95 (ms)", pct(r["refresh"], 95)),
         ("refresh max (ms)", max(r["refresh"]) if r["refresh"] else None),
+        ("swipe-window refresh count", len(r["swipe"])),
+        ("swipe-window p50 (ms)", pct(r["swipe"], 50)),
+        ("swipe-window p95 (ms)", pct(r["swipe"], 95)),
+        ("swipe-window max (ms)", max(r["swipe"]) if r["swipe"] else None),
         ("full-screen refresh count", len(r["refresh_full"])),
         ("full-screen p50 (ms)", pct(r["refresh_full"], 50)),
         ("full-screen p95 (ms)", pct(r["refresh_full"], 95)),
@@ -132,7 +144,7 @@ def rows(r):
         ("RTP packets / lost (%)", f"{pk}/{lost} ({100 * lost / pk:.2f}%)" if pk else None),
         ("decoded / decode_fail", f'{s.get("decoded")}/{s.get("decode_fail")}' if s else None),
         ("IMU dropped_total", r["imu_dropped"]),
-        ("SD slowest write (ms) / errors", f'{max(r["wslow"])}/{r["werr"]}' if r["wslow"] else None),
+        ("SD slow write p95 / max (ms) / errors", f'{pct(r["wslow"], 95):.0f}/{max(r["wslow"])}/{r["werr"]}' if r["wslow"] else None),
         ("task watchdog / panic / alloc_fail / boots", f'{r["wdt"]}/{r["guru"]}/{r["alloc_fail"]}/{r["boots"]}'),
     ]
 
