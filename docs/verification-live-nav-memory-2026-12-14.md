@@ -90,3 +90,6 @@ Stream on `9ff293a` (about 4 min on Nav++, dark map, filter off): 518 pictures d
 `frame_age_ms` 81, 205 to 223 pictures converted per 60 s, core 1 68 to 73 %, IMU 110.8 sets/s with 0 lost, no reset, no watchdog
 report. The stack margins match the prediction (2,332 / 2,372 / 3,192 B). Not exercised: the RTP and K1G error paths beyond those
 in the day's sessions.
+
+The next pass (Builds A, B and C, leak check with a phone simulator, matched streaming) is in
+[verification-live-nav-memory-pass-2026-12-15.md](verification-live-nav-memory-pass-2026-12-15.md).
