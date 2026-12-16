@@ -260,7 +260,7 @@ extern "C" int mfd_thermal_command(const char *argument) {
     }
     if (argument && !std::strcmp(argument, "status")) {
         const int t = pub_avg_decic.load();
-        char temp[12] = "-";
+        char temp[24] = "-";
         if (t != kNoSim)
             std::snprintf(temp, sizeof(temp), "%d.%d", t / 10, t % 10);
         ESP_LOGI(TAG, "THERMAL status source=%s temp_c=%s level=%d reg=0x%02X fade=%s",
