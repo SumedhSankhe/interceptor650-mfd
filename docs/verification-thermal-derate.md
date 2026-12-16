@@ -136,7 +136,7 @@ python3 -m unittest discover -s tools/bench -p "test_*.py"
 
 `python3 -m unittest discover -s firmware -p "test_*.py"` (build and release tool tests): 45 tests OK. Equal sizes do not prove identical binaries (the images carry a commit-dependent version string); the hook code sits behind `MFD_THERMAL_TEST`.
 
-## Stage 2 test plan (prepared, not run)
+## Stage 2 test plan
 
 Nothing in this section has been run on a board.
 
@@ -168,6 +168,17 @@ The tasks run at priority 1 (above idle, equal to the other housekeeping tasks) 
 - By eye or phone camera: one drop at the trip, the steps brightening on the way down in the order above, no blanking, and the face still redrawing during the load. The firmware has no brightness readback; `reg` is the value last written to 0x51.
 - The log (the console or the ride log): `THERMAL level=<pct> temp_c=<C.t> reason=trip|recover` lines without `src=sim`, and `THERMAL stress ...` lines.
 
+## Stage 2 first run (2026-12-16)
+
+Run by an agent at the owner's request, on the owner's bench board (open air, on USB, no housing), over USB.
+
+- **Image.** `live-thermal-stage2` from `049da23` (`v0.2.0-16-g049da23de63b`), 2,558,288 B, app SHA-256 `b085b9c5638c2d6a757f46bf419e2f5739eff46049c252718e8629ca9de161f3`, flashed app-only to `ota_1` at `0x800000` (hash verified) and selected with the same `otadata` record as stage 1. The previous `ota_1` content (the stage 1 image) was read back first and kept privately.
+- **Run.** `tools/bench/thermal_warmup.py --port COM3 --stress-minutes 15 --limit 40`, one run: idle start 43.9 C; stress on at t=10 s; first level change 210 s after stress on; trip at t=220 s with an averaged 48.1 C (previous sample 47.9 C) to 25 %; stress off at t=242 s (trip plus the 20 s hold); maximum die 48.5 C. Recovery on the falling die, by averaged temperature: 46.9 C 33 %, 45.9 C 41 %, 44.7 C 49 %, 43.9 C 56 %, 42.9 C 64 %, 41.9 C 72 %, 40.9 C 80 % (t=394 s). The die then sat at its idle 41.1 C, so 80 % held and the 100 % step (below 38.0 C) was not reached; the run ended on the settled-at-idle rule. Lowest die 40.9 C. The script's four checks all PASS (trip at 48.0 or above with the previous sample below; level never rose while temperature rose; seven recovery steps in order; recovered to at least 80 %).
+- **What it shows.** On a real rising and falling die temperature the compressed table behaved as specified: one drop to 25 % at the trip, climbing back only while the temperature fell. Two cores of busy-loop load raised the die about 4.6 C in 242 s on this bench (43.9 C to 48.5 C), against the production trip at 60 C.
+- **Panel.** Brightness was not read back (no readback exists). No owner observation of this run is recorded here.
+- **Board returned.** The original `otadata` was written back (read-back byte-identical to the saved copy); the board booted `ota_2` with no `THERMAL` lines and the phone bonded and encrypted; the first 1 MiB of `ota_2` hashed the same as before stage 1. The whole of `ota_2` was not hashed. Logs, CSV and backups are outside the repository.
+- **Not exercised.** The 100 % step of the stage 2 table, a rise partway through a real recovery, the 58.0 C stress stop, the 20 minute stress limit, any effect of the load on rendering, the Bluetooth links or the SD log, and the production table on a real temperature (60 C was not reached).
+
 ## Not verified
 
 - Only the stage 1 injected sweep has run on a board (see [Stage 1 first run](#stage-1-first-run-2026-12-16)); the real derate on a rising real temperature has not.
@@ -181,5 +192,5 @@ The tasks run at priority 1 (above idle, equal to the other housekeeping tasks) 
 - Stage 1 specifically: the 10 minute expiry was not run on the board. The console commands and the sweep script ran once against a real port (18 of 18 PASS).
 - Brightness is not read back by any tool here: it is judged by eye or phone camera. `reg` in `thermal status` is what the firmware wrote.
 - How the real sensor behaves while a simulation is active (it is not read) and the step when a simulation ends are unexercised.
-- Stage 2 specifically: nothing has run. Unknown: whether the two-core load reaches 48.0 C on this bench; whether the load disturbs rendering, the Bluetooth links or the SD log; the watchdog margin of the stress tasks (reasoned from the 100 ms spin and one tick sleep, not measured); whether the die cools to 41.0 C and 38.0 C at all in this room. The warm-up script was run only with `--dry-run` and in its unit test, against a thermal model written for the test, so those runs show the script's logic and not the firmware's behaviour.
+- Stage 2 specifically: it ran once on the bench (see [Stage 2 first run](#stage-2-first-run-2026-12-16)). Still unknown: whether the load disturbs rendering, the Bluetooth links or the SD log; the watchdog margin of the stress tasks (reasoned, not measured); whether the die cools below 38.0 C in this room (it settled at 41.1 C); the production table on a real temperature.
 - Die sensor accuracy is about +-2 C (IDF documentation); the stage 2 steps are 1 C.
