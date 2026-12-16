@@ -28,6 +28,7 @@ extern void obd_bench_start(void);
 
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "freertos/semphr.h"
 #include "driver/gpio.h"
 #include "driver/i2c.h"
 #include "driver/spi_master.h"
@@ -72,6 +73,28 @@ extern void maint_screen_create(void);
 #ifdef MFD_IMU
 #include "imu_mem.h"
 void imu_start(void); // imu_task.cpp
+#ifdef MFD_MAPNAV
+#ifdef MFD_HEALTH_LOG
+void board_health_start(void);
+#endif
+// The tasks that start after the navigation (live-nav): run by the navigation start task once app_main has returned (nav_feed.h), or by
+// app_main itself when the navigation start timed out. Same order as the image without MFD_MAPNAV.
+static void nav_late_start(void)
+{
+#if defined(MFD_IMU) && MFD_IMU_DELAY_START
+    imu_start();
+#endif
+#if defined(MFD_RESOURCE_MONITOR) || defined(MFD_NVS_STRESS)
+    resource_monitor_start();
+#endif
+#ifdef MFD_HEAP_REFRESH_LOG
+    mfd_lvp_start();
+#endif
+#ifdef MFD_HEALTH_LOG
+    board_health_start();
+#endif
+}
+#endif
 void imu_start_maintenance(void); // imu_task.cpp: the sampler and the radar without the raw writer, for the maintenance page
 #endif
 #include "read_lcd_id_bsp.h"
@@ -657,6 +680,13 @@ static void monitor_refresh(lv_disp_drv_t *driver, uint32_t elapsed_ms, uint32_t
 #ifdef MFD_HEALTH_LOG
 #include "board_health.h"
 #endif
+#ifdef MFD_MAPNAV
+#include "nav_feed.h"
+#endif
+
+#ifdef MFD_MAPNAV
+static bool links_started_early; // the fallback in app_main already started the links and the navigation, ahead of the other tasks
+#endif
 
 #ifdef MFD_STARTUP_PARALLEL_LINKS
 // Option, default OFF (#75, docs/verification-parallel-links.md): start NimBLE and both links (the Vgate central and
@@ -667,6 +697,9 @@ static void monitor_refresh(lv_disp_drv_t *driver, uint32_t elapsed_ms, uint32_t
 #define MFD_STARTUP_LINKS_CORE 0 // test option (docs/verification-parallel-links.md): the core of the links task
 #endif
 static bool links_in_task = true;
+#ifdef MFD_MAPNAV
+static volatile bool links_done; // the links task has finished starting Bluetooth: the navigation starts after it (app_main)
+#endif
 static void links_task(void *unused)
 {
     (void)unused;
@@ -676,6 +709,44 @@ static void links_task(void *unused)
              xPortGetCoreID(), (long long)begin, (long long)(esp_timer_get_time() - begin),
              (unsigned)uxTaskGetStackHighWaterMark(NULL),
              (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL));
+#ifdef MFD_MAPNAV
+    links_done = true;
+#endif
+    vTaskDelete(NULL);
+}
+#endif
+
+#ifdef MFD_MAPNAV
+// The shared I2C driver reinstalled from core 1 (see app_main, MFD_MAPNAV only).
+static SemaphoreHandle_t i2c_c1_done;
+static esp_err_t i2c_c1_result;
+static const char *i2c_c1_flags = "none"; // the interrupt flags the surviving install used
+static void i2c_core1_install(void *arg)
+{
+    const i2c_config_t *cfg = (const i2c_config_t *)arg;
+    // The old driver is deleted first (one driver per port), so a failed install here would leave touch, RTC and IMU without a bus: the
+    // IRAM-safe install (internal-RAM driver objects) is tried first, then once more with no flags (the vendor Touch_Init's own flags, objects
+    // from the default pool), both on this core-1 task so that either interrupt lands on core 1. Every failure is logged as an error.
+    const esp_err_t del = i2c_driver_delete(I2C_NUM_0);
+    if (del != ESP_OK) ESP_LOGE(TAG, "I2C core-1 reinstall: i2c_driver_delete: %s (installing anyway)", esp_err_to_name(del));
+    esp_err_t r = i2c_param_config(I2C_NUM_0, cfg);
+    if (r != ESP_OK) {
+        ESP_LOGE(TAG, "I2C core-1 reinstall: i2c_param_config: %s", esp_err_to_name(r));
+    } else {
+        r = i2c_driver_install(I2C_NUM_0, I2C_MODE_MASTER, 0, 0, ESP_INTR_FLAG_IRAM);
+        if (r == ESP_OK) {
+            i2c_c1_flags = "ESP_INTR_FLAG_IRAM";
+        } else {
+            ESP_LOGE(TAG, "I2C core-1 reinstall with ESP_INTR_FLAG_IRAM failed: %s; retrying with flags 0", esp_err_to_name(r));
+            r = i2c_param_config(I2C_NUM_0, cfg);  // a failed install may leave the port's pin and clock setup undone: repeat it
+            if (r != ESP_OK) ESP_LOGE(TAG, "I2C core-1 reinstall: i2c_param_config before the retry: %s", esp_err_to_name(r));
+            else r = i2c_driver_install(I2C_NUM_0, I2C_MODE_MASTER, 0, 0, 0);
+            if (r == ESP_OK) i2c_c1_flags = "0 (not IRAM-safe)";
+            else if (r != ESP_OK) ESP_LOGE(TAG, "I2C core-1 reinstall with flags 0 failed: %s; the shared I2C bus is NOT installed", esp_err_to_name(r));
+        }
+    }
+    i2c_c1_result = r;
+    xSemaphoreGive(i2c_c1_done);
     vTaskDelete(NULL);
 }
 #endif
@@ -782,6 +853,26 @@ void app_main(void)
     };
     esp_err_t i2c_result = i2c_param_config(I2C_NUM_0, &shared_i2c);
     ESP_LOGI(TAG, "shared I2C 400 kHz: %s", esp_err_to_name(i2c_result));
+#ifdef MFD_MAPNAV
+    // The shared I2C driver (touch, RTC, IMU) is reinstalled from a task pinned to core 1, so its interrupt is allocated on core 1 (an
+    // interrupt is allocated on the core that installs it), IRAM-safe (ESP_INTR_FLAG_IRAM with CONFIG_I2C_ISR_IRAM_SAFE; IDF then also keeps
+    // the driver object and queue in internal RAM). Measured on the board, 2026-12-13 (docs/verification-live-nav-i2c-2026-12-13.md): with
+    // the interrupt on core 0, beside the Bluetooth controller, and the IMU sampler on core 1 at priority 6, live-nav took interrupt-watchdog
+    // resets (the Bluetooth controller task interrupted by the I2C handler, the #165 signature) within 0.5 to 3 minutes; with the interrupt on
+    // core 1 the same image ran 11.8 minutes clean. The vendor Touch_Init installed it on core 0 with flags 0. `live` is not changed.
+    {
+        static i2c_config_t cfg1;
+        cfg1 = shared_i2c;
+        i2c_c1_done = xSemaphoreCreateBinary();
+        if (i2c_c1_done && xTaskCreatePinnedToCore(i2c_core1_install, "i2c_c1", 4096, &cfg1, 10, NULL, 1) == pdPASS) {
+            xSemaphoreTake(i2c_c1_done, portMAX_DELAY);
+            if (i2c_c1_result == ESP_OK) ESP_LOGI(TAG, "I2C driver reinstalled on core 1, interrupt flags %s: %s", i2c_c1_flags, esp_err_to_name(i2c_c1_result));
+            else ESP_LOGE(TAG, "I2C driver reinstall on core 1 FAILED: %s (touch, RTC and IMU have no bus)", esp_err_to_name(i2c_c1_result));
+        } else {
+            ESP_LOGE(TAG, "I2C core-1 reinstall not started; the driver stays as Touch_Init installed it");
+        }
+    }
+#endif
 #if defined(MFD_IMU) && !MFD_IMU_DELAY_START
     imu_start(); // the early start of the first slice; see imu_mem.h
 #endif
@@ -947,6 +1038,30 @@ void app_main(void)
         // Release the mutex
         example_lvgl_unlock();
     }
+#ifdef MFD_MAPNAV
+    // Start-up order (ADR-024): Bluetooth first (the links task, during the animation), then the navigation here, AFTER the animation: the
+    // animation holds about 25 KB of internal RAM until it ends, and the first-boot measurement of aeaf466 showed the Wi-Fi, the RSA key
+    // and the decoder task did not fit beside it (decoder task not created, int_min 14,268 B). The phone retries the handshake for about
+    // 26 s after it joins, so starting about 6.5 s in is early enough. The other tasks start after it.
+#ifdef MFD_STARTUP_PARALLEL_LINKS
+    if (links_in_task) {
+        int waited_ms = 0;
+        while (!links_done && waited_ms < 5000) {
+            vTaskDelay(pdMS_TO_TICKS(10)); // Bluetooth is up (it took 46 ms): bounded at 5 s
+            waited_ms += 10;
+        }
+        if (!links_done) ESP_LOGE(TAG, "links task did not finish in %d ms; the navigation starts without waiting for Bluetooth", waited_ms);
+    } else
+#endif
+    {
+        cts_bench_start();
+        links_started_early = true;
+    }
+    const bool late_by_nav = nav_start_links(nav_late_start);
+#endif
+#ifdef MFD_MAPNAV
+    if (!late_by_nav) nav_late_start();  // the navigation start task could not be created: start them here, as before
+#else
 #if defined(MFD_IMU) && MFD_IMU_DELAY_START
     // QMI8658 sampler (imu_task.cpp); never takes the LVGL lock, takes the bus lock per transfer. Started here, after
     // the startup animation and the parallel radio start, not before LVGL: the animation and the Bluetooth bring-up
@@ -963,6 +1078,7 @@ void app_main(void)
 #ifdef MFD_HEALTH_LOG
     board_health_start();
 #endif
+#endif  // MFD_MAPNAV
 #ifdef MFD_WIFI_BENCH
 
     wifi_bench_start();
@@ -977,7 +1093,12 @@ void app_main(void)
 #ifdef MFD_STARTUP_PARALLEL_LINKS
     if (!links_in_task)
 #endif
+#ifdef MFD_MAPNAV
+    if (!links_started_early)
+#endif
+    {
     cts_bench_start();
+    }
 #endif
 #ifdef MFD_COEX_BENCH
     coex_bench_start();

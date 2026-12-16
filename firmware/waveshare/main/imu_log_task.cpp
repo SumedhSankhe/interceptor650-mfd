@@ -41,7 +41,14 @@ constexpr int64_t sync_us = 2000000;
 constexpr int wait_probe_ms = 15000;
 constexpr int wait_card_ms = 60000;
 
+#ifdef MFD_MAPNAV
+// 1 KB in live-nav (memory pass Build A, 2026-12-15): the card host copies every write from this PSRAM buffer into a temporary
+// internal DMA buffer as large as the write, so the stdio buffer size is the size of that dip in internal RAM. About 1.4 KB/s of
+// blocks: a 1 KB flush every 0.7 s instead of up to 4 KB at each 2 s sync. Other images keep 4 KB.
+constexpr std::size_t io_buffer_bytes = 1024;
+#else
 constexpr std::size_t io_buffer_bytes = 4096;
+#endif
 constexpr std::size_t header_bytes = 1024;
 // The encoder's block buffer, the stdio buffer and the header text are written or read only by this task, in slow
 // bursts, and need neither DMA nor interrupt-safe memory: PSRAM, allocated when the writer starts (#150). Bytes headed

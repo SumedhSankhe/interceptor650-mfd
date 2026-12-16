@@ -32,6 +32,10 @@ extern "C" void scanner_screen_init(void);
 #endif
 #endif
 
+#ifdef MFD_MAPNAV
+#include "nav_feed.h"
+#endif
+
 extern "C" uint32_t dashboard_boot_ms(void);
 #if defined(MFD_MAINTENANCE) && !defined(MFD_LEGACY_FACES) && !defined(MFD_ENDURANCE)
 #define MFD_MAINT_LONG_PRESS 1
@@ -322,6 +326,9 @@ void render() {
     }
     gen3_face_set_missed(ancs_alerts_missed_count());
 #endif
+#ifdef MFD_MAPNAV
+    nav_feed_render(now_ms()); // TripperDash++ navigation: the face's extras, the phone's time and the Nav++ state, from one read of the source
+#endif
     const auto snapshot=make_snapshot();
 #ifdef MFD_IMU
     // IMU radar: the engine state for the ride rule (imu_task.cpp) and the latest view for the face. No-ops until the sampler
@@ -450,6 +457,13 @@ extern "C" void dashboard_start(void) {
     },500,nullptr);
 #else
     },1000,nullptr);
+#endif
+#ifdef MFD_MAPNAV
+    // Nav++: the decoder runs only while the map is the mode on screen, and a new picture reaches the canvas within 100 ms. The tick asks
+    // for a full render only when the Nav++ state changed (nav_feed.cpp).
+    lv_timer_create([](lv_timer_t *) {
+        if (nav_feed_tick(now_ms())) render();
+    },100,nullptr);
 #endif
 #ifdef MFD_IMU
     // The radar's dot and trail move faster than the 1 s render: while the mode is Radar, a 100 ms tick gives the face the newest

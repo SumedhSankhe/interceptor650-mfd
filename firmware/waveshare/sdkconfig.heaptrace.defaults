@@ -1,0 +1,3 @@
+# Bench diagnostic only (variant live-nav-latetrace, memory pass 2026-12-15): standalone heap tracing with four caller addresses per record.
+CONFIG_HEAP_TRACING_STANDALONE=y
+CONFIG_HEAP_TRACING_STACK_DEPTH=4

@@ -23,6 +23,9 @@
 #ifdef MFD_LINK_SPEED
 #include "link_speed.h"
 #endif
+#ifdef MFD_MAPNAV
+#include "nav_wifi.hpp"
+#endif
 
 #include <algorithm>
 #include <cinttypes>
@@ -63,6 +66,18 @@ std::uint64_t app_ecu_link;  // the application's ECU generation for the current
 
 std::uint64_t now_ms() { return std::uint64_t(esp_timer_get_time() / 1000); }
 
+// MFD_MAPNAV: the application's navigation comes from the TripperDash++ source (nav_wifi.hpp), not from Bluetooth frames. The source is
+// read at `now` and handed to the application, which publishes it with the other readings. Call with app_lock held. The source's own lock
+// is taken inside; the K1G task never takes app_lock, so the two locks cannot deadlock.
+void apply_navigation_source(std::uint64_t now) {
+#ifdef MFD_MAPNAV
+    const auto st = navwifi::state(now);
+    app->set_navigation_source(mfd::nav::adapt(st).snapshot, st.session_up, now);
+#else
+    (void)now;
+#endif
+}
+
 const char *metric_name(Metric m) {
     constexpr const char *names[] = {"oil", "intake", "voltage", "rpm"};
     return names[static_cast<unsigned>(m)];
@@ -92,6 +107,7 @@ void status_line() {
     link_stat_log();  // LINKSTAT: both links, one line (link_log.h); logging only
     mfd_i2c_stat_log();  // I2CSTAT: the shared I2C bus counters (i2c_bus.h); a no-op without MFD_IMU
     xSemaphoreTake(app_lock, portMAX_DELAY);
+    apply_navigation_source(now_ms());
     app->tick(now_ms());
     app->publish();
     const auto snap = app->latest();
@@ -292,6 +308,7 @@ ApplicationSnapshot obd_bench_snapshot(Timestamp clock) {
     xSemaphoreTake(app_lock, portMAX_DELAY);
     const auto now = now_ms();
     app->set_clock(clock, now);
+    apply_navigation_source(now);
     app->tick(now);
     app->publish();
     const auto snap = app->latest();

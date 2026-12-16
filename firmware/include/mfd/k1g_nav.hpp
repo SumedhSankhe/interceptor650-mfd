@@ -145,6 +145,7 @@ enum class Availability : std::uint8_t {
 };
 
 struct Then {
+    std::uint8_t glyph = 0xFF;              // the raw look-ahead glyph code, for the ride log
     Maneuver maneuver = Maneuver::Unknown;
     std::uint8_t exit_number = 0;
     std::optional<AppDistance> distance;  // the look-ahead's own distance, when its unit is understood
@@ -310,6 +311,7 @@ public:
 
     // Counters for the ride log (no content).
     std::uint32_t incomplete_sets() const { return incomplete_; }
+    std::uint32_t published_sets() const { return published_total_; }  // steps published since construction, over all sessions
     std::uint32_t unsupported_sets() const { return unsupported_; }
 
 private:
@@ -353,6 +355,7 @@ private:
             const GlyphMeaning next = glyph_meaning(*r.secondary_glyph);
             if (next.kind == GlyphKind::Guidance) {
                 Then t;
+                t.glyph = *r.secondary_glyph;
                 t.maneuver = next.maneuver;
                 t.exit_number = next.exit_number;
                 if (r.secondary_distance && r.secondary_unit) {
@@ -383,6 +386,7 @@ private:
         latest_ms_ = now;
         had_guidance_ = true;
         ++sequence_;
+        ++published_total_;
     }
 
     bool session_up_ = false;
@@ -396,7 +400,7 @@ private:
     std::optional<Guidance> latest_;
     std::uint64_t latest_ms_ = 0;
     std::uint32_t sequence_ = 0;
-    std::uint32_t incomplete_ = 0, unsupported_ = 0;
+    std::uint32_t incomplete_ = 0, unsupported_ = 0, published_total_ = 0;
     std::uint64_t now_ = 0;
     k1g::StatusRecords status_;
     std::uint64_t clock_ms_ = 0, battery_ms_ = 0;

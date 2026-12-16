@@ -1418,14 +1418,51 @@ struct NavExtras {
 // must hold for the whole grace (found by the independent check).
 std::optional<pod::Extras> held_extras;
 
+#ifdef MFD_MAPNAV
+// The K1G source's extras, set by the board's feed before each render (gen3_face_set_k1g). Held as the face's own pod::Extras so the
+// layouts below read one type.
+[[maybe_unused]] mfd::nav::FaceExtras k1g_extras;
+
+[[maybe_unused]] pod::AppUnit pod_unit(mfd::nav::AppUnit u) {
+    switch (u) {
+    case mfd::nav::AppUnit::Metres: return pod::AppUnit::Metres;
+    case mfd::nav::AppUnit::KmTenths: return pod::AppUnit::KmTenths;
+    case mfd::nav::AppUnit::MilesTenths: return pod::AppUnit::MilesTenths;
+    case mfd::nav::AppUnit::Feet: return pod::AppUnit::Feet;
+    case mfd::nav::AppUnit::Unknown: break;
+    }
+    return pod::AppUnit::Unknown;
+}
+
+[[maybe_unused]] pod::Extras from_k1g(const mfd::nav::FaceExtras &k) {
+    pod::Extras e;
+    e.then = k.then;
+    e.then_exit = k.then_exit;
+    e.proximity = k.proximity;
+    e.remaining_m = k.remaining_m;
+    e.distance_missing = k.distance_missing;
+    e.imperial = k.imperial;
+    e.distance = pod::AppDistance{k.distance.count, pod_unit(k.distance.unit)};
+    e.remaining = pod::AppDistance{k.remaining.count, pod_unit(k.remaining.unit)};
+    return e;
+}
+#endif
+
 NavExtras nav_extras(std::uint64_t now_ms) {
     NavExtras out;
-#ifdef MFD_POD_LISTEN
+#if defined(MFD_POD_LISTEN)
+    // The Royal Enfield app's extras (MFD_POD_LISTEN). The off-board render defines both options and keeps drawing from these.
     const auto x = pod_nav_extras();
     out.fresh = x.valid && now_ms >= x.received_ms && now_ms - x.received_ms < extras_fresh_ms;
     if (out.fresh) out.e = x.extras;
     if (x.warning != pod::PhoneWarning::None && now_ms >= x.warning_ms && now_ms - x.warning_ms < warning_show_ms)
         out.warning = x.warning;
+#elif defined(MFD_MAPNAV)
+    // The K1G source recomputes its state at every render, so its extras need no age check of their own: they are "fresh" exactly
+    // while the source says a step is on show. K1G has no phone-warning records.
+    (void)now_ms;
+    out.fresh = k1g_extras.fresh;
+    if (out.fresh) out.e = from_k1g(k1g_extras);
 #else
     (void)now_ms;
 #endif
@@ -1749,6 +1786,89 @@ double rim_left(const g3::Navigator &nav) {
     return double((nav.page_left_ms() + step - 1) / step) / double(total);
 }
 
+#ifdef MFD_MAPNAV
+// ---- Nav++ (MapNav): the phone's map video (mfd/map_view.hpp) ---------------------------------------------------------
+// The picture is an LVGL canvas over the PSRAM buffer the video module fills (nav_video.hpp). The 60 degree rotation is applied by the
+// flush to the whole frame, so the canvas needs no rotation of its own. A picture state keeps its objects between renders and the
+// tick changes only the canvas; every other state is drawn by the plain path and rebuilt on each render (a few labels).
+// The canvas buffer is swapped by pointer to the newest picture; the video module writes only the other buffer, so a repaint in
+// flight shows at worst the previous picture (one picture is 250 ms at 4 per second).
+Gen3MapView map_view;
+bool map_enabled = true;  // Nav++ is in the vertical cycle (gen3_face_enable_map: the off-board render turns it off)
+
+struct MapScene {
+    bool built = false;
+    const Palette *palette = nullptr;
+    mapnav::MapState state = mapnav::MapState::NoPhone;
+    uint32_t child_count = 0;
+    lv_obj_t *first = nullptr, *canvas = nullptr;
+    std::uint32_t serial = 0;  // the picture the canvas shows
+};
+MapScene map_scene;
+
+// Where the picture sits: centred on the panel. With the fill (nav_video.cpp, map_fill_glass) the picture is a panel x panel square
+// made from the centre of the phone's 526 x 300 map and the round glass shows all of it but the corners; without it, a band 304 px
+// tall and wider than the panel. Nav++ has no clock (owner, 2026-12-14): the map fills the glass, as Radar has none either.
+constexpr int map_stale_top = 392, map_stale_lh = 24;
+
+void map_point_canvas(lv_obj_t *canvas) {
+    lv_canvas_set_buffer(canvas, const_cast<std::uint16_t *>(map_view.pixels), map_view.width, map_view.height, LV_IMG_CF_TRUE_COLOR);
+    lv_obj_align(canvas, LV_ALIGN_CENTER, 0, 0);
+}
+
+void build_map_scene(const ApplicationSnapshot &s, g3::GuidanceView view, const NavExtras &x, const Palette &p,
+                     const Gen3FaceOptions &options) {
+    auto *scr = lv_scr_act();
+    lv_obj_clean(scr);
+    lv_obj_set_style_bg_color(scr, lv_color_hex(p.ground), 0);
+    lv_obj_set_style_bg_opa(scr, LV_OPA_COVER, 0);
+    map_scene = MapScene{};
+    map_scene.palette = &p;
+    map_scene.state = map_view.state;
+    const auto st = map_view.state;
+    if (mapnav::shows_picture(st) && map_view.pixels && map_view.width > 0) {
+        auto *c = lv_canvas_create(scr);
+        lv_obj_clear_flag(c, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_add_flag(c, LV_OBJ_FLAG_GESTURE_BUBBLE);  // the swipe that leaves Nav++ is delivered to the screen
+        map_point_canvas(c);
+        if (st == mapnav::MapState::Stalled) {  // a held picture is dimmed and marked: it is not the current map
+            lv_obj_set_style_img_recolor(c, lv_color_black(), 0);
+            lv_obj_set_style_img_recolor_opa(c, LV_OPA_60, 0);
+        }
+        map_scene.canvas = c;
+        map_scene.first = c;
+        map_scene.serial = map_view.serial;
+        if (st == mapnav::MapState::Stalled) text(mapnav::headline(st), &gen3_l22, centre, map_stale_top, map_stale_lh, p.alert);
+    } else if (st == mapnav::MapState::TextArrow && view == g3::GuidanceView::Live && guidance_hold.last()) {
+        // No usable picture, a step on show: the arrow and the distance of the Navigation layout, marked.
+        draw_navigation(s, view, x, p);
+        text(mapnav::headline(st), &gen3_l19, centre, 410, 22, p.secondary);
+    } else {
+        text(mapnav::headline(st), &gen3_l32, centre, 156, 40, p.primary);
+        text(mapnav::subline(st), &gen3_l22, centre, 206, 28, p.secondary);
+    }
+    draw_footer(options, p);
+    map_scene.child_count = lv_obj_get_child_cnt(scr);
+    if (!map_scene.first && map_scene.child_count) map_scene.first = lv_obj_get_child(scr, 0);
+    map_scene.built = true;
+}
+
+// Reuse the picture scene: only the canvas changes. False when the scene must be rebuilt.
+bool map_apply(const ApplicationSnapshot &, const Palette &p) {
+    auto *scr = lv_scr_act();
+    if (!map_scene.built || map_scene.palette != &p || map_scene.state != map_view.state || !map_scene.canvas ||
+        !mapnav::shows_picture(map_view.state) || lv_obj_get_child_cnt(scr) != map_scene.child_count ||
+        lv_obj_get_child(scr, 0) != map_scene.first)
+        return false;
+    if (map_view.serial != map_scene.serial && map_view.pixels) {
+        map_scene.serial = map_view.serial;
+        map_point_canvas(map_scene.canvas);
+        lv_obj_invalidate(map_scene.canvas);
+    }
+    return true;
+}
+#endif
+
 } // namespace
 
 void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const Gen3FaceOptions &options) {
@@ -1757,7 +1877,11 @@ void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const 
     ride_timer.update(s.engine, now_ms);
     voltage_average.update(s.telemetry[unsigned(Metric::Voltage)], now_ms);
     auto &nav = nav_at(now_ms);
-    nav.set_conditions(g3::mode_conditions(d), now_ms);
+    auto conditions = g3::mode_conditions(d);
+#ifdef MFD_MAPNAV
+    conditions.map_nav = map_enabled;  // the image carries Nav++: it joins the vertical cycle after Navigation
+#endif
+    nav.set_conditions(conditions, now_ms);
     texts.clear();
     lines_used = 0;
 
@@ -1788,6 +1912,9 @@ void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const 
     }
     const Palette &p = gen3_is_day(s) ? day : night;
     if (nav.mode() != g3::Mode::Radar) radar_scene.built = false;  // another mode cleans the screen: the radar's objects are gone
+#ifdef MFD_MAPNAV
+    if (nav.mode() != g3::Mode::MapNav) map_scene.built = false;  // the same for Nav++'s canvas
+#endif
 
     // A phone alert on show draws the whole screen by the plain path (the retained scenes are dropped and rebuilt when
     // it ends): it changes the layout of every mode, lasts a few seconds and is redrawn once a render.
@@ -1795,6 +1922,9 @@ void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const 
     if (const auto alert = phone_alert.view(now_ms)) {
         const bool call = alert->kind == alerts::Kind::Call;
         radar_scene.built = false;  // the alert is drawn by the plain path on a cleaned screen
+#ifdef MFD_MAPNAV
+        map_scene.built = false;
+#endif
 #ifdef MFD_GEN3_RETAINED_SPEED
         scene.built = false;
 #endif
@@ -1831,6 +1961,7 @@ void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const 
         case g3::Mode::Hybrid: draw_hybrid(s, d, view, extras, lamp, p, &*alert); break;
         case g3::Mode::Telemetry:
         case g3::Mode::Radar:  // the radar has no alert layout of its own: the takeover, as on Telemetry
+        case g3::Mode::MapNav:  // so has Nav++: the map is covered for the alert and comes back when it ends
         case g3::Mode::Codes:  // the status row (warning lamp, or the ECU chip) stays under the takeover
             draw_alert_takeover(*alert, p);
             draw_status_row(s, d, nav.mode() == g3::Mode::Telemetry ? nav.page() : g3::Page::Health, p);
@@ -1865,6 +1996,19 @@ void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const 
         draw_footer(options, p);
         return;
     }
+
+#ifdef MFD_MAPNAV
+    if (nav.mode() == g3::Mode::MapNav) {  // Nav++: the canvas is updated in place by gen3_face_map_tick between renders
+#ifdef MFD_GEN3_RETAINED_SPEED
+        scene.built = false;
+#endif
+#ifdef MFD_GEN3_RETAINED_SCENES
+        scenes_valid = false;
+#endif
+        if (!map_apply(s, p)) build_map_scene(s, view, extras, p, options);
+        return;
+    }
+#endif
 
     if (nav.mode() == g3::Mode::Radar) {  // its own scene, updated in place (gen3_face_radar_tick draws between renders)
 #ifdef MFD_GEN3_RETAINED_SPEED
@@ -1968,6 +2112,38 @@ void gen3_face_alert_link_lost(std::uint64_t now_ms) { phone_alert.on_link_lost(
 #endif
 
 void gen3_face_set_radar(const mfd::radar::RadarView &view) { radar_view = view; }
+
+#ifdef MFD_MAPNAV
+void gen3_face_set_k1g(const mfd::nav::FaceExtras &extras) { k1g_extras = extras; }
+
+void gen3_face_set_map(const Gen3MapView &view) { map_view = view; }
+
+void gen3_face_enable_map(bool enabled) { map_enabled = enabled; }
+
+bool gen3_face_alert_on_screen(std::uint64_t now_ms) {
+#ifdef MFD_PHONE_ALERTS
+    return phone_alert.view(now_ms).has_value();
+#else
+    (void)now_ms;
+    return false;
+#endif
+}
+
+bool gen3_face_map_tick(std::uint64_t now_ms) {
+    (void)now_ms;
+    if (!navigator || navigator->mode() != g3::Mode::MapNav) return false;
+#ifdef MFD_PHONE_ALERTS
+    if (phone_alert.view(now_ms)) return false;  // an alert is on show: the render owns the screen
+#endif
+    if (!map_scene.built || map_scene.state != map_view.state) return true;  // a new state: a full render redraws it
+    if (map_scene.canvas && map_view.pixels && map_view.serial != map_scene.serial) {
+        map_scene.serial = map_view.serial;
+        map_point_canvas(map_scene.canvas);
+        lv_obj_invalidate(map_scene.canvas);
+    }
+    return false;
+}
+#endif
 
 bool gen3_face_radar_tick(std::uint64_t now_ms) {
     (void)now_ms;

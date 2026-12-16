@@ -33,7 +33,17 @@
 #endif
 
 #define RING_SIZE (128 * 1024)
+// The writer's chunk is in PSRAM, which the SD host cannot read by DMA: each fwrite of it makes the SD driver allocate a temporary
+// DMA buffer in internal RAM as large as the write (sdmmc_write_sectors, halving only when that fails). In live-nav, with less
+// internal RAM, 8 KB writes took the DMA-capable low to 276 B during start-up (2026-12-14); 4 KB halved it, and 1 KB (memory pass
+// Build A, 2026-12-15) caps the dip at 1 KB: the log averages about 1.3 KB/s, so most 500 ms drains are one or two pieces.
+// Compared with a fixed DMA buffer for the card host (sdmmc_host_t.dma_aligned_buffer): no permanent internal RAM, and card reads
+// (the maintenance download) keep their own larger temporary buffer.
+#ifdef MFD_MAPNAV
+#define CHUNK 1024
+#else
 #define CHUNK 8192
+#endif
 #define DRAIN_MS 500
 #define SYNC_MS 2000
 #define LOG_DIR SD_MOUNT_POINT "/LOGS"
