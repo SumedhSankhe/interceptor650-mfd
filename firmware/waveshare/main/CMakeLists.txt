@@ -419,6 +419,14 @@ if(MFD_THERMAL_DERATE)
     endif()
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_THERMAL_DERATE=1)
 endif()
+if(MFD_THERMAL_TEST)
+    # Option, default OFF (variant live-thermal-test, test only, never distribute; docs/verification-thermal-derate.md):
+    # USB console `thermal sim <C>`, `thermal sim off`, `thermal status` to drive the derate from a simulated temperature.
+    if(NOT MFD_THERMAL_DERATE)
+        message(FATAL_ERROR "MFD_THERMAL_TEST needs MFD_THERMAL_DERATE")
+    endif()
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_THERMAL_TEST=1)
+endif()
 # QMI8658 motion sensor (#150, docs/verification-imu.md), both default OFF and not in `live`:
 #   MFD_IMU=ON: probe the sensor at boot (WHO_AM_I, revision), configure it, sample it in its own task. Adds the
 #     shared I2C bus mutex (i2c_bus.h) that touch, the RTC and the IMU take around each transaction. Without it

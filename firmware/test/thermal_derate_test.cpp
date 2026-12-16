@@ -174,9 +174,32 @@ void test_fade_and_line() {
     format_line(buf, sizeof(buf), c);
     assert(std::string(buf) == "THERMAL level=41 temp_c=- reason=sensor_lost");
 }
+void test_parse_sim_temp() {
+    assert(parse_sim_temp("0") == 0);
+    assert(parse_sim_temp("0.0") == 0);
+    assert(parse_sim_temp("35") == 350);
+    assert(parse_sim_temp("34.9") == 349);
+    assert(parse_sim_temp("57.5") == 575);
+    assert(parse_sim_temp("60.0") == 600);
+    assert(parse_sim_temp("120") == 1200);
+    assert(parse_sim_temp("120.0") == 1200);
+    assert(!parse_sim_temp("120.1"));
+    assert(!parse_sim_temp("121"));
+    assert(!parse_sim_temp("-1"));
+    assert(!parse_sim_temp("55.55"));
+    assert(!parse_sim_temp("55."));
+    assert(!parse_sim_temp(".5"));
+    assert(!parse_sim_temp("5e1"));
+    assert(!parse_sim_temp("off"));
+    assert(!parse_sim_temp(""));
+    assert(!parse_sim_temp(nullptr));
+    assert(!parse_sim_temp("12345"));
+    assert(kSimExpiryS == 600);
+}
 } // namespace
 
 int main() {
+    test_parse_sim_temp();
     test_earned_table_and_boundaries();
     test_register_mapping();
     test_boot_below_and_above();

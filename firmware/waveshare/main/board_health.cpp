@@ -14,7 +14,10 @@
 // (docs/verification-health-log.md).
 #include "board_health.h"
 
+#include <atomic>
+#include <cstdint>
 #include <cstdio>
+#include <cstring>
 
 #include "driver/temperature_sensor.h"
 #include "esp_heap_caps.h"
@@ -153,6 +156,19 @@ void health_task(void *) {
 // mfd::thermal::Derate decide; between samples it steps a fade. A trip (the drop to 25 %) is one write; recovery steps
 // fade over kFadeMs. Every change of level is one THERMAL line. It takes no lock but the sensor's and, per write, the LVGL
 // lock (mfd_panel_set_brightness); it never blocks rendering for longer than one panel register write.
+#ifdef MFD_THERMAL_TEST
+// Bench hook (docs/verification-thermal-derate.md, Stage 1): a simulated averaged temperature replaces the sensor input of
+// the state machine (no averaging), for at most mfd::thermal::kSimExpiryS. The console task writes sim_*; the thermal task
+// reads them and publishes the rest for `thermal status`.
+constexpr int kNoSim = -1;
+std::atomic<int> sim_decic{kNoSim};
+std::atomic<std::int64_t> sim_until_us{0};
+std::atomic<int> pub_avg_decic{kNoSim}; // last value given to the state machine (kNoSim: none)
+std::atomic<int> pub_level{mfd::thermal::kMaxPercent};
+std::atomic<int> pub_reg{255};
+std::atomic<bool> pub_fading{false};
+#endif
+
 void thermal_task(void *) {
     using namespace mfd::thermal;
     Averager avg;
@@ -161,16 +177,42 @@ void thermal_task(void *) {
     int fade_from = shown, fade_to = shown, fade_i = kFadeSteps;
     constexpr int kTicksPerSample = kSamplePeriodMs / kFadeStepMs;
     int tick = kTicksPerSample - 1; // first sample on the first tick
+#ifdef MFD_THERMAL_TEST
+    bool was_sim = false;
+#endif
     TickType_t wake = xTaskGetTickCount();
     for (;;) {
         vTaskDelayUntil(&wake, pdMS_TO_TICKS(kFadeStepMs));
         if (++tick >= kTicksPerSample) {
             tick = 0;
+#ifdef MFD_THERMAL_TEST
+            int sim = sim_decic.load();
+            if (sim != kNoSim && esp_timer_get_time() >= sim_until_us.load()) {
+                if (sim_decic.compare_exchange_strong(sim, kNoSim))
+                    ESP_LOGI(TAG, "THERMAL sim=expired src=sensor");
+                sim = kNoSim;
+            }
+            const bool simulating = sim != kNoSim;
+            if (was_sim && !simulating)
+                avg = Averager(); // back to the sensor: start a fresh window
+            was_sim = simulating;
+            if (!simulating)
+                avg.push(chip_temperature_decic());
+            const std::optional<int> input = simulating ? std::optional<int>(sim) : avg.average();
+            const Change c = derate.update(input);
+            pub_avg_decic = input ? *input : kNoSim;
+            pub_level = derate.percent();
+#else
             avg.push(chip_temperature_decic());
             const Change c = derate.update(avg.average());
+#endif
             if (c.reason != Reason::None) {
                 char buf[96];
                 format_line(buf, sizeof(buf), c);
+#ifdef MFD_THERMAL_TEST
+                if (simulating)
+                    std::strncat(buf, " src=sim", sizeof(buf) - std::strlen(buf) - 1);
+#endif
                 ESP_LOGI(TAG, "%s", buf);
                 if (c.reason != Reason::SensorLost) {
                     const int target = register_for_percent(c.percent);
@@ -187,10 +229,48 @@ void thermal_task(void *) {
             if (mfd_panel_set_brightness(static_cast<uint8_t>(v)))
                 shown = v;
         }
+#ifdef MFD_THERMAL_TEST
+        pub_reg = shown;
+        pub_fading = shown != fade_to;
+#endif
     }
 }
 #endif
 } // namespace
+
+#ifdef MFD_THERMAL_TEST
+// USB console `thermal ...` (cts_bench.c command()): `thermal sim <C>` (0 to 120, one decimal), `thermal sim off`,
+// `thermal status`. Console task. Returns 0 on success, nonzero for a refused argument.
+extern "C" int mfd_thermal_command(const char *argument) {
+    using namespace mfd::thermal;
+    if (argument && !std::strncmp(argument, "sim ", 4)) {
+        const char *value = argument + 4;
+        if (!std::strcmp(value, "off")) {
+            sim_decic = kNoSim;
+            ESP_LOGI(TAG, "THERMAL sim=off src=sensor");
+            return 0;
+        }
+        const std::optional<int> decic = parse_sim_temp(value);
+        if (!decic)
+            return 1;
+        sim_until_us = esp_timer_get_time() + static_cast<std::int64_t>(kSimExpiryS) * 1000000;
+        sim_decic = *decic;
+        ESP_LOGI(TAG, "THERMAL sim=%d.%d expires_s=%d", *decic / 10, *decic % 10, kSimExpiryS);
+        return 0;
+    }
+    if (argument && !std::strcmp(argument, "status")) {
+        const int t = pub_avg_decic.load();
+        char temp[12] = "-";
+        if (t != kNoSim)
+            std::snprintf(temp, sizeof(temp), "%d.%d", t / 10, t % 10);
+        ESP_LOGI(TAG, "THERMAL status source=%s temp_c=%s level=%d reg=0x%02X fade=%s",
+                 sim_decic.load() != kNoSim ? "sim" : "sensor", temp, pub_level.load(),
+                 static_cast<unsigned>(pub_reg.load()), pub_fading.load() ? "fading" : "idle");
+        return 0;
+    }
+    return 1;
+}
+#endif
 
 extern "C" void board_health_boot(void) {
     const int reason = static_cast<int>(esp_reset_reason());

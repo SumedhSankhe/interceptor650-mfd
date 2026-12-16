@@ -188,4 +188,37 @@ inline std::size_t format_line(char *out, std::size_t size, const Change &c) {
     return n < 0 ? 0 : static_cast<std::size_t>(n);
 }
 
+// Bench hook (MFD_THERMAL_TEST, docs/verification-thermal-derate.md): parse "<C>" or "<C>.<d>" for `thermal sim`. Accepts 0 to
+// 120 with at most one decimal digit; returns tenths of a degree. Anything else (sign, exponent, two decimals, empty) is
+// refused.
+constexpr int kSimMinDecic = 0;
+constexpr int kSimMaxDecic = 1200;
+constexpr int kSimExpiryS = 600; // a simulated temperature expires back to the sensor after 10 minutes
+inline std::optional<int> parse_sim_temp(const char *text) {
+    if (!text || !*text)
+        return std::nullopt;
+    int whole = 0, digits = 0;
+    const char *p = text;
+    for (; *p >= '0' && *p <= '9'; ++p, ++digits) {
+        whole = whole * 10 + (*p - '0');
+        if (digits >= 4)
+            return std::nullopt;
+    }
+    if (digits == 0)
+        return std::nullopt;
+    int tenth = 0;
+    if (*p == '.') {
+        ++p;
+        if (*p < '0' || *p > '9')
+            return std::nullopt;
+        tenth = *p++ - '0';
+    }
+    if (*p != '\0')
+        return std::nullopt;
+    const int decic = whole * 10 + tenth;
+    if (decic < kSimMinDecic || decic > kSimMaxDecic)
+        return std::nullopt;
+    return decic;
+}
+
 } // namespace mfd::thermal

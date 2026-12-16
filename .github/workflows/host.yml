@@ -57,6 +57,7 @@ jobs:
           python3 -m unittest discover -s tools/scanner -p "test_*.py"
           python3 -m unittest discover -s tools/obd -p "test_vgate_sim.py"
           python3 -m unittest discover -s tools/maint -p "test_*.py"
+          python3 -m unittest discover -s tools/bench -p "test_*.py"
       - name: Test the raw IMU record decoder (#150)
         run: python3 -m unittest discover -s tools/imu -p "test_*.py"
       - name: Test the font glyph sets and the font and icon tools

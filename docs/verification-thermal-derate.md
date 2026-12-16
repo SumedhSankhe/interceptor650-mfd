@@ -76,6 +76,47 @@ Delta for `live`: +1,312 B. The `board_health.cpp` sensor lock is compiled into 
 
 Other variants were not built.
 
+## Stage 1 test plan (prepared, not run)
+
+Nothing in this section has been run on a board. It is a bench hook plus a script, built and unit-tested on the host only.
+
+**Image.** `firmware/build.sh live-thermal-test` is `live` plus `-DMFD_THERMAL_TEST=ON` (needs `MFD_THERMAL_DERATE`). It is local only: not in `all`, not built by CI, never distributed. `live` and `live-nav` do not contain the hook. Slot: the owner decides when to flash. Per the board-slot rules it is an app-only flash to `ota_1`, never `ota_2` (reserved for rides).
+
+**USB console commands** (only in that image; same console as `maint`, `tilt`, `pair`):
+
+| Command | Effect |
+|---|---|
+| `thermal sim <C>` | Inject a simulated averaged die temperature, 0 to 120 with at most one decimal. It replaces the sensor input of the state machine and skips the 5 s average, so each step is deterministic. It takes effect at the next 1 s sample tick. Anything else is refused. |
+| `thermal sim off` | Back to the real sensor, with a fresh averaging window. |
+| `thermal status` | One line: `THERMAL status source=sim\|sensor temp_c=<C.t\|-> level=<pct> reg=0x<hex> fade=idle\|fading`. `reg` is the value the firmware last wrote to 0x51, not a readback. |
+
+While simulating, each level-change line carries a trailing `src=sim`; the line in `live` is unchanged. A simulation expires after 10 minutes (`kSimExpiryS`) and logs `THERMAL sim=expired src=sensor`, so a forgotten simulation cannot leave the panel dim. `thermal sim <C>` and `thermal sim off` each log one line (`THERMAL sim=<C.t> expires_s=600`, `THERMAL sim=off src=sensor`).
+
+**The sweep.** `tools/bench/thermal_sweep.py` (one process on the port, DTR and RTS low so the board is not reset; the port is found by the Espressif USB vendor ID, or `--port`) sends, with 3 s for the sample tick and fade to settle and then `thermal status`:
+
+1. 30.0 (100 %), 59.9 (no change), 60.0 (trip to 25 %), 58.0 (still 25 %);
+2. recovery 57.5 (33 %), 55.0 (41 %), 52.5 (49 %), 50.0 (56 %), 47.5 (64 %), 45.0 (72 %), 42.5 (80 %);
+3. 40.0 and 35.0 hold 80 %; 34.9 gives 100 %;
+4. 60.0 trips again; 50.0 recovers to 56 %; 59.9 holds 56 % (a rise does not lower it); 60.0 re-trips to 25 %;
+5. `thermal sim off`.
+
+For each step it prints PASS or FAIL and at the end a table. A step passes when the expected `THERMAL level=<pct> temp_c=<C.t> reason=<trip|recover> src=sim` line appears (or no level line for a hold) and `thermal status` shows `source=sim`, the level, `reg` equal to the linear mapping (25 % 0x40 ... 100 % 0xFF) and `fade=idle`. `--dry-run` runs the same expectations against a built-in simulated board without a port; `tools/bench/test_thermal_sweep.py` runs on the host and also checks that a board which lowers the level on a rise fails the sweep. The script assumes the board starts cool and the real sensor has not tripped; a real reading near 60 C during the sweep is not distinguished from the simulation except through `src=sim`.
+
+**What the owner watches.** The panel brightness is checked by eye or by phone camera (fixed exposure, same framing, so steps can be compared). The firmware has no brightness readback and none is assumed; no register other than 0x51 is used. Watch for: one visible drop at 60.0 with no flicker or blanking; recovery steps that fade over about 1.5 s; the panel never going dark at 25 %; the steps being visibly ordered (the linear register mapping may make some steps hard to tell apart, which is what the retune is for); the face still redrawing normally during fades (no tearing or stalls); the log lines above in the ride log or the console.
+
+**What to read in the log.** The `THERMAL` lines listed above, in order, each with `src=sim`; `thermal status` agreeing with the last line; no `sensor_lost` line; and, after the sweep, `thermal sim off` followed by normal `health` lines.
+
+## Commands for the stage 1 hook
+
+~~~text
+g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/include firmware/test/thermal_derate_test.cpp (IDF container)
+  -> thermal_derate_test: ok   (includes parse_sim_temp)
+python3 -m unittest discover -s tools/bench -p "test_*.py"
+  -> Ran 6 tests ... OK
+~~~
+
+Build results for `live-thermal-test`, `live` and `live-nav` are in the pull request description (sizes depend on the commit).
+
 ## Not verified
 
 - Nothing ran on the board: no flash, no console output of a THERMAL line, no brightness change seen.
@@ -86,3 +127,6 @@ Other variants were not built.
 - The 0x51 write while LVGL flushes was reasoned from the driver and `panel.c` code, not exercised; the effect of a lock wait on rendering is not measured.
 - That the temperature sensor driver call is safe from two tasks without the added mutex was not checked; the mutex makes it moot.
 - The CO5300 init path was not examined beyond reading `panel.c`.
+- Stage 1 specifically: the console commands, the sweep script against a real port, the 10 minute expiry, and the `src=sim` lines were not run on any board. The script was run only with `--dry-run` and in its unit test, against a model written from the same spec, so those runs show the script's logic, not the firmware's.
+- Brightness is not read back by any tool here: it is judged by eye or phone camera. `reg` in `thermal status` is what the firmware wrote.
+- How the real sensor behaves while a simulation is active (it is not read) and the step when a simulation ends are unexercised.

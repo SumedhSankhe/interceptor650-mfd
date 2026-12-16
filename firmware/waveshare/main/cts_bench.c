@@ -1209,6 +1209,14 @@ static esp_err_t command(char *line) {
     if (!strcmp(line, "crash") || !strcmp(line, "dump"))
         return coredump_test_command(line, argument);
 #endif
+#ifdef MFD_THERMAL_TEST
+    // Thermal derate bench hook (board_health.cpp, docs/verification-thermal-derate.md): `thermal sim <C>`, `thermal sim off`,
+    // `thermal status`. Only in the live-thermal-test image.
+    if (!strcmp(line, "thermal")) {
+        extern int mfd_thermal_command(const char *argument);
+        return mfd_thermal_command(argument) ? ESP_ERR_INVALID_ARG : ESP_OK;
+    }
+#endif
 #ifdef MFD_IMU
     // IMU radar tilt calibration (imu_task.cpp): `tilt` shows it, `tilt cal` sets it from one still second, `tilt clear` forgets it.
     if (!strcmp(line, "tilt")) {
