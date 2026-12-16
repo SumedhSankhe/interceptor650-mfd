@@ -81,6 +81,7 @@ jobs:
           g++ "${flags[@]}" firmware/test/maintenance_test.cpp -o simulator/build/maintenance_test
           echo '#include "mfd/maintenance.h"' | gcc -std=c11 -Wall -Wextra -Werror -pedantic -Ifirmware/include -fsyntax-only -x c -
           g++ "${flags[@]}" firmware/test/health_log_test.cpp -o simulator/build/health_log_test
+          g++ "${flags[@]}" firmware/test/thermal_derate_test.cpp -o simulator/build/thermal_derate_test
           echo '#include "mfd/ble_adv_gate.h"' | gcc -std=c11 -Wall -Wextra -Werror -pedantic -Ifirmware/include -fsyntax-only -x c -
           g++ "${flags[@]}" firmware/test/obd_test.cpp -o simulator/build/obd_test
           g++ "${flags[@]}" firmware/test/obd_decision_test.cpp -o simulator/build/obd_decision_test
@@ -135,6 +136,7 @@ jobs:
           simulator/build/ble_adv_gate_test
           simulator/build/maintenance_test
           simulator/build/health_log_test
+          simulator/build/thermal_derate_test
           simulator/build/obd_test
           simulator/build/obd_decision_test
           simulator/build/obd_acquisition_test

@@ -23,9 +23,13 @@
 #include "esp_system.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
 #include "freertos/task.h"
 #include "coredump_save.h"
 #include "mfd/health_log.hpp"
+#ifdef MFD_THERMAL_DERATE
+#include "mfd/thermal_derate.hpp"
+#endif
 #include "sd_log.h"
 
 // The names in mfd/health_log.hpp are written for these numbers; a renumbering in the SDK must fail the build.
@@ -37,12 +41,18 @@ static_assert(ESP_RST_UNKNOWN == 0 && ESP_RST_POWERON == 1 && ESP_RST_EXT == 2 &
 
 extern "C" bool vgate_link_health(struct board_link_health *out);
 extern "C" bool cts_phone_health(struct board_link_health *out);
+#ifdef MFD_THERMAL_DERATE
+extern "C" bool mfd_panel_set_brightness(uint8_t reg); // panel.c
+#endif
 
 namespace {
 const char *TAG = "health";
 using namespace mfd::health;
 
 temperature_sensor_handle_t tsens;
+// The health task (every 10 s) and, with MFD_THERMAL_DERATE, the thermal task (every second) both read the one handle;
+// the lock keeps the two reads from overlapping. Created in board_health_start, before either task.
+SemaphoreHandle_t tsens_lock;
 
 // The sensor's measurement range is a driver setting (it picks the calibration closest to the range), not a limit of
 // any kind; readings outside it are less accurate. 20 to 100 degC is the driver documentation's example range.
@@ -60,7 +70,12 @@ void temperature_init() {
 
 std::optional<int> chip_temperature_decic() {
     float celsius = 0;
-    if (!tsens || temperature_sensor_get_celsius(tsens, &celsius) != ESP_OK)
+    if (!tsens || !tsens_lock)
+        return std::nullopt;
+    xSemaphoreTake(tsens_lock, portMAX_DELAY);
+    const bool ok = temperature_sensor_get_celsius(tsens, &celsius) == ESP_OK;
+    xSemaphoreGive(tsens_lock);
+    if (!ok)
         return std::nullopt;
     const float tenths = celsius * 10.0f;
     return static_cast<int>(tenths < 0 ? tenths - 0.5f : tenths + 0.5f);
@@ -113,7 +128,6 @@ extern "C" uint32_t board_boot_id(void) {
 namespace {
 
 void health_task(void *) {
-    temperature_init();
     TickType_t wake = xTaskGetTickCount();
     unsigned samples = 0;
     for (;;) {
@@ -133,6 +147,49 @@ void health_task(void *) {
             ESP_LOGI(TAG, "health stack_hwm_bytes=%u", static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));
     }
 }
+#ifdef MFD_THERMAL_DERATE
+// V1 thermal brightness derate (docs/verification-thermal-derate.md; logic and tests: mfd/thermal_derate.hpp). One task, a
+// 50 ms tick: every kSamplePeriodMs it reads the die temperature (the sensor the health line uses), averages it, and lets
+// mfd::thermal::Derate decide; between samples it steps a fade. A trip (the drop to 25 %) is one write; recovery steps
+// fade over kFadeMs. Every change of level is one THERMAL line. It takes no lock but the sensor's and, per write, the LVGL
+// lock (mfd_panel_set_brightness); it never blocks rendering for longer than one panel register write.
+void thermal_task(void *) {
+    using namespace mfd::thermal;
+    Averager avg;
+    Derate derate;
+    int shown = register_for_percent(kMaxPercent); // the panel starts at 0xFF (panel.c init lists)
+    int fade_from = shown, fade_to = shown, fade_i = kFadeSteps;
+    constexpr int kTicksPerSample = kSamplePeriodMs / kFadeStepMs;
+    int tick = kTicksPerSample - 1; // first sample on the first tick
+    TickType_t wake = xTaskGetTickCount();
+    for (;;) {
+        vTaskDelayUntil(&wake, pdMS_TO_TICKS(kFadeStepMs));
+        if (++tick >= kTicksPerSample) {
+            tick = 0;
+            avg.push(chip_temperature_decic());
+            const Change c = derate.update(avg.average());
+            if (c.reason != Reason::None) {
+                char buf[96];
+                format_line(buf, sizeof(buf), c);
+                ESP_LOGI(TAG, "%s", buf);
+                if (c.reason != Reason::SensorLost) {
+                    const int target = register_for_percent(c.percent);
+                    fade_from = shown;
+                    fade_to = target;
+                    fade_i = (c.reason == Reason::Recover) ? 0 : kFadeSteps; // a trip is one step
+                }
+            }
+        }
+        if (shown != fade_to) { // a failed write (lock timeout) is retried on the next tick
+            if (fade_i < kFadeSteps)
+                ++fade_i;
+            const int v = fade_value(fade_from, fade_to, fade_i, kFadeSteps);
+            if (mfd_panel_set_brightness(static_cast<uint8_t>(v)))
+                shown = v;
+        }
+    }
+}
+#endif
 } // namespace
 
 extern "C" void board_health_boot(void) {
@@ -142,6 +199,11 @@ extern "C" void board_health_boot(void) {
 }
 
 extern "C" void board_health_start(void) {
+    tsens_lock = xSemaphoreCreateMutex();
+    temperature_init();
+#ifdef MFD_THERMAL_DERATE
+    xTaskCreate(thermal_task, "thermal", 3072, nullptr, 1, nullptr);
+#endif
     xTaskCreate(health_task, "health", 4096, nullptr, 1, nullptr);
     coredump_save_start(); // a dump left by the previous boot goes to the card (coredump_save.cpp)
 }

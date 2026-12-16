@@ -411,6 +411,14 @@ if(MFD_HEALTH_LOG)
     target_sources(${COMPONENT_LIB} PRIVATE board_health.cpp coredump_save.cpp)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_HEALTH_LOG=1)
 endif()
+if(MFD_THERMAL_DERATE)
+    # Option, default OFF (docs/verification-thermal-derate.md): lowers the panel brightness from the averaged die
+    # temperature that board_health.cpp reads (mfd/thermal_derate.hpp). It lives in board_health.cpp, so it needs MFD_HEALTH_LOG.
+    if(NOT MFD_HEALTH_LOG)
+        message(FATAL_ERROR "MFD_THERMAL_DERATE needs MFD_HEALTH_LOG (it uses the die temperature sensor of board_health.cpp)")
+    endif()
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_THERMAL_DERATE=1)
+endif()
 # QMI8658 motion sensor (#150, docs/verification-imu.md), both default OFF and not in `live`:
 #   MFD_IMU=ON: probe the sensor at boot (WHO_AM_I, revision), configure it, sample it in its own task. Adds the
 #     shared I2C bus mutex (i2c_bus.h) that touch, the RTC and the IMU take around each transaction. Without it
