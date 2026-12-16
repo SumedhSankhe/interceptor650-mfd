@@ -41,8 +41,9 @@ tools/icons/logos/Digital_Glyph_Green_RGB_2026.svg
 
 tools/icons/logos/Flaticon_iMessage_128.png, tools/icons/logos/Flaticon_Teams_128.png
   An iMessage-style (Apple Messages) icon and a Microsoft Teams icon, 128 px PNGs downloaded from Flaticon under the
-  Flaticon free licence, which requires attribution to the author: icon by <AUTHOR TO CONFIRM> from Flaticon
-  (www.flaticon.com). The artwork and the Apple and Microsoft trademarks belong to their owners. They are third-party
+  Flaticon free licence, which requires attribution to the author. Teams: "Microsoft icons created by Enamo Studios -
+  Flaticon" (https://www.flaticon.com/free-icons/microsoft). iMessage: <AUTHOR TO CONFIRM> (Flaticon,
+  www.flaticon.com). The artwork and the Apple and Microsoft trademarks belong to their owners. They are third-party
   material outside the project's Apache-2.0 license, used here only to show which app a phone alert came from, with
   proportional scaling only, embedded as 32, 48 and 72 px indexed images in firmware/waveshare/main/gen3_icons.c (the
   "gen3_icon_logo_imessage_*" and "gen3_icon_logo_teams_*" arrays). Apple and Microsoft do not license their

@@ -426,7 +426,7 @@ Flash cost of the logo: masks 5,184 + 2,304 + 1,024 = 8,512 B and the 4-byte col
 
 ### Stage 4b: iMessage and Teams from Flaticon (owner, 2026-12-15)
 
-**Decision.** The owner chose Flaticon icons for iMessage and Teams, so every app has a recognisable icon. This does not license the Apple or Microsoft marks: the two icons are third-party artwork imitating those marks, used on the owner's decision. The Flaticon free licence needs attribution to the author; each file has a NOTICE entry, with the author still to be filled in (`<AUTHOR TO CONFIRM>`).
+**Decision.** The owner chose Flaticon icons for iMessage and Teams, so every app has a recognisable icon. This does not license the Apple or Microsoft marks: the two icons are third-party artwork imitating those marks, used on the owner's decision. The Flaticon free licence needs attribution to the author; each file has a NOTICE entry (Teams: Enamo Studios; the iMessage author is still to be filled in as `<AUTHOR TO CONFIRM>`).
 
 **Sources.** `tools/icons/logos/Flaticon_iMessage_128.png` and `Flaticon_Teams_128.png`: 128 px RGBA PNGs supplied by the owner. The stand-ins (`msg_imessage_*`, `msg_teams_*`) are removed.
 
