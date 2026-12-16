@@ -8,9 +8,9 @@ The `live` image writes its console to the board's microSD card, one set of file
 
 | Route | Use it for | Notes |
 |---|---|---|
-| Wi-Fi maintenance, one named log | **The default for a ride log** (owner, 2026-12-12) | Fetch only the stems you need with `tools/maint/maint_client.py get`. Steps below. |
+| Wi-Fi maintenance, one named log | **The default when you know which log you need** (owner, 2026-12-12) | Fetch only the stems you need with `tools/maint/maint_client.py get`. Steps below. Not for pulling every log: that is the tar. |
 | USB, `tools/bike/fetch.py` | Small files, or when Wi-Fi is not available | Needs the USB cable to the PC. Reads the card through the board's console with `sd ls` and `sd get`. Downloads every stem it has not saved, not one chosen stem. |
-| Wi-Fi maintenance page | Browsing, or all logs as a tar | The page lists the logs and offers a download of one log or all logs as a tar. Details and entry paths: [verification-wifi-maintenance.md](verification-wifi-maintenance.md). Maintenance is not used while riding. |
+| Wi-Fi maintenance page | **All logs: use the tar** (owner, 2026-12-16), or browsing | The page lists the logs and offers a download of one log or all logs as a tar. Details and entry paths: [verification-wifi-maintenance.md](verification-wifi-maintenance.md). Maintenance is not used while riding. |
 
 **Why one named log over Wi-Fi (owner, 2026-12-12).** The owner clears the card's logs between sessions, so stem numbers start again and differ in boot id from the saved copies. A plain USB `fetch.py` then downloads every stem on the card again under `LOGnnnnn-<boot id>` names before it reaches the one you want. On 2026-12-12 it took about 3 minutes to get through 8 of 75 stems; over Wi-Fi the 15.0 MB ride log took 13.3 s (1,106 kB/s) and its 5.9 MB `.IMU` 4.6 s.
 
