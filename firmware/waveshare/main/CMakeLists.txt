@@ -427,6 +427,14 @@ if(MFD_THERMAL_TEST)
     endif()
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_THERMAL_TEST=1)
 endif()
+if(MFD_THERMAL_TEST_STAGE2)
+    # Option, default OFF (variant live-thermal-stage2, test only, never distribute): the compressed test table and
+    # `thermal stress on|off` (CPU load on both cores) for the real-sensor warm-up test.
+    if(NOT MFD_THERMAL_TEST)
+        message(FATAL_ERROR "MFD_THERMAL_TEST_STAGE2 needs MFD_THERMAL_TEST")
+    endif()
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_THERMAL_TEST_STAGE2=1)
+endif()
 # QMI8658 motion sensor (#150, docs/verification-imu.md), both default OFF and not in `live`:
 #   MFD_IMU=ON: probe the sensor at boot (WHO_AM_I, revision), configure it, sample it in its own task. Adds the
 #     shared I2C bus mutex (i2c_bus.h) that touch, the RTC and the IMU take around each transaction. Without it

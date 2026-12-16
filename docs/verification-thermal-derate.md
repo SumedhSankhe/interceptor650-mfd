@@ -136,6 +136,36 @@ python3 -m unittest discover -s tools/bench -p "test_*.py"
 
 `python3 -m unittest discover -s firmware -p "test_*.py"` (build and release tool tests): 45 tests OK. Equal sizes do not prove identical binaries (the images carry a commit-dependent version string); the hook code sits behind `MFD_THERMAL_TEST`.
 
+## Stage 2 test plan (prepared, not run)
+
+Nothing in this section has been run on a board.
+
+**What it shows.** The derate on a real, rising and then falling die temperature: the sensor, the 5 s averaging, the trip, the recovery steps and the hold, with the real fade, none of it injected. It does this without reaching 60 C by using a compressed, test-only table.
+
+**Image.** `firmware/build.sh live-thermal-stage2` is `live-thermal-test` plus `-DMFD_THERMAL_TEST_STAGE2=ON` (needs `MFD_THERMAL_TEST`). Local only: not in `all`, not built by CI, never distributed. Slot: app-only to `ota_1`, never `ota_2` (reserved for rides). `live`, `live-nav` and `live-thermal-test` do not contain it.
+
+**The compressed table (test only; the production table is unchanged and the state machine takes the table as data, `kStage2` against `kProduction`).** Trip at 48.0 C to 25 %. Falling: 47.0 C 33 %, 46.0 C 41 %, 45.0 C 49 %, 44.0 C 56 %, 43.0 C 64 %, 42.0 C 72 %, 41.0 C 80 %; hold 80 % down to 38.0 C inclusive; below 38.0 C 100 %. The rules are the production ones: only a return to 48.0 drops the level, a rise holds it, 5 s averaging, 1 s sampling. Host tests cover this table (boundaries 48.0, 47.0, 41.0, 38.0 and 37.9).
+
+**Sensor accuracy.** The ESP-IDF documentation gives the die temperature sensor about +-2 C in the configured 20 to 100 C range. The 1 C steps are finer than that, so this test shows the behaviour against the sensor's own reading, not the true temperature, and two boards or two runs can step at different true temperatures.
+
+**Console commands (this image only), added to the stage 1 commands:**
+
+| Command | Effect |
+|---|---|
+| `thermal stress on [minutes]` | Starts one busy-loop task per core (CPU only; no radio load, no GPIO, no heater). Default 10 minutes, 1 to 20 accepted. Refused if already running. |
+| `thermal stress off` | Stops it. |
+| `thermal status` | As in stage 1, plus ` table=stage2 stress=on\|off`. |
+
+The tasks run at priority 1 (above idle, equal to the other housekeeping tasks) and each spins 100 ms and then sleeps one tick, so each core's idle task runs at least every 100 ms and the task watchdog stays fed; LVGL (priority 2), the Bluetooth host and the console preempt them. The stress stops itself when the averaged die temperature reaches 58.0 C or at its time limit, with one line `THERMAL stress stopped reason=limit|temp|off` (also logged `THERMAL stress started minutes=<n> stop_temp_c=58.0`).
+
+**The run.** `tools/bench/thermal_warmup.py` (single process on the port, DTR and RTS low, never resets the board; sends only `thermal stress on N`, `thermal stress off` and `thermal status`; anything else is refused before it reaches the port). It writes a CSV row every 5 s (elapsed s, die C, level, register, stress), starts the stress, and keeps it until the level has tripped and 20 s have passed, or the die reaches 58.0 C, or the stress limit; then stops it and keeps recording until the die is at or below 38.0 C, or has settled back within 0.5 C of its first reading for 2 minutes, or the total limit (default 40 minutes). It always ends with `thermal stress off`, also on Ctrl-C or an error. It prints a summary (idle start temperature, time to the first level change, trip time and temperature, each recovery step with temperature and time, maximum and lowest die temperature) and PASS or FAIL for: a trip at about 48.0 (the averaged value logged at the trip is at least 48.0 and the previous sample is below it); the level never rising while the temperature rose (0.3 C tolerance between samples); recovery steps in order on a falling temperature; recovery to at least 80 %. `--dry-run` runs the same checks against a built-in thermal model board; it is not run against a port here.
+
+**Expect, and what the owner watches.**
+- The recovery to 80 % needs the die at or below 41.0 C, and 100 % needs below 38.0 C. The bench idle die temperature was about 41 to 44 C (bench logs: mean 41.6 C), so the 80 % step and the 100 % step may never be reached on this bench; the run then ends when the die has settled at idle, and the "recovered to at least 80 %" check reports FAIL with the highest level reached. That is a result about the compressed table and the room, not necessarily a firmware fault; a cooler start (a few minutes with the board unpowered, then boot) may reach it.
+- Whether 48.0 C is reached under the two-core load is unknown (bench logs: maximum 53.9 C with heavy load). If the die never reaches 48.0 C the trip check fails as inconclusive.
+- By eye or phone camera: one drop at the trip, the steps brightening on the way down in the order above, no blanking, and the face still redrawing during the load. The firmware has no brightness readback; `reg` is the value last written to 0x51.
+- The log (the console or the ride log): `THERMAL level=<pct> temp_c=<C.t> reason=trip|recover` lines without `src=sim`, and `THERMAL stress ...` lines.
+
 ## Not verified
 
 - Only the stage 1 injected sweep has run on a board (see [Stage 1 first run](#stage-1-first-run-2026-12-16)); the real derate on a rising real temperature has not.
@@ -149,3 +179,5 @@ python3 -m unittest discover -s tools/bench -p "test_*.py"
 - Stage 1 specifically: the 10 minute expiry was not run on the board. The console commands and the sweep script ran once against a real port (18 of 18 PASS).
 - Brightness is not read back by any tool here: it is judged by eye or phone camera. `reg` in `thermal status` is what the firmware wrote.
 - How the real sensor behaves while a simulation is active (it is not read) and the step when a simulation ends are unexercised.
+- Stage 2 specifically: nothing has run. Unknown: whether the two-core load reaches 48.0 C on this bench; whether the load disturbs rendering, the Bluetooth links or the SD log; the watchdog margin of the stress tasks (reasoned from the 100 ms spin and one tick sleep, not measured); whether the die cools to 41.0 C and 38.0 C at all in this room. The warm-up script was run only with `--dry-run` and in its unit test, against a thermal model written for the test, so those runs show the script's logic and not the firmware's behaviour.
+- Die sensor accuracy is about +-2 C (IDF documentation); the stage 2 steps are 1 C.

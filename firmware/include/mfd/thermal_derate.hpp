@@ -51,13 +51,24 @@ constexpr int kFadeMs = 1500;          // recovery steps fade over this long
 constexpr int kFadeStepMs = 50;
 constexpr int kFadeSteps = kFadeMs / kFadeStepMs;
 
+// A complete table as data: the production one below, and a compressed one for the stage 2 bench image.
+struct Table {
+    int trip_decic;
+    int full_below_decic;
+    std::array<Row, 7> rows;
+};
+constexpr Table kProduction = {kTripDecic, kFullBelowDecic, kRecovery};
+// Stage 2 bench test only (MFD_THERMAL_TEST_STAGE2, docs/verification-thermal-derate.md): trip at 48.0 C, steps every
+// 1.0 C, hold 80 % to 38.0 C, 100 % below. Never used by `live`.
+constexpr Table kStage2 = {480, 380, {{{410, 80}, {420, 72}, {430, 64}, {440, 56}, {450, 49}, {460, 41}, {470, 33}}}};
+
 // The level a falling path earns at this averaged temperature (no memory of the current level).
-constexpr int earned_percent(int avg_decic) {
-    if (avg_decic >= kTripDecic)
+constexpr int earned_percent(int avg_decic, const Table &t = kProduction) {
+    if (avg_decic >= t.trip_decic)
         return kMinPercent;
-    if (avg_decic < kFullBelowDecic)
+    if (avg_decic < t.full_below_decic)
         return kMaxPercent;
-    for (const Row &r : kRecovery)
+    for (const Row &r : t.rows)
         if (avg_decic <= r.at_or_below_decic)
             return r.percent;
     return kMinPercent;
@@ -114,6 +125,7 @@ struct Change {
 
 class Derate {
 public:
+    explicit Derate(const Table &table = kProduction) : table_(&table) {}
     int percent() const { return percent_; }
 
     // One decision per averaged reading (nullopt: no usable temperature). Returns the change to log and apply, if any.
@@ -132,20 +144,20 @@ public:
         const int t = *avg_decic;
         if (!booted_) {
             booted_ = true;
-            percent_ = t >= kTripDecic ? kMinPercent : kMaxPercent;
+            percent_ = t >= table_->trip_decic ? kMinPercent : kMaxPercent;
             c.reason = Reason::Boot;
             c.percent = percent_;
             return c;
         }
         int next = percent_;
         Reason why = Reason::None;
-        if (t >= kTripDecic) {
+        if (t >= table_->trip_decic) {
             if (percent_ != kMinPercent) {
                 next = kMinPercent;
                 why = Reason::Trip;
             }
         } else {
-            const int earned = earned_percent(t);
+            const int earned = earned_percent(t, *table_);
             if (earned > percent_) {
                 next = earned;
                 why = Reason::Recover;
@@ -158,6 +170,7 @@ public:
     }
 
 private:
+    const Table *table_;
     int percent_ = kMaxPercent;
     bool booted_ = false;
     bool sensor_lost_ = false;

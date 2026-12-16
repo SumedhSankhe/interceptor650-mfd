@@ -16,6 +16,7 @@
 
 #include <atomic>
 #include <cstdint>
+#include <cstdlib>
 #include <cstdio>
 #include <cstring>
 
@@ -169,10 +170,66 @@ std::atomic<int> pub_reg{255};
 std::atomic<bool> pub_fading{false};
 #endif
 
+#ifdef MFD_THERMAL_TEST_STAGE2
+// Stage 2 bench test (docs/verification-thermal-derate.md): the compressed table (mfd::thermal::kStage2) replaces the
+// production one, and `thermal stress on [minutes]` loads both cores so the real die temperature rises. CPU only: no
+// radio load, no GPIO. One task per core at priority 1 (the priority of the other housekeeping tasks, above idle). Each
+// spins for 100 ms and then sleeps one tick, so the idle task of each core runs at least every 100 ms and the task
+// watchdog stays fed; LVGL (priority 2), the Bluetooth host and the console preempt it. It stops by itself when the
+// averaged temperature reaches kStressStopDecic or at the time limit (checked in the thermal task, once a second).
+constexpr int kStressStopDecic = 580;
+constexpr int kStressDefaultMinutes = 10;
+constexpr int kStressMaxMinutes = 20;
+std::atomic<bool> stress_on{false};
+std::atomic<int> stress_alive{0};
+std::atomic<std::int64_t> stress_until_us{0};
+
+void stress_stop(const char *why) {
+    if (stress_on.exchange(false))
+        ESP_LOGI(TAG, "THERMAL stress stopped reason=%s", why);
+}
+
+void stress_task(void *) {
+    volatile std::uint32_t acc = 1;
+    while (stress_on.load()) {
+        const std::int64_t t0 = esp_timer_get_time();
+        while (stress_on.load() && esp_timer_get_time() - t0 < 100000) {
+            for (int i = 0; i < 5000; ++i)
+                acc = acc * 1664525u + 1013904223u + (acc >> 7);
+        }
+        vTaskDelay(1);
+    }
+    stress_alive.fetch_sub(1);
+    vTaskDelete(nullptr);
+}
+
+bool stress_start(int minutes) {
+    if (stress_on.load() || stress_alive.load() != 0)
+        return false;
+    stress_until_us = esp_timer_get_time() + static_cast<std::int64_t>(minutes) * 60 * 1000000;
+    stress_on = true;
+    for (int core = 0; core < 2; ++core) {
+        stress_alive.fetch_add(1);
+        if (xTaskCreatePinnedToCore(stress_task, "stress", 2048, nullptr, 1, nullptr, core) != pdPASS) {
+            stress_alive.fetch_sub(1);
+            stress_stop("off");
+            return false;
+        }
+    }
+    ESP_LOGI(TAG, "THERMAL stress started minutes=%d stop_temp_c=%d.%d", minutes, kStressStopDecic / 10,
+             kStressStopDecic % 10);
+    return true;
+}
+#endif
+
 void thermal_task(void *) {
     using namespace mfd::thermal;
     Averager avg;
+#ifdef MFD_THERMAL_TEST_STAGE2
+    Derate derate(kStage2);
+#else
     Derate derate;
+#endif
     int shown = register_for_percent(kMaxPercent); // the panel starts at 0xFF (panel.c init lists)
     int fade_from = shown, fade_to = shown, fade_i = kFadeSteps;
     constexpr int kTicksPerSample = kSamplePeriodMs / kFadeStepMs;
@@ -202,6 +259,14 @@ void thermal_task(void *) {
             const Change c = derate.update(input);
             pub_avg_decic = input ? *input : kNoSim;
             pub_level = derate.percent();
+#ifdef MFD_THERMAL_TEST_STAGE2
+            if (stress_on.load()) {
+                if (esp_timer_get_time() >= stress_until_us.load())
+                    stress_stop("limit");
+                else if (input && *input >= kStressStopDecic)
+                    stress_stop("temp");
+            }
+#endif
 #else
             avg.push(chip_temperature_decic());
             const Change c = derate.update(avg.average());
@@ -263,11 +328,37 @@ extern "C" int mfd_thermal_command(const char *argument) {
         char temp[24] = "-";
         if (t != kNoSim)
             std::snprintf(temp, sizeof(temp), "%d.%d", t / 10, t % 10);
+#ifdef MFD_THERMAL_TEST_STAGE2
+        ESP_LOGI(TAG, "THERMAL status source=%s temp_c=%s level=%d reg=0x%02X fade=%s table=stage2 stress=%s",
+                 sim_decic.load() != kNoSim ? "sim" : "sensor", temp, pub_level.load(),
+                 static_cast<unsigned>(pub_reg.load()), pub_fading.load() ? "fading" : "idle",
+                 stress_on.load() ? "on" : "off");
+#else
         ESP_LOGI(TAG, "THERMAL status source=%s temp_c=%s level=%d reg=0x%02X fade=%s",
                  sim_decic.load() != kNoSim ? "sim" : "sensor", temp, pub_level.load(),
                  static_cast<unsigned>(pub_reg.load()), pub_fading.load() ? "fading" : "idle");
+#endif
         return 0;
     }
+#ifdef MFD_THERMAL_TEST_STAGE2
+    // `thermal stress on [minutes]` (1 to 20, default 10) and `thermal stress off`.
+    if (argument && !std::strcmp(argument, "stress off")) {
+        stress_stop("off");
+        return 0;
+    }
+    if (argument && !std::strncmp(argument, "stress on", 9) && (argument[9] == '\0' || argument[9] == ' ')) {
+        int minutes = kStressDefaultMinutes;
+        if (argument[9] == ' ') {
+            const char *m = argument + 10;
+            if (!*m || std::strspn(m, "0123456789") != std::strlen(m) || std::strlen(m) > 2)
+                return 1;
+            minutes = std::atoi(m);
+            if (minutes < 1 || minutes > kStressMaxMinutes)
+                return 1;
+        }
+        return stress_start(minutes) ? 0 : 1;
+    }
+#endif
     return 1;
 }
 #endif

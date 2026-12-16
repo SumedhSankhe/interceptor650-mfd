@@ -174,6 +174,41 @@ void test_fade_and_line() {
     format_line(buf, sizeof(buf), c);
     assert(std::string(buf) == "THERMAL level=41 temp_c=- reason=sensor_lost");
 }
+void test_stage2_table() {
+    const Table &t = kStage2;
+    assert(earned_percent(480, t) == 25 && earned_percent(600, t) == 25);
+    assert(earned_percent(479, t) == 25 && earned_percent(471, t) == 25);
+    assert(earned_percent(470, t) == 33 && earned_percent(461, t) == 33);
+    assert(earned_percent(460, t) == 41);
+    assert(earned_percent(450, t) == 49);
+    assert(earned_percent(440, t) == 56);
+    assert(earned_percent(430, t) == 64);
+    assert(earned_percent(420, t) == 72);
+    assert(earned_percent(410, t) == 80 && earned_percent(381, t) == 80);
+    assert(earned_percent(380, t) == 80); // 38.0 holds 80 %
+    assert(earned_percent(379, t) == 100); // 37.9
+    // The state machine with this table: trip at 48.0, a rise holds, re-trip, full recovery.
+    Derate d(kStage2);
+    assert(d.update(400).reason == Reason::Boot && d.percent() == 100);
+    assert(feed(d, 479) == 100);
+    assert(d.update(480).reason == Reason::Trip && d.percent() == 25);
+    assert(feed(d, 470) == 33);
+    assert(feed(d, 440) == 56);
+    assert(feed(d, 475) == 56); // a rise holds
+    assert(d.update(480).reason == Reason::Trip && d.percent() == 25);
+    const int path[] = {470, 460, 450, 440, 430, 420, 410};
+    const int want[] = {33, 41, 49, 56, 64, 72, 80};
+    for (int i = 0; i < 7; ++i)
+        assert(feed(d, path[i]) == want[i]);
+    assert(feed(d, 380) == 80);
+    assert(feed(d, 379) == 100);
+    Derate hot(kStage2);
+    assert(hot.update(500).percent == 25); // first reading above the trip
+    // The production table is untouched.
+    assert(kProduction.trip_decic == 600 && kProduction.full_below_decic == 350 && kProduction.rows[0].percent == 80);
+    assert(earned_percent(425) == 80 && earned_percent(425, kProduction) == 80);
+}
+
 void test_parse_sim_temp() {
     assert(parse_sim_temp("0") == 0);
     assert(parse_sim_temp("0.0") == 0);
@@ -199,6 +234,7 @@ void test_parse_sim_temp() {
 } // namespace
 
 int main() {
+    test_stage2_table();
     test_parse_sim_temp();
     test_earned_table_and_boundaries();
     test_register_mapping();
