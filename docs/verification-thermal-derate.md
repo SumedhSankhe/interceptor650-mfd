@@ -76,9 +76,9 @@ Delta for `live`: +1,312 B. The `board_health.cpp` sensor lock is compiled into 
 
 Other variants were not built.
 
-## Stage 1 test plan (prepared, not run)
+## Stage 1 test plan
 
-Nothing in this section has been run on a board. It is a bench hook plus a script, built and unit-tested on the host only.
+The plan below was prepared on the host. Its first run on the board is recorded in [Stage 1 first run](#stage-1-first-run-2026-12-16).
 
 **Image.** `firmware/build.sh live-thermal-test` is `live` plus `-DMFD_THERMAL_TEST=ON` (needs `MFD_THERMAL_DERATE`). It is local only: not in `all`, not built by CI, never distributed. `live` and `live-nav` do not contain the hook. Slot: the owner decides when to flash. Per the board-slot rules it is an app-only flash to `ota_1`, never `ota_2` (reserved for rides).
 
@@ -106,6 +106,17 @@ For each step it prints PASS or FAIL and at the end a table. A step passes when 
 
 **What to read in the log.** The `THERMAL` lines listed above, in order, each with `src=sim`; `thermal status` agreeing with the last line; no `sensor_lost` line; and, after the sweep, `thermal sim off` followed by normal `health` lines.
 
+## Stage 1 first run (2026-12-16)
+
+Run by an agent at the owner's request, on the owner's bench board over USB, with the owner watching the panel.
+
+- **Image.** `live-thermal-test` built from `300c134` (`v0.2.0-13-g300c1342e77c`), 2,557,424 B, app SHA-256 `3d57c86d79f63efede789953390f2aa329223f7a7fb3864b6081728c157b6122`. Flashed app-only to `ota_1` at `0x800000` over USB; esptool verified the hash. `ota_1` held the earlier v2/`live-nav` image; it was read back first and is kept privately. `ota_2` and `nvs` were not written.
+- **Boot selection.** The `live` console command does nothing in an image running from `ota_1`, so an `otadata` record (seq 8, state valid, sector at `0x311000`) selecting `ota_1` was written with esptool. The checksum rule used (`crc32` of the sequence number, initial value `0xFFFFFFFF`) was first checked against the two records already in the board's `otadata`. The board booted `ota_1` and printed `THERMAL level=100 temp_c=43.9 reason=boot` (die sensor, bench, open air).
+- **Sweep.** `tools/bench/thermal_sweep.py --port COM3` ran once: 18 of 18 steps PASS against the `THERMAL` lines and the `thermal status` replies (trip at 60.0 C to 25 %; 57.5 C 33 %; 55.0 C 41 %; 52.5 C 49 %; 50.0 C 56 %; 47.5 C 64 %; 45.0 C 72 %; 42.5 C 80 %; 40.0 and 35.0 C hold 80 %; 34.9 C 100 %; re-trip; a rise to 59.9 C holding 56 %; 60.0 C 25 %).
+- **Panel.** The owner watched the panel during the sweep and reports that it dimmed and then brightened again (owner observation; not measured, and no judgement of each step, of the fade, or of the percent-to-brightness mapping was given).
+- **Board returned.** The original `otadata` was written back; a read-back matched the saved copy byte for byte; the board booted `ota_2` with no `THERMAL` lines, the phone bonded and encrypted, and the first 1 MiB of `ota_2` hashed the same before and after. The whole of `ota_2` was not hashed.
+- **Not exercised in this run.** The 10 minute expiry of a simulation, the real sensor's behaviour while a simulation is active, and the step when a simulation ends. Private copies of the logs, backups and the sweep output are outside the repository.
+
 ## Commands for the stage 1 hook
 
 ~~~text
@@ -127,14 +138,14 @@ python3 -m unittest discover -s tools/bench -p "test_*.py"
 
 ## Not verified
 
-- Nothing ran on the board: no flash, no console output of a THERMAL line, no brightness change seen.
+- Only the stage 1 injected sweep has run on a board (see [Stage 1 first run](#stage-1-first-run-2026-12-16)); the real derate on a rising real temperature has not.
 - No on-bike data: the die temperature in a ride, and how often 60 C is reached, are unknown.
 - The offset between die temperature and housing air is unknown.
-- The percent-to-brightness mapping has not been checked by eye on the panel.
+- The percent-to-brightness mapping has not been judged step by step by eye; the owner saw only that the panel dimmed and brightened.
 - Sunlight readability at 25 % is not checked.
 - The 0x51 write while LVGL flushes was reasoned from the driver and `panel.c` code, not exercised; the effect of a lock wait on rendering is not measured.
 - That the temperature sensor driver call is safe from two tasks without the added mutex was not checked; the mutex makes it moot.
 - The CO5300 init path was not examined beyond reading `panel.c`.
-- Stage 1 specifically: the console commands, the sweep script against a real port, the 10 minute expiry, and the `src=sim` lines were not run on any board. The script was run only with `--dry-run` and in its unit test, against a model written from the same spec, so those runs show the script's logic, not the firmware's.
+- Stage 1 specifically: the 10 minute expiry was not run on the board. The console commands and the sweep script ran once against a real port (18 of 18 PASS).
 - Brightness is not read back by any tool here: it is judged by eye or phone camera. `reg` in `thermal status` is what the firmware wrote.
 - How the real sensor behaves while a simulation is active (it is not read) and the step when a simulation ends are unexercised.
