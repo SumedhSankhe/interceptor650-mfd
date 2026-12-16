@@ -13,7 +13,8 @@
 ## Session continuity
 
 - At the start of each agent session, read [docs/PROJECT_STATE.md](docs/PROJECT_STATE.md) and [docs/HANDOFF.md](docs/HANDOFF.md). Reconcile the dated checkpoint against current main, open PRs, issues and the relevant specifications before acting.
-- Preserve the current milestone and feature freeze unless the owner authorizes a change. Use feature branches and reviewed PRs for implementation. Do not merge implementation PRs without explicit owner approval.
+- Preserve the current milestone unless the owner authorizes a change. There is no feature freeze (owner, 2026-12-16); older records that mention a hardware-validation freeze are historical, so do not cite one or ask for a freeze exception. Use feature branches and reviewed PRs for implementation. Do not merge implementation PRs without explicit owner approval.
+- Getting logs off the board: to download all logs, use the maintenance page's one-tar download over Wi-Fi; fetch single stems one by one only when you know which log you need (owner, 2026-12-16; [docs/log-download.md](docs/log-download.md)).
 - Firmware releases follow [docs/releases.md](docs/releases.md). Pushing a release tag, deleting one, and publishing or deleting a GitHub release are owner actions: a pushed tag starts a build whose release becomes public once published. Agents may prepare a release (check the commit, run `firmware/build.sh --version`, verify a draft's files) and report, but do not push tags or publish without the owner's explicit approval for that release.
 - Update the checkpoint after merged milestones, material decisions or new blockers; record evidence in the authoritative diagnostic or verification documents. Keep the shared record technical and free of private chat history.
 

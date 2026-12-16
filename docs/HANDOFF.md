@@ -234,7 +234,7 @@ The earlier "do not ship the oil edges" rule now applies only to warnings: the 6
 
 1. Read root AGENTS.md, [PROJECT_STATE.md](PROJECT_STATE.md), this handoff, relevant requirements/ADRs and verification records.
 2. Inspect live main, branch/worktree status, open PRs and issues. Preserve uncommitted user work. Reconcile any mismatch with the dated checkpoint.
-3. State the next authorized action and current blockers. Do not start a new major feature sprint during the hardware-validation freeze.
+3. State the next authorized action and current blockers. There is no feature freeze (owner, 2026-12-16).
 4. Make the smallest justified changes. Maintain portable domain logic and existing interfaces; document hardware dependencies instead of guessing.
 5. Run relevant tests and document exact commands/results, limitations and authentic evidence. Never imply physical validation from host tests.
 6. For implementation, open a PR and await review/approval. After the merge or a material change, refresh PROJECT_STATE.md and the relevant authoritative docs. Do not duplicate entire chat transcripts.

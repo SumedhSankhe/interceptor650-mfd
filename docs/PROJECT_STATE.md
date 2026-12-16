@@ -578,7 +578,7 @@ The on-board provider is implemented and merged (2026-12-02):
 - every advertised Mode 01 PID and read-only trouble codes (#71, ADR-017);
 - the `live` base image, which adds phone time and the gen2 face (#78); since 2026-12-03 it draws the gen3 face (#99, #102, #106).
 
-What M2 still lacks is logged evidence from the motorcycle. The one on-bike run of `live` is an owner observation with no log ([above](#live-image-on-the-motorcycle-2026-12-02-owner-observation)). Next is a logged stationary run for #15 and #6, on the installed unit: since 2026-12-07 the owner has paused testing until the unit is ready to be mounted on the bike in its enclosure ([above](#bench-pause-and-2026-12-07-merges)). The hardware-validation freeze still applies to new features. Reproducible bug fixes and host-side work are permitted.
+What M2 still lacks is logged evidence from the motorcycle. The one on-bike run of `live` is an owner observation with no log ([above](#live-image-on-the-motorcycle-2026-12-02-owner-observation)). Next is a logged stationary run for #15 and #6, on the installed unit: since 2026-12-07 the owner has paused testing until the unit is ready to be mounted on the bike in its enclosure ([above](#bench-pause-and-2026-12-07-merges)). There is no feature freeze (owner, 2026-12-16).
 
 **Main CI gap (found 2026-12-02, closed).** No workflow ran on `main` for `9bca70b` (#63) or `c9d69ec` (#65). Push runs have since resumed: the host and embedded workflows both passed on `main` at `a7bd478` (#79). The embedded workflow builds only `live` since #79.
 
