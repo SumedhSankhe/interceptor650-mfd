@@ -11,8 +11,8 @@ Official app logos (docs/research/phone-alerts.md, Stage 4) come from the brand'
 scaled: proportionally, fitted in a square box, nothing recoloured, reshaped or cropped. The same browser renders the file once
 on black and once on white to recover colour and transparency. A logo of one flat colour (the WhatsApp glyph) is stored as one
 4-bit alpha mask per size plus ONE shared colour constant (gen3_icon_logo_<name>_rgb, the logo's own colour, exact, not
-rounded to RGB565): a third of the flash of a true-colour image, and the colour is the brand's. The script stops if a logo
-has more than one colour, because that needs a true-colour format. Sizes of one logo share the one source, so a size
+rounded to RGB565): a third of the flash of a true-colour image, and the colour is the brand's. A logo of several colours (iMessage, Teams)
+is stored as an 8-bit indexed image per size, with its alpha in the palette. Sizes of one logo share the one source, so a size
 costs only its mask.
 
 Oil temperature follows the ISO oil-can-and-thermometer symbol the owner supplied (2026-12-03).
@@ -55,17 +55,6 @@ ENGINE = ('<svg viewBox="0 0 100 100"><g fill="none" stroke="currentColor" strok
           '<path d="M36 40V30H50V40M28 30H58M26 54H12M12 44V66"/></g></svg>')
 ICONS += [("oil_small", 28, ICONS[0][2]), ("battery_small", 28, ICONS[2][2]), ("engine", 36, ENGINE),
           ("engine_small", 28, ENGINE)]
-# Phone alerts (docs/research/phone-alerts.md): STAND-IN app icons for iMessage and Teams, plain line drawings made for this
-# project, not the apps' logos (no official file exists to use; see the design record). WhatsApp has its official logo below. Three sizes of each: 40 px in
-# the Navigation bottom line, 64 px in the Hybrid lower half, 96 px on Speed and RPM and the Telemetry takeover.
-MSG_IMESSAGE = ('<svg viewBox="0 0 100 100"><path d="M50 14C26 14 8 29 8 48c0 10 5 19 13 25-1 7-4 13-8 17 9-1 17-4 23-9 '
-                '4 1 9 2 14 2 24 0 42-15 42-34S74 14 50 14Z" fill="none" stroke="currentColor" stroke-width="7" '
-                'stroke-linejoin="round"/></svg>')
-MSG_TEAMS = ('<svg viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-linecap="round" '
-             'stroke-linejoin="round"><rect x="12" y="14" width="76" height="72" rx="12" stroke-width="7"/>'
-             '<path d="M32 38h36M50 38v32" stroke-width="9"/></g></svg>')
-for _app, _svg in (("imessage", MSG_IMESSAGE), ("teams", MSG_TEAMS)):
-    ICONS += [(f"msg_{_app}_s", 40, _svg), (f"msg_{_app}_m", 64, _svg), (f"msg_{_app}_l", 96, _svg)]
 # Incoming call (Stage 2): a plain handset for the regular phone app and any app without an icon of its own, 96 px on the
 # full-screen call alert. Same drawing as the handset of the earlier WhatsApp stand-in, scaled to fill the box.
 CALL_HANDSET = ('<svg viewBox="0 0 100 100"><g transform="translate(8 8) scale(3.5)"><path d="M5 4h4l2 5l-2.5 1.5a11 11 0 0 0 5 5l1.5-2.5l5 2v4a2 2 '
@@ -101,7 +90,12 @@ def pack_alpha(alpha, size, bits):
 # small, the sender matters most): 32 px in the Navigation bottom line, 48 px in the Hybrid lower half, 72 px on Speed and RPM,
 # the Telemetry takeover and the call screen. Each sits centred in the slot the 40, 64 and 96 px stand-ins use.
 LOGO_DIR = ROOT / "tools" / "icons" / "logos"
-LOGOS = {"whatsapp": LOGO_DIR / "Digital_Glyph_Green_RGB_2026.svg"}
+# iMessage and Teams are Flaticon PNGs (128 px, RGBA), several colours each: stored as 8-bit indexed images with alpha in the
+# palette (LV_IMG_CF_INDEXED_8BIT, 1 KiB palette plus one byte a pixel), which, unlike RGB565, does not depend on the board's
+# LV_COLOR_16_SWAP.
+LOGOS = {"whatsapp": LOGO_DIR / "Digital_Glyph_Green_RGB_2026.svg",
+         "imessage": LOGO_DIR / "Flaticon_iMessage_128.png",
+         "teams": LOGO_DIR / "Flaticon_Teams_128.png"}
 LOGO_SIZES = (("s", 32), ("m", 48), ("l", 72))
 GAP = 8
 
@@ -166,7 +160,7 @@ def logo_pixels(browser: str, source: Path, sizes, work: Path):
 
 
 def logo_colour(name, per_size):
-    """The one colour of a flat logo, 0xRRGGBB, from its largest render; stops when the logo has more than one colour."""
+    """The one colour of a flat logo, 0xRRGGBB, from its largest render; None when the logo has more than one colour."""
     from collections import Counter
     counts = Counter((r, g, b) for row in per_size[-1] for (r, g, b, a) in row if a == 255)
     if not counts:
@@ -176,9 +170,42 @@ def logo_colour(name, per_size):
         for row in rows_px:
             for (pr, pg, pb, pa) in row:
                 if pa >= 192 and max(abs(pr - r), abs(pg - g), abs(pb - b)) > 6:
-                    raise SystemExit(f"logo {name} has more than one colour ({pr},{pg},{pb} vs {r},{g},{b}); "
-                                     "this script stores flat-colour logos only")
+                    return None
     return r << 16 | g << 8 | b
+
+
+def quantise(pixels, count=256):
+    """(palette, indexes): a palette of at most `count` (r, g, b, a) entries by median cut over the distinct colours,
+    weighted by how often each occurs. Fully transparent pixels all take entry 0, (0, 0, 0, 0)."""
+    from collections import Counter
+    freq = Counter(p if p[3] else (0, 0, 0, 0) for p in pixels)
+    boxes = [[c for c in freq if c[3]]]
+    while len(boxes) < count - 1:
+        splittable = [b for b in boxes if len(b) > 1]
+        if not splittable:
+            break
+        box = max(splittable, key=lambda b: max(max(c[i] for c in b) - min(c[i] for c in b) for i in range(4)) * sum(freq[c] for c in b))
+        ch = max(range(4), key=lambda i: max(c[i] for c in box) - min(c[i] for c in box))
+        box.sort(key=lambda c: c[ch])
+        half, run, cut = sum(freq[c] for c in box) / 2, 0, 1
+        for i, c in enumerate(box[:-1]):
+            run += freq[c]
+            cut = i + 1
+            if run >= half:
+                break
+        boxes.remove(box)
+        boxes += [box[:cut], box[cut:]]
+    palette = [(0, 0, 0, 0)]
+    for box in boxes:
+        weight = sum(freq[c] for c in box)
+        palette.append(tuple(round(sum(c[i] * freq[c] for c in box) / weight) for i in range(4)))
+    lookup = {}
+    for c in freq:
+        if not c[3]:
+            lookup[c] = 0
+        else:
+            lookup[c] = min(range(1, len(palette)), key=lambda k: sum((palette[k][i] - c[i]) ** 2 for i in range(4)))
+    return palette, [lookup[p if p[3] else (0, 0, 0, 0)] for p in pixels]
 
 
 def read_png(path: Path):
@@ -270,10 +297,20 @@ def main(argv=None):
     names = [n for n, _, _ in ICONS]
     for name, per_size in logo_data.items():
         colour = logo_colour(name, per_size)
-        out += [f"/* The logo's own colour ({logos[name].name}); the face draws the masks below in it. */",
-                f"const uint32_t gen3_icon_logo_{name}_rgb = 0x{colour:06X};", ""]
+        if colour is not None:
+            out += [f"/* The logo's own colour ({logos[name].name}); the face draws the masks below in it. */",
+                    f"const uint32_t gen3_icon_logo_{name}_rgb = 0x{colour:06X};", ""]
+        else:
+            out += [f"/* {logos[name].name}: several colours, so 8-bit indexed images (palette of B, G, R, A entries first, then one",
+                    " * index a pixel); drawn as they are, not recoloured. */", ""]
         for (tag, size), rows_px in zip(LOGO_SIZES, per_size):
-            rows_out, cf = pack_alpha([a for row in rows_px for (_, _, _, a) in row], size, DEPTH.get(f"logo_{name}_{tag}", DEPTH_DEFAULT))
+            if colour is not None:
+                rows_out, cf = pack_alpha([a for row in rows_px for (_, _, _, a) in row], size, DEPTH.get(f"logo_{name}_{tag}", DEPTH_DEFAULT))
+            else:
+                palette, idx = quantise([px for row in rows_px for px in row])
+                palette += [(0, 0, 0, 0)] * (256 - len(palette))
+                flat = [v for (r, g, b, a) in palette for v in (b, g, r, a)] + idx
+                rows_out, cf = [flat[i:i + 32] for i in range(0, len(flat), 32)], "LV_IMG_CF_INDEXED_8BIT"
             total = sum(len(r) for r in rows_out)
             out.append(f"static const uint8_t gen3_icon_logo_{name}_{tag}_map[{total}] = {{")
             for r in rows_out:

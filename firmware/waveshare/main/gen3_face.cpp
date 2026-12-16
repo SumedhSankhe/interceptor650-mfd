@@ -45,12 +45,14 @@ extern const lv_img_dsc_t gen3_icon_oil, gen3_icon_air, gen3_icon_battery, gen3_
     gen3_icon_call, gen3_icon_lowbat, gen3_icon_nodata, gen3_icon_phoneoff, gen3_icon_phoneoff_big, gen3_icon_oil_small,
     gen3_icon_battery_small, gen3_icon_engine, gen3_icon_engine_small;
 #ifdef MFD_PHONE_ALERTS
-extern const lv_img_dsc_t gen3_icon_msg_imessage_s, gen3_icon_msg_imessage_m, gen3_icon_msg_imessage_l, gen3_icon_msg_teams_s,
-    gen3_icon_msg_teams_m, gen3_icon_msg_teams_l, gen3_icon_call_handset_l, gen3_icon_call_handset_s, gen3_icon_call_handset_nav,
+extern const lv_img_dsc_t gen3_icon_call_handset_l, gen3_icon_call_handset_s, gen3_icon_call_handset_nav,
     gen3_icon_call_handset_hyb;
 // Official WhatsApp logo (Stage 4; see NOTICE): alpha masks drawn in the logo's own colour, not the palette's.
 extern const lv_img_dsc_t gen3_icon_logo_whatsapp_s, gen3_icon_logo_whatsapp_m, gen3_icon_logo_whatsapp_l;
 extern const uint32_t gen3_icon_logo_whatsapp_rgb;
+// iMessage and Teams icons (Flaticon, see NOTICE): several colours, so 8-bit indexed images drawn as they are.
+extern const lv_img_dsc_t gen3_icon_logo_imessage_s, gen3_icon_logo_imessage_m, gen3_icon_logo_imessage_l,
+    gen3_icon_logo_teams_s, gen3_icon_logo_teams_m, gen3_icon_logo_teams_l;
 #endif
 }
 
@@ -214,8 +216,10 @@ int text_width(const std::string &s, const lv_font_t *font) {
 lv_obj_t *create_icon(const lv_img_dsc_t *src, int left, int top, unsigned color) {
     auto *img = lv_img_create(lv_scr_act());
     lv_img_set_src(img, src);
+    // Alpha masks are drawn in the palette colour; a colour image (indexed) is drawn as it is.
+    const bool mask = src->header.cf == LV_IMG_CF_ALPHA_4BIT || src->header.cf == LV_IMG_CF_ALPHA_8BIT;
     lv_obj_set_style_img_recolor(img, lv_color_hex(color), 0);
-    lv_obj_set_style_img_recolor_opa(img, LV_OPA_COVER, 0);
+    lv_obj_set_style_img_recolor_opa(img, mask ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
     lv_obj_set_pos(img, left, top);
     return img;
 }
@@ -560,7 +564,7 @@ constexpr int alert_sender_lh = 40, alert_more_lh = 28;
 const lv_img_dsc_t *call_banner_icon(alerts::App app, unsigned size) {
     switch (app) {
     case alerts::App::WhatsApp: return size <= 40 ? &gen3_icon_logo_whatsapp_s : &gen3_icon_logo_whatsapp_m;
-    case alerts::App::Teams: return size <= 40 ? &gen3_icon_msg_teams_s : &gen3_icon_msg_teams_m;
+    case alerts::App::Teams: return size <= 40 ? &gen3_icon_logo_teams_s : &gen3_icon_logo_teams_m;
     default: return size <= 40 ? &gen3_icon_call_handset_nav : &gen3_icon_call_handset_hyb;
     }
 }
@@ -568,13 +572,13 @@ const lv_img_dsc_t *call_banner_icon(alerts::App app, unsigned size) {
 const lv_img_dsc_t *alert_icon(alerts::App app, unsigned size) {
     const lv_img_dsc_t *const set[3][3] = {
         {&gen3_icon_logo_whatsapp_s, &gen3_icon_logo_whatsapp_m, &gen3_icon_logo_whatsapp_l},
-        {&gen3_icon_msg_imessage_s, &gen3_icon_msg_imessage_m, &gen3_icon_msg_imessage_l},
-        {&gen3_icon_msg_teams_s, &gen3_icon_msg_teams_m, &gen3_icon_msg_teams_l}};
+        {&gen3_icon_logo_imessage_s, &gen3_icon_logo_imessage_m, &gen3_icon_logo_imessage_l},
+        {&gen3_icon_logo_teams_s, &gen3_icon_logo_teams_m, &gen3_icon_logo_teams_l}};
     const unsigned row = app == alerts::App::WhatsApp ? 0 : app == alerts::App::IMessage ? 1 : 2;
     return set[row][size <= 40 ? 0 : size <= 64 ? 1 : 2];
 }
 
-// The logo is drawn in its own colour, a stand-in in the palette's accent.
+// The WhatsApp logo is a one-colour mask drawn in its own colour; the other icons are colour images, so the colour is unused.
 unsigned alert_icon_colour(alerts::App app, const Palette &p) {
     return app == alerts::App::WhatsApp ? unsigned(gen3_icon_logo_whatsapp_rgb) : unsigned(p.accent);
 }
@@ -639,7 +643,7 @@ void draw_alert_hybrid(const alerts::AlertView &a, const Palette &p) {
 void draw_alert_nav(const alerts::AlertView &a, const Palette &p) {
     const lv_font_t *font = &gen3_l28;
     const int top = a.more ? alert_nav_row_top_more : alert_nav_row_top;
-    const lv_img_dsc_t *ic = a.kind == alerts::Kind::Call ? call_banner_icon(a.app, 40) : alert_icon(a.app, 40);  // 40 px stand-in or a smaller logo
+    const lv_img_dsc_t *ic = a.kind == alerts::Kind::Call ? call_banner_icon(a.app, 40) : alert_icon(a.app, 40);  // a 32 px logo in the 40 px slot
     const int icon_w = int(ic->header.w);
     const auto line = alert_fit_text(alert_sender_text(a), font,
                                      alert_fit_width(font, top, alert_sender_lh, int(gen2::content_radius), 300) - icon_w - alert_nav_gap);
@@ -652,7 +656,7 @@ void draw_alert_nav(const alerts::AlertView &a, const Palette &p) {
 
 
 // ---- Incoming call (Stage 2): full screen in every mode ---------------------------------------------------------------
-// The icon of the app (the plain handset for the phone app and any app without an icon of its own; STAND-INS until Stage 4)
+// The icon of the app (the plain handset for the phone app and any app without an icon of its own)
 // over the caller's name in Montserrat 32, centred, with the clock and footer as on the takeover. The status row stays
 // under it: the warning lamp, or the ECU chip when engine data is lost (extends the owner's lamp decision to calls).
 // A name that does not fit one line goes on a second (cut with "..."); no name draws the icon alone.
@@ -666,7 +670,7 @@ void call_icon_at(alerts::App app, int slot_top, const Palette &p);
 const lv_img_dsc_t *call_icon(alerts::App app) {
     switch (app) {
     case alerts::App::WhatsApp: return &gen3_icon_logo_whatsapp_l;
-    case alerts::App::Teams: return &gen3_icon_msg_teams_l;
+    case alerts::App::Teams: return &gen3_icon_logo_teams_l;
     default: return &gen3_icon_call_handset_l;
     }
 }
