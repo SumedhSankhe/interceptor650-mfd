@@ -69,9 +69,10 @@ PACKAGES: tuple[Package, ...] = (
     # licensed under Apache-2.0 and not a licence this project can grant: each file has a NOTICE entry.
     Package("logos", "Official app logos embedded in the gen3 icons (third-party artwork and trademarks)",
             "not covered by this project's licence (see NOTICE in the source repository)",
-            logos=("Digital_Glyph_Green_RGB_2026.svg",),
-            note="The WhatsApp logo, used unmodified except proportional scaling. "
-                 "WhatsApp is a trademark of its owner. Outside the Apache-2.0 licence."),
+            logos=("Digital_Glyph_Green_RGB_2026.svg", "Flaticon_iMessage_128.png", "Flaticon_Teams_128.png"),
+            note="The WhatsApp logo, used unmodified except proportional scaling, and the iMessage and Microsoft Teams "
+                 "icons from Flaticon (free licence, attribution required; see NOTICE), scaled only. WhatsApp, iMessage and "
+                 "Microsoft Teams are trademarks of their owners. Outside the Apache-2.0 licence."),
     Package("project", "Interceptor 650 MFD", "Apache-2.0", own=True,
             roots=("{project}/firmware/waveshare/main/", "{project}/firmware/include/", "{project}/firmware/src/",
                    "{project}/simulator/", "{build}/")),

@@ -236,7 +236,7 @@ class GenerateTest(unittest.TestCase):
             text = tree.generate()
             self.assertIn("* Official app logos embedded in the gen3 icons", text)
             self.assertIn("not covered by this project", text)
-            self.assertIn("WhatsApp is a trademark of its owner", text)
+            self.assertIn("are trademarks of their owners", text)
 
             tree.write(main / "gen3_icons.c", icons("Some_Other_Logo.svg"))
             with self.assertRaisesRegex(ValueError, "embeds the logo Some_Other_Logo.svg, which no reviewed package"):

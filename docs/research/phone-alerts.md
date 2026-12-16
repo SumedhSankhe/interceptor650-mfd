@@ -11,7 +11,7 @@ This record holds the owner's V1 phone-alert decisions, the stage plan, the free
 - Calls: regular, WhatsApp and Teams.
 - WhatsApp Business (`net.whatsapp.WhatsAppSMB`) is excluded.
 
-**What is shown.** The app, as an icon, and the sender. Never the message text. The icon is the app's official logo, scaled proportionally, with a NOTICE entry, where an official file could be used (Stage 4: WhatsApp only). iMessage and Teams keep plain stand-in icons made for this project.
+**What is shown.** The app, as an icon, and the sender. Never the message text. The icon is the app's official logo, scaled proportionally, with a NOTICE entry, where an official file could be used (Stage 4: WhatsApp). iMessage and Teams use Flaticon icons (Stage 4b), not official files.
 
 **Message alerts, by gen3 mode**
 
@@ -36,7 +36,7 @@ Calls are full screen in every mode (Stage 2, below). A missed call gets a small
 | 1 | Message alerts: production ANCS client, alert model, drawing in the four modes, stand-in icons | merged (#187), bench-tested 2026-12-11 |
 | 2 | Calls (regular, WhatsApp, Teams), full screen in every mode | **pull request open; bench-tested 2026-12-11 (regular and WhatsApp calls)** |
 | 3 | Missed-call badge with a count beside the clock | **pull request open; host-tested and rendered; bench test not done** |
-| 4 | Official app logos with NOTICE entries | **WhatsApp only** (owner, 2026-12-11); pull request open; host-tested and rendered, not bench-tested. iMessage and Teams keep their stand-ins (see Stage 4) |
+| 4 | Official app logos with NOTICE entries | **WhatsApp** (owner, 2026-12-11); iMessage and Teams as Flaticon icons (owner, 2026-12-15; Stage 4b). Host-tested and rendered, not bench-tested |
 
 Each stage after 1 needs its own owner go-ahead. The alerts are in `live` from the owner's decision of 2026-12-13 (`-DMFD_PHONE_ALERTS=ON`, enabled together with display rotation, phone battery logging and link speed); `live-alerts` carries the same options.
 
@@ -424,10 +424,24 @@ The generator writes `Logo: <file>` lines in the header of `gen3_icons.c`; `firm
 
 Flash cost of the logo: masks 5,184 + 2,304 + 1,024 = 8,512 B and the 4-byte colour, less the 14,912 B of the removed WhatsApp stand-in masks: net -6,396 B of data; the image is 6,240 B smaller than at Stage 3 (the drawing code grew by 156 B), so `live-alerts` fits the factory slot again. (An earlier build of this branch, RGB565 with alpha at 40, 64 and 96 px, was 3,149,520 B and 3,792 B over the factory slot; the shared-colour mask and the smaller sizes replaced it.)
 
+### Stage 4b: iMessage and Teams from Flaticon (owner, 2026-12-15)
+
+**Decision.** The owner chose Flaticon icons for iMessage and Teams, so every app has a recognisable icon. This does not license the Apple or Microsoft marks: the two icons are third-party artwork imitating those marks, used on the owner's decision. The Flaticon free licence needs attribution to the author; each file has a NOTICE entry, with the author still to be filled in (`<AUTHOR TO CONFIRM>`).
+
+**Sources.** `tools/icons/logos/Flaticon_iMessage_128.png` and `Flaticon_Teams_128.png`: 128 px RGBA PNGs supplied by the owner. The stand-ins (`msg_imessage_*`, `msg_teams_*`) are removed.
+
+**Storage.** Both have several colours, so they cannot use the one-colour mask path. `tools/icons/gen3_icons.py` now detects that and stores each size as an LVGL `LV_IMG_CF_INDEXED_8BIT` image: a 256-entry palette of B, G, R, A (median cut over the colours of the browser's scaled render, entry 0 fully transparent) followed by one index byte a pixel. Alpha is in the palette. RGB565 with alpha was rejected: the board builds with `LV_COLOR_16_SWAP=y` and the host render without, so a true-colour array would be right on only one of them; an indexed palette does not depend on the byte order. `create_icon()` recolours only the 4-bit and 8-bit alpha masks; a colour image is drawn as it is. Sizes are those of the WhatsApp logo (32, 48, 72 px), each centred in the stand-in slot.
+
+**Cost.** 1,024 + n² B per size, 11,584 B per icon, 23,168 B for both, against 14,912 B for the six stand-in masks removed: net +8,256 B of data. Builds, 2026-12-15 (`firmware/build.sh`): `live` app 2,554,720 B and `live-nav` app 2,540,960 B, both inside the 3 MiB factory slot (3,145,728 B). The earlier `live-alerts` margin figures above are older and were not re-measured.
+
+**Checked.** `python tools/icons/gen3_icons.py` regenerates `gen3_icons.c` with every earlier array unchanged (the diff only removes the six stand-ins and adds six images). `python -m unittest discover -s firmware -p "test_*.py"`: 45 tests passed (the notices package now lists the two files). `tools/render/render.sh`: the iMessage icon on the takeover, Teams on Hybrid and on the call screen, WhatsApp on Navigation and Speed and RPM, looked right in the renders (host LVGL 8.3.11, a mock-up).
+
+**Not verified.** Not seen on the panel (colour, 32 px legibility, daylight). The palette path was only exercised in the host render, not on the board. The Teams and iMessage author names are not recorded.
+
 ### Stage 4 not verified
 
 - Not seen on the panel: the logo's colour on the real SH8601, at 32 px, and in daylight. Bench check needs the owner and the `ota_2` procedure above.
-- Teams and iMessage: still stand-ins; a Teams licence would come from trademarks@microsoft.com, iMessage has no route.
+- Teams and iMessage: no official file or licence route was found; see Stage 4b for the Flaticon icons used instead (a Teams licence would come from trademarks@microsoft.com; iMessage has no route).
 - The brand-page text above is as fetched by a reading agent on 2026-12-11.
 
 ## `live-alerts` flashed as the everyday image (2026-12-11)
