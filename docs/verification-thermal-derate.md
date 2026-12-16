@@ -115,7 +115,15 @@ python3 -m unittest discover -s tools/bench -p "test_*.py"
   -> Ran 6 tests ... OK
 ~~~
 
-Build results for `live-thermal-test`, `live` and `live-nav` are in the pull request description (sizes depend on the commit).
+`firmware/build.sh live-thermal-test`, `live` and `live-nav`, all built (same container), at the head of the stage 1 commits:
+
+| Image | App size | Note |
+|---|---|---|
+| `live-thermal-test` | 2,557,424 B | +1,392 B over `live` |
+| `live` | 2,556,032 B | the same size as before the hook (2,556,032 B): the hook is compiled out |
+| `live-nav` | 2,541,008 B | the same size as before the hook |
+
+`python3 -m unittest discover -s firmware -p "test_*.py"` (build and release tool tests): 45 tests OK. Equal sizes do not prove identical binaries (the images carry a commit-dependent version string); the hook code sits behind `MFD_THERMAL_TEST`.
 
 ## Not verified
 
