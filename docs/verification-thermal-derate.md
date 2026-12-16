@@ -140,6 +140,8 @@ python3 -m unittest discover -s tools/bench -p "test_*.py"
 
 Nothing in this section has been run on a board.
 
+**Builds (all built, same container).** `live-thermal-stage2` 2,558,288 B (+864 B over `live-thermal-test`); `live-thermal-test` 2,557,424 B, `live` 2,556,032 B and `live-nav` 2,541,008 B, each the same size as before stage 2. Equal sizes do not prove identical binaries (the images carry a commit-dependent version string); the stage 2 code sits behind `MFD_THERMAL_TEST_STAGE2`, and the table-as-data change compiles to the same production behaviour (tested).
+
 **What it shows.** The derate on a real, rising and then falling die temperature: the sensor, the 5 s averaging, the trip, the recovery steps and the hold, with the real fade, none of it injected. It does this without reaching 60 C by using a compressed, test-only table.
 
 **Image.** `firmware/build.sh live-thermal-stage2` is `live-thermal-test` plus `-DMFD_THERMAL_TEST_STAGE2=ON` (needs `MFD_THERMAL_TEST`). Local only: not in `all`, not built by CI, never distributed. Slot: app-only to `ota_1`, never `ota_2` (reserved for rides). `live`, `live-nav` and `live-thermal-test` do not contain it.
