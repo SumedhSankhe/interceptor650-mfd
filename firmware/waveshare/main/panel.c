@@ -495,6 +495,9 @@ static void example_increase_lvgl_tick(void *arg)
     lv_tick_inc(EXAMPLE_LVGL_TICK_PERIOD_MS);
 }
 
+// The panel IO handle: written once at init, read by mfd_panel_set_brightness.
+static esp_lcd_panel_io_handle_t panel_io_handle;
+
 static bool example_lvgl_lock(int timeout_ms)
 {
     assert(lvgl_mux && "bsp_display_start must be called first");
@@ -519,6 +522,24 @@ void mfd_lvgl_unlock(void)
 {
     example_lvgl_unlock();
 }
+
+#ifdef MFD_THERMAL_DERATE
+// Runtime brightness (thermal derate, board_health.cpp): one 0x51 write-display-brightness, 0x00 to 0xFF. The QSPI panel IO
+// is not safe for two tasks at once: esp_lcd_panel_io_tx_param on a QSPI device first drains the queued colour transfers
+// and then transmits by polling, so it must not overlap a flush that is queuing them. Every flush (example_lvgl_flush_cb,
+// with the rotation build waiting for its last strip before it returns) runs in the LVGL task inside lvgl_mux, so this
+// takes the same mutex. The wait is bounded (100 ms): on a timeout nothing is written and false is returned, and the
+// caller retries. The command word is the SH8601 QSPI write form used by the esp_lcd_sh8601 driver for its own commands
+// (opcode 0x02 in the top byte, the command in bits 15..8). Any task but the LVGL task.
+bool mfd_panel_set_brightness(uint8_t reg)
+{
+    if (!panel_io_handle || !example_lvgl_lock(100)) return false;
+    const int cmd = (0x02 << 24) | (0x51 << 8);
+    const esp_err_t err = esp_lcd_panel_io_tx_param(panel_io_handle, cmd, &reg, 1);
+    example_lvgl_unlock();
+    return err == ESP_OK;
+}
+#endif
 
 static void example_lvgl_port_task(void *arg)
 {
@@ -723,6 +744,7 @@ void app_main(void)
     (void)sh8601_lcd_init_cmds;
     (void)co5300_lcd_init_cmds;
     (void)example_notify_lvgl_flush_ready;
+    (void)panel_io_handle;
 #else
     ESP_LOGI(TAG, "Initialize SPI bus");
     const spi_bus_config_t buscfg = SH8601_PANEL_BUS_QSPI_CONFIG(EXAMPLE_PIN_NUM_LCD_PCLK,
@@ -734,7 +756,6 @@ void app_main(void)
     ESP_ERROR_CHECK(spi_bus_initialize(LCD_HOST, &buscfg, SPI_DMA_CH_AUTO));
 
     ESP_LOGI(TAG, "Install panel IO");
-    esp_lcd_panel_io_handle_t io_handle = NULL;
     esp_lcd_panel_io_spi_config_t io_config = SH8601_PANEL_IO_QSPI_CONFIG(EXAMPLE_PIN_NUM_LCD_CS,
                                                                                 example_notify_lvgl_flush_ready,
                                                                                 &disp_drv);
@@ -748,7 +769,7 @@ void app_main(void)
     io_config.flags.psram_dma_direct = 1;
 #endif
     // Attach the LCD to the SPI bus
-    ESP_ERROR_CHECK(esp_lcd_new_panel_io_spi((esp_lcd_spi_bus_handle_t)LCD_HOST, &io_config, &io_handle));
+    ESP_ERROR_CHECK(esp_lcd_new_panel_io_spi((esp_lcd_spi_bus_handle_t)LCD_HOST, &io_config, &panel_io_handle));
 
     const esp_lcd_panel_dev_config_t panel_config = {
         .reset_gpio_num = EXAMPLE_PIN_NUM_LCD_RST,
@@ -759,7 +780,7 @@ void app_main(void)
     vendor_config.init_cmds = (READ_LCD_ID == SH8601_ID) ? sh8601_lcd_init_cmds : co5300_lcd_init_cmds;
     vendor_config.init_cmds_size = (READ_LCD_ID == SH8601_ID) ? sizeof(sh8601_lcd_init_cmds) / sizeof(sh8601_lcd_init_cmds[0]) : sizeof(co5300_lcd_init_cmds) / sizeof(co5300_lcd_init_cmds[0]);
     ESP_LOGI(TAG, "Install SH8601 panel driver");
-    ESP_ERROR_CHECK(esp_lcd_new_panel_sh8601(io_handle, &panel_config, &panel_handle));
+    ESP_ERROR_CHECK(esp_lcd_new_panel_sh8601(panel_io_handle, &panel_config, &panel_handle));
     ESP_ERROR_CHECK(esp_lcd_panel_reset(panel_handle));
     ESP_ERROR_CHECK(esp_lcd_panel_init(panel_handle));
     // Both init command lists end with display-on at full brightness, about 260 ms before LVGL draws anything,
