@@ -6,11 +6,12 @@ Last updated: 2026-12-18: phone pairing started at the board, PR open, bench-tes
 
 A second, identical board was ordered for the bike; the current board stays the development board (owner, 2026-12-18). A sealed board cannot use the USB console to pair, so `live` gets #123: a 5 s hold in the centre of the Radar screen, with the adapter linked, speed a fresh zero and the engine running, shows the board's name and a passkey for 60 s; a completed pairing forgets other phones. Option `MFD_PAIR_GESTURE`, on in `live`. Decisions, design and every result: [verification-phone-pair.md](verification-phone-pair.md).
 
-- **Bench (dev board, owner's iPhone, Vgate simulator with the new `--fixed 0D=0,0C=1100`).** Already-paired and fresh pairing both passed after a fix to the hold's sampling; the fresh pairing took 34 s from passkey to secured because the link was at Slow. The window now asks for the Fast link; built and host-tested, not yet tried on the board.
-- **Open.** iOS still needs an app (nRF Connect, or possibly the RE app) for the first link. The advertised name stays `RE_DISP` while the RE app is kept; whether the RE app needs it is untested. A phone connecting starved speed polling for tens of seconds on the bench.
+- **Bench (dev board, owner's iPhone, Vgate simulator with the new `--fixed 0D=0,0C=1100`).** Already-paired, fresh pairing and re-pairing passed; the last fresh pairing finished 8.2 s after the phone started it. The window asks for the Fast link (not exercised: the link was already fast).
+- **Owner changes the same day.** The hold is refused only when a fresh speed from a linked adapter is above zero; no adapter or no data does not block pairing. The panel shows the owner's photo (half size, 54 KB of flash, expanded into PSRAM).
+- **RE app and the name.** The RE app finds the pod only as `RE_DISP` (bench variant `live-advname`), so both boards advertise `RE_DISP`; `I650` / `I650 Dev` show on the pairing panel only. iOS still needs an app (nRF Connect) for the first link.
 - **Names.** The dev board's NVS holds `I650 Dev`; the bike board will default to `I650`.
 
-**Board slots now (2026-12-18).** `ota_1`: `live` with the pairing gesture from branch `pair-gesture` (uncommitted tree, app SHA-256 `4528fb38…`, 2,561,600 B), replacing `live-thermal-stage2` (read back first, kept privately). `ota_2`: unchanged, `live-ancsdump` (first 1 MiB hashed before and after). `otadata` was restored byte for byte after the test, so the board boots `ota_2`. NVS now holds the new phone bond (one bond) and the board name.
+**Board slots now (2026-12-18, evening).** `ota_1`: `live` with the pairing gesture and the half-size photo from branch `pair-gesture` (tree as of `b762fb9`, app 2,617,872 B), replacing `live-thermal-stage2` (read back first, kept privately). `ota_2`: unchanged, `live-ancsdump` (first 1 MiB hashed the same before and after the session). `otadata` was restored byte for byte, so the board boots `ota_2` for the owner's ride. NVS holds one phone bond (made with the new pairing), the RE app's pod pairing for this board and the name `I650 Dev`.
 
 ## Thermal brightness derate (2026-12-16), merged (#221)
 
