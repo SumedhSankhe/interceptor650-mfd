@@ -83,6 +83,7 @@
 #endif
 #include "esp_random.h"
 #include "mfd/phone_pair.h"
+static char board_name[MFD_PAIR_NAME_MAX + 1]; // the board's own name, defined with the pairing window below
 #endif
 
 #define UUID_CTS 0x1805
@@ -311,8 +312,15 @@ static void start_advertising(bool fast) {
     identity->tx_pwr_lvl_is_present = 1;
     identity->tx_pwr_lvl = BLE_HS_ADV_TX_PWR_LVL_AUTO;
 #endif
+#ifdef MFD_ADV_BOARD_NAME
+    // Bench test (local only): advertise the board's own name in place of the pod's, to see whether the RE app still
+    // finds the board (owner, 2026-12-18). The host task is the only writer after start-up, so no lock is needed here.
+    identity->name = (const uint8_t *)board_name;
+    identity->name_len = strlen(board_name);
+#else
     identity->name = (const uint8_t *)DEVICE_NAME;
     identity->name_len = strlen(DEVICE_NAME);
+#endif
     identity->name_is_complete = 1;
     const uint16_t interval = fast ? ADV_FAST_UNITS : ADV_SLOW_UNITS;
     struct ble_gap_adv_params params = {.conn_mode = BLE_GAP_CONN_MODE_UND,
@@ -1637,7 +1645,13 @@ void cts_bench_start(void) {
     ble_hs_cfg.sm_their_key_dist = BLE_SM_PAIR_KEY_DIST_ENC | BLE_SM_PAIR_KEY_DIST_ID;
     ble_svc_gap_init();
     ble_svc_gatt_init();
+#ifdef MFD_ADV_BOARD_NAME
+    load_board_name();
+    ble_svc_gap_device_name_set(board_name);
+    printf("CTS adv-name=board name=%s\n", board_name);
+#else
     ble_svc_gap_device_name_set(DEVICE_NAME);
+#endif
     // RAM only unless built with MFD_CTS_PERSIST, the only build allowed CONFIG_BT_NIMBLE_NVS_PERSIST.
     ble_store_config_init();
 #if defined(MFD_VGATE_CTS_BENCH) || defined(MFD_OBD_PHONE) // the adapter link shares this host

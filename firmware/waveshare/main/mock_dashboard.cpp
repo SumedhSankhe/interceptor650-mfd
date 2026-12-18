@@ -42,6 +42,7 @@ extern "C" uint32_t dashboard_boot_ms(void);
 #include "mfd/phone_pair.h"
 LV_FONT_DECLARE(gen3_l32);  // the board name on the pairing panel (printable ASCII)
 LV_FONT_DECLARE(gen3_l64);  // the passkey digits
+LV_IMG_DECLARE(pair_bg);    // the panel's background photo (pair_bg.c, tools/icons/pair_background.py)
 #endif
 #endif
 
@@ -372,6 +373,11 @@ void pair_panel_show() {
         lv_obj_set_style_bg_opa(pair_panel, LV_OPA_COVER, 0);
         lv_obj_clear_flag(pair_panel, LV_OBJ_FLAG_CLICKABLE);
         lv_obj_clear_flag(pair_panel, LV_OBJ_FLAG_SCROLLABLE);
+        // The photo behind the text, already darkened to 60 % so the white text reads (owner, 2026-12-18).
+        auto *photo = lv_img_create(pair_panel);
+        lv_img_set_src(photo, &pair_bg);
+        lv_obj_center(photo);
+        lv_obj_clear_flag(photo, LV_OBJ_FLAG_CLICKABLE);
         pair_name = pair_label(pair_panel, &gen3_l32, lv_color_white(), -95);
         pair_code = pair_label(pair_panel, &gen3_l64, lv_color_white(), -10);
         pair_line = pair_label(pair_panel, &gen3_l22, lv_color_hex(0xc8c8c8), 60);

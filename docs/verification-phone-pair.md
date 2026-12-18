@@ -12,7 +12,7 @@ A second, identical board goes on the bike; the first stays the development boar
 - **Gate.** The adapter must be linked, speed a fresh zero and the engine running (fresh RPM above zero). There is no path without the adapter. The board is powered only with the engine running.
 - **Panel.** The board's name and a 6-digit passkey for up to 60 s. The passkey is never printed or stored.
 - **One phone.** A pairing that completes in the window forgets every other phone. A window that fails or runs out changes nothing.
-- **Names.** "I650" on the bike, "I650 Dev" on the bench, kept in NVS (console `name <text>`, default `I650`). The advertised Bluetooth name stays `RE_DISP` while the RE app is kept (owner: undecided whether to drop it); whether the RE app needs that name is untested.
+- **Names.** "I650" on the bike, "I650 Dev" on the bench, kept in NVS (console `name <text>`, default `I650`). The advertised Bluetooth name stays `RE_DISP` while the RE app is kept (owner: undecided whether to drop it); the RE app needs that name (second bench session below).
 - **Vgate.** Unchanged: the board links to the first device advertising the adapter service.
 
 ## Design
@@ -37,8 +37,15 @@ Setup: `tools/obd/vgate_sim.py --fixed 0D=0,0C=1100` (new option: speed 0, RPM 1
 
 The 34 s from passkey to secured was the phone link at Slow (300 ms interval): passkey entry is 20 confirm-and-random rounds after the code is typed. The owner asked for a smoother finish; the Fast request during the window is the answer. Built and host-tested, **not yet tried on the board**.
 
+## Second bench session, 2026-12-18
+
+- **Fast-link build re-pair** (app SHA-256 `1eb1aef7…`): hold accepted with no phone linked, phone connected through nRF Connect 25 s later, asked to pair 1.6 s after the connect, passkey used 21:15:12.7, secured 21:15:20.9 (8.2 s including typing). The link was already at the phone's own 30 ms, so the Fast request itself was not exercised.
+- **Bench link quirk.** The Windows simulator link swung between about 120 ms and 720 ms per request on both images; at 720 ms only the priority group was polled and speed went missing. Restarting the simulator restored it.
+- **RE app and the advertised name** (variant `live-advname`, advertising the stored board name; app SHA-256 `c4162cef…`). Advertising `I650 Dev`: iOS Settings showed `I650 Dev`, the RE app reconnected to the already-known pod (time, identifier reply), and a fresh system pairing worked. With the pod removed from the app, its add-Tripper scan listed nothing while the board advertised `I650 Dev` (checked again after the board resumed advertising at 21:23:09). Same board and build with the name set to `RE_DISP` and restarted: the app found it within seconds, asked for its PIN (21:23:46) and paired (`pin-ok` 21:24:01). **The RE app finds the pod by name**, so both boards advertise `RE_DISP` while the RE app is used; `I650` and `I650 Dev` stay on the pairing panel only. A name that only starts with `RE_` is untested.
+- **Background photo** (owner, 2026-12-18): the owner's own picture, crop A (rider centred) at 60 % brightness, 466 x 466, 256 colours, about 213 KiB of flash (`tools/icons/pair_background.py`, `tools/icons/backgrounds/pair_ride.jpg`). Built into `live` (app 2,779,968 B, 12 % of the slot free); not yet on the board.
+
 ## Known limits and open points
 
 - iOS Settings does not list the board, so a first link still needs an app: nRF Connect (tested) or the RE app (not tried).
 - A phone connecting can starve the adapter's medium group (speed included) for tens of seconds on the bench. Whether the real Vgate behaves the same is not known; it would also affect the Speed screen. The maintenance long press samples the same way and is unchanged.
-- Not verified: the Fast request during pairing, the RE app as the opener, the `RE_DISP` rename question, the bike board, pairing in sunlight or with gloves.
+- Not verified: the Fast request during pairing (the link was already fast in the re-pair), the RE app as the opener of the system pairing, the background photo on the panel, the bike board, pairing in sunlight or with gloves.

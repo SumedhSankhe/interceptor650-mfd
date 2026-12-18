@@ -338,7 +338,18 @@ if(MFD_PAIR_GESTURE)
     if(NOT MFD_OBD_PHONE OR NOT MFD_IMU OR NOT MFD_MAINTENANCE)
         message(FATAL_ERROR "MFD_PAIR_GESTURE is an addition to the live image: it needs MFD_OBD_PHONE, MFD_IMU and MFD_MAINTENANCE")
     endif()
+    # pair_bg.c: the panel's background photo, 466 x 466, 8-bit indexed, about 213 KiB of flash
+    # (tools/icons/pair_background.py; owner, 2026-12-18: crop A at 60 % brightness).
+    target_sources(${COMPONENT_LIB} PRIVATE pair_bg.c)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_PAIR_GESTURE=1)
+endif()
+if(MFD_ADV_BOARD_NAME)
+    # Option, default OFF (variant live-advname, bench, local only): advertise the stored board name (console `name`) in
+    # place of the Tripper pod's RE_DISP, to test whether the RE app still finds the board (owner, 2026-12-18).
+    if(NOT MFD_PAIR_GESTURE)
+        message(FATAL_ERROR "MFD_ADV_BOARD_NAME needs MFD_PAIR_GESTURE (the board name lives there)")
+    endif()
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_ADV_BOARD_NAME=1)
 endif()
 if(MFD_PHONE_ALERTS)
     # Phone alerts (docs/research/phone-alerts.md): message alerts from the iPhone's ANCS, drawn by the gen3 face. The
