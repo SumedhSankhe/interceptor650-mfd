@@ -5,7 +5,8 @@ pixel), as tools/icons/gen3_icons.py does for the multi-colour logos.
     python tools/icons/pair_background.py tools/icons/backgrounds/pair_ride.jpg --crop 0,330,941,1271 --brightness 0.60 \
         --out firmware/waveshare/main/pair_bg.c [--preview PNG]
 
-Owner choice 2026-12-18: crop "A" (rider centred, the full width of the 941 x 1672 photo from y 330) at 60 % brightness.
+Owner choice 2026-12-18: crop "A" (rider centred, the full width of the 941 x 1672 photo from y 330) at 60 % brightness,
+stored at half size (233 x 233, about 54 KB) and drawn at 2x zoom, to leave flash for more images.
 The photo is the owner's own picture, published here with the owner's permission (2026-12-18).
 """
 import argparse
@@ -14,7 +15,8 @@ from pathlib import Path
 
 from PIL import Image, ImageEnhance
 
-SIZE = 466  # the panel's diameter in pixels
+PANEL = 466  # the panel's diameter in pixels
+SIZE = PANEL // 2  # stored at half size; the firmware draws it at 2x zoom (owner, 2026-12-18)
 
 
 def build(photo: Path, crop, brightness: float):

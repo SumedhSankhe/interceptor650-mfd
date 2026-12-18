@@ -376,6 +376,7 @@ void pair_panel_show() {
         // The photo behind the text, already darkened to 60 % so the white text reads (owner, 2026-12-18).
         auto *photo = lv_img_create(pair_panel);
         lv_img_set_src(photo, &pair_bg);
+        lv_img_set_zoom(photo, 512);  // stored at 233 x 233 to save flash, drawn at 2x (owner, 2026-12-18)
         lv_obj_center(photo);
         lv_obj_clear_flag(photo, LV_OBJ_FLAG_CLICKABLE);
         pair_name = pair_label(pair_panel, &gen3_l32, lv_color_white(), -95);
