@@ -8,7 +8,7 @@ An experimental multifunction display (MFD) for the Royal Enfield Interceptor 65
   <img src="docs/media/startup-animation.gif" width="320" alt="The startup animation: the motorcycle is revealed on the round display above the I650-MFD wordmark">
 </p>
 
-*The startup animation, rendered from the asset the firmware plays at power-on ([record](docs/verification-startup-animation.md)). It is not a recording of the panel.*
+*The startup animation, rendered from the asset the firmware plays at power-on ([record](docs/verification/display/startup-animation.md)). It is not a recording of the panel.*
 
 ![Telemetry pages of the third-generation display, night palette](docs/research/mfd-hmi-gen3/night-telemetry.png)
 
@@ -32,7 +32,7 @@ The factory instruments say little about engine temperature or the electrical sy
 
 Telemetry works without a phone, and navigation works without the ECU link. A value that is missing, stale or unsupported is shown as such and is never replaced with an invented one.
 
-The unit is a prototype and is not road-qualified. Which parts have been checked on the bench, on the stationary motorcycle or on a ride is recorded in the [project checkpoint](docs/PROJECT_STATE.md) and the [verification records](docs/verification.md).
+The unit is a prototype and is not road-qualified. Which parts have been checked on the bench, on the stationary motorcycle or on a ride is recorded in the [project checkpoint](docs/PROJECT_STATE.md) and the [verification records](docs/verification/README.md).
 
 ## System overview
 
@@ -94,14 +94,14 @@ Flashing this firmware makes the board answer the Royal Enfield app as a Tripper
 | [Architecture decisions](docs/adr/README.md) | Design rationale and trade-offs |
 | [Display design, third generation](docs/research/mfd-hmi-gen3.md) | Modes, layouts and the decisions behind them |
 | [BLE navigation protocol](docs/protocol/navigation-ble.md) | The navigation frame the display logic consumes |
-| [Tripper pod record](docs/verification-tripper-pod.md) | The Royal Enfield app link: pairing, frames and ride results |
+| [Tripper pod record](docs/verification/phone/tripper-pod.md) | The Royal Enfield app link: pairing, frames and ride results |
 | [Navigation research](docs/research/navigation.md) | Provider feasibility and licensing |
 | [Firmware notes](firmware/README.md) | Portable modules and OBD acquisition |
 | [Firmware builds](firmware/docker/README.md) | Build container, variants, manifests and third-party notices |
 | [Releases](docs/releases.md) | How firmware releases are built, checked and published |
 | [Hardware BOM](hardware/README.md) | Parts, specifications and electrical constraints |
 | [Power harness](hardware/power-harness.md) | Design for powering the board from the motorcycle |
-| [Verification plan](docs/verification.md) | Test and qualification criteria, with links to each record |
+| [Verification plan](docs/verification/README.md) | Test and qualification criteria, with links to each record |
 | [Diagnostic log](docs/diagnostics.md) | Measurements on the original Tripper and the motorcycle |
 
 Task progress is tracked in [GitHub Issues](https://github.com/SumedhSankhe/interceptor650-mfd/issues).

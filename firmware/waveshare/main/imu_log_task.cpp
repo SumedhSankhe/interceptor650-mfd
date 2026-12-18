@@ -134,7 +134,7 @@ void writer(void *) {
              odr_hz(imu_probe_result().config.odr));
     const Config &cfg = imu_probe_result().config;
     DigestAccumulator digest(acc_lsb_per_g(cfg.acc_range), gyr_lsb_per_dps(cfg.gyr_range), temperature_lsb_per_c);
-    static char digest_line[digest_max_line + 1]; // static: the task stack has under 3 KB spare (docs/verification-soak-2026-12-07.md)
+    static char digest_line[digest_max_line + 1]; // static: the task stack has under 3 KB spare (docs/verification/rides/soak-2026-12-07.md)
     constexpr int64_t digest_us = static_cast<int64_t>(digest_interval_ms) * 1000;
     std::uint32_t blocks = 0, lost_total = 0;
     int64_t last_sync = esp_timer_get_time();

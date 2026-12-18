@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Echo service behind esp-emu's built-in access point (docs/verification-virtual-coex.md).
+"""Echo service behind esp-emu's built-in access point (docs/verification/radio/virtual-coex.md).
 
 esp-emu's user-mode network maps the gateway address to the container's loopback, so the firmware's
 Wi-Fi station reaches this service at <gateway>:7777. Together with the emulator's WPA2 access point,

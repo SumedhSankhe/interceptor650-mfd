@@ -3,7 +3,7 @@
 Returned as text by the research agent (its file write was refused). Labels: M measured (doc, date), C code/config, V vendor docs, E estimate. Nothing built, flashed or run.
 
 ## 1. Internal RAM: the blocker, with levers
-- v1 `live-alerts`: 107-110 KB free steady, lowest 57-58 KB (M, verification-image-cleanup.md 2026-12-13; radar build). Rotation 60 renders into a 434 KB PSRAM frame with two 11 KB internal strips (M, 2026-12-12).
+- v1 `live-alerts`: 107-110 KB free steady, lowest 57-58 KB (M, verification/display/image-cleanup.md 2026-12-13; radar build). Rotation 60 renders into a 434 KB PSRAM frame with two 11 KB internal strips (M, 2026-12-12).
 - v2: about 62 KB free, 26 KB lowest; boot dips 9,092 B with the warm-up change, 4,996 B before, phone streaming (M, v2 README 2026-12-09/12-13).
 - Costs: BLE init 38 KB plus one ~30 KB contiguous controller block (M); Wi-Fi init 47-57 KB (M); decoder 15.4 KB internal + ~0.5 MB PSRAM, must start after Wi-Fi (M); v2 has no NVS (~24 KB) which v1 needs.
 - Merged estimate (E, two routes): 20-30 KB free steady, lifetime low 5-15 KB, under the project's 24,576 B floor.

@@ -34,7 +34,7 @@ Open http://127.0.0.1:8765 in a desktop browser. Select a display mode and indep
 ## Browser tests
 
 Build the fixture using the commands above, or use the native Windows build
-in the [Phase 1D verification record](../docs/verification-phase-1d.md). From the
+in the [Phase 1D verification record](../docs/verification/phases/phase-1d.md). From the
 repository root with Node.js and npm installed:
 
 ```sh
@@ -52,7 +52,7 @@ running local instance, set `SIMULATOR_USE_RUNNING_SERVER=1` and match its
 `server.py --port` value with `SIMULATOR_TEST_PORT` (default 18765 for an external server).
 
 Set `SIMULATOR_SCREENSHOTS` to a directory to regenerate the PNG evidence. See the [Phase 1D captures](screenshots/phase-1d/) for integrated replay, backpressure and recovery.
-The [Phase 1B captures](screenshots/phase-1b/) and the [verification record](../docs/verification-phase-1b.md)
+The [Phase 1B captures](screenshots/phase-1b/) and the [verification record](../docs/verification/phases/phase-1b.md)
 show the tested states and visual observations. The original [V02 capture set](screenshots/browser/) is retained as historical evidence. The browser
 dependencies are only required to develop or run this test suite.
 
@@ -74,7 +74,7 @@ node design_gallery/clock_study.js
 The study checks circular clipping and overlaps for three faces, three modes, both
 variants and five time states. Set `CLOCK_SCREENSHOTS` to a directory to write
 contact sheets; the [current set](design_gallery/screenshots/clock/) is a
-candidate for owner review. See the [RTC record](../docs/verification-rtc.md).
+candidate for owner review. See the [RTC record](../docs/verification/board/rtc.md).
 
 ## Architecture
 

@@ -1,5 +1,5 @@
 # Wi-Fi maintenance mode (issue #116): layered on the live image. The same image serves both boots, so everything here
-# applies to normal operation too; docs/verification-wifi-maintenance.md has the before/after memory figures.
+# applies to normal operation too; docs/verification/radio/wifi-maintenance.md has the before/after memory figures.
 #
 # Rollback: the bootloader returns to the previous app slot when an installed update is reset before it has confirmed
 # itself (esp_ota_mark_app_valid_cancel_rollback). Needs one USB flash of the bootloader to adopt.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Virtual BLE peers for the combined-radio diagnostic image (docs/verification-virtual-coex.md).
+"""Virtual BLE peers for the combined-radio diagnostic image (docs/verification/radio/virtual-coex.md).
 
 Runs a Bumble virtual controller for esp-emu on TCP (default 9544) and two further Bumble
 controllers on the same in-process LocalLink, each with its own host and static random identity:

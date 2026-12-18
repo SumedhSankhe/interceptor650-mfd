@@ -1,7 +1,7 @@
 """Render the startup animation asset as an animated GIF for documentation.
 
 The source is the frozen asset the board plays, firmware/virtual/startup75/approved.bin (466 x 466, 150 frames,
-60 fps, 2.5 s; docs/verification-startup-animation.md). Each frame is a 16-byte header (compressed size, raw size,
+60 fps, 2.5 s; docs/verification/display/startup-animation.md). Each frame is a 16-byte header (compressed size, raw size,
 area count, CRC-32 of the whole canvas), the area bounds, and a zlib stream of (offset, count) runs of RGB565 pixels
 in panel byte order (big-endian). Every canvas CRC is checked while decoding, so the GIF's frames are the asset's.
 

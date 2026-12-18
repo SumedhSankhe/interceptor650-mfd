@@ -46,7 +46,7 @@ if(MFD_RTC_BENCH)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_RTC_BENCH=1)
 endif()
 if(MFD_VIRTUAL_PANEL)
-    # Emulator-only image for Espressif QEMU (docs/verification-virtual.md): no panel commands and
+    # Emulator-only image for Espressif QEMU (docs/verification/build/virtual.md): no panel commands and
     # no touch polling (Touch_Init's single boot write still runs and times out). The app version
     # reads emulator-only-do-not-flash. Never flash it; the radio, RTC and CTS benches need hardware.
     if(MFD_WIFI_BENCH OR MFD_BLE_BENCH OR MFD_RTC_BENCH OR MFD_CTS_BENCH OR NOT CONFIG_ESP_CONSOLE_UART_DEFAULT)
@@ -76,7 +76,7 @@ elseif(MFD_PSRAM_TX AND NOT MFD_PSRAM_TX STREQUAL "staged")
     message(FATAL_ERROR "MFD_PSRAM_TX must be staged, direct or bounce")
 endif()
 # The 58-row radio images (MFD_REDUCED_DRAW_BUFFERS) use one draw buffer, owner-approved on 2026-12-01 after
-# the physical qualification (docs/verification-draw-buffers.md). MFD_DOUBLE_DRAW_BUFFER=ON restores two,
+# the physical qualification (docs/verification/display/draw-buffers.md). MFD_DOUBLE_DRAW_BUFFER=ON restores two,
 # for baselines and the study matrix.
 if(MFD_DOUBLE_DRAW_BUFFER AND MFD_SINGLE_DRAW_BUFFER)
     message(FATAL_ERROR "MFD_DOUBLE_DRAW_BUFFER and MFD_SINGLE_DRAW_BUFFER are exclusive")
@@ -94,7 +94,7 @@ if(MFD_FLUSH_TRACE)
     target_sources(${COMPONENT_LIB} PRIVATE flush_trace.c)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_FLUSH_TRACE=1)
 endif()
-# Speed and RPM redraw investigation (docs/verification-speedrpm-redraw.md), both default-off:
+# Speed and RPM redraw investigation (docs/verification/display/speedrpm-redraw.md), both default-off:
 #   MFD_REFRESH_LOG=ON: one log line per LVGL refresh with the pixels, flush count and bounding box
 #   MFD_GEN3_RETAINED_SPEED=ON: the gen3 Speed and RPM mode keeps its objects and changes only what differs
 if(MFD_REFRESH_LOG)
@@ -113,7 +113,7 @@ if(MFD_GEN3_RETAINED_SCENES)
     endif()
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_GEN3_RETAINED_SCENES=1)
 endif()
-# Physical qualification diagnostics for the draw-buffer study (docs/verification-draw-buffers.md).
+# Physical qualification diagnostics for the draw-buffer study (docs/verification/display/draw-buffers.md).
 #   MFD_RESOURCE_MONITOR=ON (needs sdkconfig.resource-monitor.defaults): 1 Hz CPU, heap and stack line
 #   MFD_NVS_STRESS=ON: an NVS write and commit about every 500 ms, next to workload flushes
 #   MFD_CPU_CALIBRATE=ON (with MFD_RESOURCE_MONITOR): a known 50 % load on core 1
@@ -189,7 +189,7 @@ if(MFD_CTS_BENCH)
     endif()
 endif()
 if(MFD_COEX_BENCH)
-    # Combined-radio diagnostic (docs/verification-virtual-coex.md): BLE central and peripheral on one
+    # Combined-radio diagnostic (docs/verification/radio/virtual-coex.md): BLE central and peripheral on one
     # NimBLE host plus a Wi-Fi station, with the endurance dashboard. Runtime settings come from NVS.
     if(NOT MFD_ENDURANCE OR MFD_WIFI_BENCH OR MFD_BLE_BENCH OR MFD_RTC_BENCH OR MFD_CTS_BENCH OR MFD_VIRTUAL_PANEL
        OR NOT MFD_REDUCED_DRAW_BUFFERS OR NOT CONFIG_BT_NIMBLE_ROLE_CENTRAL OR NOT CONFIG_BT_NIMBLE_ROLE_PERIPHERAL
@@ -201,7 +201,7 @@ if(MFD_COEX_BENCH)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_COEX_BENCH=1)
 endif()
 if(MFD_VGATE_BENCH)
-    # The board as BLE central and GATT client of the delivered Vgate adapter (docs/verification-vgate-bench.md).
+    # The board as BLE central and GATT client of the delivered Vgate adapter (docs/verification/obd/vgate-bench.md).
     # Read-only: only ATI, AT@1 and ATRV are ever sent. The adapter's voltage feeds the real application.
     if(NOT MFD_ENDURANCE OR MFD_WIFI_BENCH OR MFD_BLE_BENCH OR MFD_RTC_BENCH OR MFD_CTS_BENCH OR MFD_COEX_BENCH
        OR MFD_VIRTUAL_PANEL OR NOT MFD_REDUCED_DRAW_BUFFERS OR NOT CONFIG_BT_NIMBLE_ROLE_CENTRAL
@@ -213,7 +213,7 @@ if(MFD_VGATE_BENCH)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_VGATE_BENCH=1)
 endif()
 if(MFD_VGATE_CTS_BENCH)
-    # Two links on one NimBLE host (docs/verification-vgate-cts-bench.md): the Vgate client (central; only ATI,
+    # Two links on one NimBLE host (docs/verification/obd/vgate-cts-bench.md): the Vgate client (central; only ATI,
     # AT@1 and ATRV) and the phone-time client (peripheral; CTS reads only). cts_bench.c owns the host and
     # starts the Vgate client; the dashboard is the Vgate bench's live path with the rider clock.
     if(NOT MFD_ENDURANCE OR MFD_WIFI_BENCH OR MFD_BLE_BENCH OR MFD_RTC_BENCH OR MFD_CTS_BENCH OR MFD_COEX_BENCH
@@ -251,7 +251,7 @@ endif()
 if(MFD_OBD_PHONE)
     # The live image: read-only OBD acquisition on the Vgate (the MFD_OBD_BENCH supervisor) and phone time over the
     # Current Time Service with persistent bonds (the MFD_CTS_PERSIST client) on one NimBLE host, as qualified for
-    # MFD_VGATE_CTS_BENCH (docs/verification-vgate-cts-bench.md), with the gen2 face and touch. Wi-Fi is never started.
+    # MFD_VGATE_CTS_BENCH (docs/verification/obd/vgate-cts-bench.md), with the gen2 face and touch. Wi-Fi is never started.
     if(MFD_ENDURANCE OR MFD_WIFI_BENCH OR MFD_BLE_BENCH OR MFD_RTC_BENCH OR MFD_CTS_BENCH OR MFD_COEX_BENCH
        OR MFD_VGATE_BENCH OR MFD_VGATE_CTS_BENCH OR MFD_OBD_BENCH OR MFD_CTS_PERSIST OR MFD_VIRTUAL_PANEL
        OR NOT MFD_REDUCED_DRAW_BUFFERS OR MFD_RESOURCE_MONITOR OR MFD_NVS_STRESS
@@ -286,7 +286,7 @@ if(MFD_SCANNER AND (NOT MFD_OBD_PHONE OR NOT MFD_SD_LOG))
     message(FATAL_ERROR "MFD_SCANNER is a variant of the live image (MFD_OBD_PHONE) and needs MFD_SD_LOG")
 endif()
 if(MFD_MAINTENANCE)
-    # Wi-Fi maintenance mode (issue #116, docs/verification-wifi-maintenance.md): a flag-gated boot of the live image in
+    # Wi-Fi maintenance mode (issue #116, docs/verification/radio/wifi-maintenance.md): a flag-gated boot of the live image in
     # which NimBLE is never started and Wi-Fi runs as a WPA2 access point with a web page for ride logs and firmware
     # updates. Part of `live`; needs the rollback bootloader and the OTA partition table (sdkconfig.maintenance.defaults,
     # partitions.csv). Wi-Fi is never started outside that boot.
@@ -365,7 +365,7 @@ if(MFD_PHONE_ALERTS)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_PHONE_ALERTS=1)
 endif()
 if(MFD_PHONE_BATTERY)
-    # Phone battery logging (owner, 2026-12-12; docs/verification-phone-battery.md): the iPhone's Battery Level over the
+    # Phone battery logging (owner, 2026-12-12; docs/verification/phone/phone-battery.md): the iPhone's Battery Level over the
     # phone link, read on every connection and then notified, one "PHONEBATT level" line each. Read plus one CCCD write.
     if(NOT MFD_OBD_PHONE OR NOT MFD_SD_LOG)
         message(FATAL_ERROR "MFD_PHONE_BATTERY is an addition to the live image (MFD_OBD_PHONE) and needs MFD_SD_LOG")
@@ -377,7 +377,7 @@ if(MFD_PHONE_BATTERY)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_PHONE_BATTERY=1)
 endif()
 if(MFD_LINK_SPEED)
-    # Phone link speed (owner, 2026-12-12; docs/verification-link-speed.md): connection parameter update requests to the
+    # Phone link speed (owner, 2026-12-12; docs/verification/phone/link-speed.md): connection parameter update requests to the
     # iPhone in three states (engine running and navigating, engine running, engine off), within Apple's rules.
     if(NOT MFD_OBD_PHONE)
         message(FATAL_ERROR "MFD_LINK_SPEED is an addition to the live image (MFD_OBD_PHONE)")
@@ -423,7 +423,7 @@ if(MFD_SD_LOG)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_SD_LOG=1)
 endif()
 if(MFD_HEALTH_LOG)
-    # Option, default OFF (issue #151, docs/verification-health-log.md): the reset reason once per boot and one health
+    # Option, default OFF (issue #151, docs/verification/board/health-log.md): the reset reason once per boot and one health
     # line every 10 s (heap, chip temperature, card, links), logging only. It reads the adapter and phone link state
     # kept by the live image and the ride logger's counters, so it needs both.
     if(NOT MFD_OBD_PHONE OR NOT MFD_SD_LOG)
@@ -433,7 +433,7 @@ if(MFD_HEALTH_LOG)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_HEALTH_LOG=1)
 endif()
 if(MFD_THERMAL_DERATE)
-    # Option, default OFF (docs/verification-thermal-derate.md): lowers the panel brightness from the averaged die
+    # Option, default OFF (docs/verification/board/thermal-derate.md): lowers the panel brightness from the averaged die
     # temperature that board_health.cpp reads (mfd/thermal_derate.hpp). It lives in board_health.cpp, so it needs MFD_HEALTH_LOG.
     if(NOT MFD_HEALTH_LOG)
         message(FATAL_ERROR "MFD_THERMAL_DERATE needs MFD_HEALTH_LOG (it uses the die temperature sensor of board_health.cpp)")
@@ -441,7 +441,7 @@ if(MFD_THERMAL_DERATE)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_THERMAL_DERATE=1)
 endif()
 if(MFD_THERMAL_TEST)
-    # Option, default OFF (variant live-thermal-test, test only, never distribute; docs/verification-thermal-derate.md):
+    # Option, default OFF (variant live-thermal-test, test only, never distribute; docs/verification/board/thermal-derate.md):
     # USB console `thermal sim <C>`, `thermal sim off`, `thermal status` to drive the derate from a simulated temperature.
     if(NOT MFD_THERMAL_DERATE)
         message(FATAL_ERROR "MFD_THERMAL_TEST needs MFD_THERMAL_DERATE")
@@ -456,7 +456,7 @@ if(MFD_THERMAL_TEST_STAGE2)
     endif()
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_THERMAL_TEST_STAGE2=1)
 endif()
-# QMI8658 motion sensor (#150, docs/verification-imu.md), both default OFF and not in `live`:
+# QMI8658 motion sensor (#150, docs/verification/board/imu.md), both default OFF and not in `live`:
 #   MFD_IMU=ON: probe the sensor at boot (WHO_AM_I, revision), configure it, sample it in its own task. Adds the
 #     shared I2C bus mutex (i2c_bus.h) that touch, the RTC and the IMU take around each transaction. Without it
 #     those calls are inline no-ops and the image is unchanged.
@@ -518,7 +518,7 @@ if(MFD_DISPLAY_ROTATION)
 endif()
 if(MFD_LVGL_PSRAM)
     # LVGL object memory in PSRAM, with an internal fallback
-    # (docs/verification-lvgl-psram.md). The allocator macros are defined project-wide in ../CMakeLists.txt.
+    # (docs/verification/display/lvgl-psram.md). The allocator macros are defined project-wide in ../CMakeLists.txt.
     if(NOT CONFIG_LV_MEM_CUSTOM OR NOT CONFIG_SPIRAM)
         message(FATAL_ERROR "MFD_LVGL_PSRAM requires CONFIG_LV_MEM_CUSTOM=y and CONFIG_SPIRAM=y")
     endif()
@@ -535,10 +535,10 @@ if(MFD_LVGL_PSRAM OR MFD_HEAP_REFRESH_LOG)
     target_sources(${COMPONENT_LIB} PRIVATE lvgl_psram.c)
 endif()
 if(MFD_STARTUP_ANIMATION)
-    # Startup animation (#75, docs/verification-startup-animation.md): the owner-approved sequence, played once
+    # Startup animation (#75, docs/verification/display/startup-animation.md): the owner-approved sequence, played once
     # before the dashboard. The frozen frames in firmware/virtual/startup75/approved.bin are repacked here with
     # XOR deltas; pack.py checks every frame's canvas CRC, so a damaged asset fails the build.
-    # Allowed on the emulator's virtual panel for hand-off measurements (docs/verification-ribbon-transition.md):
+    # Allowed on the emulator's virtual panel for hand-off measurements (docs/verification/display/ribbon-transition.md):
     # the flush there is a stub, so playback timing is not meaningful.
     if(MFD_RIBBON_TRANSITION)
         # Option, default OFF: after the last frame the image is cut into strips that slide away to reveal the dashboard.
@@ -549,7 +549,7 @@ if(MFD_STARTUP_ANIMATION)
     endif()
     if(MFD_STARTUP_FAULT_FLASH)
         # Test builds only: a fault code read from a raw flash word at 0x700000 makes playback fail in a chosen way
-        # (docs/verification-parallel-links.md). Never in `live`.
+        # (docs/verification/radio/parallel-links.md). Never in `live`.
         target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_STARTUP_FAULT_FLASH=1)
     endif()
     if(MFD_RIBBON_STEP_US)
@@ -588,7 +588,7 @@ if((MFD_RIBBON_TRANSITION OR MFD_STARTUP_HANDOFF_LOG OR MFD_FRAME_DUMP OR MFD_ST
     message(FATAL_ERROR "MFD_RIBBON_TRANSITION, MFD_STARTUP_HANDOFF_LOG, MFD_FRAME_DUMP and MFD_STARTUP_FAULT_FLASH need MFD_STARTUP_ANIMATION")
 endif()
 if(MFD_OBD_FAST_PROFILE)
-    # Option, default OFF (#127, docs/verification-fast-profile.md): the medium OBD group (MAP, throttle, load, timing,
+    # Option, default OFF (#127, docs/verification/obd/fast-profile.md): the medium OBD group (MAP, throttle, load, timing,
     # speed, short-term trims, loop status) is polled every second instead of every three (obd::fast_profile).
     if(NOT MFD_OBD_PHONE)
         message(FATAL_ERROR "MFD_OBD_FAST_PROFILE is an addition to the live image (MFD_OBD_PHONE)")
@@ -596,14 +596,14 @@ if(MFD_OBD_FAST_PROFILE)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_OBD_FAST_PROFILE=1)
 endif()
 if(MFD_STARTUP_PARALLEL_LINKS)
-    # Option, default OFF (#75, docs/verification-parallel-links.md): NimBLE and both links start during the startup
+    # Option, default OFF (#75, docs/verification/radio/parallel-links.md): NimBLE and both links start during the startup
     # animation (a core 0 task started from app_main), not after it.
     if(NOT MFD_STARTUP_ANIMATION OR NOT MFD_OBD_PHONE)
         message(FATAL_ERROR "MFD_STARTUP_PARALLEL_LINKS moves the radio start of the live image (MFD_OBD_PHONE) and needs MFD_STARTUP_ANIMATION")
     endif()
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_STARTUP_PARALLEL_LINKS=1)
     if(DEFINED MFD_STARTUP_LINKS_CORE)
-        # Test only: the core (0 or 1) the links task is pinned to; default 0 (docs/verification-parallel-links.md).
+        # Test only: the core (0 or 1) the links task is pinned to; default 0 (docs/verification/radio/parallel-links.md).
         target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_STARTUP_LINKS_CORE=${MFD_STARTUP_LINKS_CORE})
     endif()
 endif()

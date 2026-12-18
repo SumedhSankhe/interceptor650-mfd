@@ -1,4 +1,4 @@
-"""Export numeric evidence for the draw-buffer qualification (docs/verification-draw-buffers.md).
+"""Export numeric evidence for the draw-buffer qualification (docs/verification/display/draw-buffers.md).
 
     export.py RUNS_DIR OUTPUT_DIR
 

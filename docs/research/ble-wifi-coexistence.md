@@ -1,6 +1,6 @@
 # Wi-Fi and BLE coexistence in ESP-IDF 5.5.6 on the ESP32-S3: source research
 
-Recorded 2026-11-30 (Pacific time) for the combined-radio study ([virtual record](../verification-virtual-coex.md)). This is a reading of the pinned ESP-IDF v5.5.6 tree in `espressif/idf:v5.5.6` (`/opt/esp/idf`). It is not a measurement. Paths are relative to `/opt/esp/idf`, and `NIM` stands for `components/bt/host/nimble/nimble/nimble/host`.
+Recorded 2026-11-30 (Pacific time) for the combined-radio study ([virtual record](../verification/radio/virtual-coex.md)). This is a reading of the pinned ESP-IDF v5.5.6 tree in `espressif/idf:v5.5.6` (`/opt/esp/idf`). It is not a measurement. Paths are relative to `/opt/esp/idf`, and `NIM` stands for `components/bt/host/nimble/nimble/nimble/host`.
 
 **Verified** means a cited source or documentation line, or a reproduced `idf.py reconfigure` result in a network-less container. **Inference** means reasoning that the source does not show. The coexistence arbiter is a closed library (`components/esp_coex/lib/esp32s3/libcoexist.a`), so its priorities can be read only from documentation and glue code.
 
@@ -25,7 +25,7 @@ Verified (`docs/en/api-guides/coexist.rst`):
 - One 2.4 GHz RF is time-division multiplexed by a priority arbiter (lines 9 and 136).
 - In the S3 table, Wi-Fi station in the scanning, connecting or connected state is marked supported and stable (`Y`, lines 19-41 and 116) with BLE scanning, advertising or connected. Every SoftAP row is `C1`, which the legend defines as unstable.
   - So station plus BLE central and peripheral is the supported combination.
-  - The Wi-Fi bench's access-point mode ([Wi-Fi record](../verification-wifi.md)) is not a supported coexistence configuration. The combined image is built with `CONFIG_ESP_WIFI_SOFTAP_SUPPORT=n`.
+  - The Wi-Fi bench's access-point mode ([Wi-Fi record](../verification/radio/wifi.md)) is not a supported coexistence configuration. The combined image is built with `CONFIG_ESP_WIFI_SOFTAP_SUPPORT=n`.
 - With Wi-Fi connected and BLE connected, each gets half of a coexistence period. The period starts at the access point's beacon (TBTT) and is longer than 100 ms. One in N BLE advertising events is always high priority (lines 175-214).
 - The documentation recommends no BLE scan, advertising or connection intervals for coexistence.
 - It does recommend putting the Wi-Fi task on one core and the BT controller and NimBLE host on the other (line 263). The defaults place all three on core 0 (confirmed by reconfigure).
@@ -48,11 +48,11 @@ Verified:
   - Its internal wrappers are DMA-capable internal (`esp_adapter.c:412-426`).
 - **What stays internal or DMA-capable:** Wi-Fi static queues, Wi-Fi and PHY IRAM code, controller allocations, and the display draw or bounce buffers in internal memory.
 
-These lines matter for the virtual results. esp-emu intercepts `esp_bt_controller_init` and `esp_bt_controller_enable`, so the controller allocations above never happen in the emulator. See [Fidelity](../verification-virtual-coex.md#fidelity-and-limits).
+These lines matter for the virtual results. esp-emu intercepts `esp_bt_controller_init` and `esp_bt_controller_enable`, so the controller allocations above never happen in the emulator. See [Fidelity](../verification/radio/virtual-coex.md#fidelity-and-limits).
 
 ## Shared NimBLE resources
 
-This explains the failures in the [concurrent BLE record](../verification-ble-concurrent.md) and [ADR-015](../adr/README.md).
+This explains the failures in the [concurrent BLE record](../verification/radio/ble-concurrent.md) and [ADR-015](../adr/README.md).
 
 Verified, shared by every connection:
 

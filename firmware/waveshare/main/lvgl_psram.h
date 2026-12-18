@@ -1,4 +1,4 @@
-// MFD_LVGL_PSRAM (docs/verification-lvgl-psram.md): LVGL's custom allocator (CONFIG_LV_MEM_CUSTOM=y) takes its
+// MFD_LVGL_PSRAM (docs/verification/display/lvgl-psram.md): LVGL's custom allocator (CONFIG_LV_MEM_CUSTOM=y) takes its
 // object memory from PSRAM and falls back to internal RAM when PSRAM cannot satisfy a request. Only LVGL's own
 // lv_mem_alloc, lv_mem_realloc and lv_mem_free are redirected, through LV_MEM_CUSTOM_ALLOC, LV_MEM_CUSTOM_REALLOC and
 // LV_MEM_CUSTOM_FREE, which firmware/waveshare/CMakeLists.txt defines. No sdkconfig value changes, and the draw buffers

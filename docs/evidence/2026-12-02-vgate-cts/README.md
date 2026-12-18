@@ -1,6 +1,6 @@
 # Vgate and iPhone time bench: parsed evidence (2026-12-02 UTC)
 
-Record: [verification-vgate-cts-bench.md](../../verification-vgate-cts-bench.md).
+Record: [verification/obd/vgate-cts-bench.md](../../verification/obd/vgate-cts-bench.md).
 
 - `runs.json` holds per-run figures parsed from the private raw board logs, one directory per run, with `judge.py` (copied here as used; it reads only the private logs). It contains no addresses, device names or passkeys.
 - Each run is judged over a window in host UTC log stamps. Several windows run past the end of the case, to the start of the next capture, so their counts are larger than the figures quoted in the record, which were taken when each case ended.

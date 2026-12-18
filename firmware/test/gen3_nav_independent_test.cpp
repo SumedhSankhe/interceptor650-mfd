@@ -1,6 +1,6 @@
 // Independent black-box tests for the gen3 Navigation and Hybrid support code: pod::extras_from, the Translator's
 // handling of phone warning frames, and gen3::GuidanceHold. Written from the spec (docs/research/mfd-hmi-gen3.md and the
-// ride record in docs/verification-tripper-pod.md), not from the implementation's tests.
+// ride record in docs/verification/phone/tripper-pod.md), not from the implementation's tests.
 #include "mfd/gen3.hpp"
 #include "mfd/pod_navigation.hpp"
 #include <cstdio>

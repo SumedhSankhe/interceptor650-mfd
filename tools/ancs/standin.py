@@ -8,7 +8,7 @@ official ANCS UUID, is unproven; see STANDIN.md. Run a probe first: `--scenario 
     python tools/ancs/standin.py LOG --name BOARD_NAME_SUBSTRING --scenario navigation_session
     python tools/ancs/standin.py LOG --address AA:BB:CC:DD:EE:FF --uuid-set test --scenario none
 
-Needs Python 3.13 with bleak 3.1.0 (brings the WinRT projections) as in docs/verification-ble.md.
+Needs Python 3.13 with bleak 3.1.0 (brings the WinRT projections) as in docs/verification/radio/ble.md.
 winrt and bleak are imported lazily, so the pure modules and the unit tests run without them.
 A pairing passkey, if the board uses one, is read from the environment variable named by
 --passkey-env (default ANCS_STANDIN_PASSKEY); it is never logged. Pairing is temporary and removed on exit.

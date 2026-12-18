@@ -51,11 +51,11 @@ Publish complete snapshots on material changes and approximately every second wh
 - Sequence 1 establishes the session. Subsequent complete snapshots may skip sequence numbers. The last accepted session ID cannot reopen on the next link, and a duplicate connection notification cannot reset ordering. Propose clarifying that the transport drops callbacks from prior link instances and the sender chooses a new ID after reconnect or sequence exhaustion. The decoder tracks the immediately previous session, leaving transport authentication and cross-link isolation to the authorized transport.
 - Distance uses the complete unsigned 32-bit range. The active snapshot expires at 3000 ms inclusive. Idle, rerouting, arrived and unavailable contain no guidance and remain visible until the next snapshot or disconnect.
 
-- A source that resends its whole state on a fixed cadence can open its link with every-state freshness (`NavFreshness::EveryState`); then every accepted state, not only active guidance, becomes stale 3000 ms after the last accepted snapshot. The `pod` bench image uses this for the Royal Enfield app, which resends about every 1.3 s; its frames are translated to v1 by `firmware/include/mfd/pod_navigation.hpp` (see the [pod record](../verification-tripper-pod.md)). The default stays active-only.
+- A source that resends its whole state on a fixed cadence can open its link with every-state freshness (`NavFreshness::EveryState`); then every accepted state, not only active guidance, becomes stale 3000 ms after the last accepted snapshot. The `pod` bench image uses this for the Royal Enfield app, which resends about every 1.3 s; its frames are translated to v1 by `firmware/include/mfd/pod_navigation.hpp` (see the [pod record](../verification/phone/tripper-pod.md)). The default stays active-only.
 
 The frame format and the published test vectors are unchanged. Maneuver values 10 to 19 (ADR-020, proposed) extend byte 2 within the same frame version. Firmware built before ADR-020 refuses any frame with byte 2 above 9, so a sender must not use values 10 to 19 with it.
 
-The simulator draws the roundabout counterclockwise for the initial US target (values 5 and 15). Value 14 (roundabout clockwise) is drawn as its mirror image. Direction is a renderer choice; the frame carries the value, and the community table ties 0A to 13 to clockwise and 31 to 3A to counter-clockwise (see the [pod record](../verification-tripper-pod.md)).
+The simulator draws the roundabout counterclockwise for the initial US target (values 5 and 15). Value 14 (roundabout clockwise) is drawn as its mirror image. Direction is a renderer choice; the frame carries the value, and the community table ties 0A to 13 to clockwise and 31 to 3A to counter-clockwise (see the [pod record](../verification/phone/tripper-pod.md)).
 Direction is a renderer choice. The frame retains the maneuver and optional
 exit number, and a future renderer preference can select clockwise circulation.
 
@@ -71,4 +71,4 @@ Active right turn, 400 m, session 1, sequence 1:
 Rerouting, same session, sequence 2:
 `01 02 00 00 01 00 00 00 02 00 00 00 00 00 00 00 00 00 00 00`
 
-Host validation includes both vectors, truncation, version and enum rejection, replay, field validity, reconnect, freshness, and explicit unavailable state. See the [Phase 1B V05 record](../verification-phase-1b.md).
+Host validation includes both vectors, truncation, version and enum rejection, replay, field validity, reconnect, freshness, and explicit unavailable state. See the [Phase 1B V05 record](../verification/phases/phase-1b.md).

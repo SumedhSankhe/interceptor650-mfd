@@ -4,7 +4,7 @@
 //
 // THE CHAIN, sensor to bike. Each step says whether it was MEASURED, INFERRED or CHOSEN.
 //
-//   1. Sensor axes (QMI8658, mfd/imu.hpp). MEASURED (docs/verification-imu.md, six-position run 2026-12): with the screen up
+//   1. Sensor axes (QMI8658, mfd/imu.hpp). MEASURED (docs/verification/board/imu.md, six-position run 2026-12): with the screen up
 //      the board reads az = -1.02 g, so +Z points out of the BACK of the board. The accelerometer reads +1 g along an axis
 //      that points up (specific force), which is the convention used here.
 //   2. Where +X and +Y point on the round board. INFERRED, not measured: the six-position log carries no marks. From the

@@ -21,7 +21,7 @@ Telemetry acquisition, navigation decoding, application state, rendering and log
 
 ## Data sources
 
-Read-only discovery on the target motorcycle reached the ECU on ISO 15765-4 CAN, 11-bit identifiers at 500 kbit/s, with one responder, `7E8` ([on-bike results](../docs/verification-vgate-bench.md#on-bike-pid-discovery-results-2026-12-02-utc)).
+Read-only discovery on the target motorcycle reached the ECU on ISO 15765-4 CAN, 11-bit identifiers at 500 kbit/s, with one responder, `7E8` ([on-bike results](../docs/verification/obd/vgate-bench.md#on-bike-pid-discovery-results-2026-12-02-utc)).
 
 | Metric | Request | Result on the target motorcycle |
 |---|---|---|
@@ -33,7 +33,7 @@ Read-only discovery on the target motorcycle reached the ECU on ISO 15765-4 CAN,
 | Coolant temperature | `0105` | Not supported by this ECU |
 | Other Mode 01 PIDs | per the ECU's bitmaps | Every advertised PID the firmware can decode is polled ([ADR-017](../docs/adr/README.md)); see [OBD acquisition](#obd-acquisition) |
 
-The adapter is a Vgate iCar Pro BLE 4.0, reached as a Bluetooth LE central. All requests are read-only: no ECU writes, no actuator commands and no clearing of trouble codes. How the readings compare with independent references is recorded in the [verification records](../docs/verification.md), not here.
+The adapter is a Vgate iCar Pro BLE 4.0, reached as a Bluetooth LE central. All requests are read-only: no ECU writes, no actuator commands and no clearing of trouble codes. How the readings compare with independent references is recorded in the [verification records](../docs/verification/README.md), not here.
 
 ## Portable modules
 
@@ -41,7 +41,7 @@ The adapter is a Vgate iCar Pro BLE 4.0, reached as a Bluetooth LE central. All 
 |---|---|
 | `telemetry.hpp`, `engine.hpp`, `display_format.hpp` | Readings with source, quality and freshness; the running, stopped or unknown engine state; value formatting |
 | `navigation.hpp` | The provider-independent v1 navigation frame: validation, session ordering and freshness ([protocol](../docs/protocol/navigation-ble.md)) |
-| `pod_navigation.hpp` | Translates the Royal Enfield app's Tripper pod frames into v1 navigation frames ([pod record](../docs/verification-tripper-pod.md), ADR-018) |
+| `pod_navigation.hpp` | Translates the Royal Enfield app's Tripper pod frames into v1 navigation frames ([pod record](../docs/verification/phone/tripper-pod.md), ADR-018) |
 | `application.hpp` | The single-owner reducer: owns telemetry, navigation and the OBD stores, publishes value snapshots and schedules recording work ([runtime contract](../docs/runtime.md)) |
 | `recording.hpp`, `record_format.hpp`, `settings.hpp` | Ride sessions, the versioned record format and persisted settings ([recording contract](../docs/protocol/ride-recording.md)), exercised on the host through the `host` storage adapters |
 | `obd*.hpp` | The OBD parser, acquisition state machine and stores ([OBD acquisition](#obd-acquisition)) |
@@ -49,11 +49,11 @@ The adapter is a Vgate iCar Pro BLE 4.0, reached as a Bluetooth LE central. All 
 | `gen3*.hpp` | Third-generation display logic ([Gen3 display logic](#gen3-display-logic)) |
 | `clock.hpp`, `cts.hpp` | UTC civil time, zone rules and rider clock text; Bluetooth Current Time Service decoding and the trust rule for phone time |
 | `health_log.hpp` | The board health log lines (reset reason; heap, chip temperature, card and link figures every 10 s): field order, units and missing-value handling ([target README](waveshare/README.md#board-health-log-151-logging-only)) |
-| `ble_adv_gate.h` | When the phone-side advertiser may run beside the adapter link on the one Bluetooth host ([record](../docs/verification-adv-gate.md)) |
+| `ble_adv_gate.h` | When the phone-side advertiser may run beside the adapter link on the one Bluetooth host ([record](../docs/verification/radio/adv-gate.md)) |
 | `uds_scan.hpp`, `uds_session.hpp` | The read-only identifier scanner used by the separate `scanner` image ([design note](../docs/research/did-scanner.md)) |
-| `imu.hpp`, `imu_log.hpp` | QMI8658 motion sensor, first slice (#150): register driver over an abstract bus, raw decoding, unit conversion, missing/stale monitor, mock provider; the compact raw record format, its encoder and the sample ring. Built into an image only with `MFD_IMU` / `MFD_IMU_LOG`, never in `live` ([record](../docs/verification-imu.md)); decoder: `tools/imu/decode_imu_log.py` |
+| `imu.hpp`, `imu_log.hpp` | QMI8658 motion sensor, first slice (#150): register driver over an abstract bus, raw decoding, unit conversion, missing/stale monitor, mock provider; the compact raw record format, its encoder and the sample ring. Built into an image only with `MFD_IMU` / `MFD_IMU_LOG`, never in `live` ([record](../docs/verification/board/imu.md)); decoder: `tools/imu/decode_imu_log.py` |
 
-See also the [system architecture](../docs/architecture.md), [requirements](../docs/requirements.md) and [verification plan](../docs/verification.md).
+See also the [system architecture](../docs/architecture.md), [requirements](../docs/requirements.md) and [verification plan](../docs/verification/README.md).
 
 ## Host tests
 
@@ -68,7 +68,7 @@ All-PID acquisition adds two portable stores next to the four-slot `Telemetry`, 
 - `include/mfd/obd_parameters.hpp`: every Mode 01 PID the firmware can request and decode (`param_defs`), one store entry per PID with raw bytes, decoded fields with units, quality, link and acquisition time, the per-tier staleness rule (3 x the poll interval, 3 s floor) and the compact log text. A PID is polled only when a bitmap read on the current link advertises it. Bitfield and enumerated PIDs (`0101`, `0103`, `0112`, `011C`) keep raw bytes and expose reserved values as unknown.
 - `include/mfd/obd_dtc.hpp`: the read-only trouble-code services 03 (stored), 07 (pending) and 0A (permanent): J2012 code decoding, ISO-TP reassembly of multi-frame replies per responder with sequence and length checks, a bounded per-mode store (32 codes, overflow counted) and the status set `ok`, `none`, `no_data`, `error`, `timeout`, `not_read`. Mode 04 (clear), Mode 02 and `0902` are never requested.
 - `include/mfd/obd_mode09.hpp` (#127): the read-only Mode 09 reads `0900` (supported), `0904` (calibration ID) and `0906` (CVN), once per boot after the Mode 01 discovery and only if `0900` advertises them. ISO-TP reassembly as for the trouble codes; the raw bytes of every reply are kept and logged (`OBD mode09 ...`) because the ECU's Mode 09 format had not been captured. `0902` (VIN) and every other Mode 09 PID are never requested.
-- Poll schedule in `obd_acquisition.hpp`: priority group (`010C`, `015C`, `010F`, `ATRV`) every 1 s and always served first; medium PIDs every 3 s (owner, 2026-12-02), which since #127 include the short-term trims `0106` and `0108` and the fuel system status `0103`; slow PIDs (long-term trims `0107` and `0109`) every 10 s; once-per-link PIDs and code reads then every 60 s. Every interval is a field of `AcquisitionConfig`. `live` sets the fast profile (`obd::fast_profile`, option `MFD_OBD_FAST_PROFILE`, #127): the medium group every 1 s, with MAP, throttle and `0103` served first when the adapter is saturated; measured rates in [docs/verification-fast-profile.md](../docs/verification-fast-profile.md).
+- Poll schedule in `obd_acquisition.hpp`: priority group (`010C`, `015C`, `010F`, `ATRV`) every 1 s and always served first; medium PIDs every 3 s (owner, 2026-12-02), which since #127 include the short-term trims `0106` and `0108` and the fuel system status `0103`; slow PIDs (long-term trims `0107` and `0109`) every 10 s; once-per-link PIDs and code reads then every 60 s. Every interval is a field of `AcquisitionConfig`. `live` sets the fast profile (`obd::fast_profile`, option `MFD_OBD_FAST_PROFILE`, #127): the medium group every 1 s, with MAP, throttle and `0103` served first when the adapter is saturated; measured rates in [docs/verification/obd/fast-profile.md](../docs/verification/obd/fast-profile.md).
 
 From the repository root, on a machine with g++:
 
@@ -99,7 +99,7 @@ Portable logic for the third-generation display ([design record](../docs/researc
 - `include/mfd/gen3_navigator.hpp`: the mode cycle on vertical swipes (Telemetry, Speed and RPM, Hybrid, Navigation, and Codes while codes exist), the 5 s telemetry page rotation with no holds, and horizontal paging with its pause. The header comment states every rule.
 - `include/mfd/gen3.hpp`: the single "no engine data" state, ride time, the RPM arc segments and the charge needle driven by averaged battery voltage; `GuidanceHold`, the greyed grace that keeps the last instruction through a short phone drop; and `CruiseGate`, which decides when the road-ahead cruise view gives way to the turn arrow. Values the record marks as placeholders are configuration fields.
 - `include/mfd/gen3_text.hpp`: every string the gen3 screens can draw, from which `tools/fonts/gen3_fonts.py` generates the fonts with exactly the glyphs needed. After editing a string, rerun that script and `tools/fonts/test_gen3_fonts.py`.
-- `include/mfd/gen3_retained.hpp` and `include/mfd/gen3_speed_update.hpp`: the retained-scene bookkeeping that lets the face change objects in place and invalidate only what differs ([record](../docs/verification-speedrpm-redraw.md)).
+- `include/mfd/gen3_retained.hpp` and `include/mfd/gen3_speed_update.hpp`: the retained-scene bookkeeping that lets the face change objects in place and invalidate only what differs ([record](../docs/verification/display/speedrpm-redraw.md)).
 - Tests: `test/gen3_test.cpp`, `test/gen3_retained_test.cpp`, `test/gen3_speed_update_test.cpp` and three independently written black-box suites (`test/gen3_independent_test.cpp`, `test/gen3_face_independent_test.cpp`, `test/gen3_nav_independent_test.cpp`), all run by the host workflow. The LVGL drawing itself has no host test.
 
 ## OBD replay

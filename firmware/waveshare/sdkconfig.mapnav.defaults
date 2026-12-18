@@ -2,7 +2,7 @@
 # sdkconfig.maintenance.defaults, which `live` already applies to every boot. Nothing starts Wi-Fi outside the maintenance
 # boot yet; this layer only fixes the build-time settings the later code will run on.
 #
-# Inherited, not repeated here (sdkconfig.maintenance.defaults, measured for `live`, docs/verification-wifi-maintenance.md):
+# Inherited, not repeated here (sdkconfig.maintenance.defaults, measured for `live`, docs/verification/radio/wifi-maintenance.md):
 # ESP_WIFI_IRAM_OPT, ESP_WIFI_RX_IRAM_OPT and ESP_PHY_IRAM_OPT off; 6 static and 16 dynamic Wi-Fi RX buffers, 16 dynamic TX
 # buffers, RX block-ack window 6; Wi-Fi and lwIP buffers and Wi-Fi .bss in PSRAM; Wi-Fi NVS store off; SoftAP on; WPA2 only;
 # 11,680-byte TCP window; 6 sockets. The v2 prototype's untrimmed set (10 static / 64 dynamic RX buffers, BA window 16)

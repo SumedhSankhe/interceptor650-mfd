@@ -1,4 +1,4 @@
-"""Summarize one draw-buffer qualification capture (#34, docs/verification-draw-buffers.md).
+"""Summarize one draw-buffer qualification capture (#34, docs/verification/display/draw-buffers.md).
 
 Reads a private serial capture from an endurance image built with any of the draw-buffer
 options, MFD_RESOURCE_MONITOR, MFD_NVS_STRESS or MFD_FLUSH_TRACE, and prints one JSON object

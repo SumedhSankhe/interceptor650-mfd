@@ -103,7 +103,7 @@ void test_shared_vectors() {
 }
 
 // Payloads measured on the motorcycle (tools/obd/reconstructed-64.tsv), decoded values as in
-// docs/verification-vgate-bench.md. Each also goes through the reply grader and the store.
+// docs/verification/obd/vgate-bench.md. Each also goes through the reply grader and the store.
 void test_measured_payloads() {
     struct Row { const char *cmd; double value[3]; const char *unit; };  // key-on, idle-1, idle-2
     const Row rows[] = {{"010C", {0, 1622, 1648.25}, "rpm"}, {"015C", {17, 19, 28}, "degC"}, {"010F", {18, 18, 18}, "degC"},

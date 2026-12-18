@@ -16,7 +16,7 @@ The bounded ANCS desk study is in [native-google-maps-ios/](native-google-maps-i
 
 ## 2026-12-02 physical ANCS result
 
-The bench run in the [ANCS record](../verification-ancs.md) settled the central unknown on iOS 26.6.1: Google Maps posts no turn-by-turn guidance to ordinary notifications, so ANCS cannot carry it. The owner described the target as Beeline-style: turn-by-turn from the phone, no projection, iPhone or Android. That points to a companion app on the existing 20-byte contract; the provider choice (Google Navigation SDK, MapKit, MapLibre/Valhalla) is open, and Android notification access is untested.
+The bench run in the [ANCS record](../verification/phone/ancs.md) settled the central unknown on iOS 26.6.1: Google Maps posts no turn-by-turn guidance to ordinary notifications, so ANCS cannot carry it. The owner described the target as Beeline-style: turn-by-turn from the phone, no projection, iPhone or Android. That points to a companion app on the existing 20-byte contract; the provider choice (Google Navigation SDK, MapKit, MapLibre/Valhalla) is open, and Android notification access is untested.
 
 ## Findings and decision (2026-11-26 baseline; priority superseded above)
 

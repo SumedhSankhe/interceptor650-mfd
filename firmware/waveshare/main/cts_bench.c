@@ -1434,7 +1434,7 @@ static esp_err_t command(char *line) {
         return coredump_test_command(line, argument);
 #endif
 #ifdef MFD_THERMAL_TEST
-    // Thermal derate bench hook (board_health.cpp, docs/verification-thermal-derate.md): `thermal sim <C>`, `thermal sim off`,
+    // Thermal derate bench hook (board_health.cpp, docs/verification/board/thermal-derate.md): `thermal sim <C>`, `thermal sim off`,
     // `thermal status`. Only in the live-thermal-test image.
     if (!strcmp(line, "thermal")) {
         extern int mfd_thermal_command(const char *argument);

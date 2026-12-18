@@ -11,4 +11,4 @@ Owner-supplied photographs of the delivered Waveshare ESP32-S3-Touch-AMOLED-1.43
 
 The label transcription and pin constraints are in [hardware](../../../hardware/README.md#pin-headers). These photographs show no microphone, speaker connector, amplifier or audio codec.
 
-They do not document the AMOLED panel running the dashboard, the printed PCB revision (not visible on this side) or any electrical measurement. See the [capability matrix](../../verification.md#current-waveshare-capability-matrix) and the [physical verification record](../../verification-physical-mfd.md).
+They do not document the AMOLED panel running the dashboard, the printed PCB revision (not visible on this side) or any electrical measurement. See the [capability matrix](../../verification/README.md#current-waveshare-capability-matrix) and the [physical verification record](../../verification/display/physical-mfd.md).

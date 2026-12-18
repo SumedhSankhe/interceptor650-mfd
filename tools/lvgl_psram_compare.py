@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare a baseline and a candidate 'lvp' capture against the criteria LP0-LP4 of docs/verification-lvgl-psram.md.
+"""Compare a baseline and a candidate 'lvp' capture against the criteria LP0-LP4 of docs/verification/display/lvgl-psram.md.
 
 Usage: lvgl_psram_compare.py <base.log> <candidate.log>
 Heap lines are assigned to the mode/page of the latest refresh line. Steady free heap = median of the 1 Hz samples

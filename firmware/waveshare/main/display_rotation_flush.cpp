@@ -7,7 +7,7 @@
 #include "freertos/task.h"
 #include <cstdio>
 #include <cstring>
-#define MFD_ROTATE_ATTR IRAM_ATTR // the rotation loop runs from internal RAM (about 2 KB; see docs/verification-display-rotation.md)
+#define MFD_ROTATE_ATTR IRAM_ATTR // the rotation loop runs from internal RAM (about 2 KB; see docs/verification/display/display-rotation.md)
 #include "mfd/display_rotation.hpp"
 #include <cstring>
 

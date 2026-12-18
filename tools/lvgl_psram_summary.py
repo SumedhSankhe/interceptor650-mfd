@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Summarise 'lvp' log lines (firmware MFD_HEAP_REFRESH_LOG, docs/verification-lvgl-psram.md) per gen3 mode and page.
+"""Summarise 'lvp' log lines (firmware MFD_HEAP_REFRESH_LOG, docs/verification/display/lvgl-psram.md) per gen3 mode and page.
 
 Usage: lvgl_psram_summary.py <log>... [--csv out.csv]
 Each heap line is tagged with the mode and page of the most recent refresh line before it. The heap minima are the

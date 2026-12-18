@@ -2,7 +2,7 @@
 
 Every `firmware/waveshare` image is built through one entry point, in one pinned container, and each build
 writes a manifest (#48). The verification results are in the
-[reproducible-build record](../../docs/verification-reproducible-builds.md).
+[reproducible-build record](../../docs/verification/build/reproducible-builds.md).
 
 ## Build
 
@@ -134,7 +134,7 @@ Rebuilds are **not** byte-identical:
   which the manifest hashes but does not mask.
 The owner decided on 2026-12-02 to keep the timestamps: `CONFIG_APP_REPRODUCIBLE_BUILD` stays off, although
 two clean builds with it were byte-identical. Compare rebuilds by `sha256_excluding_build_time`. The
-[record](../../docs/verification-reproducible-builds.md) has the measurements.
+[record](../../docs/verification/build/reproducible-builds.md) has the measurements.
 
 ## App version
 

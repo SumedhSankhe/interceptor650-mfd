@@ -674,7 +674,7 @@ int main() {
         shot("telemetry-riding-light-on", light_on(t0 + 15000), t0 + 15000);
         // Tuning: the fuel system loop text beside the lamp when the lamp is off (and above it when the lamp is on). 21, 44
         // and 65 are the bike's own values; their texts are INFERRED meanings (mfd/bike_status.hpp,
-        // docs/verification-ride-2026-12-12.md); 20 stays undefined with its raw byte; 08 and 10 are the J1979 faults.
+        // docs/verification/rides/ride-2026-12-12.md); 20 stays undefined with its raw byte; 08 and 10 are the J1979 faults.
         {
             const std::uint64_t tt = t0 + 20000;
             for (const std::uint8_t raw : {0x21, 0x44, 0x65, 0x20, 0x02, 0x00, 0x01, 0x04}) {

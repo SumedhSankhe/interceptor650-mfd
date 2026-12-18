@@ -1,6 +1,6 @@
 // Tests for mfd/imu_digest.hpp (ADR-019, option d1): the 10 s text digest of the IMU sidecar. Field order and units, "-" for
 // values that cannot be computed, the measured set rate from sensor timestamps, missed and repeated sets, lost samples,
-// 24-bit timestamp wrap, truncation safety and the line width recorded in docs/verification-adr019-2026-12-07.md.
+// 24-bit timestamp wrap, truncation safety and the line width recorded in docs/verification/rides/adr019-2026-12-07.md.
 #include "mfd/imu_digest.hpp"
 #include <cassert>
 #include <cstdio>

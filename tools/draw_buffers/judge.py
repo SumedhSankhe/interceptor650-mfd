@@ -1,4 +1,4 @@
-"""Judge draw-buffer candidates against the pre-registered criteria (docs/verification-draw-buffers.md).
+"""Judge draw-buffer candidates against the pre-registered criteria (docs/verification/display/draw-buffers.md).
 
 Reads private captures named after tools/draw_buffers/matrix.py images from one session directory:
     NAME-T.log, NAME-T-boot1.log ... (timing run and boot-only captures), NAME-X.log (instrumentation

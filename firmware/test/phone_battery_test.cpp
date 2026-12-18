@@ -1,5 +1,5 @@
 // Host tests for the portable phone battery parts (mfd/phone_battery.h): the Battery Level decoding and the log line.
-// The single byte 0x1c (28 %) is the value read from the iPhone on 2026-12-12 (docs/verification-phone-battery.md);
+// The single byte 0x1c (28 %) is the value read from the iPhone on 2026-12-12 (docs/verification/phone/phone-battery.md);
 // the other values are synthetic.
 #include "mfd/phone_battery.h"
 #include <cassert>

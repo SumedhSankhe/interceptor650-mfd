@@ -1,4 +1,4 @@
-// Phone battery logging (owner decision 2026-12-12; docs/verification-phone-battery.md). Built only with
+// Phone battery logging (owner decision 2026-12-12; docs/verification/phone/phone-battery.md). Built only with
 // -DMFD_PHONE_BATTERY=ON.
 //
 // The iPhone serves a Battery Service to the accessory (ADG R32 Update 1, 57.12.4). The read-only probe of 2026-12-12

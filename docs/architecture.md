@@ -1,6 +1,6 @@
 # System architecture
 
-Proposed modular design. [Requirements](requirements.md), [decision log](adr/README.md), [verification](verification.md).
+Proposed modular design. [Requirements](requirements.md), [decision log](adr/README.md), [verification](verification/README.md).
 
 ## Physical and electrical boundaries
 
@@ -82,7 +82,7 @@ for append. A new boot allocates a different session ID while retained files
 are present. The v1 recording contains no location or proprietary provider
 content. Future GPS logging remains opt-in and limited to permitted data.
 See the [ride recording format and lifecycle](protocol/ride-recording.md)
-and [storage test plan](verification.md).
+and [storage test plan](verification/README.md).
 
 ## Phase 2A stationary prototype (ADR-012)
 

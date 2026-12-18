@@ -1,7 +1,7 @@
 # Combined-radio diagnostic image (MFD_COEX_BENCH), layered after sdkconfig.defaults and
 # sdkconfig.ble.defaults. One NimBLE host with two links (central toward the adapter stand-in,
 # peripheral toward the phone stand-in) plus a Wi-Fi station. Diagnostic only; the interactive image
-# keeps sdkconfig.defaults. See docs/verification-virtual-coex.md.
+# keeps sdkconfig.defaults. See docs/verification/radio/virtual-coex.md.
 CONFIG_BT_NIMBLE_ROLE_CENTRAL=y
 CONFIG_BT_NIMBLE_ROLE_PERIPHERAL=y
 CONFIG_BT_NIMBLE_GATT_CLIENT=y

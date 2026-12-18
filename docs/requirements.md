@@ -1,6 +1,6 @@
 # Requirements and acceptance criteria
 
-Status: proposed Phase 0 baseline, 2026-11-26. Stable IDs and priorities originate in [scope](scope.md). Tests reference [verification](verification.md). P0 core, P1 next major capability, P2 enhancement, P3 exploratory. Unverified sources must not be replaced by fabricated values. Dependencies are gates, not promises.
+Status: proposed Phase 0 baseline, 2026-11-26. Stable IDs and priorities originate in [scope](scope.md). Tests reference [verification](verification/README.md). P0 core, P1 next major capability, P2 enhancement, P3 exploratory. Unverified sources must not be replaced by fabricated values. Dependencies are gates, not promises.
 
 | ID | P | Acceptance criterion | Verification / gate |
 |---|---|---|---|

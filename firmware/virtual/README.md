@@ -1,7 +1,7 @@
 # Virtual ESP32-S3 targets
 
 Emulator tooling for [#33](https://github.com/SumedhSankhe/interceptor650-mfd/issues/33). Results and
-fidelity limits are in [docs/verification-virtual.md](../../docs/verification-virtual.md). Virtual results
+fidelity limits are in [docs/verification/build/virtual.md](../../docs/verification/build/virtual.md). Virtual results
 are never physical qualification. Never flash a probe image or an `MFD_VIRTUAL_PANEL` image to the board.
 
 Everything runs in the `espressif/idf` v5.5.6 container, pinned by digest
@@ -77,7 +77,7 @@ Durations are wall-clock seconds. On the 2026-11-30 host, esp-emu ran near real 
 
 ## Combined BLE and Wi-Fi experiments
 
-Tooling for the [combined-radio record](../../docs/verification-virtual-coex.md). It uses the same
+Tooling for the [combined-radio record](../../docs/verification/radio/virtual-coex.md). It uses the same
 pinned container, esp-emu 1.3.0 and Bumble 0.0.236 environment as above. Every run gets its own new
 evidence directory, and a run never overwrites one.
 

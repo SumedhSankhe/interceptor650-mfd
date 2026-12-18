@@ -1,4 +1,4 @@
-"""Summarise parallel-links board logs (docs/verification-parallel-links.md).
+"""Summarise parallel-links board logs (docs/verification/radio/parallel-links.md).
 
   python tools/links_summary.py <log>...
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Combined-radio experiment matrix (docs/verification-virtual-coex.md). Runs named experiments
+# Combined-radio experiment matrix (docs/verification/radio/virtual-coex.md). Runs named experiments
 # sequentially through coex_run.sh, one fresh emulator boot and one new evidence directory each.
 #
 #   ESP_EMU_DIR=... BUMBLE_VENV=... firmware/virtual/coex_matrix.sh <build-dir> <evidence-root> <tag> [names...]

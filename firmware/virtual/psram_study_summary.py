@@ -4,7 +4,7 @@
 
 Prints one Markdown row per configuration: draw-buffer allocation, flush sources, driver staging,
 DMA-capable heap at the end, endurance heap range and median LVGL refresh per face. Refresh times
-come from the emulator and are not timing-faithful (docs/verification-virtual.md).
+come from the emulator and are not timing-faithful (docs/verification/build/virtual.md).
 """
 import re
 import statistics

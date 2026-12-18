@@ -6,9 +6,9 @@ Last updated: 2026-12-05 (Pacific time; diagnostic adapter, cable and socket sta
 
 | Item | Qty | Price USD | Procurement / qualification |
 |---|---:|---:|---|
-| Waveshare ESP32-S3 1.43-inch AMOLED | 1 | 33.51 | Received. USB, 16 MiB flash, 8 MiB PSRAM and clock display verified. PCB revision pending ([bench record](../docs/verification-waveshare-usb.md), #3) |
+| Waveshare ESP32-S3 1.43-inch AMOLED | 1 | 33.51 | Received. USB, 16 MiB flash, 8 MiB PSRAM and clock display verified. PCB revision pending ([bench record](../docs/verification/display/waveshare-usb.md), #3) |
 | AMHTDOL RE six-pin to OBD-II passive adapter | 1 | 19.88 | Received. Continuity mapped off-bike; in use on the motorcycle it carries the diagnostic link. The socket pinout was not metered: the owner accepted the cable without it (#2, closed 2026-12-02). See [Diagnostic interface](#diagnostic-interface) |
-| Vgate iCar Pro Bluetooth 4.0 (seller Vgatemall) | 1 | 34.99 | Received. BLE 4.0 variant, GATT layout identified on a bench supply; read-only discovery reached the ECU through it on the motorcycle ([Vgate bench record](../docs/verification-vgate-bench.md), #2, #15). Adapter sleep is untested |
+| Vgate iCar Pro Bluetooth 4.0 (seller Vgatemall) | 1 | 34.99 | Received. BLE 4.0 variant, GATT layout identified on a bench supply; read-only discovery reached the ECU through it on the motorcycle ([Vgate bench record](../docs/verification/obd/vgate-bench.md), #2, #15). Adapter sleep is untested |
 | Three-port motorcycle USB charger, advertised 78 W, dual PD3.0 USB-C and QC3.0 USB-A | 1 | 15.98 | In cart. Proposed 2026-12-01: optional phone charging only, on its own fused branch, not the display supply ([harness](power-harness.md#3-what-the-owner-already-has-and-what-can-be-reused)). Exact manufacturer/SKU, auto-on, protection and shared-load behavior unverified |
 | Xilaghy right-angle USB-C flat FPC ribbon extension, male to female | 1 | 12.99 | In cart. Proposed 2026-12-01: remove. Not needed with header power ([harness](power-harness.md)) |
 | Existing two-pin RE-compatible connector | 1 | — | Owned; owner reports physical fit with detached yellow Tripper connector. Proposed as harness Joint A, subject to inspection A3: bike-mating half, both cavities with crimped wires, latch holds. Not photographed. Polarity by measurement A1/A2 ([harness](power-harness.md#5-ambiguities-and-the-measurement-that-resolves-each)) |
@@ -40,11 +40,11 @@ The original housing has a rear cable exit; the display's USB-C faces sideways. 
 
 Owner trial fit, 2026-12-03 (no caliper readings; [bench record](power-harness.md#10-bench-record)): the board seats and runs in the housing on header power. There is no room for vertical pins at J1, so the harness plug is now right-angle. The overhang of a fitted microSD card conflicts with the housing, so a card cannot stay in the closed unit. Options under discussion are a relief pocket in a (preferably spare) housing, a flex extender or remote socket on the header SD lines, or internal-flash logging (#56). Trimming the card itself was set aside: it risks the die and moisture ingress.
 
-[Waveshare board documentation](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.43). The delivered board has the RTC ([RTC record](../docs/verification-rtc.md)) and a working microSD slot, which the `live` image uses in SPI mode for its development ride log ([target README](../firmware/waveshare/README.md#sd-card-ride-log-development)). The printed PCB revision is still unconfirmed; per-peripheral status is in the [capability matrix](../docs/verification.md#current-waveshare-capability-matrix).
+[Waveshare board documentation](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.43). The delivered board has the RTC ([RTC record](../docs/verification/board/rtc.md)) and a working microSD slot, which the `live` image uses in SPI mode for its development ride log ([target README](../firmware/waveshare/README.md#sd-card-ride-log-development)). The printed PCB revision is still unconfirmed; per-peripheral status is in the [capability matrix](../docs/verification/README.md#current-waveshare-capability-matrix).
 
 ## Onboard peripherals and exposed connectors
 
-Component inventory for the delivered ESP32-S3-Touch-AMOLED-1.43, compiled 2026-11-30. Sources: the [Waveshare guide](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.43) interface table and its [FAQ](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.43/FAQ) (both read 2026-11-30, no version shown), schematic V1.2 as cited in the [RTC record](../docs/verification-rtc.md#hardware-findings), and project source. Pin assignments are vendor documentation until a row of the [capability matrix](../docs/verification.md#current-waveshare-capability-matrix) verifies them; status lives only there. The printed PCB revision is obscured, so confirm it before relying on any pin.
+Component inventory for the delivered ESP32-S3-Touch-AMOLED-1.43, compiled 2026-11-30. Sources: the [Waveshare guide](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.43) interface table and its [FAQ](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.43/FAQ) (both read 2026-11-30, no version shown), schematic V1.2 as cited in the [RTC record](../docs/verification/board/rtc.md#hardware-findings), and project source. Pin assignments are vendor documentation until a row of the [capability matrix](../docs/verification/README.md#current-waveshare-capability-matrix) verifies them; status lives only there. The printed PCB revision is obscured, so confirm it before relying on any pin.
 
 | Item | Bus, address or pins | Source |
 |---|---|---|
@@ -94,7 +94,7 @@ Constraints from the guide and datasheet, not from bench tests:
 
 ## Real-time clock
 
-Schematic V1.2 (vendor commit 39154b6) shows a PCF85063ATL RTC with a 32.768 kHz crystal (Y1, 2.0 × 1.2 mm) and 22 pF capacitors on OSCI/OSCO. It shares I²C (GPIO47 SDA, GPIO48 SCL) with touch and the IMU; its interrupt is GPIO15. The 3V3 rail feeds RTC VDD through Schottky D1 (B5819WS) with 1 µF (C5) on VDD. Two-pin J2 ("RTC") feeds VDD through D4, and 3V3 also feeds J2 pin 1 through D3 and 4.7 kΩ (R32), which is a charging path into any cell fitted there. Waveshare's FAQ gives an SH1.0 connector and a 1.5–3.3 V RTC battery range, but no cell type. The charge path suggests a rechargeable cell; a primary lithium cell would receive current from 3V3. No cell is fitted, selected or approved. Do not buy or connect one without owner approval. Measured behavior is in the [RTC record](../docs/verification-rtc.md); capability status is in the [matrix](../docs/verification.md#current-waveshare-capability-matrix).
+Schematic V1.2 (vendor commit 39154b6) shows a PCF85063ATL RTC with a 32.768 kHz crystal (Y1, 2.0 × 1.2 mm) and 22 pF capacitors on OSCI/OSCO. It shares I²C (GPIO47 SDA, GPIO48 SCL) with touch and the IMU; its interrupt is GPIO15. The 3V3 rail feeds RTC VDD through Schottky D1 (B5819WS) with 1 µF (C5) on VDD. Two-pin J2 ("RTC") feeds VDD through D4, and 3V3 also feeds J2 pin 1 through D3 and 4.7 kΩ (R32), which is a charging path into any cell fitted there. Waveshare's FAQ gives an SH1.0 connector and a 1.5–3.3 V RTC battery range, but no cell type. The charge path suggests a rechargeable cell; a primary lithium cell would receive current from 3V3. No cell is fitted, selected or approved. Do not buy or connect one without owner approval. Measured behavior is in the [RTC record](../docs/verification/board/rtc.md); capability status is in the [matrix](../docs/verification/README.md#current-waveshare-capability-matrix).
 
 ### RTC backup options (research 2026-11-30, nothing selected)
 
@@ -197,7 +197,7 @@ The motorcycle has a six-position capped diagnostic socket with five wires. The 
 - **Cable.** Passive continuity was mapped off-bike: OBD pins 4+5, 6, 7, 14 and 16 reach five of its six terminals, and one terminal is unwired.
 - **On the motorcycle.** Read-only discovery reached the ECU on ISO 15765-4 CAN, 11-bit identifiers at 500 kbit/s, with one responder (`7E8`). The socket pinout works in use but was not metered; the owner accepted the parts without socket metering (#2). A custom wired CAN link would need its own electrical qualification.
 
-Records: the [Vgate bench record](../docs/verification-vgate-bench.md), ADR-012, ADR-016 and ADR-017 in the [decision log](../docs/adr/README.md), and #15. A USB power bank is temporary stationary test equipment, not a permanent backup battery.
+Records: the [Vgate bench record](../docs/verification/obd/vgate-bench.md), ADR-012, ADR-016 and ADR-017 in the [decision log](../docs/adr/README.md), and #15. A USB power bank is temporary stationary test equipment, not a permanent backup battery.
 
 ## Deferred items and qualification
 

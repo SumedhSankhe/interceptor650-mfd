@@ -23,7 +23,7 @@ CONFIG_LV_ATTRIBUTE_FAST_MEM_USE_IRAM=y
 CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
 CONFIG_ESP_MAIN_TASK_STACK_SIZE=12288
 
-# ---- LVGL trimming and fonts (owner decisions, 2026-12-13; docs/verification-image-cleanup.md) -------------------------------------
+# ---- LVGL trimming and fonts (owner decisions, 2026-12-13; docs/verification/display/image-cleanup.md) -------------------------------------
 # Every screen draws Liberation Sans Bold (tools/fonts/gen3_fonts.py) or the Orbitron Speed and RPM digits: no stock
 # Montserrat font is in the image. The Kconfig choice LV_FONT_DEFAULT always selects one Montserrat font (it is 14 in
 # this sdkconfig), so the default font and that selection are overridden for the whole build in the root CMakeLists.txt
@@ -68,7 +68,7 @@ CONFIG_LV_USE_THEME_MONO=n
 # LVGL's examples reference every widget; they must be off for the widget removal to link.
 CONFIG_LV_BUILD_EXAMPLES=n
 
-# ---- Platform size (measured safe set, docs/verification-image-cleanup.md) ------------------------------------------------------
+# ---- Platform size (measured safe set, docs/verification/display/image-cleanup.md) ------------------------------------------------------
 # Assertions stay on and print nothing but the failing location (the message text and the expression are not stored).
 CONFIG_COMPILER_OPTIMIZATION_ASSERTIONS_SILENT=y
 # No IPv6: the maintenance access point serves IPv4 only.

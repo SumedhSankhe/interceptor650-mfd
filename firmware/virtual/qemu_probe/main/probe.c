@@ -466,7 +466,7 @@ static void probe_i2c(void)
 
 #if CONFIG_BT_ENABLED
 // ---- 7. radios: how far each stack gets; with esp-emu, association, DHCP and one TCP echo ----
-// Peer values are emulator defaults (docs/verification-virtual.md), never real networks.
+// Peer values are emulator defaults (docs/verification/build/virtual.md), never real networks.
 #define PROBE_STA_SSID "myssid"
 #define PROBE_STA_PASS "mypassword"
 #define PROBE_ECHO_PORT 7777

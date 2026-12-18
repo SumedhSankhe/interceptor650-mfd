@@ -2,7 +2,7 @@
 
 > **Review status (2026-11-30):** preserved as written. The [independent review](independent-review.md) checked the pinned ESP-IDF v5.5.6 (commit `880a203a`): the Kconfig dependency in §1 holds (row 3); the example memory-safety defects in finding 2 are fixed at v5.5.6 while the pairing, IRK, re-pairing, Service Changed and reassembly issues remain, and the examples auto-reject incoming calls (rows 3b, 3c); the Bluedroid `coex/gattc_gatts_coex` example lists ESP32-S3 with simultaneous roles as an API demo (row 7). The reviewer disagrees with the keepalive and PreExisting policies; see the [README](README.md#disagreements-and-open-positions).
 
-Scope and date: desk research on 2026-11-30 for issue #7 (with #15 and #3 as context). It asks whether the Waveshare ESP32-S3-Touch-AMOLED-1.43 firmware (ESP-IDF 5.5.6 per `firmware/waveshare/dependencies.lock`, LVGL 8.3.11, single-owner `mfd::Application` reducer) can host an Apple Notification Center Service (ANCS) acquisition path next to the planned Vgate ECU central link. No hardware, phone or firmware build was used. Nothing here shows that Google Maps publishes usable guidance over ANCS; that is another domain. The in-progress independent BLE qualification on another branch is not used as evidence. No BLE measurement exists on main (`docs/verification-wifi.md`).
+Scope and date: desk research on 2026-11-30 for issue #7 (with #15 and #3 as context). It asks whether the Waveshare ESP32-S3-Touch-AMOLED-1.43 firmware (ESP-IDF 5.5.6 per `firmware/waveshare/dependencies.lock`, LVGL 8.3.11, single-owner `mfd::Application` reducer) can host an Apple Notification Center Service (ANCS) acquisition path next to the planned Vgate ECU central link. No hardware, phone or firmware build was used. Nothing here shows that Google Maps publishes usable guidance over ANCS; that is another domain. The in-progress independent BLE qualification on another branch is not used as evidence. No BLE measurement exists on main (`docs/verification/radio/wifi.md`).
 
 Evidence classes: OFFICIAL, SOURCE, REPRODUCED, REPORTED, INFERRED, UNKNOWN (per the shared brief). Caveat for every SOURCE tag below: I read code and Kconfig through a fetch tool that summarizes pages with a small model, not by cloning the repositories. Treat each as "source read, verify with a local checkout or `idf.py menuconfig`" before an implementation decision.
 
@@ -70,7 +70,7 @@ Wi-Fi: the ordinary firmware has Wi-Fi off, and the Wi-Fi bench build explicitly
 
 ## 4. Memory
 
-Board facts (measured, `docs/verification-physical-mfd.md`, `docs/verification-wifi.md`): dashboard running, internal free heap about 74–92 KB, lifetime low-water 46–48 KB, smallest largest-internal-block 31,744 B, PSRAM free about 7.4 MB. Wi-Fi initialization on the diagnostic image took 47,016 B of internal heap, and the diagnostic had to halve both LVGL DMA draw buffers (116 to 58 rows; 108,112 to 54,056 B each) because earlier builds hit an assertion at the second internal DMA allocation. Largest internal block did not recover after Wi-Fi stopped (37,888 B versus 73,728 B). These numbers are measured on that board; the BLE equivalents do not exist.
+Board facts (measured, `docs/verification/display/physical-mfd.md`, `docs/verification/radio/wifi.md`): dashboard running, internal free heap about 74–92 KB, lifetime low-water 46–48 KB, smallest largest-internal-block 31,744 B, PSRAM free about 7.4 MB. Wi-Fi initialization on the diagnostic image took 47,016 B of internal heap, and the diagnostic had to halve both LVGL DMA draw buffers (116 to 58 rows; 108,112 to 54,056 B each) because earlier builds hit an assertion at the second internal DMA allocation. Largest internal block did not recover after Wi-Fi stopped (37,888 B versus 73,728 B). These numbers are measured on that board; the BLE equivalents do not exist.
 
 What the sources give:
 
@@ -95,7 +95,7 @@ Mitigation options, in order of invasiveness [INFERRED]:
 1. Right-size: `MAX_CONNECTIONS = 2`, `BT_CTRL_BLE_MAX_ACT = 4`, drop periodic/extended features, reduce msys pools only with soak testing (a forum report says reducing blocks until the application stopped working).
 2. Place the NimBLE host in PSRAM (`BT_NIMBLE_MEM_ALLOC_MODE_EXTERNAL`). Check effects on latency, and on NVS flash writes (bond saves) while display DMA runs; the repository already sets `SPIRAM_FETCH_INSTRUCTIONS` and `SPIRAM_RODATA`.
 3. Move reassembly buffers, queues and parser state to PSRAM or static PSRAM (they are not DMA targets).
-4. Reduce LVGL draw buffers as the Wi-Fi diagnostic did (58 rows), accepting its rendering cost, which `verification-wifi.md` measured only in combination with the radio and other changes.
+4. Reduce LVGL draw buffers as the Wi-Fi diagnostic did (58 rows), accepting its rendering cost, which `verification/radio/wifi.md` measured only in combination with the radio and other changes.
 5. Allocate BLE first at boot to claim contiguous internal memory, then size the display buffers.
 6. `BT_CTRL_RUN_IN_FLASH_ONLY` for IRAM/DRAM relief only, not a heap fix.
 
@@ -197,7 +197,7 @@ What it does not prove: concurrent central-plus-peripheral operation with the EC
 
 All accessed 2026-11-30.
 
-Repository (worktree of `SumedhSankhe/interceptor650-mfd`, HEAD `a35d090`): `firmware/include/mfd/navigation.hpp`, `firmware/include/mfd/application.hpp`, `docs/runtime.md`, `docs/architecture.md` (not needed beyond runtime.md), `docs/protocol/navigation-ble.md`, `docs/research/phase-2-waveshare.md`, `docs/research/phase-2-ble-diagnostics.md`, `docs/research/navigation.md`, `docs/adr/README.md` (ADR-002, 011, 012), `docs/verification-physical-mfd.md`, `docs/verification-wifi.md`, `firmware/waveshare/sdkconfig.defaults`, `sdkconfig.wifi.defaults`, `partitions.csv`, `dependencies.lock`, `main/CMakeLists.txt`, `main/panel.c`, `main/dashboard.cpp`.
+Repository (worktree of `SumedhSankhe/interceptor650-mfd`, HEAD `a35d090`): `firmware/include/mfd/navigation.hpp`, `firmware/include/mfd/application.hpp`, `docs/runtime.md`, `docs/architecture.md` (not needed beyond runtime.md), `docs/protocol/navigation-ble.md`, `docs/research/phase-2-waveshare.md`, `docs/research/phase-2-ble-diagnostics.md`, `docs/research/navigation.md`, `docs/adr/README.md` (ADR-002, 011, 012), `docs/verification/display/physical-mfd.md`, `docs/verification/radio/wifi.md`, `firmware/waveshare/sdkconfig.defaults`, `sdkconfig.wifi.defaults`, `partitions.csv`, `dependencies.lock`, `main/CMakeLists.txt`, `main/panel.c`, `main/dashboard.cpp`.
 
 Espressif (OFFICIAL / SOURCE). The ESP-IDF tag v5.5.1 resolves to commit `fcae32885b0296b32044cb99ecbdc50d98dddb83`; the project pins 5.5.6, which I did not inspect:
 - https://github.com/espressif/esp-idf/tree/v5.5.1/examples/bluetooth/nimble/ble_ancs (README, `main/main.c`, `main/ble_ancs.c`, `main/Kconfig.projbuild`, `sdkconfig.defaults`)

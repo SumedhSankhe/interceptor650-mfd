@@ -1,5 +1,5 @@
 #pragma once
-// V1 thermal brightness derate (owner decisions 2026-12-16, docs/verification-thermal-derate.md). Portable: no ESP-IDF, no
+// V1 thermal brightness derate (owner decisions 2026-12-16, docs/verification/board/thermal-derate.md). Portable: no ESP-IDF, no
 // I/O, no allocation. Build option MFD_THERMAL_DERATE (default OFF, on in `live` only).
 //
 // Input is the ESP32-S3 die temperature in tenths of a degree Celsius (the value board_health.cpp already reads),
@@ -58,7 +58,7 @@ struct Table {
     std::array<Row, 7> rows;
 };
 constexpr Table kProduction = {kTripDecic, kFullBelowDecic, kRecovery};
-// Stage 2 bench test only (MFD_THERMAL_TEST_STAGE2, docs/verification-thermal-derate.md): trip at 48.0 C, steps every
+// Stage 2 bench test only (MFD_THERMAL_TEST_STAGE2, docs/verification/board/thermal-derate.md): trip at 48.0 C, steps every
 // 1.0 C, hold 80 % to 38.0 C, 100 % below. Never used by `live`.
 constexpr Table kStage2 = {480, 380, {{{410, 80}, {420, 72}, {430, 64}, {440, 56}, {450, 49}, {460, 41}, {470, 33}}}};
 
@@ -201,7 +201,7 @@ inline std::size_t format_line(char *out, std::size_t size, const Change &c) {
     return n < 0 ? 0 : static_cast<std::size_t>(n);
 }
 
-// Bench hook (MFD_THERMAL_TEST, docs/verification-thermal-derate.md): parse "<C>" or "<C>.<d>" for `thermal sim`. Accepts 0 to
+// Bench hook (MFD_THERMAL_TEST, docs/verification/board/thermal-derate.md): parse "<C>" or "<C>.<d>" for `thermal sim`. Accepts 0 to
 // 120 with at most one decimal digit; returns tenths of a degree. Anything else (sign, exponent, two decimals, empty) is
 // refused.
 constexpr int kSimMinDecic = 0;

@@ -8,18 +8,18 @@ GitHub is the shared, durable engineering record. ChatGPT Project chats and Code
 
 ## Independent BLE bench
 
-Both BLE roles passed independently against a Windows peer; see the [BLE qualification report](verification-ble.md) for the bench procedure, measurements and the PASS/FAIL/UNTESTED table. Reproduce with `tools/ble/central.py` and `tools/ble/peripheral.py` and the two diagnostic images described in the [target README](../firmware/waveshare/README.md). The diagnostic is not a provider: #15 still needs the delivered adapter's GATT layout, pairing model and timing after #2, and #7 needs an iPhone. Do not infer BLE with Wi-Fi from these results; concurrent central and peripheral operation is covered by #32 below. Radio images keep 58-row draw buffers; since 2026-12-01 they allocate one ([draw-buffer record](verification-draw-buffers.md#owner-decision)).
+Both BLE roles passed independently against a Windows peer; see the [BLE qualification report](verification/radio/ble.md) for the bench procedure, measurements and the PASS/FAIL/UNTESTED table. Reproduce with `tools/ble/central.py` and `tools/ble/peripheral.py` and the two diagnostic images described in the [target README](../firmware/waveshare/README.md). The diagnostic is not a provider: #15 still needs the delivered adapter's GATT layout, pairing model and timing after #2, and #7 needs an iPhone. Do not infer BLE with Wi-Fi from these results; concurrent central and peripheral operation is covered by #32 below. Radio images keep 58-row draw buffers; since 2026-12-01 they allocate one ([draw-buffer record](verification/display/draw-buffers.md#owner-decision)).
 
 ## Firmware build handoff (#48)
 
-Build images with `firmware/build.sh <variant>` (`--list`, `all`) from the repository root in Git Bash. See [firmware builds and manifests](../firmware/docker/README.md) and the [record](verification-reproducible-builds.md).
+Build images with `firmware/build.sh <variant>` (`--list`, `all`) from the repository root in Git Bash. See [firmware builds and manifests](../firmware/docker/README.md) and the [record](verification/build/reproducible-builds.md).
 
 - **Where outputs go.** Outputs and `mfd-build-manifest.json` land in `firmware/waveshare/builds/<variant>/`.
 - **Citing a build in a record.** Cite the manifest's commit, dirty flag, app and ELF SHA-256, and `app_desc.sha256_excluding_build_time`. Cite the full base digest, not `v5.5.6`. Historical records stay as written.
 - **Base image (owner, 2026-12-02).** `live` is the image the board runs: Vgate OBD acquisition, phone time with persistent bonds, the gen2 face, and the startup animation (#75) before the dashboard. After any bench session, restore the board to `live` (app at 0x10000) and keep its `nvs`, which holds the phone bond; restoring an older `nvs` loses the pairing. The phone pairs once through nRF Connect with a one-time `key` set over USB, then needs one tap in Settings > My Devices after each board power-on. Capture the USB serial log on whatever powers the board, with `tools/cts/bench.py` (no reset); macOS and Windows steps are in "Live image and capturing its log" in the [target README](../firmware/waveshare/README.md).
 - **Concurrency.** Never run two builds on one checkout at once, because they share `managed_components`.
 - **What `live` contains (owner, 2026-12-13, PR open).** `live` now also carries phone alerts, display rotation 60 degrees, phone battery logging and three-state link speed, with the same options as `live-alerts`, which is now a duplicate (retire or alias: owner decision). Open ADR-021 gate items are listed in the ADR and in PROJECT_STATE.
-- **Image cleanup (2026-12-13, PR open).** The image no longer carries stock LVGL fonts or themes (the default font is set in the root `CMakeLists.txt`), only the widgets the firmware creates, and the platform components compile with `-Os`. A new screen that needs a widget, a stock font or a theme has to turn it on in `sdkconfig.defaults` first. A new font size goes into `gen3_text.hpp` (and, to compress it, `COMPRESSED` in `tools/fonts/gen3_fonts.py`). `MFD_LEGACY_FACES` no longer builds. The `scanner` local-only variant builds again (own sdkconfig layer for the bar widget, own `gen3_l40` font); it stays off the board and is built only when the owner wants to scan all the codes. Sizes, checks and what was not tested: [verification-image-cleanup.md](verification-image-cleanup.md).
+- **Image cleanup (2026-12-13, PR open).** The image no longer carries stock LVGL fonts or themes (the default font is set in the root `CMakeLists.txt`), only the widgets the firmware creates, and the platform components compile with `-Os`. A new screen that needs a widget, a stock font or a theme has to turn it on in `sdkconfig.defaults` first. A new font size goes into `gen3_text.hpp` (and, to compress it, `COMPRESSED` in `tools/fonts/gen3_fonts.py`). `MFD_LEGACY_FACES` no longer builds. The `scanner` local-only variant builds again (own sdkconfig layer for the bar widget, own `gen3_l40` font); it stays off the board and is built only when the owner wants to scan all the codes. Sizes, checks and what was not tested: [verification/display/image-cleanup.md](verification/display/image-cleanup.md).
 - **Which variants to build.** `all` (and CI) builds only images that run on the bike, which today is `live` (owner, 2026-12-02). `dashboard`, `endurance`, `endurance-58`, `obd` and `qemu-endurance` are local only: build them by name, and nothing checks that they compile. The ten finished benches are retired (owner, 2026-12-02): name one explicitly to rebuild a record's image, and expect that it may need fixing first. For a change, build the variants it touches, not `all`.
 - **CI on `main`.** Host and embedded workflows accept `workflow_dispatch`. No run happened on `main` for `9bca70b` (#63) or `c9d69ec` (#65), but push runs resumed afterwards and both workflows passed at `a7bd478` (#79).
 - **Study and emulator radio images.** These still use `firmware/virtual/idf.sh`, now pinned by digest, and still need `WAVESHARE_VENDOR_HOST`.
@@ -35,7 +35,7 @@ To cut a release of `live`, follow the checklist in [releases](releases.md).
 
 - **How it starts.** The owner pushes a `vX.Y.Z` tag on a commit in `main`. The [Release workflow](../.github/workflows/release.yml) then builds `live` and creates a **draft pre-release**; nothing is published automatically.
 - **Who does what.** Tagging and publishing are owner actions (AGENTS.md). An agent can check the commit and `firmware/build.sh --version` beforehand, and verify the draft's files against `SHA256SUMS` afterwards.
-- **Current state (2026-12-04; main has moved on, see the [2026-12-05 checkpoint](PROJECT_STATE.md#checkpoint-2026-12-05)).** `v0.1.0` is tagged on `53df18978c08`; its draft pre-release was checked and its files flashed and checked on the board ([record](verification-release-v0-1-0.md)). Publishing is the owner's action and is not done by agents. Contents and unverified items: [PROJECT_STATE](PROJECT_STATE.md#first-release-v010-of-live-prepared-2026-12-04).
+- **Current state (2026-12-04; main has moved on, see the [2026-12-05 checkpoint](PROJECT_STATE.md#checkpoint-2026-12-05)).** `v0.1.0` is tagged on `53df18978c08`; its draft pre-release was checked and its files flashed and checked on the board ([record](verification/build/release-v0-1-0.md)). Publishing is the owner's action and is not done by agents. Contents and unverified items: [PROJECT_STATE](PROJECT_STATE.md#first-release-v010-of-live-prepared-2026-12-04).
 
 ## Bench pause and log handling (owner, 2026-12-07)
 
@@ -45,12 +45,12 @@ To cut a release of `live`, follow the checklist in [releases](releases.md).
   - fetch only a file that is no longer being written;
   - run exactly one fetch process, and check that nothing else holds the port first;
   - don't reset the board to clear a hang without asking the owner.
-- **USB fetch, 2026-12-08.** A failed transfer had a stray `MAINT healthy=1` line in place of one `SDB` line. A retry of the same file passed the CRC check; the check has since been dropped from `fetch.py`. See the [ride record](verification-ride-2026-12-08.md#usb-fetch-161-measured).
+- **USB fetch, 2026-12-08.** A failed transfer had a stray `MAINT healthy=1` line in place of one `SDB` line. A retry of the same file passed the CRC check; the check has since been dropped from `fetch.py`. See the [ride record](verification/rides/ride-2026-12-08.md#usb-fetch-161-measured).
 - **One boot, one stem (ADR-019).** `LOGnnnnn.TXT` and any `LOGnnnnn.IMU` share the `boot_id` on the reset line. Time IMU samples at the measured rate (about 110.8 sets/s), not the header's `odr_hz=125` (owner, 2026-12-07: 110 is fine).
 
 ## Night-ride build handoff (2026-12-12)
 
-State and the unverified list: [PROJECT_STATE](PROJECT_STATE.md#night-ride-build-2026-12-12-pr-open). The owner reviews the renders in `docs/research/mfd-hmi-gen3/night-ride-2026-12-12/` before any board work, approves the `0103` wording and the roundabout fallback, and flashes `live-alerts` into `ota_2` (never `ota_1`; factory holds release-tagged images only). After a ride with it, read the `LINK src=phone ev=speed_req` and `speed_res` lines to see what the iPhone granted ([record](verification-link-speed.md)). Do not merge without the owner.
+State and the unverified list: [PROJECT_STATE](PROJECT_STATE.md#night-ride-build-2026-12-12-pr-open). The owner reviews the renders in `docs/research/mfd-hmi-gen3/night-ride-2026-12-12/` before any board work, approves the `0103` wording and the roundabout fallback, and flashes `live-alerts` into `ota_2` (never `ota_1`; factory holds release-tagged images only). After a ride with it, read the `LINK src=phone ev=speed_req` and `speed_res` lines to see what the iPhone granted ([record](verification/phone/link-speed.md)). Do not merge without the owner.
 
 ## v1 + v2 integration handoff (2026-12-13)
 
@@ -65,11 +65,11 @@ Decision and gate: [ADR-024](adr/README.md#adr-024--one-image-tripperdash-naviga
 
 ## IMU radar handoff (2026-12-13)
 
-State, decisions and the untested list: [PROJECT_STATE](PROJECT_STATE.md#imu-radar-2026-12-13-pr-open); record: [verification-imu-radar.md](verification-imu-radar.md). Do not merge without the owner. Before any board work with it: flash to `ota_2` only (never `ota_1`); the first checks on the bike are the axis check (lean to each side, then a brake), then `tilt cal` with the bike upright and still, then the `imu` task's `stack_hwm_bytes` in the 60 s status line. The calibration reads one still second of the radar's own samples and stores it in NVS (`radar/tilt`); `tilt clear` removes it. A calibration taken on the side stand sets that lean as zero.
+State, decisions and the untested list: [PROJECT_STATE](PROJECT_STATE.md#imu-radar-2026-12-13-pr-open); record: [verification/board/imu-radar.md](verification/board/imu-radar.md). Do not merge without the owner. Before any board work with it: flash to `ota_2` only (never `ota_1`); the first checks on the bike are the axis check (lean to each side, then a brake), then `tilt cal` with the bike upright and still, then the `imu` task's `stack_hwm_bytes` in the 60 s status line. The calibration reads one still second of the radar's own samples and stores it in NVS (`radar/tilt`); `tilt clear` removes it. A calibration taken on the side stand sets that lean as zero.
 
 ## Wi-Fi maintenance handoff (#116)
 
-Merged as #149 (`c28155c`). The board now runs `live` from `5eba8c4` (#158), which includes it. State, decisions and the untested list: [PROJECT_STATE.md](PROJECT_STATE.md#wi-fi-maintenance-mode-116-merged-2026-12-06-pacific); full record: [verification-wifi-maintenance.md](verification-wifi-maintenance.md).
+Merged as #149 (`c28155c`). The board now runs `live` from `5eba8c4` (#158), which includes it. State, decisions and the untested list: [PROJECT_STATE.md](PROJECT_STATE.md#wi-fi-maintenance-mode-116-merged-2026-12-06-pacific); full record: [verification/radio/wifi-maintenance.md](verification/radio/wifi-maintenance.md).
 
 - **Enter on the bench:** no adapter in range, wait 60 s after power-on, hold the centre of Speed and RPM for 8 s. Or type `maint` on the USB console. Join `MFD-MAINT` with the password on the amber screen and open `http://192.168.4.1`. It restarts into normal operation after 180 s without page activity.
 - **Enter with an adapter linked:** speed 0, throttle at or below 16.5 %, hold 3 s. To rehearse this at the desk, `tools/obd/vgate_sim.py` draws random values, so pin PIDs `010D`, `010C` and `0111` from a wrapper outside the repository (the 2026-12-06 bench test did this; see the record).
@@ -79,14 +79,14 @@ Merged as #149 (`c28155c`). The board now runs `live` from `5eba8c4` (#158), whi
 
 ## Vgate adapter handoff (#2, #15)
 
-The delivered Vgate iCar Pro BLE 4.0 and its OBD-II to 6-position cable were identified off-bike on 2026-12-02 UTC; see the [Vgate bench record](verification-vgate-bench.md). The cable is mapped by continuity. On a bench supply the adapter advertises `IOS-Vlink` and carries ELM327 traffic over `0x18F0`: write to `0x2AF1`, notify on `0x2AF0`, `>` prompt. It answered `ATI`, `AT@1` and `ATRV` in under 50 ms. Reproduce with `tools/ble/vgate_probe.py` (read-only; logs stay private).
+The delivered Vgate iCar Pro BLE 4.0 and its OBD-II to 6-position cable were identified off-bike on 2026-12-02 UTC; see the [Vgate bench record](verification/obd/vgate-bench.md). The cable is mapped by continuity. On a bench supply the adapter advertises `IOS-Vlink` and carries ELM327 traffic over `0x18F0`: write to `0x2AF1`, notify on `0x2AF0`, `>` prompt. It answered `ATI`, `AT@1` and `ATRV` in under 50 ms. Reproduce with `tools/ble/vgate_probe.py` (read-only; logs stay private).
 
 On 2026-12-02 UTC the board connected to it with `MFD_VGATE_BENCH`. It reconnects on its own in either power order and shows the adapter's `ATRV` voltage on the dashboard tile, which goes stale 3 s after the last value. Results are in the same record.
 
 Next, owner decisions first:
 - **Voltage correction (decided 2026-12-02, [ADR-016](adr/README.md)).** Show `ATRV + 1.0 V`, labelled as corrected adapter voltage; keep the raw value for logs and recordings; no `ATCV`. Remaining: one on-bike meter reading at the battery during an idle `pids` run. The earlier note follows. The adapter reads about 1 V below the supply, so a 14.5 V charging voltage showed as 13.4 V. Whether that is a scale or an offset error needs several recorded setpoints with a meter at the OBD socket. Choose one: a correction measured on the bench (several recorded setpoints), or adapter calibration (`ATCV`, which writes an adapter setting). The ECU's own reading is no longer an option: the motorcycle does not support `0142` (2026-12-02 UTC). A separate battery measurement is the remaining alternative.
 - **Untested:** pairing, sleep, and reconnect timing after adapter power returns.
-- **On-bike discovery (2026-12-02 UTC, [results](verification-vgate-bench.md#on-bike-pid-discovery-results-2026-12-02-utc)).** From a Mac at the motorcycle, `vgate_probe.py pids` reached the ECU on ISO 15765-4 CAN 11/500 with one responder, `7E8`. RPM `010C`, oil temperature `015C` and intake air temperature `010F` are supported; `0142` and `0105` are not. Replies took 59–254 ms. The socket pinout works in use but was not metered; the owner accepted #2 without socket metering, so do not reinstate it as a prerequisite.
+- **On-bike discovery (2026-12-02 UTC, [results](verification/obd/vgate-bench.md#on-bike-pid-discovery-results-2026-12-02-utc)).** From a Mac at the motorcycle, `vgate_probe.py pids` reached the ECU on ISO 15765-4 CAN 11/500 with one responder, `7E8`. RPM `010C`, oil temperature `015C` and intake air temperature `010F` are supported; `0142` and `0105` are not. Replies took 59–254 ms. The socket pinout works in use but was not metered; the owner accepted #2 without socket metering, so do not reinstate it as a prerequisite.
 - **Provider (merged 2026-12-02).** The acquisition state machine (`obd_acquisition.hpp`, PR #68), the `obd` bench image (PR #69), all advertised Mode 01 PIDs and read-only trouble codes (PR #71, ADR-017) and the `live` base image (PR #78) are on main.
 - **Next (see [PROJECT_STATE](PROJECT_STATE.md#next-work-m2-live-telemetry-2026-12-02)).** A logged stationary run of `live` on the motorcycle, with the ±0.2 V battery check and the reference comparisons of #6. Logged runs now exist (the 2026-12-03 ride and two stationary Vgate runs on 2026-12-05), but they are link evidence only; no reference instrument was used ([PROJECT_STATE](PROJECT_STATE.md#checkpoint-2026-12-05)).
 - **Replay.** `python3 tools/obd/replay.py <private pids log>` replays a capture through the portable parser and runtime (PR #63) and diffs it against the Python summary; see "OBD replay" in the [firmware README](../firmware/README.md). Keep logs outside Git.
@@ -104,7 +104,7 @@ Next, owner decisions first:
 
 ## Vgate and iPhone time handoff (#15, #28, #32)
 
-On 2026-12-02 UTC, `MFD_VGATE_CTS_BENCH` ran the Vgate link and the iPhone time link together on one host. See the [record](verification-vgate-cts-bench.md), with parsed figures in `docs/evidence/2026-12-02-vgate-cts/`.
+On 2026-12-02 UTC, `MFD_VGATE_CTS_BENCH` ran the Vgate link and the iPhone time link together on one host. See the [record](verification/obd/vgate-cts-bench.md), with parsed figures in `docs/evidence/2026-12-02-vgate-cts/`.
 - **Build and design:** the build is in the [target README](../firmware/waveshare/README.md). `cts_bench.c` owns the host. Adapter writes run on the host task through a claim-or-cancel hand-off, and the bond store refuses adapter records.
 - **Bench procedure:**
   - back up `nvs` and the app first;
@@ -121,24 +121,24 @@ Next, owner decisions first:
 
 ## Native Google Maps over ANCS handoff (#7)
 
-See the [ANCS record](verification-ancs.md). Build `firmware/build.sh ancs`; capture is off at boot, so send `ancs on` (and `ancs allow <bundle-id>` for a test app) after each power-on. Capture with no reset; keep raw logs private and commit only `tools/ancs/sanitize.py` output, reviewed by eye.
+See the [ANCS record](verification/phone/ancs.md). Build `firmware/build.sh ancs`; capture is off at boot, so send `ancs on` (and `ancs allow <bundle-id>` for a test app) after each power-on. Capture with no reset; keep raw logs private and commit only `tools/ancs/sanitize.py` output, reviewed by eye.
 - **Board state (2026-12-03).** The Tripper pod stand-in is part of `live` (ADR-018), so the ordinary restore-to-`live` rule applies again. The board last ran the PR #87 `pod` image (app SHA-256 `1c4de6d3…`), with the RE app paired to it; flash the unified `live` next.
 - **Result.** ANCS works, but native Google Maps on iOS 26.6.1 sends no turn-by-turn over it; do not re-propose ANCS-from-Google-Maps for guidance without new evidence.
-- **Phone alerts, Stage 0 (2026-12-11).** Bundle IDs, sender field, call categories and the reboot flags for WhatsApp, iMessage and the phone app were captured on the bench; Teams, groups, answer/decline and WhatsApp calls were not. See the [2026-12-11 section](verification-ancs.md#phone-alerts-stage-0-bench-capture-2026-12-11).
+- **Phone alerts, Stage 0 (2026-12-11).** Bundle IDs, sender field, call categories and the reboot flags for WhatsApp, iMessage and the phone app were captured on the bench; Teams, groups, answer/decline and WhatsApp calls were not. See the [2026-12-11 section](verification/phone/ancs.md#phone-alerts-stage-0-bench-capture-2026-12-11).
 - **Still open:** Stage B reboot/idle reconnection, Don't Allow behaviour, synthetic bursts; an Android (OnePlus 6) capture via `adb dumpsys notification --noredact` filtered on the phone to `com.google.android.apps.maps`; the companion-app provider decision.
 
 ## Tripper pod stand-in handoff (#7)
 
-See the [pod record](verification-tripper-pod.md) and ADR-018. Since 2026-12-03 `firmware/build.sh live` makes the board a Tripper pod for the official Royal Enfield app (the `pod` variant is retired); the app pairs with a PIN shown on the board, reconnects without a PIN, sends navigation frames and sets the board's clock.
+See the [pod record](verification/phone/tripper-pod.md) and ADR-018. Since 2026-12-03 `firmware/build.sh live` makes the board a Tripper pod for the official Royal Enfield app (the `pod` variant is retired); the app pairs with a PIN shown on the board, reconnects without a PIN, sends navigation frames and sets the board's clock.
 - **Setup:** the iPhone must not hold a system-level Bluetooth bond with the board (forget it in Settings > Bluetooth), or the app reports "Already connected".
 - **Face (2026-12-03).** The app's navigation frames feed the gen2 Navigation and Hybrid modes through `firmware/include/mfd/pod_navigation.hpp`; staleness (3 s after the last frame) and disconnect were verified on the board, stationary.
 - **Icons (owner, 2026-12-03).** The decoder uses the community-documented icon and unit table (`community_interpretation`: wazetripper's icon codes, OpenTripper's left-hand roundabout exits, Cruizer's mile and foot units) as the working default. This supersedes the 2026-12-02 rule of no hypothesis meanings in code. Icons the v1 frame cannot express map to the nearest arrow (sharp → left/right, ramps and forks → slight or keep, depart and merge → straight); `1C` gives "Rerouting", a destination icon at 0 m gives "Arrived"; an icon or unit not in the table gives "unavailable", never a guessed arrow.
 - **Stationary check (2026-12-03).** The depart step showed a straight arrow, `0 m` and "Straight ahead" on the board, matching the app; the app's "then" next maneuver is not shown, because v1 has no field for it.
 - **Ride logging without a laptop (2026-12-03).** `live` also writes its console to the microSD card (development only; see "SD card ride log" in the firmware README). After a ride: plug the board into the Mac or PC, run `python3 tools/bike/fetch.py`, then `summarize.py` on the downloaded file ([procedure](log-download.md)).
-- **First ride (2026-12-03):** logged; see the [ride record](verification-tripper-pod.md#first-ride-with-the-unified-image-2026-12-03). Reconnect race fixed (PR #93). The navigation fields are decoded from real turns.
+- **First ride (2026-12-03):** logged; see the [ride record](verification/phone/tripper-pod.md#first-ride-with-the-unified-image-2026-12-03). Reconnect race fixed (PR #93). The navigation fields are decoded from real turns.
 - **Next, in priority order (owner, 2026-12-03):**
   1. A second ride with the board mounted where the Tripper sits (not in a bag), logging to the SD card. A fitted card does not fit the closed Tripper housing (2026-12-03), so this ride needs the housing open or the board mounted outside it, unless #56 settles another storage route first. Check the per-connection report: every connection should have an ID reply; note any `stale-callback` lines.
-  2. ~~Treat distance `0xFFF6` (after reroutes) as "no distance".~~ Done 2026-12-05: every count from `0xFF00` up is "none" (`0xFFE0` in feet seen on a walk; [record](verification-tripper-pod.md#walk-with-imperial-units-2026-12-05)). Still open from that walk: a destination frame that starts a new route shows "Arrived" for about 1 s.
+  2. ~~Treat distance `0xFFF6` (after reroutes) as "no distance".~~ Done 2026-12-05: every count from `0xFF00` up is "none" (`0xFFE0` in feet seen on a walk; [record](verification/phone/tripper-pod.md#walk-with-imperial-units-2026-12-05)). Still open from that walk: a destination frame that starts a new route shows "Arrived" for about 1 s.
   3. The full Navigation mode: next turn, remaining distance, proximity cue, call alert, phone warnings. Hybrid stays compact. Build from the ride's decoded fields.
   4. Later: IMU logging for testing; the battery-voltage correction (deprioritised).
 - **Power and housing (#5, 2026-12-03, owner bench check).** The board runs in the Tripper housing from 12 V through the step-down module into J1 VBUS/GND. No readings yet. The harness plug is now right-angle, because vertical pins do not fit. Keep USB-C unplugged whenever header power is connected. The next harness steps are the first-power checklist readings in [power-harness.md](../hardware/power-harness.md#9-feed-ready-check-and-first-power-checklist), starting with step 1.
@@ -146,7 +146,7 @@ See the [pod record](verification-tripper-pod.md) and ADR-018. Since 2026-12-03 
 
 ## Concurrent BLE handoff (#32)
 
-The [concurrent BLE record](verification-ble-concurrent.md) has the pre-registered criteria, the PASS/FAIL/UNTESTED table and the bench procedure. Reproduce with the `MFD_BLE_BENCH=dual` image in the [target README](../firmware/waveshare/README.md) and `tools/ble/dual.py`, one fresh boot per section, then `dual_summary.py` and `dual_export.py`.
+The [concurrent BLE record](verification/radio/ble-concurrent.md) has the pre-registered criteria, the PASS/FAIL/UNTESTED table and the bench procedure. Reproduce with the `MFD_BLE_BENCH=dual` image in the [target README](../firmware/waveshare/README.md) and `tools/ble/dual.py`, one fresh boot per section, then `dual_summary.py` and `dual_export.py`.
 
 The bench depends on two workarounds that a product must not copy, because one Windows PC plays both peers: a separate advertising address and no identity-key exchange. When the Vgate adapter (#15) and an iPhone (#7) are available, repeat the pairing, recovery-after-disappearance, flood-coupling and held-time-read cases with them.
 
@@ -159,7 +159,7 @@ Open observations: a 15 s NimBLE stop seen twice, and one wrong-handler event du
 
 ## Concurrent BLE and Wi-Fi handoff (physical)
 
-Session 1 (2026-12-01) ran stages 1 and 2 and session 2 (2026-12-02 UTC) stages 3 and 4; see the [physical record](verification-coex-physical.md). Stage 3 was FAIL as written on C8 drift and PASS by owner decision; Stage 4 FAILED at S4R-04. The current frozen bench image is ELF `5aac9362…` (commit `07d06bc`, with the stuck-connect watchdog). Next, with the owner at the bench:
+Session 1 (2026-12-01) ran stages 1 and 2 and session 2 (2026-12-02 UTC) stages 3 and 4; see the [physical record](verification/radio/coex-physical.md). Stage 3 was FAIL as written on C8 drift and PASS by owner decision; Stage 4 FAILED at S4R-04. The current frozen bench image is ELF `5aac9362…` (commit `07d06bc`, with the stuck-connect watchdog). Next, with the owner at the bench:
 
 - **Adapter liveness (blocks Stage 4).** The board keeps a silent adapter link marked ready. The owner decides whether to drop and reconnect after a run of metric timeouts. Then rerun the disappearance case as a real radio loss (PC Bluetooth off, or a separate stand-in device), because stopping `coex_adapter.py` leaves Windows holding the link. Then run the flood case (S4R-05; decision 7 judges adapter `BLE_HS_ENOMEM` as the known #32 FAIL).
 - **Stuck connect.** A central connect attempt sometimes gets no `BLE_GAP_EVENT_CONNECT` (4 of 9 boots; the host then holds no pending connect). The watchdog bounds it at about 12 s; the cause is open.
@@ -169,18 +169,18 @@ Session 1 (2026-12-01) ran stages 1 and 2 and session 2 (2026-12-02 UTC) stages 
 
 ## Concurrent BLE and Wi-Fi handoff (virtual)
 
-The [virtual coexistence record](verification-virtual-coex.md) has the results, the reproduction commands and the fidelity limits. Rerun with `firmware/virtual/coex_matrix.sh` against images built with `sdkconfig.coex.defaults`. BLE runs also need `../virtual/sdkconfig.virtual-ble.defaults`; never use those images for physical measurements.
+The [virtual coexistence record](verification/radio/virtual-coex.md) has the results, the reproduction commands and the fidelity limits. Rerun with `firmware/virtual/coex_matrix.sh` against images built with `sdkconfig.coex.defaults`. BLE runs also need `../virtual/sdkconfig.virtual-ble.defaults`; never use those images for physical measurements.
 
 The [physical plan](research/ble-wifi-physical-plan.md) holds the approved session 1 criteria and the owner's decisions (2026-12-01); the adapter's real GATT layout (#2, #15) is still open.
 
 Two items carry over:
 
-- **Budget the BLE controller.** Virtual BLE heap figures omit the controller. On the board, NimBLE initialisation with the controller cost 38,124 B in this image ([physical record](verification-coex-physical.md)).
+- **Budget the BLE controller.** Virtual BLE heap figures omit the controller. On the board, NimBLE initialisation with the controller cost 38,124 B in this image ([physical record](verification/radio/coex-physical.md)).
 - **Pacing.** Pace both links; shared-buffer starvation (#32) reproduced virtually.
 
 ## Draw-buffer qualification handoff (#34)
 
-The [draw-buffer record](verification-draw-buffers.md) holds the revised, pre-registered criteria, the configuration comparison and the PASS/FAIL/UNTESTED table. The image matrix is in `tools/draw_buffers/matrix.py`; judge captures with `tools/draw_buffers/judge.py`. Open items:
+The [draw-buffer record](verification/display/draw-buffers.md) holds the revised, pre-registered criteria, the configuration comparison and the PASS/FAIL/UNTESTED table. The image matrix is in `tools/draw_buffers/matrix.py`; judge captures with `tools/draw_buffers/judge.py`. Open items:
 
 - Decided 2026-12-01: 58-row radio images use one buffer (`MFD_DOUBLE_DRAW_BUFFER=ON` restores two). Still open: whether the ordinary image moves to one 116-row buffer, which failed the lifetime low-water threshold.
 - Run the Wi-Fi station bench with the single buffer when the owner can approve the prompts; the Wi-Fi diagnostic keeps two buffers until then.
@@ -194,7 +194,7 @@ Two rules carry forward:
 
 ## Independent Wi-Fi bench
 
-The Waveshare completed 655 verified periodic exchanges over 655.004 s with 656 full-panel refreshes. Windows also completed two secured ESP AP connections and 120 verified exchanges. The ordinary dashboard was restored and flash-verified. The [Wi-Fi qualification report](verification-wifi.md) records the physical station and access-point checks, allocation limits, dashboard timing and recovery procedure. Reproduce the USB bench with the dedicated diagnostic configuration in [PR #22](https://github.com/SumedhSankhe/interceptor650-mfd/pull/22). Keep independent Wi-Fi results separate from BLE and motorcycle integration.
+The Waveshare completed 655 verified periodic exchanges over 655.004 s with 656 full-panel refreshes. Windows also completed two secured ESP AP connections and 120 verified exchanges. The ordinary dashboard was restored and flash-verified. The [Wi-Fi qualification report](verification/radio/wifi.md) records the physical station and access-point checks, allocation limits, dashboard timing and recovery procedure. Reproduce the USB bench with the dedicated diagnostic configuration in [PR #22](https://github.com/SumedhSankhe/interceptor650-mfd/pull/22). Keep independent Wi-Fi results separate from BLE and motorcycle integration.
 
 ## Display design language handoff (#3)
 
@@ -243,7 +243,7 @@ The earlier "do not ship the oil edges" rule now applies only to warnings: the 6
 
 The owner successfully accessed the simulator from an independent Windows PowerShell process after an earlier server appeared to listen on loopback port 8765 but TCP connections timed out. The original server used a repository-local Python executable while the independent terminal used the Microsoft Store Python alias. Same-process Python loopback worked. Starting a fresh server from the independent terminal on an alternate port resolved access. Exact root cause (including sandbox isolation) was not established. Do not change firewall policy or application code solely on this evidence.
 
-From a clean, up-to-date checkout, rebuild the native fixture using the current [simulator README](../simulator/README.md) and [verification commands](verification-phase-1d.md). Run in independent PowerShell:
+From a clean, up-to-date checkout, rebuild the native fixture using the current [simulator README](../simulator/README.md) and [verification commands](verification/phases/phase-1d.md). Run in independent PowerShell:
 
 ```powershell
 & "$env:LOCALAPPDATA\Microsoft\WindowsApps\python.exe" .\simulator\server.py --port 8888
@@ -256,7 +256,7 @@ The integrated simulator has a deterministic 18-step timeline (steps 0–17), un
 ## Phase 2A USB bench handoff
 
 The physical LVGL adapter and three-face comparison are in PR #21. Start with
-the [physical verification report](verification-physical-mfd.md) for measurements,
+the [physical verification report](verification/display/physical-mfd.md) for measurements,
 photos reviewed, and the on-board fault checks. The [target README](../firmware/waveshare/README.md)
 covers the deterministic endurance build and return to the interactive image.
 Since PR #78 flashed images carry only the gen2 face; Cool minimalist, Warm
@@ -273,7 +273,7 @@ unexercised peripherals remain open under #3.
 
 ## RTC and rider clock handoff (#23)
 
-PR #25 merged into main on 2026-11-30. Physical RTC results from 2026-11-30 are in the [RTC record](verification-rtc.md): without a
+PR #25 merged into main on 2026-11-30. Physical RTC results from 2026-11-30 are in the [RTC record](verification/board/rtc.md): without a
 J2 cell the time does not survive any USB interruption, and the RTC ran about 45–54 ppm slow
 over one bench hour. Next, the owner decides on backup hardware (do not fit or buy any without
 approval; options in [hardware](../hardware/README.md), tracked in #27), clock placement and font,
@@ -282,7 +282,7 @@ temperature and offset-register calibration are optional follow-ups.
 
 ## Phone time handoff (#28)
 
-PR #29 merged into main with PR #25 on 2026-11-30. iPhone results from 2026-11-30 (iOS 26.6.1) are in the [phone time record](verification-cts.md).
+PR #29 merged into main with PR #25 on 2026-11-30. iPhone results from 2026-11-30 (iOS 26.6.1) are in the [phone time record](verification/phone/cts.md).
 Settings does not list the board, so pairing needs one connection from a generic scanner app;
 afterwards iOS serves trusted time with no app. Run the bench only with the owner present and
 record only the iOS version, not device names or addresses. The persistent-bond variant

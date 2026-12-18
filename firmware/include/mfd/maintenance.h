@@ -4,7 +4,7 @@
 // a pure function: no I/O, no allocation, no ESP-IDF types, so the host tests (firmware/test/maintenance_test.cpp)
 // run the same code the board runs. C and C++.
 //
-// The design is in docs/verification-wifi-maintenance.md. In short: maintenance mode is a separate boot of the same
+// The design is in docs/verification/radio/wifi-maintenance.md. In short: maintenance mode is a separate boot of the same
 // image (a flag in NVS), in which NimBLE is never started and Wi-Fi comes up as a WPA2 access point.
 #include <stdbool.h>
 #include <stddef.h>

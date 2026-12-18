@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run one combined-radio experiment (docs/verification-virtual-coex.md) in esp-emu inside the pinned
+# Run one combined-radio experiment (docs/verification/radio/virtual-coex.md) in esp-emu inside the pinned
 # espressif/idf:v5.5.6 image, with no network, no host devices and bounded CPU and memory.
 #
 #   ESP_EMU_DIR=... BUMBLE_VENV=... firmware/virtual/coex_run.sh <build-dir> <seconds> <evidence-dir>

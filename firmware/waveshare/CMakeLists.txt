@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
 set(EXTRA_COMPONENT_DIRS "$ENV{WAVESHARE_VENDOR}/examples/esp-idf/07_LVGL_Test/components")
 if(MFD_VIRTUAL_PANEL)
-    # Emulator-only image (docs/verification-virtual.md): mark it in the app descriptor.
+    # Emulator-only image (docs/verification/build/virtual.md): mark it in the app descriptor.
     set(PROJECT_VER "emulator-only-do-not-flash")
 endif()
 if(MFD_LVGL_PSRAM)
@@ -20,7 +20,7 @@ add_compile_definitions(LV_FONT_DEFAULT=&gen3_l16 "LV_FONT_CUSTOM_DECLARE=LV_FON
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 project(interceptor650_mfd)
 # Platform components compile with -Os (owner, 2026-12-13): measured about 44 KB smaller than -O2 on live-alerts
-# (docs/verification-image-cleanup.md). The application component (main) and LVGL stay at the project's -O2
+# (docs/verification/display/image-cleanup.md). The application component (main) and LVGL stay at the project's -O2
 # (CONFIG_COMPILER_OPTIMIZATION_PERF), and so does the RTOS, HAL and drivers. A target option comes after the
 # project-wide one on the command line, so it wins. Components a variant does not build are skipped.
 set(MFD_PLATFORM_OS_COMPONENTS bt esp_wifi lwip wpa_supplicant esp_http_server http_parser fatfs sdmmc nvs_flash esp_netif
