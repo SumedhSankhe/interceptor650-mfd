@@ -21,6 +21,8 @@ The owner asked for `v0.3.0` on 2026-12-18. Tagging and publishing are owner act
 
 **Not verified on the bike:** pairing at the bike, the Fast link during pairing, the thermal derate in the housing, the new alert icons on a real notification.
 
+**Factory slot (2026-12-18, night).** `factory` now holds the published `v0.3.0` app, written app-only at 0x10000 from the release's own `interceptor650_mfd.bin` (SHA-256 `3843efe0…`, checked against the release's `SHA256SUMS`); it replaced `v0.2.0` (read back first, kept privately). `otadata` was not touched, so the board still boots `ota_2`. Boot of the factory image itself not checked.
+
 **Board slots now (2026-12-18, night; replaces the entry below).** `ota_2`: `live-ancsdump` rebuilt on `main` at #223 (`dd4fc5c`, `v0.2.0-16-gdd4fc5c376e4`, app 2,618,896 B, clean), flashed app-only; the previous `40d21ac` image was read back in full first and kept privately. `ota_1`: unchanged, `live` with the pairing gesture. `otadata` boots `ota_2`.
 
 ## Phone pairing at the board (2026-12-18), merged (#223)
