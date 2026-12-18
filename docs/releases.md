@@ -59,6 +59,7 @@ Work through this for every draft, and record the result in the release's verifi
    - `git push origin vX.Y.Z`
    - Wait for the Release workflow. If it fails, fix the cause, delete the tag (and the draft, if one was created), and tag again.
 3. **Check the draft**
+   - Put the release's own text from `docs/release-notes/vX.Y.Z.md` (from `v0.3.0` on) above the generated sections.
    - The title and notes say pre-release.
    - The notes name the tag, the commit and ESP-IDF v5.5.6.
    - The manifest shows `"dirty": false` and `source.version` equal to the tag.
