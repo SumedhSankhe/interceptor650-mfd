@@ -6,7 +6,7 @@ pixel), as tools/icons/gen3_icons.py does for the multi-colour logos.
         --out firmware/waveshare/main/pair_bg.c [--preview PNG]
 
 Owner choice 2026-12-18: crop "A" (rider centred, the full width of the 941 x 1672 photo from y 330) at 60 % brightness,
-stored at half size (233 x 233, about 54 KB) and drawn at 2x zoom, to leave flash for more images.
+stored at half size (233 x 233, about 54 KB) to leave flash for more images; the firmware expands it 2x into PSRAM.
 The photo is the owner's own picture, published here with the owner's permission (2026-12-18).
 """
 import argparse

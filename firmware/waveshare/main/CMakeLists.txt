@@ -338,7 +338,7 @@ if(MFD_PAIR_GESTURE)
     if(NOT MFD_OBD_PHONE OR NOT MFD_IMU OR NOT MFD_MAINTENANCE)
         message(FATAL_ERROR "MFD_PAIR_GESTURE is an addition to the live image: it needs MFD_OBD_PHONE, MFD_IMU and MFD_MAINTENANCE")
     endif()
-    # pair_bg.c: the panel's background photo, 233 x 233 drawn at 2x, 8-bit indexed, about 54 KB of flash
+    # pair_bg.c: the panel's background photo, 233 x 233, 8-bit indexed, about 54 KB of flash, expanded 2x into PSRAM at first use
     # (tools/icons/pair_background.py; owner, 2026-12-18: crop A at 60 % brightness, half size).
     target_sources(${COMPONENT_LIB} PRIVATE pair_bg.c)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_PAIR_GESTURE=1)

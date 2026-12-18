@@ -13,6 +13,7 @@
 #include "dashboard.hpp"  // the three earlier faces: source only unless the build sets MFD_LEGACY_FACES
 #endif
 #include "lvgl.h"
+#include <cmath>
 LV_FONT_DECLARE(gen3_l16);  // the LVGL default font (root CMakeLists.txt)
 LV_FONT_DECLARE(gen3_l22);  // the maintenance hint (tools/fonts/gen3_fonts.py)
 #include "esp_log.h"
@@ -319,6 +320,46 @@ lv_obj_t *pair_panel = nullptr, *pair_name = nullptr, *pair_code = nullptr, *pai
 lv_timer_t *pair_timer = nullptr;
 std::int64_t pair_closed_ms = 0; // when the window reached a final state, for the short hold of the result
 
+// The photo is stored at 233 x 233, 8-bit indexed, to save flash; LVGL does not zoom indexed images, so the first time the
+// panel opens it is expanded once to a 466 x 466 true-colour copy in PSRAM (bilinear 2x, about 425 KiB of the 5 MiB free).
+lv_img_dsc_t pair_bg_full{};
+
+bool pair_bg_expand() {
+    if (pair_bg_full.data) return true;
+    const int s = int(pair_bg.header.w), d = 466;
+    auto *px = static_cast<lv_color_t *>(heap_caps_malloc(std::size_t(d) * d * sizeof(lv_color_t), MALLOC_CAP_SPIRAM));
+    if (!px) return false;
+    const std::uint8_t *palette = pair_bg.data;          // 256 entries of B, G, R, A
+    const std::uint8_t *index = pair_bg.data + 256 * 4;  // one byte a pixel
+    auto channel = [&](int x, int y, int c) {
+        x = x < 0 ? 0 : (x >= s ? s - 1 : x);
+        y = y < 0 ? 0 : (y >= s ? s - 1 : y);
+        return float(palette[4 * index[y * s + x] + c]);
+    };
+    const float scale = float(s) / float(d);
+    for (int y = 0; y < d; ++y) {
+        const float fy = (float(y) + 0.5f) * scale - 0.5f;
+        const int y0 = int(std::floor(fy));
+        const float wy = fy - float(y0);
+        for (int x = 0; x < d; ++x) {
+            const float fx = (float(x) + 0.5f) * scale - 0.5f;
+            const int x0 = int(std::floor(fx));
+            const float wx = fx - float(x0);
+            float v[3];
+            for (int c = 0; c < 3; ++c)
+                v[c] = (channel(x0, y0, c) * (1 - wx) + channel(x0 + 1, y0, c) * wx) * (1 - wy) +
+                       (channel(x0, y0 + 1, c) * (1 - wx) + channel(x0 + 1, y0 + 1, c) * wx) * wy;
+            px[y * d + x] = lv_color_make(std::uint8_t(v[2] + 0.5f), std::uint8_t(v[1] + 0.5f), std::uint8_t(v[0] + 0.5f));
+        }
+    }
+    pair_bg_full.header.cf = LV_IMG_CF_TRUE_COLOR;
+    pair_bg_full.header.w = d;
+    pair_bg_full.header.h = d;
+    pair_bg_full.data_size = std::uint32_t(d) * d * sizeof(lv_color_t);
+    pair_bg_full.data = reinterpret_cast<const std::uint8_t *>(px);
+    return true;
+}
+
 lv_obj_t *pair_label(lv_obj_t *parent, const lv_font_t *font, lv_color_t color, int y) {
     auto *label = lv_label_create(parent);
     lv_obj_set_style_text_font(label, font, 0);
@@ -374,11 +415,14 @@ void pair_panel_show() {
         lv_obj_clear_flag(pair_panel, LV_OBJ_FLAG_CLICKABLE);
         lv_obj_clear_flag(pair_panel, LV_OBJ_FLAG_SCROLLABLE);
         // The photo behind the text, already darkened to 60 % so the white text reads (owner, 2026-12-18).
-        auto *photo = lv_img_create(pair_panel);
-        lv_img_set_src(photo, &pair_bg);
-        lv_img_set_zoom(photo, 512);  // stored at 233 x 233 to save flash, drawn at 2x (owner, 2026-12-18)
-        lv_obj_center(photo);
-        lv_obj_clear_flag(photo, LV_OBJ_FLAG_CLICKABLE);
+        if (pair_bg_expand()) {
+            auto *photo = lv_img_create(pair_panel);
+            lv_img_set_src(photo, &pair_bg_full);
+            lv_obj_center(photo);
+            lv_obj_clear_flag(photo, LV_OBJ_FLAG_CLICKABLE);
+        } else {
+            printf("PAIR background=none reason=no-psram\n");
+        }
         pair_name = pair_label(pair_panel, &gen3_l32, lv_color_white(), -95);
         pair_code = pair_label(pair_panel, &gen3_l64, lv_color_white(), -10);
         pair_line = pair_label(pair_panel, &gen3_l22, lv_color_hex(0xc8c8c8), 60);
