@@ -30,31 +30,26 @@ void gate() {
     assert(mfd_pair_entry_gate(&in) == MFD_PAIR_ENTRY_HOLD_SHORT);
     assert(MFD_PAIR_HOLD_MS == 5000u); // owner, 2026-12-18
 
-    // No path without the adapter, however long the hold.
-    in = good(); in.adapter_linked_now = false; in.held_ms = 60000;
-    assert(mfd_pair_entry_gate(&in) == MFD_PAIR_ENTRY_NO_ADAPTER);
-
+    // No data does not block pairing (owner, 2026-12-18): no adapter, no speed, no RPM, engine reading zero.
+    in = good(); in.adapter_linked_now = false; in.speed_kmh = {false, 0.0}; in.rpm = {false, 0.0};
+    assert(mfd_pair_entry_gate(&in) == MFD_PAIR_ENTRY_ALLOWED);
     in = good(); in.speed_kmh = {false, 0.0};
-    assert(mfd_pair_entry_gate(&in) == MFD_PAIR_ENTRY_SPEED_UNKNOWN);
+    assert(mfd_pair_entry_gate(&in) == MFD_PAIR_ENTRY_ALLOWED);
+    in = good(); in.rpm = {true, 0.0};
+    assert(mfd_pair_entry_gate(&in) == MFD_PAIR_ENTRY_ALLOWED);
+    // A stale moving speed from a lost link is no reading: allowed.
+    in = good(); in.adapter_linked_now = false; in.speed_kmh = {true, 40.0};
+    assert(mfd_pair_entry_gate(&in) == MFD_PAIR_ENTRY_ALLOWED);
+
+    // The one refusal on data: a fresh speed that is not zero.
     in = good(); in.speed_kmh = {true, 1.0};
     assert(mfd_pair_entry_gate(&in) == MFD_PAIR_ENTRY_SPEED_NOT_ZERO);
     in = good(); in.speed_kmh = {true, NAN};
     assert(mfd_pair_entry_gate(&in) == MFD_PAIR_ENTRY_SPEED_NOT_ZERO);
-
-    in = good(); in.rpm = {false, 1100.0};
-    assert(mfd_pair_entry_gate(&in) == MFD_PAIR_ENTRY_RPM_UNKNOWN);
-    in = good(); in.rpm = {true, 0.0};
-    assert(mfd_pair_entry_gate(&in) == MFD_PAIR_ENTRY_ENGINE_OFF);
-    in = good(); in.rpm = {true, NAN};
-    assert(mfd_pair_entry_gate(&in) == MFD_PAIR_ENTRY_ENGINE_OFF);
-    in = good(); in.rpm = {true, 1.0}; // any RPM above zero is "running"
-    assert(mfd_pair_entry_gate(&in) == MFD_PAIR_ENTRY_ALLOWED);
-
-    // Good at the end but one sample during the hold was not: refused.
+    // Moving during the hold, stopped at the end: refused.
     in = good(); in.data_ok_throughout = false;
     assert(mfd_pair_entry_gate(&in) == MFD_PAIR_ENTRY_DATA_LOST);
 
-    // Every verdict has a name and a line.
     for (int r = MFD_PAIR_ENTRY_ALLOWED; r <= MFD_PAIR_ENTRY_DATA_LOST; ++r) {
         assert(std::strcmp(mfd_pair_entry_name(mfd_pair_entry_result(r)), "?") != 0);
         assert(std::strcmp(mfd_pair_entry_text(mfd_pair_entry_result(r)), "?") != 0);
@@ -64,21 +59,14 @@ void gate() {
 void samples() {
     auto in = good();
     assert(!mfd_pair_sample_spoils(&in));
-    in = good(); in.speed_kmh = {false, 0.0};  // briefly stale between polls: tolerated
-    assert(!mfd_pair_sample_spoils(&in));
-    in = good(); in.rpm = {false, 0.0};
-    assert(!mfd_pair_sample_spoils(&in));
-    in = good(); in.speed_kmh = {true, 3.0};   // fresh and moving: spoiled
-    assert(mfd_pair_sample_spoils(&in));
-    in = good(); in.speed_kmh = {true, NAN};
-    assert(mfd_pair_sample_spoils(&in));
-    in = good(); in.rpm = {true, 0.0};         // fresh and stopped engine: spoiled
-    assert(mfd_pair_sample_spoils(&in));
-    in = good(); in.adapter_linked_now = false; // link lost: spoiled
-    assert(mfd_pair_sample_spoils(&in));
-    // A stale reading at the end is still refused by the gate.
     in = good(); in.speed_kmh = {false, 0.0};
-    assert(mfd_pair_entry_gate(&in) == MFD_PAIR_ENTRY_SPEED_UNKNOWN);
+    assert(!mfd_pair_sample_spoils(&in));
+    in = good(); in.adapter_linked_now = false;
+    assert(!mfd_pair_sample_spoils(&in));
+    in = good(); in.rpm = {true, 0.0};
+    assert(!mfd_pair_sample_spoils(&in));
+    in = good(); in.speed_kmh = {true, 3.0};
+    assert(mfd_pair_sample_spoils(&in));
 }
 
 void names() {

@@ -1,6 +1,7 @@
 #pragma once
 // Phone pairing started at the board (issue #123; owner decisions 2026-12-18): a 5 s hold in the centre of the Radar
-// screen, accepted only with the adapter linked, speed a fresh zero and the engine running (fresh RPM above zero). The
+// screen. It is refused only when a fresh speed reading is above zero: with no adapter, no speed or no RPM the board can
+// still pair (owner, 2026-12-18, after the first bench session; the board is powered only with the engine running). The
 // board then shows its name and a 6-digit passkey for up to 60 s; the phone types it. The board keeps one phone: a
 // pairing that completes in the window removes every other phone bond, and a window that fails or runs out changes
 // nothing.
@@ -82,28 +83,22 @@ static inline const char *mfd_pair_entry_text(mfd_pair_entry_result r) {
     return "?";
 }
 
-// One sample of the readings: the speed is a fresh zero and the RPM is fresh and above zero. "Unknown" is not zero.
+// One sample of the readings: refused only when the speed is fresh and not zero (NaN counts as not zero). A missing or
+// stale speed, a missing RPM and no adapter link are all accepted (owner, 2026-12-18: no data must not block pairing).
 static inline mfd_pair_entry_result mfd_pair_data_check(const mfd_pair_entry_input *in) {
-    if (!in->adapter_linked_now) return MFD_PAIR_ENTRY_NO_ADAPTER;
-    if (!in->speed_kmh.fresh_valid) return MFD_PAIR_ENTRY_SPEED_UNKNOWN;
-    if (!(in->speed_kmh.value == 0.0)) return MFD_PAIR_ENTRY_SPEED_NOT_ZERO; // also NaN
-    if (!in->rpm.fresh_valid) return MFD_PAIR_ENTRY_RPM_UNKNOWN;
-    if (!(in->rpm.value > 0.0)) return MFD_PAIR_ENTRY_ENGINE_OFF;             // also NaN
+    if (in->adapter_linked_now && in->speed_kmh.fresh_valid && !(in->speed_kmh.value == 0.0))
+        return MFD_PAIR_ENTRY_SPEED_NOT_ZERO;
     return MFD_PAIR_ENTRY_ALLOWED;
 }
 
-// One sample taken while the finger is down. It spoils the hold only when the adapter link is gone or a reading is
-// fresh and wrong (moving, or engine stopped). A reading that is briefly stale between two polls does not: on the bench
-// the adapter link polled speed about every 3.15 s against a 3 s staleness limit, so speed went stale for a moment in
-// every cycle and every hold was refused (2026-12-18). The decision at the end still needs both readings fresh.
+// One sample taken while the finger is down: it spoils the hold when it shows the bike moving (the same rule as the end).
+// History: the first rule also needed fresh speed and RPM in every sample, and the bench simulator's speed went stale
+// between polls, so every hold was refused; then the owner dropped the data requirement altogether (2026-12-18).
 static inline bool mfd_pair_sample_spoils(const mfd_pair_entry_input *in) {
-    if (!in->adapter_linked_now) return true;
-    if (in->speed_kmh.fresh_valid && !(in->speed_kmh.value == 0.0)) return true;
-    if (in->rpm.fresh_valid && !(in->rpm.value > 0.0)) return true;
-    return false;
+    return mfd_pair_data_check(in) != MFD_PAIR_ENTRY_ALLOWED;
 }
 
-// The whole decision at the end of the hold. There is no path without the adapter (owner, 2026-12-18).
+// The whole decision at the end of the hold.
 static inline mfd_pair_entry_result mfd_pair_entry_gate(const mfd_pair_entry_input *in) {
     if (!in->radar_screen_shown) return MFD_PAIR_ENTRY_NOT_RADAR;
     if (!in->in_centre) return MFD_PAIR_ENTRY_NOT_CENTRE;

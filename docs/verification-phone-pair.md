@@ -9,7 +9,7 @@ A second, identical board goes on the bike; the first stays the development boar
 ## Owner decisions (2026-12-18)
 
 - **Gesture.** A 5 s touch-and-hold in the centre of the Radar screen (the sideways page of Speed and RPM). The maintenance long press stays on Speed and RPM.
-- **Gate.** The adapter must be linked, speed a fresh zero and the engine running (fresh RPM above zero). There is no path without the adapter. The board is powered only with the engine running.
+- **Gate.** First: the adapter linked, speed a fresh zero and the engine running. **Changed the same day after the bench sessions (owner):** no data must not block pairing, so the hold is refused only when a fresh speed reading from a linked adapter is above zero; no adapter, no speed or no RPM is accepted. The board is powered only with the engine running.
 - **Panel.** The board's name and a 6-digit passkey for up to 60 s. The passkey is never printed or stored.
 - **One phone.** A pairing that completes in the window forgets every other phone. A window that fails or runs out changes nothing.
 - **Names.** "I650" on the bike, "I650 Dev" on the bench, kept in NVS (console `name <text>`, default `I650`). The advertised Bluetooth name stays `RE_DISP` while the RE app is kept (owner: undecided whether to drop it); the RE app needs that name (second bench session below).
