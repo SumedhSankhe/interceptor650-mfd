@@ -37,6 +37,12 @@ extern "C" uint32_t dashboard_boot_ms(void);
 #define MFD_MAINT_LONG_PRESS 1
 #include "maint_boot.h"
 #include "vgate_bench.h"
+#ifdef MFD_PAIR_GESTURE
+#include "cts_bench.h"
+#include "mfd/phone_pair.h"
+LV_FONT_DECLARE(gen3_l32);  // the board name on the pairing panel (printable ASCII)
+LV_FONT_DECLARE(gen3_l64);  // the passkey digits
+#endif
 #endif
 
 namespace {
@@ -241,6 +247,10 @@ void maintenance_press_event(lv_event_t *event) {
     if (code != LV_EVENT_PRESSED && code != LV_EVENT_PRESSING) return;
     if (code == LV_EVENT_PRESSED) {
         maint_press = {true, centre, false, true, now, 0};
+#ifdef MFD_PAIR_GESTURE
+        // A hold on the Radar screen is the pairing gesture (pair_press_event), not a refused maintenance attempt.
+        if (gen3_face_mode() == gen3::Mode::Radar) maint_press.active = false;
+#endif
         return;
     }
     if (!maint_press.active || maint_press.decided) return;
@@ -280,6 +290,160 @@ void maintenance_press_event(lv_event_t *event) {
            in.rpm.fresh_valid, unsigned(in.held_ms));
     maint_hint_show(mfd_maint_entry_text(verdict), true);
     if (verdict == MFD_MAINT_ENTRY_ALLOWED) maint_request_restart();
+}
+#endif
+
+#if defined(MFD_PAIR_GESTURE) && defined(MFD_MAINT_LONG_PRESS)
+// Phone pairing started at the board (issue #123; owner decisions 2026-12-18, mfd/phone_pair.h): a 5 s hold in the centre
+// of the Radar screen, judged by mfd_pair_entry_gate (host-tested) on readings sampled through the whole hold: adapter
+// linked, speed a fresh zero, RPM fresh and above zero. An accepted hold opens the pairing window (cts_bench.c), and a
+// panel shows the board's name, the passkey and the window's state until it closes. The passkey is drawn, never logged.
+struct PairPress {
+    bool active = false, started_in_centre = false, decided = false, data_ok = true;
+    std::int64_t start_ms = 0, last_sample_ms = 0;
+} pair_press;
+
+void pair_fill_readings(mfd_pair_entry_input &in) {
+    const auto s = make_snapshot();
+    const auto speed = s.obd.at(ParamSlotId::VehicleSpeed);
+    const auto &rpm = s.telemetry[unsigned(Metric::Rpm)];
+    const auto sp = maint_signal(speed.value, speed.quality);
+    const auto rp = maint_signal(rpm.value, rpm.quality);
+    in.speed_kmh = {sp.fresh_valid, sp.value};
+    in.rpm = {rp.fresh_valid, rp.value};
+    in.adapter_linked_now = vgate_link_connected();
+}
+
+lv_obj_t *pair_panel = nullptr, *pair_name = nullptr, *pair_code = nullptr, *pair_line = nullptr, *pair_left = nullptr;
+lv_timer_t *pair_timer = nullptr;
+std::int64_t pair_closed_ms = 0; // when the window reached a final state, for the short hold of the result
+
+lv_obj_t *pair_label(lv_obj_t *parent, const lv_font_t *font, lv_color_t color, int y) {
+    auto *label = lv_label_create(parent);
+    lv_obj_set_style_text_font(label, font, 0);
+    lv_obj_set_style_text_color(label, color, 0);
+    lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_align(label, LV_ALIGN_CENTER, 0, y);
+    return label;
+}
+
+void pair_panel_hide() {
+    if (pair_panel) lv_obj_add_flag(pair_panel, LV_OBJ_FLAG_HIDDEN);
+    if (pair_timer) { lv_timer_del(pair_timer); pair_timer = nullptr; }
+}
+
+// Redraws the panel from the window's state; hides it 4 s after the window closed.
+void pair_panel_update() {
+    phone_pair_status st{};
+    phone_pair_get(&st);
+    const auto state = mfd_pair_state(st.state);
+    const auto now = std::int64_t(now_ms());
+    const bool closed = state == MFD_PAIR_PAIRED || state == MFD_PAIR_EXPIRED || state == MFD_PAIR_IDLE;
+    if (closed) {
+        if (!pair_closed_ms) pair_closed_ms = now;
+        if (now - pair_closed_ms >= 4000) { pair_panel_hide(); return; }
+    } else {
+        pair_closed_ms = 0;
+    }
+    lv_label_set_text(pair_name, st.name);
+    char code[8] = "";
+    if (mfd_pair_shows_passkey(state)) mfd_pair_passkey_text(st.passkey, code);
+    lv_label_set_text(pair_code, code);
+    lv_label_set_text(pair_line, mfd_pair_state_text(state));
+    char left[24] = "";
+    if (!closed) std::snprintf(left, sizeof(left), "%u s", unsigned(mfd_pair_seconds_left(st.opened_ms, std::uint64_t(now))));
+    lv_label_set_text(pair_left, left);
+    // Re-centre after the text changed width (as the maintenance hint does).
+    lv_obj_align(pair_name, LV_ALIGN_CENTER, 0, -95);
+    lv_obj_align(pair_code, LV_ALIGN_CENTER, 0, -10);
+    lv_obj_align(pair_line, LV_ALIGN_CENTER, 0, 60);
+    lv_obj_align(pair_left, LV_ALIGN_CENTER, 0, 105);
+}
+
+void pair_panel_show() {
+    if (!pair_panel) {
+        // A black disc over everything on the top layer; not clickable, so it never takes a touch.
+        pair_panel = lv_obj_create(lv_layer_top());
+        lv_obj_remove_style_all(pair_panel);
+        lv_obj_set_size(pair_panel, 466, 466);
+        lv_obj_center(pair_panel);
+        lv_obj_set_style_radius(pair_panel, LV_RADIUS_CIRCLE, 0);
+        lv_obj_set_style_bg_color(pair_panel, lv_color_black(), 0);
+        lv_obj_set_style_bg_opa(pair_panel, LV_OPA_COVER, 0);
+        lv_obj_clear_flag(pair_panel, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_clear_flag(pair_panel, LV_OBJ_FLAG_SCROLLABLE);
+        pair_name = pair_label(pair_panel, &gen3_l32, lv_color_white(), -95);
+        pair_code = pair_label(pair_panel, &gen3_l64, lv_color_white(), -10);
+        pair_line = pair_label(pair_panel, &gen3_l22, lv_color_hex(0xc8c8c8), 60);
+        pair_left = pair_label(pair_panel, &gen3_l22, lv_color_hex(0x8a8a8a), 105);
+    }
+    pair_closed_ms = 0;
+    lv_obj_clear_flag(pair_panel, LV_OBJ_FLAG_HIDDEN);
+    pair_panel_update();
+    if (!pair_timer) pair_timer = lv_timer_create([](lv_timer_t *) { pair_panel_update(); }, 250, nullptr);
+}
+
+void pair_press_event(lv_event_t *event) {
+    const auto code = lv_event_get_code(event);
+    lv_point_t point{};
+    lv_indev_get_point(lv_indev_get_act(), &point);
+    const bool centre = mfd_maint_in_centre(point.x, point.y, 466, 466, MFD_MAINT_CENTRE_RADIUS_PX);
+    const bool radar = gen3_face_mode() == gen3::Mode::Radar;
+    const auto now = std::int64_t(now_ms());
+    if (code == LV_EVENT_RELEASED || code == LV_EVENT_PRESS_LOST) {
+        // Lifted early after the counter showed: say so; a short tap or a swipe shows nothing.
+        if (pair_press.active && !pair_press.decided && pair_press.started_in_centre && radar &&
+            now - pair_press.start_ms >= std::int64_t(MFD_PAIR_FEEDBACK_MS)) {
+            printf("PAIR entry gate=hold-short (released) held_ms=%u\n", unsigned(now - pair_press.start_ms));
+            maint_hint_show(mfd_pair_entry_text(MFD_PAIR_ENTRY_HOLD_SHORT), true);
+        }
+        pair_press.active = false;
+        return;
+    }
+    if (code != LV_EVENT_PRESSED && code != LV_EVENT_PRESSING) return;
+    if (code == LV_EVENT_PRESSED) {
+        if (radar) pair_press = {true, centre, false, true, now, 0};
+        else pair_press.active = false;
+        return;
+    }
+    if (!pair_press.active || pair_press.decided) return;
+    const auto held = now - pair_press.start_ms;
+    if (now - pair_press.last_sample_ms >= 250) { // a lost link or a fresh wrong reading during the hold spoils it
+        pair_press.last_sample_ms = now;
+        mfd_pair_entry_input sample{};
+        pair_fill_readings(sample);
+        if (pair_press.data_ok && mfd_pair_sample_spoils(&sample)) {
+            pair_press.data_ok = false;
+            printf("PAIR sample spoiled held_ms=%u linked=%d speed_known=%d speed=%.0f rpm_known=%d rpm=%.0f\n",
+                   unsigned(now - pair_press.start_ms), sample.adapter_linked_now, sample.speed_kmh.fresh_valid,
+                   sample.speed_kmh.value, sample.rpm.fresh_valid, sample.rpm.value);
+        }
+    }
+    if (held >= std::int64_t(MFD_PAIR_FEEDBACK_MS) && pair_press.started_in_centre && centre && radar &&
+        held < std::int64_t(MFD_PAIR_HOLD_MS)) {
+        char hint[40];
+        std::snprintf(hint, sizeof(hint), "Pair phone: hold %.1f of %.0f s", double(held) / 1000.0,
+                      double(MFD_PAIR_HOLD_MS) / 1000.0);
+        maint_hint_show(hint, false);
+    }
+    if (held < std::int64_t(MFD_PAIR_HOLD_MS)) return;
+    pair_press.decided = true; // one decision per hold
+    mfd_pair_entry_input in{};
+    pair_fill_readings(in);
+    in.radar_screen_shown = radar;
+    in.in_centre = pair_press.started_in_centre && centre;
+    in.held_ms = std::uint32_t(held);
+    in.data_ok_throughout = pair_press.data_ok;
+    const auto verdict = mfd_pair_entry_gate(&in);
+    printf("PAIR entry gate=%s linked=%d speed_known=%d rpm_known=%d held_ms=%u\n", mfd_pair_entry_name(verdict),
+           in.adapter_linked_now, in.speed_kmh.fresh_valid, in.rpm.fresh_valid, unsigned(in.held_ms));
+    if (verdict != MFD_PAIR_ENTRY_ALLOWED) {
+        maint_hint_show(mfd_pair_entry_text(verdict), true);
+        return;
+    }
+    maint_hint_hide();
+    if (phone_pair_open()) pair_panel_show();
+    else maint_hint_show("Bluetooth not ready", true);
 }
 #endif
 
@@ -419,6 +583,10 @@ extern "C" void dashboard_start(void) {
 #ifdef MFD_MAINT_LONG_PRESS
     for (auto code : {LV_EVENT_PRESSED, LV_EVENT_PRESSING, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST})
         lv_obj_add_event_cb(lv_scr_act(), maintenance_press_event, code, nullptr);
+#endif
+#if defined(MFD_PAIR_GESTURE) && defined(MFD_MAINT_LONG_PRESS)
+    for (auto code : {LV_EVENT_PRESSED, LV_EVENT_PRESSING, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST})
+        lv_obj_add_event_cb(lv_scr_act(), pair_press_event, code, nullptr);
 #endif
 #endif
     render();

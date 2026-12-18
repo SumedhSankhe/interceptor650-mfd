@@ -133,6 +133,7 @@ struct Inputs {
     std::optional<std::uint64_t> last_guidance_ms;  // the RE app's last guidance frame (not a phone-warning frame)
     bool ecu_answering = false;                     // the ECU answers over OBD (key on); its start counts as the engine starting
     std::uint32_t itvl_ms = 0;                      // the link's interval now (0: unknown), for the request timeout
+    bool pairing = false;                           // the board's pairing window is open (#123): Fast, whatever else
 };
 
 struct Request {
@@ -175,7 +176,11 @@ public:
     Speed desired(std::uint64_t now_ms, const Inputs &in) {
         if (in.ecu_answering && !ecu_seen_) engine_seen_ms_ = now_ms;  // key on: wake now, before the first RPM
         ecu_seen_ = in.ecu_answering;
-        if (!engine_on(now_ms, in.engine_running)) return Speed::Slowest;
+        const bool on = engine_on(now_ms, in.engine_running);  // advances the engine-off hold in every case
+        // Pairing at the board (#123): LE Secure Connections passkey entry is 20 confirm-and-random rounds after the code is
+        // typed. At Slow (300 ms) that took about 34 s on the bench (2026-12-18); at Fast it is a few seconds.
+        if (in.pairing) return Speed::Fast;
+        if (!on) return Speed::Slowest;
         return nav_active(now_ms, in.last_guidance_ms) ? Speed::Fast : Speed::Slow;
     }
 

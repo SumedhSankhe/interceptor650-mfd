@@ -441,5 +441,29 @@ class Derive(unittest.TestCase):
         self.assertIn("# static 0101: 00446C00 x1", buf.getvalue())
 
 
+class Fixed(unittest.TestCase):
+    """--fixed holds chosen PIDs (a stopped bike at idle for the stopped-only gestures, #123)."""
+
+    def test_fixed_values_hold_through_steps(self):
+        s = Simulator(7, fixed=sim_mod.parse_fixed("0D=0,0C=1100"))
+        for _ in range(30):
+            s.step()
+            self.assertEqual(s.values[0x0D], 0.0)
+            self.assertEqual(s.values[0x0C], 1100.0)
+        self.assertTrue(reply(s, "010D").endswith("41 0D 00"), reply(s, "010D"))
+
+    def test_other_values_unchanged_by_fixing(self):
+        a, b = Simulator(7), Simulator(7, fixed={0x0D: 0.0})
+        for _ in range(10):
+            a.step()
+            b.step()
+        self.assertEqual(a.values[0x5C], b.values[0x5C])
+
+    def test_parse_rejects_unknown_pid(self):
+        with self.assertRaises(ValueError):
+            sim_mod.parse_fixed("FF=1")
+        self.assertEqual(sim_mod.parse_fixed(""), {})
+
+
 if __name__ == "__main__":
     unittest.main()

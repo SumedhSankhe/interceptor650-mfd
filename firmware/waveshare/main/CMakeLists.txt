@@ -330,6 +330,16 @@ if(MFD_ANCS_CAPTURE)
     target_sources(${COMPONENT_LIB} PRIVATE ancs_capture.c)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_ANCS_CAPTURE=1)
 endif()
+if(MFD_PAIR_GESTURE)
+    # Option, default OFF (issue #123; owner decisions 2026-12-18, mfd/phone_pair.h): a 5 s hold in the centre of the
+    # Radar screen, with the adapter linked, speed a fresh zero and the engine running, opens a 60 s pairing window; the
+    # panel shows the board's name (NVS, console `name`) and a passkey, and a completed pairing forgets other phones. The
+    # Radar screen needs the IMU, the gate needs the adapter link and the bond lives in NVS (MFD_OBD_PHONE).
+    if(NOT MFD_OBD_PHONE OR NOT MFD_IMU OR NOT MFD_MAINTENANCE)
+        message(FATAL_ERROR "MFD_PAIR_GESTURE is an addition to the live image: it needs MFD_OBD_PHONE, MFD_IMU and MFD_MAINTENANCE")
+    endif()
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_PAIR_GESTURE=1)
+endif()
 if(MFD_PHONE_ALERTS)
     # Phone alerts (docs/research/phone-alerts.md): message alerts from the iPhone's ANCS, drawn by the gen3 face. The
     # production client ancs_alerts.c takes the bench capture's place on the phone link, so the two never coexist.

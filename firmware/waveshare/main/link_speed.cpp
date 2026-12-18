@@ -29,6 +29,7 @@ std::atomic<bool> engine_running{false};
 std::atomic<bool> ecu_answering{false};
 std::atomic<std::int64_t> engine_note_ms{-1};
 std::atomic<std::int64_t> guidance_ms{-1};
+std::atomic<bool> pairing{false};
 struct ble_npl_callout timer;
 
 std::uint64_t now_ms() { return std::uint64_t(esp_timer_get_time() / 1000); }
@@ -58,6 +59,7 @@ void on_timer(struct ble_npl_event *) {
     if (const std::int64_t g = guidance_ms.load(std::memory_order_relaxed); g >= 0) in.last_guidance_ms = std::uint64_t(g);
     in.ecu_answering = ecu_answering.load(std::memory_order_relaxed) && noted >= 0 && now - std::uint64_t(noted) < engine_note_stale_ms;
     if (Actual a; read_actual(a)) in.itvl_ms = a.itvl_ms;
+    in.pairing = pairing.load(std::memory_order_relaxed);
     if (const auto req = core.tick(now, in)) {
         struct ble_gap_upd_params params = {};
         params.itvl_min = req->params.itvl_min_units();
@@ -135,4 +137,5 @@ extern "C" void link_speed_note_key_on(void) {  // the adapter link is ready: it
     engine_note_ms.store(std::int64_t(now_ms()), std::memory_order_relaxed);
 }
 
+extern "C" void link_speed_note_pairing(bool open) { pairing.store(open, std::memory_order_relaxed); }
 extern "C" void link_speed_note_guidance(void) { guidance_ms.store(std::int64_t(now_ms()), std::memory_order_relaxed); }
