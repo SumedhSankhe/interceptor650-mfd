@@ -16,7 +16,7 @@ from pathlib import Path
 from PIL import Image, ImageEnhance
 
 PANEL = 466  # the panel's diameter in pixels
-SIZE = PANEL // 2  # stored at half size; the firmware draws it at 2x zoom (owner, 2026-12-18)
+SIZE = PANEL // 2  # stored at half size; the firmware expands it 2x into PSRAM (owner, 2026-12-18)
 
 
 def build(photo: Path, crop, brightness: float):
