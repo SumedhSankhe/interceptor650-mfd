@@ -1,6 +1,6 @@
 // ANCS client for the phone alerts (docs/research/phone-alerts.md). Built only with -DMFD_PHONE_ALERTS=ON; it replaces
 // the bench capture (ancs_capture.c) in the image. Discovery and subscription are the capture's, proven on the bench
-// (docs/verification-ancs.md); what changes is what is asked of the phone and what is kept.
+// (docs/verification/phone/ancs.md); what changes is what is asked of the phone and what is kept.
 //
 //  - It starts by itself once the phone link is encrypted and authenticated: no console command, nothing to enable.
 //  - Notification Source events are decided by mfd_ancs_event_action() (mfd/phone_alert_text.h): PreExisting events,

@@ -11,7 +11,7 @@ Returned as text by the research agent (file write refused). Owner update applie
 ## Inventory
 Flag `MFD_POD_LISTEN`; CMake requires it for `MFD_PHONE_ALERTS`, `MFD_PHONE_BATTERY`, `MFD_LINK_SPEED` (CMakeLists ~326-363); all live/bench variants pass it (build.sh 49-75).
 
-Delete: pod_listen.c/.h, pod_nav.cpp/.hpp, pod_frame.h, include/mfd/pod_navigation.hpp (port `AppUnit`, `app_distance_text`, `distance_is_none`), test/pod_navigation_test.cpp + host.yml lines 72/124, tools/ble/phone_link.py and order_bench.py (retarget or delete). Mark verification-tripper-pod.md, ADR-018, protocol/navigation-ble.md superseded; ADR-020 stays; README "answers the RE app as a Tripper pod" changes.
+Delete: pod_listen.c/.h, pod_nav.cpp/.hpp, pod_frame.h, include/mfd/pod_navigation.hpp (port `AppUnit`, `app_distance_text`, `distance_is_none`), test/pod_navigation_test.cpp + host.yml lines 72/124, tools/ble/phone_link.py and order_bench.py (retarget or delete). Mark verification/phone/tripper-pod.md, ADR-018, protocol/navigation-ble.md superseded; ADR-020 stays; README "answers the RE app as a Tripper pod" changes.
 
 Move out of pod_listen.c first:
 1. `link_note_connect/disconnect`, `LINK src=phone ev=connected|disconnect` (from cts_bench.c ~855/890/1026).
@@ -59,7 +59,7 @@ Other: Hybrid unchanged (ETA/time-left placement is owner layout); cruise view u
 Remove POD lines; keep `LINK src=phone ev=connected|disconnect` and LINKSTAT phone fields (move emitters); add `src=nav` counters; new `NAV link`, `NAV state ... glyph=0xNN dist= then= total= age_ms=` (on change, <=1/s), `NAV stat`; never log road/destination. summarize.py loses its SD time anchor (`what=time detail=HH:MM`) -> new anchor needed; replace RE app section with Navigation (K1G); keep old parsers. Update links_summary.py, session.sh, test fixtures, log-download.md.
 
 ## Risks
-- R1 (biggest): phone BLE link without the RE app. verification-cts.md: no auto-reconnect ~90 s after Bluetooth toggle, Settings tap needed; RE app currently initiates the connection. Test first (persistent-bond image, no RE app, power-cycle/toggle, with/without `solicit ancs`); fallbacks: minimal advertised identity, or one Settings tap per ride.
+- R1 (biggest): phone BLE link without the RE app. verification/phone/cts.md: no auto-reconnect ~90 s after Bluetooth toggle, Settings tap needed; RE app currently initiates the connection. Test first (persistent-bond image, no RE app, power-cycle/toggle, with/without `solicit ancs`); fallbacks: minimal advertised identity, or one Settings tap per ride.
 - R2: memory with AP + video + both BLE roles; slot size; Wi-Fi-while-moving decision.
 - R3: record cadence/staleness: measure on a ride.
 - R4: clock/theme lose RE app time; CTS only (needs R1); fallback ETA minus time-left (hypothesis).

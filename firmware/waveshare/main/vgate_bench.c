@@ -1,5 +1,5 @@
 // Vgate bench image (MFD_VGATE_BENCH): the board as BLE central and GATT client of the delivered Vgate
-// iCar Pro BLE 4.0 adapter, which advertises service 0x18F0 (docs/verification-vgate-bench.md).
+// iCar Pro BLE 4.0 adapter, which advertises service 0x18F0 (docs/verification/obd/vgate-bench.md).
 //
 // Read-only by construction. The only bytes ever written to the adapter come from the fixed allowlist
 // below: ATI and AT@1 once per connection, then ATRV once per second. No reset, protocol setting,

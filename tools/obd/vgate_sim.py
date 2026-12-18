@@ -4,7 +4,7 @@ The board (firmware/waveshare, live image) finds the adapter by its advertised s
 0x2AF0 (notify) and writes CR-terminated ELM327-style commands to 0x2AF1. This script is the other side of
 that link on a Windows PC, so the board can run OBD acquisition at the desk without the motorcycle.
 
-Replies copy the bench record (docs/verification-vgate-bench.md) and the ride log's reply format
+Replies copy the bench record (docs/verification/obd/vgate-bench.md) and the ride log's reply format
 (tools/obd/reconstructed-64.tsv): the echo (until ATE0), then the reply, then the "\\r\\r>" prompt, with
 headers (7E8 ...) after ATH1. Only the commands in firmware/include/mfd/obd.hpp (wire_requests) are answered, plus
 "?" for anything else. Forbidden writes (ATZ, ATSP, ATWS, ATCV, ATPP, Mode 04) always get "?".

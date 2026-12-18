@@ -81,7 +81,7 @@ struct Config {
     constexpr double period_us() const { return 1e6 / odr_hz(odr); }
 };
 // The pair the vendor's qmi8658_config_reg(0) selects (+-8 g, +-1024 dps) at 125 Hz, the vendor's table entry nearest
-// the 100 Hz asked for in #150 (the vendor's own default ODR is 250 Hz). Rationale: docs/verification-imu.md.
+// the 100 Hz asked for in #150 (the vendor's own default ODR is 250 Hz). Rationale: docs/verification/board/imu.md.
 constexpr Config default_config{};
 
 // ---- Raw data ----

@@ -33,7 +33,7 @@ These planning milestones supplement, rather than replace, the phase gates below
 
 New actionable issues should identify a primary epic and delivery milestone, link dependencies, define acceptance criteria, distinguish research/implementation/verification, and identify hardware/owner requirements when applicable. PRs should reference their work item and epic. Use `epic`, `P0`, `P1`, `research`, `implementation`, `verification`, `hardware-required`, `owner-required`, `agent-independent` and `post-poc` as applicable. Preserve existing labels. Keep future work as epic checklist items until actionable; checklists do not override acceptance criteria or authorize scope changes. Do not mark hardware tests passed or close issues solely because code merged. Native sub-issue links, GitHub milestones and Projects views can be added later without changing issue IDs.
 
-Phase gates are sequential for deployment; research and host simulation can overlap. See [requirements](requirements.md) and [verification plan](verification.md).
+Phase gates are sequential for deployment; research and host simulation can overlap. See [requirements](requirements.md) and [verification plan](verification/README.md).
 
 | Phase | Deliverable | Existing issue | Exit gate |
 |---|---|---|---|
@@ -67,7 +67,7 @@ Phase gates are sequential for deployment; research and host simulation can over
 - [x] Verify protocol and read-only PID support (#2, #64: CAN 11/500, `010C`, `015C`, `010F` supported, `0142` unsupported). Socket metering waived by the owner, not performed.
 - [x] Integrate BLE provider after board and diagnostic qualification (#15; PRs #68, #69, #71, #78, 2026-12-02). Its logged stationary qualification on the motorcycle is still open (#15, #6).
 - [ ] Test-fit display; design protected power and mounting.
-- [x] Investigate native Google Maps on iOS via ANCS first (owner preference): no turn-by-turn over ANCS on iOS 26.6.1 ([record](verification-ancs.md)).
+- [x] Investigate native Google Maps on iOS via ANCS first (owner preference): no turn-by-turn over ANCS on iOS 26.6.1 ([record](verification/phone/ancs.md)).
 - [x] Implement navigation after research and design review: the board as a Tripper pod for the official Royal Enfield app, in `live` (ADR-018, PRs #85–#87 and this change); on-bike stationary session and a ride still to verify.
 - [ ] Validate logging, ignition-off behavior and quiescent current.
 - [ ] Restore environmental sealing; validate vibration, temperature and sunlight readability.

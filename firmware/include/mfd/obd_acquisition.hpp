@@ -142,7 +142,7 @@ struct AcquisitionStats {
 // status (0103) keep their 1 s, the status word 0101 its 5 s and the code reads their 60 s (bike status), the other
 // medium items stretch (an item three intervals overdue is served like a key
 // item, so none starves), and the priority group is never affected. Measured rates:
-// docs/verification-fast-profile.md. `live` selects it with MFD_OBD_FAST_PROFILE.
+// docs/verification/obd/fast-profile.md. `live` selects it with MFD_OBD_FAST_PROFILE.
 inline AcquisitionConfig fast_profile(AcquisitionConfig c = {}) {
     c.poll_medium_ms = 1000;
     c.favour_key = true;

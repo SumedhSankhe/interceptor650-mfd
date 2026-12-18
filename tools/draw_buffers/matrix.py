@@ -1,4 +1,4 @@
-"""Image matrix for the draw-buffer physical qualification (docs/verification-draw-buffers.md).
+"""Image matrix for the draw-buffer physical qualification (docs/verification/display/draw-buffers.md).
 
 One definition of every image's build options, shared by the build step (run inside the pinned
 espressif/idf:v5.5.6 container from firmware/waveshare) and the host bench driver.

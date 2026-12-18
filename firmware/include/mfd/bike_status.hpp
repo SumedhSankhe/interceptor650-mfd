@@ -17,7 +17,7 @@
 //   02 closed loop, 04 open loop, engine load or fuel cut, 08 open loop, system failure, 10 closed loop, feedback
 //   fault. Every other value is Undefined: shown as such with its raw byte, never mapped to the nearest meaning, EXCEPT
 //   the three the bike sends, which have their own text as INFERENCES (nothing public defines them; a search found no
-//   source). Measured on the 2026-12-12 night ride (docs/verification-ride-2026-12-12.md; ride log LOG00074) and the
+//   source). Measured on the 2026-12-12 night ride (docs/verification/rides/ride-2026-12-12.md; ride log LOG00074) and the
 //   earlier rides, byte A of 0103:
 //     44  throttle closed, engine braking (low bits 04 = decel/load, plus 40). Inferred.
 //     21  the first 10 to 15 s after ANY start, hot or cold (oil 19 C and 105 C both seen), so not "cold". Inferred.

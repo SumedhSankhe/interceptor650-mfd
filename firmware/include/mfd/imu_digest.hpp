@@ -15,7 +15,7 @@
 //   lost          sets the sampler dropped because the writer fell behind (the same number the next block's `lost` carries)
 //   missed        sets the sensor timestamp skipped between consecutive samples (the sensor produced them, nothing read them);
 //                 computed ASSUMING the timestamp advances by exactly 1 per sample set, which the bench logs show
-//                 (docs/verification-soak-2026-12-07.md) but the vendor files do not state
+//                 (docs/verification/rides/soak-2026-12-07.md) but the vendor files do not state
 //   repeated      consecutive samples with the same sensor timestamp (one set read twice)
 //   sets_per_s    timestamp counts covered per second of board time between the first and last sample of the span since
 //                 the previous digest (so with the 1-per-set assumption, the sensor's measured output rate, missed sets included)

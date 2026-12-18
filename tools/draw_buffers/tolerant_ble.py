@@ -1,4 +1,4 @@
-"""Run tools/ble/summarize.py with USB line loss reported instead of fatal (docs/verification-draw-buffers.md).
+"""Run tools/ble/summarize.py with USB line loss reported instead of fatal (docs/verification/display/draw-buffers.md).
 
     tolerant_ble.py CAPTURE.jsonl
 

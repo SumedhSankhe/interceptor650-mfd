@@ -56,7 +56,7 @@ struct Sensors {
 
 class Body {
 public:
-    // The sensor numbers measured at rest on 2026-12-06 (docs/verification-imu.md): gyro bias in the SENSOR frame
+    // The sensor numbers measured at rest on 2026-12-06 (docs/verification/board/imu.md): gyro bias in the SENSOR frame
     // (-0.075, +0.70, -0.22 dps), noise sigma 0.001 g and 0.08 dps. Here they are applied in the housing frame, which only
     // moves them between axes.
     Vec3 gyro_bias{0.15f, -0.20f, -0.70f};

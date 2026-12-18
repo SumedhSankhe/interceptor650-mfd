@@ -11,7 +11,7 @@ session. See [Read-only rules](#read-only-rules-and-their-tests).
 
 | Kind | Statement | Source |
 |---|---|---|
-| Fact (bench) | Standard OBD on this ECU is CAN 11-bit 500 kbit/s, responder `7E8`; only the Mode 01 PIDs already polled are advertised. | [verification-vgate-bench.md](../verification-vgate-bench.md), [ecu-map-fit.md](ecu-map-fit.md) |
+| Fact (bench) | Standard OBD on this ECU is CAN 11-bit 500 kbit/s, responder `7E8`; only the Mode 01 PIDs already polled are advertised. | [verification/obd/vgate-bench.md](../verification/obd/vgate-bench.md), [ecu-map-fit.md](ecu-map-fit.md) |
 | Public claim, unverified | A 2019 Interceptor 650's ECU label reads Bosch Motronic ME17.9.71; the project notes list only standard PIDs and a to-do "try Bosch proprietary KWP2000 commands". | [debug/CONTEXT_2.md](https://raw.githubusercontent.com/moca-owner-dev/RoyalEnfieldObd/main/debug/CONTEXT_2.md) (read 2026-12-05) |
 | Public claim, unverified | "Only a subset of PIDs are accessible", "non-standard CAN protocol"; the non-standard PIDs the author credits to owner forums are **not listed**. | [project page](https://moca-owner-dev.github.io/RoyalEnfieldObd/) (read 2026-12-05) |
 | Not found | Any published list of service `0x22` identifiers (DIDs), scalings or session requirements for a Bosch ME17 on a Royal Enfield 650 twin, or for another motorcycle ME17. | Searches on 2026-12-05: Royal Enfield 650 ME17 DID, Bosch ME17.9 UDS DID list, GitHub project notes above. The nearest hits are EDIABAS job descriptions of Bosch **car** ECUs ([MED17.2 `$22` entries](https://emdzej.github.io/ediabasx-docs-sgbd/sgbd/med17_2)) that use KWP2000 common identifiers, which do not transfer to this ECU. |
@@ -224,7 +224,7 @@ This changes the app offsets only for new slots; `live` stays at `0x10000`.
 ## Phone and Vgate links (#126), and what the scanner does
 
 The scanner image shares `live`'s BLE stack and Vgate link layer (same NimBLE host, `vgate_bench.c`), so it has the same
-two-link behaviour that #126 reproduced on the real Vgate on 2026-12-05 ([verification-parallel-links.md](../verification-parallel-links.md)):
+two-link behaviour that #126 reproduced on the real Vgate on 2026-12-05 ([verification/radio/parallel-links.md](../verification/radio/parallel-links.md)):
 
 - **Vgate first, then the phone: fine.** The scanner keeps scanning; the phone can connect and disconnect without
   affecting the link.

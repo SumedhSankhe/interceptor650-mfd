@@ -2,7 +2,7 @@
 
 Status: proposed 2026-11-30. **Nothing in this plan has been run.** It is the reproducible experiment that the desk research in this directory could not replace. Running any stage that flashes the board needs owner approval and a separate, reviewed diagnostic PR. Stage A needs no board.
 
-Scope: issue #7. Stationary bench and pedestrian-only scenarios. **No road testing, no riding, no phone interaction while moving on a vehicle.** No ECU writes. The ordinary interactive firmware is never modified; every board stage uses a separate diagnostic image and configuration in the style of the [Wi-Fi bench](../../verification-wifi.md), with the recovery procedure in the [target README](../../../firmware/waveshare/README.md).
+Scope: issue #7. Stationary bench and pedestrian-only scenarios. **No road testing, no riding, no phone interaction while moving on a vehicle.** No ECU writes. The ordinary interactive firmware is never modified; every board stage uses a separate diagnostic image and configuration in the style of the [Wi-Fi bench](../../verification/radio/wifi.md), with the recovery procedure in the [target README](../../../firmware/waveshare/README.md).
 
 Do not run board stages while the independent BLE qualification or RTC work holds the Waveshare. Coordinate board access with the owner.
 

@@ -28,7 +28,7 @@ A Windows PC plays the notification provider so the board's ANCS client (discove
 
 The board is the GAP peripheral; Windows must be GAP central and also serve GATT on that same link.
 
-Evidence in this repo (docs/verification-ble-concurrent.md, tools/ble/windows_peer.py `TimeServer`, tools/ble/dual.py):
+Evidence in this repo (docs/verification/radio/ble-concurrent.md, tools/ble/windows_peer.py `TimeServer`, tools/ble/dual.py):
 - The board was GAP peripheral toward a Windows central (bleak client) and, over that same link, a GATT client reading a Windows `GattServiceProvider` service that required encryption and authentication. 183 of 183 reads in the endurance run succeeded. This is the closest precedent and supports the topology and authenticated reads.
 - Windows as GATT server with the board as central, with CCCD subscription and notifications, passed in the single-role and coex benches (a different link direction).
 
@@ -46,7 +46,7 @@ Unit tests (no radio, stdlib only):
 
     python -m unittest discover -s tools/ancs -p "test_standin*.py"
 
-Radio (Python 3.13; bleak 3.1.0 brings the WinRT 4.2.1 projections; pyserial and esptool are not needed here; see docs/verification-ble.md):
+Radio (Python 3.13; bleak 3.1.0 brings the WinRT 4.2.1 projections; pyserial and esptool are not needed here; see docs/verification/radio/ble.md):
 
     python tools/ancs/standin.py PRIVATE/standin.log --name BOARD_NAME --scenario navigation_session
     set ANCS_STANDIN_PASSKEY=123456   (only if the board uses passkey pairing; never logged)

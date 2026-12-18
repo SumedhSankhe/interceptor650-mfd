@@ -15,7 +15,7 @@
 #       Run the script as a virtual BLE controller and peer on loopback TCP 9544 and add
 #       --ble-hci tcp:127.0.0.1:9544. The script's output goes to <out>.peer.
 #
-# ESP_EMU_DIR must hold the verified v1.3.0 x86_64 Linux release (docs/verification-virtual.md).
+# ESP_EMU_DIR must hold the verified v1.3.0 x86_64 Linux release (docs/verification/build/virtual.md).
 # Flash size follows the 16 MiB merged image; PSRAM is 8 MiB. Paths are relative to the
 # repository root. The container has no network, so the emulator's built-in access point and
 # user-mode NAT reach nothing outside the container.

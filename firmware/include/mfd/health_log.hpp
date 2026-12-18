@@ -26,7 +26,7 @@ namespace mfd::health {
 // How often the periodic line is written. 10 s: about 360 lines (roughly 90 KB, see health_log_test.cpp) per ride hour,
 // fine enough to see a link drop or a heap step in the context of the ride, and slow enough that the sampling work
 // (two heap walks, two RSSI queries, a few loads) stays far below one percent of a core. Not derived from a measurement of
-// the board; the owner may change it after the bench run (docs/verification-health-log.md).
+// the board; the owner may change it after the bench run (docs/verification/board/health-log.md).
 inline constexpr std::uint32_t kIntervalMs = 10000;
 
 // Longest line the formatter can produce, terminator excluded (every field at its widest).

@@ -1,4 +1,4 @@
-// Wi-Fi maintenance mode, server side (issue #116). See maint_boot.h and docs/verification-wifi-maintenance.md.
+// Wi-Fi maintenance mode, server side (issue #116). See maint_boot.h and docs/verification/radio/wifi-maintenance.md.
 //
 // A maintenance boot runs this instead of the dashboard links: no NimBLE, no OBD, no ride logger. It brings up a
 // WPA2 access point and a small web page: image and card status, ride-log list and download (with Range), log
@@ -310,7 +310,7 @@ static bool send_all(httpd_req_t *req, const char *buf, size_t len) {
 // previous one (the card reads at about 0.7 MB/s and the radio sends at about 1.8 MB/s, so in series they add).
 #define DL_BUFS 4
 // The card reader task runs on core 1, with the HTTP task, not core 0 with the Wi-Fi task: five alternating 10 MB downloads took
-// 7.60 to 7.86 s there against 8.77 to 8.87 s on core 0 (docs/verification-wifi-maintenance.md).
+// 7.60 to 7.86 s there against 8.77 to 8.87 s on core 0 (docs/verification/radio/wifi-maintenance.md).
 #define MFD_DL_READER_CORE 1
 typedef struct { int idx; size_t len; } dl_item;
 typedef struct {
@@ -1144,7 +1144,7 @@ static bool self_test(void) {
 }
 
 #ifdef MFD_MAINT_BENCH
-// Test files for the speed record (docs/verification-wifi-maintenance.md): `mkbench file <bytes>` writes
+// Test files for the speed record (docs/verification/radio/wifi-maintenance.md): `mkbench file <bytes>` writes
 // /LOGS/LOG90000.TXT and `mkbench set` writes 329 files LOG90001..LOG90329 with the size spread of a real ride-log set
 // (about 85 MB). Content is a xorshift32 stream seeded by the file number, so the PC can regenerate any byte
 // independently (tools/maint/bench_content.py) and compare it with what came over Wi-Fi. Never in a release image.

@@ -11,7 +11,7 @@
 // modules keep anyway, and for each link that is up one ble_gap_conn_rssi, which sends an HCI Read RSSI to the local
 // controller (the controller reports the RSSI it already measured on received packets; no packet goes to the adapter or
 // the phone). No OBD request of any kind is made. The run-time cost of all of this is not measured
-// (docs/verification-health-log.md).
+// (docs/verification/board/health-log.md).
 #include "board_health.h"
 
 #include <atomic>
@@ -152,13 +152,13 @@ void health_task(void *) {
     }
 }
 #ifdef MFD_THERMAL_DERATE
-// V1 thermal brightness derate (docs/verification-thermal-derate.md; logic and tests: mfd/thermal_derate.hpp). One task, a
+// V1 thermal brightness derate (docs/verification/board/thermal-derate.md; logic and tests: mfd/thermal_derate.hpp). One task, a
 // 50 ms tick: every kSamplePeriodMs it reads the die temperature (the sensor the health line uses), averages it, and lets
 // mfd::thermal::Derate decide; between samples it steps a fade. A trip (the drop to 25 %) is one write; recovery steps
 // fade over kFadeMs. Every change of level is one THERMAL line. It takes no lock but the sensor's and, per write, the LVGL
 // lock (mfd_panel_set_brightness); it never blocks rendering for longer than one panel register write.
 #ifdef MFD_THERMAL_TEST
-// Bench hook (docs/verification-thermal-derate.md, Stage 1): a simulated averaged temperature replaces the sensor input of
+// Bench hook (docs/verification/board/thermal-derate.md, Stage 1): a simulated averaged temperature replaces the sensor input of
 // the state machine (no averaging), for at most mfd::thermal::kSimExpiryS. The console task writes sim_*; the thermal task
 // reads them and publishes the rest for `thermal status`.
 constexpr int kNoSim = -1;
@@ -171,7 +171,7 @@ std::atomic<bool> pub_fading{false};
 #endif
 
 #ifdef MFD_THERMAL_TEST_STAGE2
-// Stage 2 bench test (docs/verification-thermal-derate.md): the compressed table (mfd::thermal::kStage2) replaces the
+// Stage 2 bench test (docs/verification/board/thermal-derate.md): the compressed table (mfd::thermal::kStage2) replaces the
 // production one, and `thermal stress on [minutes]` loads both cores so the real die temperature rises. CPU only: no
 // radio load, no GPIO. One task per core at priority 1 (the priority of the other housekeeping tasks, above idle). Each
 // spins for 100 ms and then sleeps one tick, so the idle task of each core runs at least every 100 ms and the task

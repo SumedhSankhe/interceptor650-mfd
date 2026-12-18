@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Draw-buffer study (#34): build each candidate endurance image with flush tracing and run it in
 # esp-emu. Results go to docs/evidence/2026-11-30-psram-study/<name>.txt. Virtual only: allocation
-# and driver behaviour are meaningful, timing is not (docs/verification-virtual.md).
+# and driver behaviour are meaningful, timing is not (docs/verification/build/virtual.md).
 #
 #   WAVESHARE_VENDOR_HOST=... ESP_EMU_DIR=... [MFD_CCACHE_DIR=...] firmware/virtual/psram_study.sh [seconds] [names...]
 set -euo pipefail  # bash 4+ (associative array)

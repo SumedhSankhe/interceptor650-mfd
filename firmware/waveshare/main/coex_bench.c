@@ -1,6 +1,6 @@
 // Combined-radio diagnostic image (concurrent BLE central, BLE peripheral and Wi-Fi station).
 // Bench and emulator diagnostic only; not part of the portable runtime or the interactive image.
-// See docs/verification-virtual-coex.md and docs/verification-coex-physical.md (physical bench).
+// See docs/verification/radio/virtual-coex.md and docs/verification/radio/coex-physical.md (physical bench).
 //
 // One NimBLE host carries two links, and Wi-Fi runs as a station:
 //  - OBD link:   GAP central and GATT client toward a peer advertising the name "VOBD-SIM" or the

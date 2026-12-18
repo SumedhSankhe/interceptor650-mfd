@@ -4,7 +4,7 @@
 # survives and an app-only flash of `live` at 0x10000 still works. New: otadata, and two more app slots.
 #   factory  `live`, the everyday image
 #   ota_0    the #130 identifier scanner image (local only)
-#   ota_1    #116 Wi-Fi firmware update, slot A, 4 MiB (see docs/verification-wifi-maintenance.md)
+#   ota_1    #116 Wi-Fi firmware update, slot A, 4 MiB (see docs/verification/radio/wifi-maintenance.md)
 #   ota_2    #116 Wi-Fi firmware update, slot B, 4 MiB, ends at 0x1000000 (the end of the 16 MB flash). An update always
 #            writes the one that is not running; factory (USB only) and ota_0 (scanner) are never written by an update.
 #            Owner decision 2026-12-06: the table cannot change once the unit is sealed, so the update slots get 4 MiB.

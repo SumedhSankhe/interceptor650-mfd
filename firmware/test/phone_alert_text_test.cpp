@@ -2,7 +2,7 @@
 // Notification Source events are fetched, the bounded request queue and the sender-name cleaning. Names below are
 // SYNTHETIC. The bundle identifiers net.whatsapp.WhatsApp and com.apple.MobileSMS, the U+200E at the start of every
 // WhatsApp title, and the 100-event reconnect burst with 99 events flagged PreExisting were observed on the bench
-// (docs/verification-ancs.md, 2026-12-11). The Teams identifier is the expected one and was not observed.
+// (docs/verification/phone/ancs.md, 2026-12-11). The Teams identifier is the expected one and was not observed.
 #include "mfd/phone_alert_text.h"
 #include <cassert>
 #include <cstring>

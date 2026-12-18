@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Summarise combined-radio evidence directories (docs/verification-virtual-coex.md).
+"""Summarise combined-radio evidence directories (docs/verification/radio/virtual-coex.md).
 
     python firmware/virtual/coex_summary.py <evidence-dir>... [--csv out.csv]
 

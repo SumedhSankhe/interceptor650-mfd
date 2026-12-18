@@ -92,7 +92,7 @@ void widest_line_fits_and_typical_size_is_recorded() {
     assert(widest < kMaxLine); // strictly less: a line cut at the buffer would be exactly kMaxLine long
     const std::size_t typical = line(full()).size();
     // Per ride hour at the fixed interval, with the SD logger's "+SSSS.mmm " stamp (10 B) and the ESP-IDF prefix
-    // "I (3600000) health: " (20 B) and the newline: the figure recorded in docs/verification-health-log.md.
+    // "I (3600000) health: " (20 B) and the newline: the figure recorded in docs/verification/board/health-log.md.
     const std::size_t per_line = typical + 10 + 20 + 1;
     const std::size_t per_hour = per_line * (3600000u / kIntervalMs);
     std::cout << "health line: typical " << typical << " B, widest " << widest << " B, " << per_line

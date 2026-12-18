@@ -3,7 +3,7 @@
 // project's v1 navigation frame (docs/protocol/navigation-ble.md) for Application::ingest(NavigationEvent).
 // Portable: no ESP-IDF or NimBLE dependency.
 //
-// Sources (docs/verification-tripper-pod.md):
+// Sources (docs/verification/phone/tripper-pod.md):
 // - Measured on the owner's pod and iPhone, 2026-12-02: every frame is 20 bytes, 18 payload bytes then
 //   CRC-16/CCITT-FALSE over bytes 0-17, big-endian in bytes 18-19; navigation frames start with 0x10 and arrive
 //   every 1.3-1.4 s while a route is active.
@@ -186,7 +186,7 @@ inline constexpr Interpretation community_interpretation{community_icons,
 // ---- Gen3 extras ---------------------------------------------------------------------------------------------------
 // What the gen3 Navigation and Hybrid screens draw beyond the v1 frame (docs/research/mfd-hmi-gen3.md). The v1 frame
 // has no field for any of it, so the board keeps it beside the navigation store. Meanings follow the 2026-12-03 ride
-// (docs/verification-tripper-pod.md, "First ride with the unified image") and remain hypotheses where marked.
+// (docs/verification/phone/tripper-pod.md, "First ride with the unified image") and remain hypotheses where marked.
 // "No distance": the app marks a depart step that has no real distance with a count near 0xFFFF (negative as a signed
 // 16-bit value). Seen: 0xFFF6 in metres after reroutes (2026-12-03 ride) and 0xFFE0 in feet at route starts and
 // restarts (2026-12-05 walk). Real counts stay small because the app changes unit first (metres to km x 10 below

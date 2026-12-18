@@ -14,7 +14,7 @@ The first ride with the unified `live` image: the Vgate OBD client plus the Roya
   - 10 phone-link connections;
   - heap and stack lines;
   - four typed notes (`HOST note …`): battery readings and the ride's start.
-- **Analysis:** [verification-tripper-pod.md, "First ride with the unified image"](../../verification-tripper-pod.md#first-ride-with-the-unified-image-2026-12-03).
+- **Analysis:** [verification/phone/tripper-pod.md, "First ride with the unified image"](../../verification/phone/tripper-pod.md#first-ride-with-the-unified-image-2026-12-03).
 
 Read it without unpacking: `gzip -dc docs/evidence/2026-12-03-ride/20261203T203131Z-bike.log.gz | less`.
 

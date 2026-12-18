@@ -10,14 +10,14 @@ The `live` image writes its console to the board's microSD card, one set of file
 |---|---|---|
 | Wi-Fi maintenance, one named log | **The default when you know which log you need** (owner, 2026-12-12) | Fetch only the stems you need with `tools/maint/maint_client.py get`. Steps below. Not for pulling every log: that is the tar. |
 | USB, `tools/bike/fetch.py` | Small files, or when Wi-Fi is not available | Needs the USB cable to the PC. Reads the card through the board's console with `sd ls` and `sd get`. Downloads every stem it has not saved, not one chosen stem. |
-| Wi-Fi maintenance page | **All logs: use the tar** (owner, 2026-12-16), or browsing | The page lists the logs and offers a download of one log or all logs as a tar. Details and entry paths: [verification-wifi-maintenance.md](verification-wifi-maintenance.md). Maintenance is not used while riding. |
+| Wi-Fi maintenance page | **All logs: use the tar** (owner, 2026-12-16), or browsing | The page lists the logs and offers a download of one log or all logs as a tar. Details and entry paths: [verification/radio/wifi-maintenance.md](verification/radio/wifi-maintenance.md). Maintenance is not used while riding. |
 
 **Why one named log over Wi-Fi (owner, 2026-12-12).** The owner clears the card's logs between sessions, so stem numbers start again and differ in boot id from the saved copies. A plain USB `fetch.py` then downloads every stem on the card again under `LOGnnnnn-<boot id>` names before it reaches the one you want. On 2026-12-12 it took about 3 minutes to get through 8 of 75 stems; over Wi-Fi the 15.0 MB ride log took 13.3 s (1,106 kB/s) and its 5.9 MB `.IMU` 4.6 s.
 
 ## Wi-Fi: one named log
 
 1. Find the stem. The ride is usually the boot between the last bench boot and the one running now; `maint_client.py list` gives names and sizes, and a ride is the large one.
-2. Enter maintenance: `maint` on the USB console (the board restarts into it; the access point `MFD-MAINT` is up about 1 s after boot). With no USB, the other entry paths in [verification-wifi-maintenance.md](verification-wifi-maintenance.md) apply.
+2. Enter maintenance: `maint` on the USB console (the board restarts into it; the access point `MFD-MAINT` is up about 1 s after boot). With no USB, the other entry paths in [verification/radio/wifi-maintenance.md](verification/radio/wifi-maintenance.md) apply.
 3. Join `MFD-MAINT` from the PC. On the owner's Windows PC a saved profile exists: `netsh wlan connect name="MFD-MAINT"` (on 2026-12-12 the first request did not join; the second did). The password is the stored one or the one on the board's screen; never in this repository.
 4. Download:
 
@@ -58,7 +58,7 @@ The `live` image writes its console to the board's microSD card, one set of file
 - **Stem numbers repeat** after the card's logs are cleared over Wi-Fi. A download whose boot id differs from the local copy of the same stem is saved as `LOGnnnnn-<boot id>`; the earlier copy is left untouched. A file without a boot id (written before ADR-019) is overwritten only if the local copy is the start of the new one; otherwise it is saved as `LOGnnnnn-x<crc32>`. That CRC only names the file; it is not a check.
 - **Skipped files.** A file is skipped as "already downloaded" when a saved copy has the same name and exactly the card's size. A file that came down short never matches the card's size, so the next plain run fetches it again. Use `--all` to refetch everything.
 - **The newest file may still be growing.** The listing marks the file being written as current; it is downloaded as a snapshot and refreshed in place on the next run.
-- **Short files and a stray line.** In the transfers seen, the console line `MAINT healthy=1 uptime_ms=30000 counts=0` stood in place of one data line, and the file ended up 1,536 B short. That text is printed by `maint_boot.c` 30 s after boot and is not in the card files. Why it lands inside a transfer is not established. On 2026-12-08, 7 of 36 files (`LOG00060` to `LOG00077`, text and IMU) fetched once came down short by whole 1,536-byte lines ([record](verification-ride-2026-12-08.md#usb-fetch-161-measured), [#161](https://github.com/SumedhSankhe/interceptor650-mfd/issues/161)). Whether a short IMU file explains a "damaged region" in the decoder is a hypothesis, not checked against a clean copy.
+- **Short files and a stray line.** In the transfers seen, the console line `MAINT healthy=1 uptime_ms=30000 counts=0` stood in place of one data line, and the file ended up 1,536 B short. That text is printed by `maint_boot.c` 30 s after boot and is not in the card files. Why it lands inside a transfer is not established. On 2026-12-08, 7 of 36 files (`LOG00060` to `LOG00077`, text and IMU) fetched once came down short by whole 1,536-byte lines ([record](verification/rides/ride-2026-12-08.md#usb-fetch-161-measured), [#161](https://github.com/SumedhSankhe/interceptor650-mfd/issues/161)). Whether a short IMU file explains a "damaged region" in the decoder is a hypothesis, not checked against a clean copy.
 - **Hangs.** `fetch.py` waits while bytes keep arriving and gives up after about 10 s of silence. A transfer that never sends its end line is an error.
 
 ## Reading a crash dump (core dump)
@@ -199,7 +199,7 @@ I (123456) link: LINK src=obd ev=disconnect reason=0x208
 |---|---|---|---|
 | phone | `connected` | | the phone connected |
 | phone | `disconnect` | `reason=0x<hex>` or `reason=host_reset` | the link ended; `host_reset` is the BLE host being reset (no reason from the radio) |
-| phone | `speed_req` | `to=<fast|slow|slowest> attempt=<n> itvl_ms=<min>-<max> latency=<n> timeout_ms=<n> rc=<n>` | `live-alerts` (`MFD_LINK_SPEED`): the board asked the phone for new link timing ([record](verification-link-speed.md)); `rc` is the host's return code, 0 when sent |
+| phone | `speed_req` | `to=<fast|slow|slowest> attempt=<n> itvl_ms=<min>-<max> latency=<n> timeout_ms=<n> rc=<n>` | `live-alerts` (`MFD_LINK_SPEED`): the board asked the phone for new link timing ([record](verification/phone/link-speed.md)); `rc` is the host's return code, 0 when sent |
 | phone | `speed_res` | `to=<state> ok=<0|1> status=<n> itvl_ms=<n> latency=<n> timeout_ms=<n>` | the result: `ok=1` only when the link now sits inside the request; the three numbers are what the link uses now |
 | phone | `speed_phone`, `speed_peer_req` | the same parameters | the phone changed the link on its own, or asked to (accepted) |
 | phone | other pod states (`adv`, `phone_service`, `pin_ok`, `pin_bad`, `phone_char`, `stale_callback`, `error`) | `detail=<text>` when there is one | the same states as the `POD state what=` lines. The PIN and the phone clock (`what=pin`, `what=time`) are never repeated |

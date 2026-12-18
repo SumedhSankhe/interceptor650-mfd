@@ -1,7 +1,7 @@
 #pragma once
 // When the phone-side advertiser may run beside the adapter link on the one NimBLE host (issue #126).
 //
-// Measured (docs/verification-adv-gate.md): with the phone linked and the pod advertiser running, the ESP32-S3
+// Measured (docs/verification/radio/adv-gate.md): with the phone linked and the pod advertiser running, the ESP32-S3
 // controller refuses every LE Create Connection toward the adapter with HCI status 0x07 (NimBLE rc=519), on the
 // real Vgate and on tools/obd/vgate_sim.py alike, until the phone leaves. With the advertiser stopped the same
 // connect is accepted (rc=0; bench, with the simulator). With both links up the host has no connection slot left

@@ -1,5 +1,5 @@
 // Startup animation (#75): the owner-approved version C reveal, 150 frames at a nominal 60 fps on the
-// 466 x 466 panel. Method and measurements: docs/verification-startup-animation.md.
+// 466 x 466 panel. Method and measurements: docs/verification/display/startup-animation.md.
 //
 // The asset is firmware/virtual/startup75/approved.bin repacked at build time by pack.py (--xor), which
 // checks every frame's canvas CRC. Per frame: a 16-byte header {compressed, raw, areas, crc}, `areas`
@@ -39,7 +39,7 @@ extern const uint8_t asset_begin[] asm("_binary_startup_animation_bin_start");
 extern const uint8_t asset_end_linked[] asm("_binary_startup_animation_bin_end");
 
 #ifdef MFD_STARTUP_FAULT_FLASH
-// Test builds only (docs/verification-parallel-links.md): a fault code is read from a raw flash word at 0x700000, outside
+// Test builds only (docs/verification/radio/parallel-links.md): a fault code is read from a raw flash word at 0x700000, outside
 // every partition, so the fallbacks can be exercised without a rebuild. 0 or no magic: no fault.
 //   1 asset truncated mid-frame      2 asset empty (missing)          3 frame 40's zlib data corrupted in RAM
 //   4 canvas allocation fails        5 strip allocation probe fails    6 frame 40's zlib data truncated
@@ -98,7 +98,7 @@ static void finish_refresh(void)
 
 #ifdef MFD_STARTUP_HANDOFF_LOG
 // Measurement lines for the hand-off from the last animation frame to the dashboard
-// (docs/verification-ribbon-transition.md).
+// (docs/verification/display/ribbon-transition.md).
 static void log_heap(const char *tag)
 {
     ESP_LOGI(TAG, "handoff mem=%s us=%lld int_free=%u int_min=%u ps_free=%u ps_min=%u", tag,
@@ -260,7 +260,7 @@ static bool apply_spans(const Frame *f, const uint8_t *data, uint8_t *canvas)
 }
 
 #ifdef MFD_RIBBON_TRANSITION
-// Ribbon away (docs/verification-ribbon-transition.md): the last frame is cut into STRIPS horizontal strips, each an
+// Ribbon away (docs/verification/display/ribbon-transition.md): the last frame is cut into STRIPS horizontal strips, each an
 // image object whose data points into the one canvas buffer (no copies). The strips slide off sideways, alternating
 // right and left, centre strips first, with a cubic ease-in, and reveal the dashboard underneath. Time-based: each
 // refresh places the strips for the time that has passed, so a slow refresh drops frames instead of slowing the

@@ -125,7 +125,7 @@ Rider presentation is a separate `ClockSettings` value in the snapshot: hour
 format and an optional POSIX-style zone rule. Only trusted UTC with a valid
 zone produces digits; every other case renders `--:--`. Recording stays UTC
 with its quality. See [ADR-014](adr/README.md) and the
-[RTC record](verification-rtc.md).
+[RTC record](verification/board/rtc.md).
 
 The host drains application buffers and requests file sync using POSIX
 `fsync` or Windows `_commit`. Parent directory metadata and controller
@@ -133,4 +133,4 @@ caches are outside that guarantee. A recovered valid prefix is an observed
 property of the available bytes and does not identify the exact cutoff.
 The embedded driver, actual microSD and filesystem, power interface and RTC
 must be measured separately. See the [recording specification](protocol/ride-recording.md)
-and [Phase 1D verification record](verification-phase-1d.md).
+and [Phase 1D verification record](verification/phases/phase-1d.md).

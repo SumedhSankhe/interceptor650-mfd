@@ -1,4 +1,4 @@
-"""Reset the board N times and keep each boot's USB serial log (hand-off benchmark, docs/verification-ribbon-transition.md).
+"""Reset the board N times and keep each boot's USB serial log (hand-off benchmark, docs/verification/display/ribbon-transition.md).
 
   python tools/ribbon_board_capture.py COM3 <out-dir> --boots 6 --seconds 14 --prefix ribbon
 

@@ -1,4 +1,4 @@
-"""Stage 2 real-sensor warm-up test for the thermal brightness derate (docs/verification-thermal-derate.md).
+"""Stage 2 real-sensor warm-up test for the thermal brightness derate (docs/verification/board/thermal-derate.md).
 
 For the `live-thermal-stage2` image only (firmware built with -DMFD_THERMAL_TEST_STAGE2=ON): its table is compressed
 (trip at 48.0 C, steps every 1 C, hold 80 % down to 38.0 C, 100 % below) so the real die temperature can exercise the derate

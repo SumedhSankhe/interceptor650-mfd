@@ -3,7 +3,7 @@
 // the iPhone serves and formatting the log line. C and C++, header only, no I/O, no allocation. Host-tested by
 // firmware/test/phone_battery_test.cpp.
 //
-// Measured 2026-12-12 (read-only probe, docs/verification-phone-battery.md): the iPhone's Battery Service (0x180F) holds
+// Measured 2026-12-12 (read-only probe, docs/verification/phone/phone-battery.md): the iPhone's Battery Service (0x180F) holds
 // one characteristic, Battery Level (0x2A19), properties read + notify, one byte; it read 0x1c (28 %). Battery Level
 // Status (0x2BED) is not offered, so the phone does not say whether it is charging.
 #include <stddef.h>

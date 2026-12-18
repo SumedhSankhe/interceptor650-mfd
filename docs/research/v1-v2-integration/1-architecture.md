@@ -17,7 +17,7 @@ Research pass, 2026-12-13, read-only (nothing built, flashed or run). Labels: [M
 - The risk is core contention: v2's decoder runs on core 1 at priority 5 and was 57–68 % busy [M, 2026-12-13]; v1's rotation workers (priority 5) run on both cores. Proposal: decoder at priority 4, then measure.
 
 ## Image size (not a blocker, owner 2026-12-13)
-- [M] `live` is about 2.52–2.62 MB (`docs/verification-image-cleanup.md`); v2 is about 2.8 MB with the animation (v2 README).
+- [M] `live` is about 2.52–2.62 MB (`docs/verification/display/image-cleanup.md`); v2 is about 2.8 MB with the animation (v2 README).
 - [E] Merged about 2.7–3.1 MB; the 3 MiB factory slot holds 3,145,728 B. `ota_1` and `ota_2` are already 4 MiB, so merged builds fit there without a table change.
 - If factory needs 4 MiB, one unvalidated example keeps `nvs` and `phy_init` where they are (so the phone bond survives): factory 0x10000 (4M), otadata 0x410000, ota_0 0x420000 (3M), coredump 0x720000, ota_1 and ota_2 unchanged. It needs one USB table write, and ota_0 would then cover 0x700000, which the startup-fault test image reads.
 - The unit is not sealed yet (HANDOFF, Wi-Fi maintenance handoff, lists the open conditions).

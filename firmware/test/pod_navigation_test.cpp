@@ -285,7 +285,7 @@ void check_default_freshness() {
 }
 } // namespace
 
-// Gen3 extras, from frames of the 2026-12-03 ride (docs/verification-tripper-pod.md).
+// Gen3 extras, from frames of the 2026-12-03 ride (docs/verification/phone/tripper-pod.md).
 void check_extras() {
     // 21:03:37: right at 40 m, b6 0x20, then right (0x15), bottom 00 6A 02 = 106 x 100 m.
     const auto near = with_crc({0x10, 0x45, 0x15, 0x00, 0x28, 0x01, 0x20, 0x15, 0x00, 0x00, 0x12, 0x00, 0x6A, 0x02});

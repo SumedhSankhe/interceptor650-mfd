@@ -2,7 +2,7 @@
 
 The project is a modular auxiliary motorcycle instrument for the 2023 US-spec Interceptor 650, not merely a telemetry display. It preserves the original instrument cluster and reuses the original Tripper housing where practical.
 
-This scope was first written for Phase 0 on 2026-11-26. The requirement IDs and priorities below are from that baseline and are unchanged. What has changed since is how some of them are met, each by a recorded decision; those changes are noted where they apply. Acceptance criteria are in [requirements](requirements.md), decisions in the [ADR log](adr/README.md), and what has actually been verified in the [verification plan](verification.md) and the [project checkpoint](PROJECT_STATE.md).
+This scope was first written for Phase 0 on 2026-11-26. The requirement IDs and priorities below are from that baseline and are unchanged. What has changed since is how some of them are met, each by a recorded decision; those changes are noted where they apply. Acceptance criteria are in [requirements](requirements.md), decisions in the [ADR log](adr/README.md), and what has actually been verified in the [verification plan](verification/README.md) and the [project checkpoint](PROJECT_STATE.md).
 
 ## Functional requirements
 
@@ -72,12 +72,12 @@ See the [system architecture](architecture.md) and the [BLE navigation protocol]
 | Phase 0 gate | Outcome |
 |---|---|
 | Compare Apple MapKit and the Google Navigation SDK for iOS: maneuver feed, licensing, external display terms | Overtaken by ADR-018: no SDK or custom companion app is needed for guidance. The desk research is kept in [navigation research](research/navigation.md) |
-| Native Google Maps guidance without a companion app | Tested and found infeasible over ANCS ([ANCS record](verification-ancs.md)) |
-| Assess [SteedPilot](https://github.com/deanthecoder/SteedPilot), [Motor_Display](https://github.com/annguyenkhanh/Motor_Display), [NavDisplay](https://github.com/nandushajahan/NavDisplay) and [RoyalEnfieldObd](https://github.com/moca-owner-dev/RoyalEnfieldObd) as references | None is a dependency of the project. No assessment of these four is recorded. The Tripper pod icon and unit table comes from community documentation cited in the [pod record](verification-tripper-pod.md) |
+| Native Google Maps guidance without a companion app | Tested and found infeasible over ANCS ([ANCS record](verification/phone/ancs.md)) |
+| Assess [SteedPilot](https://github.com/deanthecoder/SteedPilot), [Motor_Display](https://github.com/annguyenkhanh/Motor_Display), [NavDisplay](https://github.com/nandushajahan/NavDisplay) and [RoyalEnfieldObd](https://github.com/moca-owner-dev/RoyalEnfieldObd) as references | None is a dependency of the project. No assessment of these four is recorded. The Tripper pod icon and unit table comes from community documentation cited in the [pod record](verification/phone/tripper-pod.md) |
 | Prototype a versioned BLE schema for maneuver state, with pairing, reconnection and stale-state handling | Done: the v1 navigation frame and its decoder, host-tested, now fed by the pod translator |
 | Circular display desktop simulation and mock provider tests | Done: the [host simulator](../simulator/README.md) |
-| Confirm exact board capabilities and vehicle ECU compatibility | Board capabilities are in the [capability matrix](verification.md#current-waveshare-capability-matrix); the printed PCB revision is still unconfirmed. ECU compatibility is confirmed by read-only discovery on the motorcycle ([Vgate record](verification-vgate-bench.md)) |
-| Radio coexistence of the navigation and ECU links | Both Bluetooth links run on one host ([record](verification-vgate-cts-bench.md)). Concurrent Wi-Fi is not part of the riding image |
+| Confirm exact board capabilities and vehicle ECU compatibility | Board capabilities are in the [capability matrix](verification/README.md#current-waveshare-capability-matrix); the printed PCB revision is still unconfirmed. ECU compatibility is confirmed by read-only discovery on the motorcycle ([Vgate record](verification/obd/vgate-bench.md)) |
+| Radio coexistence of the navigation and ECU links | Both Bluetooth links run on one host ([record](verification/obd/vgate-cts-bench.md)). Concurrent Wi-Fi is not part of the riding image |
 
 ## Delivery sequence
 
@@ -93,4 +93,4 @@ The Phase 0 to Phase 4 sequence this document first proposed is replaced by the 
 
 ## Related documents
 
-[Requirements and acceptance criteria](requirements.md), [architecture](architecture.md), [navigation research](research/navigation.md), [BLE navigation protocol](protocol/navigation-ble.md), [decision records](adr/README.md), [verification plan](verification.md) and [roadmap](roadmap.md). The original P0 telemetry priorities remain unchanged.
+[Requirements and acceptance criteria](requirements.md), [architecture](architecture.md), [navigation research](research/navigation.md), [BLE navigation protocol](protocol/navigation-ble.md), [decision records](adr/README.md), [verification plan](verification/README.md) and [roadmap](roadmap.md). The original P0 telemetry priorities remain unchanged.

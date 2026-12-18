@@ -1,6 +1,6 @@
 # Combined BLE and Wi-Fi virtual evidence (2026-11-30 Pacific, 2026-12-01 UTC)
 
-Virtual only: esp-emu 1.3.0 in network-less containers. See the [record](../../verification-virtual-coex.md).
+Virtual only: esp-emu 1.3.0 in network-less containers. See the [record](../../verification/radio/virtual-coex.md).
 
 Each run directory holds:
 

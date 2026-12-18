@@ -2,7 +2,7 @@
 
 **Design record and verification · started 2026-12-11 · Stage 1 (message alerts) merged (#187); Stage 2 (calls) merged (#188); Stage 3 (missed-call badge) merged (#189), not yet bench-tested; Stage 4 (WhatsApp logo) in a pull request, not merged, not bench-tested**
 
-This record holds the owner's V1 phone-alert decisions, the stage plan, the freeze exception for Stage 1, and what is and is not verified. The bench facts behind the design are in [verification-ancs.md](../verification-ancs.md#phone-alerts-stage-0-bench-capture-2026-12-11) (Stage 0). Statements are kept apart: **owner decision**, **measured** (with date), **inferred**, **not done**.
+This record holds the owner's V1 phone-alert decisions, the stage plan, the freeze exception for Stage 1, and what is and is not verified. The bench facts behind the design are in [verification/phone/ancs.md](../verification/phone/ancs.md#phone-alerts-stage-0-bench-capture-2026-12-11) (Stage 0). Statements are kept apart: **owner decision**, **measured** (with date), **inferred**, **not done**.
 
 ## Owner decisions (2026-12-11)
 
@@ -173,7 +173,7 @@ What the new host tests cover: the allowlist (WhatsApp Business excluded, near-m
 
 **Owner brief, 2026-12-11.** Calls take over the full screen in every mode and show the caller's name, or the number when the caller is not a contact. The call clears when it ends. The owner will not answer or decline on the bike, so there is no answer or decline path. Everything is in `live-alerts` only; `live` is unchanged.
 
-**Basis (measured, Stage 0, `docs/verification-ancs.md`, regular call, phone locked).** While ringing: category 1 (IncomingCall) from `com.apple.mobilephone`, flags `0x1a`, title = caller, subtitle = a number label (`home`), message `Incoming Call`. When the caller hung up about 19 s later: that notification was Removed, and 30 ms later a category 2 (MissedCall) notification was Added. **Not observed:** WhatsApp and Teams calls (bundle and category unknown; they ring through CallKit), answering or declining, a call with the phone unlocked.
+**Basis (measured, Stage 0, `docs/verification/phone/ancs.md`, regular call, phone locked).** While ringing: category 1 (IncomingCall) from `com.apple.mobilephone`, flags `0x1a`, title = caller, subtitle = a number label (`home`), message `Incoming Call`. When the caller hung up about 19 s later: that notification was Removed, and 30 ms later a category 2 (MissedCall) notification was Added. **Not observed:** WhatsApp and Teams calls (bundle and category unknown; they ring through CallKit), answering or declining, a call with the phone unlocked.
 
 **Decisions made in this stage (agent, from the brief; owner to confirm).**
 

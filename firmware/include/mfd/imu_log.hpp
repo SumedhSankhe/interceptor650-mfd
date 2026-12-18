@@ -20,7 +20,7 @@
 //        17..   n x 12 bytes: ax, ay, az, gx, gy, gz as i16 raw counts
 //        end    u16  CRC-16/CCITT-FALSE over every byte of the block before it (poly 0x1021, init 0xFFFF)
 // The raw counts are kept exactly; physical units are computed from the header's scale, never stored. Sizes and the
-// choice of 25 samples per block are in docs/verification-imu.md.
+// choice of 25 samples per block are in docs/verification/board/imu.md.
 #include "mfd/imu.hpp"
 #include <array>
 #include <atomic>

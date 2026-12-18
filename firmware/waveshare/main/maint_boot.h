@@ -1,4 +1,4 @@
-// Wi-Fi maintenance mode, boot side (issue #116). See docs/verification-wifi-maintenance.md.
+// Wi-Fi maintenance mode, boot side (issue #116). See docs/verification/radio/wifi-maintenance.md.
 //
 // maint_boot_early() is the first call of app_main in the live image. It reads the persisted flags (NVS namespace
 // "mfd_maint", never the Wi-Fi or BLE namespaces), decides between the normal boot and a maintenance boot with

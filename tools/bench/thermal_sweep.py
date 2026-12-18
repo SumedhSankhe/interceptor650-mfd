@@ -1,4 +1,4 @@
-"""Stage 1 bench sweep for the thermal brightness derate (docs/verification-thermal-derate.md).
+"""Stage 1 bench sweep for the thermal brightness derate (docs/verification/board/thermal-derate.md).
 
 For the `live-thermal-test` image only (firmware built with -DMFD_THERMAL_TEST=ON). Sends `thermal sim <C>` values over the
 board's USB console, collects the THERMAL log lines and the `thermal status` reply after each, and checks them against the

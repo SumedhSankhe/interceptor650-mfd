@@ -218,7 +218,7 @@ static bool example_notify_lvgl_flush_ready(esp_lcd_panel_io_handle_t panel_io, 
 }
 
 #ifdef MFD_REFRESH_LOG
-// Default-off diagnostic (docs/verification-speedrpm-redraw.md): count the flush calls of each refresh and keep the
+// Default-off diagnostic (docs/verification/display/speedrpm-redraw.md): count the flush calls of each refresh and keep the
 // bounding box of what was sent (physical panel coordinates, after LVGL's software rotation). Logged by monitor_refresh.
 static unsigned refresh_flushes;
 static lv_area_t refresh_box;
@@ -263,7 +263,7 @@ static void example_lvgl_flush_cb(lv_disp_drv_t *drv, const lv_area_t *area, lv_
 #endif
 #endif
 #ifdef MFD_VIRTUAL_PANEL
-    // Emulator-only build (docs/verification-virtual.md): Espressif QEMU has no GP-SPI2
+    // Emulator-only build (docs/verification/build/virtual.md): Espressif QEMU has no GP-SPI2
     // model, so the rendered area is discarded and the flush completes immediately.
 #ifdef MFD_FRAME_DUMP
     startup_frame_dump(area->x1, area->y1, area->x2, area->y2, color_map);
@@ -680,12 +680,12 @@ static void monitor_refresh(lv_disp_drv_t *driver, uint32_t elapsed_ms, uint32_t
 #endif
 
 #ifdef MFD_STARTUP_PARALLEL_LINKS
-// Option, default OFF (#75, docs/verification-parallel-links.md): start NimBLE and both links (the Vgate central and
+// Option, default OFF (#75, docs/verification/radio/parallel-links.md): start NimBLE and both links (the Vgate central and
 // the phone/pod peripheral) during the startup animation instead of after it. A one-shot task on core 0, the core the
 // BLE controller and host already use; the decoder stays on core 1. The animation, its timing and the ribbon are
 // unchanged.
 #ifndef MFD_STARTUP_LINKS_CORE
-#define MFD_STARTUP_LINKS_CORE 0 // test option (docs/verification-parallel-links.md): the core of the links task
+#define MFD_STARTUP_LINKS_CORE 0 // test option (docs/verification/radio/parallel-links.md): the core of the links task
 #endif
 static bool links_in_task = true;
 static void links_task(void *unused)

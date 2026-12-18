@@ -30,7 +30,7 @@ The `idf.py` commands in the sections below are each variant's options, as encod
 
 ## Live image and capturing its log
 
-`firmware/build.sh live` is the base image (owner, 2026-12-02). It runs the Vgate OBD acquisition, the Tripper pod stand-in for the official Royal Enfield app (navigation and the rider clock, folded in on 2026-12-03, ADR-018; see [Tripper pod](#tripper-pod-in-live)), and the gen3 face with touch. The Current Time Service client is still built, but the board no longer starts Bluetooth pairing on the phone link, so CTS time only arrives from an already bonded, encrypted link. It plays the startup animation once at power-on, about 4.4 s with the ribbon, and the radios (NimBLE, the Vgate link and the phone/pod link) start during it, from 2026-12-05 (`-DMFD_STARTUP_PARALLEL_LINKS=ON`, [record](../../docs/verification-parallel-links.md); the animation itself: [record](../../docs/verification-startup-animation.md)); `-DMFD_STARTUP_ANIMATION=ON` is the build option and only `live` sets it. Flash the app only, at 0x10000, and keep the board's `nvs`, which holds its static identity address (what the Royal Enfield app remembers) and any phone bond.
+`firmware/build.sh live` is the base image (owner, 2026-12-02). It runs the Vgate OBD acquisition, the Tripper pod stand-in for the official Royal Enfield app (navigation and the rider clock, folded in on 2026-12-03, ADR-018; see [Tripper pod](#tripper-pod-in-live)), and the gen3 face with touch. The Current Time Service client is still built, but the board no longer starts Bluetooth pairing on the phone link, so CTS time only arrives from an already bonded, encrypted link. It plays the startup animation once at power-on, about 4.4 s with the ribbon, and the radios (NimBLE, the Vgate link and the phone/pod link) start during it, from 2026-12-05 (`-DMFD_STARTUP_PARALLEL_LINKS=ON`, [record](../../docs/verification/radio/parallel-links.md); the animation itself: [record](../../docs/verification/display/startup-animation.md)); `-DMFD_STARTUP_ANIMATION=ON` is the build option and only `live` sets it. Flash the app only, at 0x10000, and keep the board's `nvs`, which holds its static identity address (what the Royal Enfield app remembers) and any phone bond.
 
 The board's diagnostic record is the text it prints on its console. `live` also writes that text to a microSD card when one is fitted ([SD card ride log](#sd-card-ride-log-development)); without a card it exists only on the USB serial port. The console prints:
 - `OBD status` every 5 s (link state, timeouts, reconnects, heap, `stack_hwm`);
@@ -76,7 +76,7 @@ caffeinate -dims python3 tools/cts/bench.py /dev/cu.usbmodem1101 ~/mfd-private/l
 
 ## Bench OBD simulator (Vgate stand-in)
 
-`tools/obd/vgate_sim.py` replaces the Vgate iCar Pro on a Windows PC, so the board's `live` image can run OBD acquisition at the desk. It advertises service `0x18F0`, takes commands on `0x2AF1` and answers on `0x2AF0`, like the adapter in the [bench record](../../docs/verification-vgate-bench.md). It answers only the commands the firmware sends, with ELM327-style replies. Values are not measurements: each polled PID is a normal sample around the mean and standard deviation of the 2026-12-03 ride log, smoothed so tiles do not flicker. It is not an ECU and models no faults.
+`tools/obd/vgate_sim.py` replaces the Vgate iCar Pro on a Windows PC, so the board's `live` image can run OBD acquisition at the desk. It advertises service `0x18F0`, takes commands on `0x2AF1` and answers on `0x2AF0`, like the adapter in the [bench record](../../docs/verification/obd/vgate-bench.md). It answers only the commands the firmware sends, with ELM327-style replies. Values are not measurements: each polled PID is a normal sample around the mean and standard deviation of the 2026-12-03 ride log, smoothed so tiles do not flicker. It is not an ECU and models no faults.
 
 - **Unpowered real adapter.** Both advertise `0x18F0`, and the board connects to the first it finds. Keep the real Vgate unpowered (ignition off, or out of range) while the simulator runs.
 - **Windows.** Bluetooth on, and the winrt packages that `tools/ble/coex_adapter.py` uses (`winrt-runtime`, `winrt-Windows.Devices.Bluetooth`, `winrt-Windows.Devices.Bluetooth.GenericAttributeProfile`, `winrt-Windows.Storage.Streams`). Windows cannot set the advertised name, so the board matches the service UUID.
@@ -97,7 +97,7 @@ Capture the board's log with `tools/cts/bench.py` as in "Live image and capturin
 
 ## ANCS capture (bench)
 
-A local-only bench variant for the [native Google Maps validation plan](../../docs/research/native-google-maps-ios/validation-plan.md), stages B to D. `firmware/build.sh ancs` is exactly `live` plus `-DMFD_ANCS_CAPTURE=ON` (`ancs_capture.c`); it is not in `all` or CI. Without the flag, `live` is unchanged. Flash the app only at 0x10000 and keep the board's `nvs`. To return to the ordinary image, rebuild `live` and flash it the same way ([restore record](../../docs/verification-cts.md)).
+A local-only bench variant for the [native Google Maps validation plan](../../docs/research/native-google-maps-ios/validation-plan.md), stages B to D. `firmware/build.sh ancs` is exactly `live` plus `-DMFD_ANCS_CAPTURE=ON` (`ancs_capture.c`); it is not in `all` or CI. Without the flag, `live` is unchanged. Flash the app only at 0x10000 and keep the board's `nvs`. To return to the ordinary image, rebuild `live` and flash it the same way ([restore record](../../docs/verification/phone/cts.md)).
 
 The board, still the peripheral, discovers ANCS after the link is encrypted (never assumed present), subscribes Data Source and then Notification Source, and rediscovers on Service Changed; ANCS disappearing logs `unavailable` (phone-link loss for navigation). It writes only the two CCCDs and Get Notification Attributes commands: no Perform Notification Action, no Get App Attributes.
 
@@ -125,7 +125,7 @@ ANCS mem t_us=<n> phase=<token> free_int=<B> largest_int=<B> min_int=<B> free_ps
 
 ## Display rotation (`MFD_DISPLAY_ROTATION`, `live-alerts`)
 
-`-DMFD_DISPLAY_ROTATION=ON -DMFD_DISPLAY_ROTATION_DEG=60` turns the picture on its way to the panel for the tilted mounting (USB port at about 4 o'clock): LVGL's `sw_rotate` is off, LVGL draws upright, each flush is copied into a PSRAM frame, and the last flush of a refresh sends the rotated strips. The angle is clockwise as the rider sees the screen, measured from the old upright (port at 6 o'clock); 0 is the old picture exactly. It is on in `live-alerts` and off in `live`. `live-alerts-rot-nn` is the same with the nearest-pixel filter, for timing comparison only. Decision: [ADR-021](../../docs/adr/README.md#adr-021--display-rotation-for-the-tilted-mounting-one-combined-rotation-in-the-flush-path); record and unmeasured items: [verification-display-rotation.md](../../docs/verification-display-rotation.md).
+`-DMFD_DISPLAY_ROTATION=ON -DMFD_DISPLAY_ROTATION_DEG=60` turns the picture on its way to the panel for the tilted mounting (USB port at about 4 o'clock): LVGL's `sw_rotate` is off, LVGL draws upright, each flush is copied into a PSRAM frame, and the last flush of a refresh sends the rotated strips. The angle is clockwise as the rider sees the screen, measured from the old upright (port at 6 o'clock); 0 is the old picture exactly. It is on in `live-alerts` and off in `live`. `live-alerts-rot-nn` is the same with the nearest-pixel filter, for timing comparison only. Decision: [ADR-021](../../docs/adr/README.md#adr-021--display-rotation-for-the-tilted-mounting-one-combined-rotation-in-the-flush-path); record and unmeasured items: [verification/display/display-rotation.md](../../docs/verification/display/display-rotation.md).
 
 ## Phone alerts (`live-alerts`, stage 1)
 
@@ -133,11 +133,11 @@ ANCS mem t_us=<n> phase=<token> free_int=<B> largest_int=<B> min_int=<B> free_ps
 
 ## Phone link speed (`MFD_LINK_SPEED`, `live-alerts`)
 
-`-DMFD_LINK_SPEED=ON` (`link_speed.cpp`) asks the iPhone for slower connection parameters when the engine is not running or the RE app is not navigating, in three states within Apple's accessory rules, and logs every request and result as `LINK src=phone ev=speed_req|speed_res`. The decision logic is `firmware/include/mfd/link_speed.hpp` (host-tested). On in `live-alerts`, off in `live`; not run on the board. Record: [verification-link-speed.md](../../docs/verification-link-speed.md), [ADR-022](../../docs/adr/README.md).
+`-DMFD_LINK_SPEED=ON` (`link_speed.cpp`) asks the iPhone for slower connection parameters when the engine is not running or the RE app is not navigating, in three states within Apple's accessory rules, and logs every request and result as `LINK src=phone ev=speed_req|speed_res`. The decision logic is `firmware/include/mfd/link_speed.hpp` (host-tested). On in `live-alerts`, off in `live`; not run on the board. Record: [verification/phone/link-speed.md](../../docs/verification/phone/link-speed.md), [ADR-022](../../docs/adr/README.md).
 
 ## Phone battery logging (`MFD_PHONE_BATTERY`, `live-alerts`)
 
-`-DMFD_PHONE_BATTERY=ON` (`phone_battery.c`) logs the iPhone's battery percentage while the phone link is up: on every secured connection it finds Battery Level (0x2A19) in the phone's Battery Service, reads it once and subscribes to its notifications. Each reading is one line, `PHONEBATT level t_us=… pct=… src=read|notify raw=…`; setup steps are `PHONEBATT state …`. The phone offers no charging state (measured 2026-12-12). Nothing is shown on the display. It is on in `live-alerts` and off in `live`. Record: [verification-phone-battery.md](../../docs/verification-phone-battery.md).
+`-DMFD_PHONE_BATTERY=ON` (`phone_battery.c`) logs the iPhone's battery percentage while the phone link is up: on every secured connection it finds Battery Level (0x2A19) in the phone's Battery Service, reads it once and subscribes to its notifications. Each reading is one line, `PHONEBATT level t_us=… pct=… src=read|notify raw=…`; setup steps are `PHONEBATT state …`. The phone offers no charging state (measured 2026-12-12). Nothing is shown on the display. It is on in `live-alerts` and off in `live`. Record: [verification/phone/phone-battery.md](../../docs/verification/phone/phone-battery.md).
 
 ## Map navigation build plumbing (`MFD_MAPNAV`, `live-nav`, #210)
 
@@ -166,11 +166,11 @@ ANCS mem t_us=<n> phase=<token> free_int=<B> largest_int=<B> min_int=<B> free_ps
 
 - **Once per boot**, right after the logger starts: `health reset_reason=<esp_reset_reason value> reset_name=<name> boot_id=<8 hex digits>` (one `esp_random()` word per boot; the same id is in the IMU sidecar header and digest, ADR-019).
 - **Every 10 s** (`mfd::health::kIntervalMs`): one `health uptime_ms=…` line with the internal heap and PSRAM (free, lifetime minimum, largest block), the on-chip temperature (the chip, not the air), the card (state, write errors, slowest write since the last line, free space) and the adapter and phone links (state, disconnects since boot, RSSI while up). A value that could not be read is `-`, never `0`. Field order and units: [`health_log.hpp`](../include/mfd/health_log.hpp), tested by `firmware/test/health_log_test.cpp`; `tools/bike/summarize.py` reads both lines.
-- **Independence:** one task at priority 1; no OBD request and no packet to the adapter or phone (the RSSI is the controller's own figure). The record, watchdog list, size cost and the bench steps still to do are in [docs/verification-health-log.md](../../docs/verification-health-log.md).
+- **Independence:** one task at priority 1; no OBD request and no packet to the adapter or phone (the RSSI is the controller's own figure). The record, watchdog list, size cost and the bench steps still to do are in [docs/verification/board/health-log.md](../../docs/verification/board/health-log.md).
 
 ## Thermal brightness derate (`MFD_THERMAL_DERATE`, `live`)
 
-`-DMFD_THERMAL_DERATE=ON` (default OFF; set by `live`; needs `MFD_HEALTH_LOG`) lowers the panel brightness from the 5 s average of the die temperature `board_health.cpp` reads: one step to 25 % at 60 C, then back up in steps as the temperature falls, 100 % below 35 C. Logic and table: [`thermal_derate.hpp`](../include/mfd/thermal_derate.hpp), test `firmware/test/thermal_derate_test.cpp`; each change is one `THERMAL level=… temp_c=… reason=…` line. Record and what is not verified: [docs/verification-thermal-derate.md](../../docs/verification-thermal-derate.md).
+`-DMFD_THERMAL_DERATE=ON` (default OFF; set by `live`; needs `MFD_HEALTH_LOG`) lowers the panel brightness from the 5 s average of the die temperature `board_health.cpp` reads: one step to 25 % at 60 C, then back up in steps as the temperature falls, 100 % below 35 C. Logic and table: [`thermal_derate.hpp`](../include/mfd/thermal_derate.hpp), test `firmware/test/thermal_derate_test.cpp`; each change is one `THERMAL level=… temp_c=… reason=…` line. Record and what is not verified: [docs/verification/board/thermal-derate.md](../../docs/verification/board/thermal-derate.md).
 
 ## Identifier scanner (#130, local only)
 
@@ -178,7 +178,7 @@ ANCS mem t_us=<n> phase=<token> free_int=<B> largest_int=<B> min_int=<B> free_ps
 
 ## Motion sensor capture (#150, local only)
 
-Two build options, both default OFF in CMake and **set in `live`** (owner, 2026-12-07). `firmware/build.sh live-imu` is the same without the OBD fast profile (a bench A/B variant); `qemu-imu` is the emulator endurance image plus `MFD_IMU`. Neither is in `all` or CI. Record: [docs/verification-imu.md](../../docs/verification-imu.md). First slice only: read the QMI8658 and record raw data. No lean angle, no crash detection, nothing on the display.
+Two build options, both default OFF in CMake and **set in `live`** (owner, 2026-12-07). `firmware/build.sh live-imu` is the same without the OBD fast profile (a bench A/B variant); `qemu-imu` is the emulator endurance image plus `MFD_IMU`. Neither is in `all` or CI. Record: [docs/verification/board/imu.md](../../docs/verification/board/imu.md). First slice only: read the QMI8658 and record raw data. No lean angle, no crash detection, nothing on the display.
 
 - `-DMFD_IMU=ON`: probes the sensor at boot (WHO_AM_I at 0x6a, then 0x6b; revision), configures ±8 g, ±1024 dps and 125 Hz, and samples it in its own task (`imu_task.cpp`, priority 3, never the LVGL lock). If the sensor does not answer the task ends after a few tries, the image runs as before and the console says `imu: state=missing`. It also adds the shared I²C bus mutex (`i2c_bus.h`) that the touch callback (`panel.c`), the RTC calls (`rtc.cpp`) and the IMU take around each transaction; without the option those are inline no-ops, so every other image is unchanged. The bus stays at 400 kHz.
 - `-DMFD_IMU_LOG=ON` (needs `MFD_IMU` and `MFD_SD_LOG`): writes the raw samples to `/LOGS/LOGnnnnn.IMU`, next to the boot's `LOGnnnnn.TXT`, about 1.6 KB/s (5.7 MB per hour). No file is created when no sensor answered. Format, rate and range are in the file's own text header. Download it with `python3 tools/bike/fetch.py` (`--latest` takes the newest stem, its `.TXT` and `.IMU` together; ADR-019) and decode it with `python3 tools/imu/decode_imu_log.py <file> [--csv out.csv]`.
@@ -186,7 +186,7 @@ Two build options, both default OFF in CMake and **set in `live`** (owner, 2026-
 
 ## Tripper pod in live
 
-The board stands in for a Royal Enfield Tripper navigation pod, so the official app pairs with it and sends directions and the time; see the [pod record](../../docs/verification-tripper-pod.md) and ADR-018. `-DMFD_POD_LISTEN=ON` (`pod_listen.c`, `pod_nav.cpp`) is part of `live` and `ancs` since 2026-12-03; the separate `pod` bench variant is retired. Pair once from the app's Tripper Pod screen with the PIN the board shows; the iPhone must not also hold a system-level Bluetooth bond with the board (forget it in Settings > Bluetooth), or the app reports "Already connected". Keep the board's `nvs` when flashing (its static identity address is what the app remembers).
+The board stands in for a Royal Enfield Tripper navigation pod, so the official app pairs with it and sends directions and the time; see the [pod record](../../docs/verification/phone/tripper-pod.md) and ADR-018. `-DMFD_POD_LISTEN=ON` (`pod_listen.c`, `pod_nav.cpp`) is part of `live` and `ancs` since 2026-12-03; the separate `pod` bench variant is retired. Pair once from the app's Tripper Pod screen with the PIN the board shows; the iPhone must not also hold a system-level Bluetooth bond with the board (forget it in Settings > Bluetooth), or the app reports "Already connected". Keep the board's `nvs` when flashing (its static identity address is what the app remembers).
 
 - **Advertising.** `RE_DISP` with the 128-bit service UUID `01FF0100-BA5E-F4EE-5CA1-EB1E5E4B1CE0`; CTS/ANCS solicitation and TX power move to the scan response. The board keeps advertising while linked and after a disconnect (the real pod stops after link loss). A second, different central is refused.
 - **Security.** The pod link is unencrypted, as on the real pod. The board never starts Bluetooth pairing in this variant: doing so put an iOS system PIN prompt in front of the app's own PIN and the SMP timeout ended the link. No link is dropped for lack of encryption. The iPhone time service (CTS) therefore cannot be read here.
@@ -215,7 +215,7 @@ POD nav t_us=<n> b1=<hex> icon=<hex> dist=<n> unit=<n> b6=<hex> next=<hex> b8_9=
 
 ## Wi-Fi maintenance mode (#116, prototype)
 
-`live` carries a maintenance boot (`-DMFD_MAINTENANCE=ON`, `maint_boot.c`, `maint_server.c`): NimBLE is never started, Wi-Fi is a WPA2 access point (`MFD-MAINT`), and a page lists, downloads and clears ride logs and installs firmware into the update slot that is not running. Enter it with the console command `maint` (`maint pass <8-63 characters>` stores the password; otherwise a random one is shown on the screen), by the gated long press on Speed and RPM, or automatically after three unhealthy boots. Client: `python tools/maint/maint_client.py`. The slot plan needs the partition table with `ota_2` and the rollback bootloader, one USB flash of both; design, memory figures, tests and open decisions are in [verification-wifi-maintenance.md](../../docs/verification-wifi-maintenance.md). The `maint-fault-*` variants are test images that must never be distributed.
+`live` carries a maintenance boot (`-DMFD_MAINTENANCE=ON`, `maint_boot.c`, `maint_server.c`): NimBLE is never started, Wi-Fi is a WPA2 access point (`MFD-MAINT`), and a page lists, downloads and clears ride logs and installs firmware into the update slot that is not running. Enter it with the console command `maint` (`maint pass <8-63 characters>` stores the password; otherwise a random one is shown on the screen), by the gated long press on Speed and RPM, or automatically after three unhealthy boots. Client: `python tools/maint/maint_client.py`. The slot plan needs the partition table with `ota_2` and the rollback bootloader, one USB flash of both; design, memory figures, tests and open decisions are in [verification/radio/wifi-maintenance.md](../../docs/verification/radio/wifi-maintenance.md). The `maint-fault-*` variants are test images that must never be distributed.
 
 `live` also writes a core dump to flash when it panics (`sdkconfig.coredump.defaults`; `coredump` partition, 256 KiB at 0x620000). Only `live` has it. The partition exists only after the partition table is written once over USB (`write-flash "@flash_args"` writes it; an app-only flash at 0x10000 does not); on an older table the dump is skipped and the board resets as before. Reading and decoding a dump, and keeping the matching ELF: [docs/log-download.md](../../docs/log-download.md#reading-a-crash-dump-core-dump).
 
@@ -283,13 +283,13 @@ design, the owner decisions and the items still marked as placeholders are in th
 - **Theme.** Night and Day, switched by the rider clock as on gen2; there is no manual switch.
 - **Redraw.** In `live` the scenes are retained (`-DMFD_GEN3_RETAINED_SPEED=ON`, `-DMFD_GEN3_RETAINED_SCENES=ON`):
   objects are changed in place and only what differs is invalidated
-  ([record](../../docs/verification-speedrpm-redraw.md)).
+  ([record](../../docs/verification/display/speedrpm-redraw.md)).
 - **Wording, fonts and icons.** Strings are in `include/mfd/gen3_text.hpp`. `tools/fonts/gen3_fonts.py` generates
   `main/gen3_l<size>.c` (Liberation Sans Bold) and `main/gen3_o<size>.c` (Orbitron Black, the Speed and RPM
   digits) with exactly the glyphs those strings need (the printable-ASCII sizes, 16, 22, 28 and 32 px, carry all of
   ASCII: the maintenance screen, the phone alert names and the missed-call badge). These are the only fonts in the
   image: no stock Montserrat, and the LVGL default font is `gen3_l16`. The large sizes are RLE-compressed
-  (`COMPRESSED` in the script; per-font bytes in [the image cleanup record](../../docs/verification-image-cleanup.md));
+  (`COMPRESSED` in the script; per-font bytes in [the image cleanup record](../../docs/verification/display/image-cleanup.md));
   sources, hashes and licences are in `main/font-notices.txt`. `tools/icons/gen3_icons.py` generates `main/gen3_icons.c`. A label that needs a glyph
   its font lacks draws blank, so after editing wording run
   `python -m unittest discover -s tools/fonts -p "test_*.py"`.
@@ -338,7 +338,7 @@ idf.py -B build-rtc -DMFD_RTC_BENCH=ON build
 ~~~
 
 The commands, expected states and the unresolved physical checks are in the
-[RTC record](../../docs/verification-rtc.md). Restore the interactive image afterwards.
+[RTC record](../../docs/verification/board/rtc.md). Restore the interactive image afterwards.
 
 ## Physical endurance build
 
@@ -375,7 +375,7 @@ The option is cached in the build directory.
 
 ## BLE qualification builds
 
-Bench-only images for the [BLE qualification](../../docs/verification-ble.md). They
+Bench-only images for the [BLE qualification](../../docs/verification/radio/ble.md). They
 run the deterministic endurance dashboard, keep Wi-Fi uninitialized and accept USB
 commands. `MFD_BLE_BENCH` selects one role per image. The central image scans for,
 and connects to, one provisioned service identifier. The peripheral image
@@ -389,7 +389,7 @@ done
 ~~~
 
 `MFD_REDUCED_DRAW_BUFFERS` selects 58-row draw buffers. Since the
-[draw-buffer qualification](../../docs/verification-draw-buffers.md) it allocates one internal
+[draw-buffer qualification](../../docs/verification/display/draw-buffers.md) it allocates one internal
 buffer, not two (owner-approved 2026-12-01); add `-DMFD_DOUBLE_DRAW_BUFFER=ON` for the earlier two-buffer
 layout, as the study baselines do. The Wi-Fi diagnostic keeps two 58-row buffers until its one-buffer run.
 Without the option the BLE images assert at the second draw-buffer allocation.
@@ -400,7 +400,7 @@ only, and the build rejects persistent bonds. Flash only the application at
 
 ## Phone time bench (Current Time Service)
 
-Bench-only image for the [phone time record](../../docs/verification-cts.md) (#28).
+Bench-only image for the [phone time record](../../docs/verification/phone/cts.md) (#28).
 It runs the interactive dashboard, advertises as `MFD-CTS-BENCH` with a Current Time
 Service solicitation, and reads the connected phone's Current Time and Local Time
 Information as a GATT client after LE Secure Connections pairing. Bonds stay in RAM.
@@ -428,11 +428,11 @@ idf.py -B build-cts-persist -DSDKCONFIG=build-cts-persist/sdkconfig -DMFD_REDUCE
 ~~~
 
 It never erases NVS by itself; `nvs-erase` does so explicitly. Keys are stored
-unencrypted. See the [phone time record](../../docs/verification-cts.md).
+unencrypted. See the [phone time record](../../docs/verification/phone/cts.md).
 
 ## Concurrent BLE qualification build
 
-Bench-only image for the [concurrent BLE record](../../docs/verification-ble-concurrent.md) (#32). One
+Bench-only image for the [concurrent BLE record](../../docs/verification/radio/ble-concurrent.md) (#32). One
 NimBLE host carries two links at once: central and GATT client toward an adapter stand-in, and
 peripheral and GATT server toward a phone stand-in, with GATT client reads of a time service over
 the phone link. It runs the deterministic endurance dashboard with the 58-row draw buffers and never
@@ -466,10 +466,10 @@ none of them set, the image keeps two internal DMA-capable draw buffers; every i
 - `-DMFD_PARTIAL_STRESS=ON`: the same narrow-area invalidation in a plain build. The mock dashboard
   alone never sends from a draw buffer, so PSRAM timing runs need it.
 
-These are study images. The [draw-buffer record](../../docs/verification-draw-buffers.md) has the physical
+These are study images. The [draw-buffer record](../../docs/verification/display/draw-buffers.md) has the physical
 results: only one internal 58-row buffer was adopted, and the PSRAM options are not for use on hardware.
 
-Physical qualification diagnostics ([draw-buffer record](../../docs/verification-draw-buffers.md)):
+Physical qualification diagnostics ([draw-buffer record](../../docs/verification/display/draw-buffers.md)):
 
 - `-DMFD_RESOURCE_MONITOR=ON` with `sdkconfig.resource-monitor.defaults` appended: a 1 Hz `res:` line with
   CPU busy share per core and in total, internal, DMA-capable and PSRAM heap, and task stack high-water marks.
@@ -483,7 +483,7 @@ Physical qualification diagnostics ([draw-buffer record](../../docs/verification
 ## Vgate adapter bench build
 
 The board as BLE central and GATT client of the delivered Vgate iCar Pro BLE 4.0 adapter, which advertises
-service `0x18F0` ([Vgate bench record](../../docs/verification-vgate-bench.md)).
+service `0x18F0` ([Vgate bench record](../../docs/verification/obd/vgate-bench.md)).
 - **Read-only.** Only `ATI` and `AT@1` once per connection, then `ATRV` once per second, are ever sent.
 - **Connection.** It scans until the adapter appears and again after any loss. It cancels a connect attempt still pending
   after 8 s, and drops a silent link after three `ATRV` timeouts.
@@ -498,7 +498,7 @@ idf.py -B build-vgate -DSDKCONFIG=build-vgate/sdkconfig -DMFD_ENDURANCE=ON -DMFD
 
 ## Vgate adapter and phone time bench build
 
-Both links on one NimBLE host ([plan and record](../../docs/verification-vgate-cts-bench.md)): the Vgate client
+Both links on one NimBLE host ([plan and record](../../docs/verification/obd/vgate-cts-bench.md)): the Vgate client
 above (central; only `ATI`, `AT@1` and `ATRV`) and the phone-time client of the CTS bench (peripheral; Current
 Time Service reads only, trust rule and automatic RTC setting unchanged). `cts_bench.c` owns the host and its
 console, and starts the Vgate client; both links share one static random identity.
@@ -517,7 +517,7 @@ idf.py -B build-vgate-cts -DSDKCONFIG=build-vgate-cts/sdkconfig -DMFD_ENDURANCE=
 
 ## Combined-radio diagnostic build
 
-Diagnostic image for the [combined-radio record](../../docs/verification-virtual-coex.md). One NimBLE
+Diagnostic image for the [combined-radio record](../../docs/verification/radio/virtual-coex.md). One NimBLE
 host is central and GATT client toward an adapter stand-in advertising `VOBD-SIM` or the adapter
 service UUID (on the physical bench, a Windows GATT server: `tools/ble/coex_adapter.py`), and peripheral and
 GATT server (`MFD-COEX`) toward a phone stand-in, while a Wi-Fi station exchanges verified frames
@@ -526,7 +526,7 @@ the Windows hotspot address). Payloads are synthetic. The endurance dashboard ke
 adapter connect attempt still in `connecting` after 8 s is cancelled and retried (`obd_stuck` in the
 status line); the image has no liveness check on an adapter link that stops answering.
 It ran in esp-emu and, from 2026-12-01, on the board
-([physical record](../../docs/verification-coex-physical.md); [physical plan](../../docs/research/ble-wifi-physical-plan.md)).
+([physical record](../../docs/verification/radio/coex-physical.md); [physical plan](../../docs/research/ble-wifi-physical-plan.md)).
 
 ~~~sh
 idf.py -B build-coex -DSDKCONFIG=build-coex/sdkconfig -DMFD_ENDURANCE=ON -DMFD_REDUCED_DRAW_BUFFERS=ON \

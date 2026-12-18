@@ -173,7 +173,7 @@ void sampler(void *) {
     Monitor monitor;
     monitor.set_source(Source::Sensor);
 
-    // The sensor's power-up time is not given in the sources used (docs/verification-imu.md), so a failed probe is
+    // The sensor's power-up time is not given in the sources used (docs/verification/board/imu.md), so a failed probe is
     // retried a few times before the state is settled as missing.
     Probe probe;
     for (unsigned attempt = 0; attempt < probe_attempts && !probe.ok; ++attempt) {

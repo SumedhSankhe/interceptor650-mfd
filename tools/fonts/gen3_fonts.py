@@ -7,7 +7,7 @@ MFD_GEN3_DYNAMIC, and MFD_GEN3_ASCII for the sizes that draw printable ASCII who
 rerunning this script keeps the fonts in step. Every screen uses these fonts: no stock LVGL font is in the image.
 
 Compression (LV_USE_FONT_COMPRESSED, owner 2026-12-13): only the sizes in COMPRESSED below are generated with
-lv_font_conv's RLE compression, because only they measurably save flash (docs/verification-image-cleanup.md has the
+lv_font_conv's RLE compression, because only they measurably save flash (docs/verification/display/image-cleanup.md has the
 per-font bytes); the others are uncompressed. The Opts line of each file records which (--no-compress or not).
 
 Families (owner decisions, 2026-12-03):
@@ -39,7 +39,7 @@ OUT_DIR = ROOT / "firmware" / "waveshare" / "main"
 FONT_NAMES = {"l": "LiberationSans-Bold.ttf", "o": "Orbitron-Black.ttf"}
 _STRING = r'"((?:[^"\\]|\\.)*)"'
 # Sizes generated compressed: each saves at least 1,000 bytes of bitmap data (measured per font by generating it both
-# ways, docs/verification-image-cleanup.md); smaller savings are not worth the extra decode work on the LVGL task.
+# ways, docs/verification/display/image-cleanup.md); smaller savings are not worth the extra decode work on the LVGL task.
 COMPRESSED = frozenset({("l", 28), ("l", 32), ("l", 40), ("l", 42), ("l", 44), ("l", 56), ("l", 64), ("l", 76), ("o", 40), ("o", 121)})
 ASCII = "".join(chr(c) for c in range(0x20, 0x7F))
 

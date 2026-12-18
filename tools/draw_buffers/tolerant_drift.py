@@ -4,7 +4,7 @@
 
 Prints, per capture, the number of cut bench lines and the full-panel `refresh_us` count, median, p95
 (nearest rank) and maximum per face. A full refresh is attributed to the face of the preceding bench line.
-Used only for the reported (not gated) drift check in docs/verification-draw-buffers.md.
+Used only for the reported (not gated) drift check in docs/verification/display/draw-buffers.md.
 """
 import json
 import re
