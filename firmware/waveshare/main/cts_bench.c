@@ -77,6 +77,14 @@
 #include "nvs.h"
 #include "nvs_flash.h"
 #endif
+#ifdef MFD_PAIR_GESTURE
+#ifndef MFD_CTS_PERSIST
+#error "MFD_PAIR_GESTURE needs MFD_CTS_PERSIST: the bond and the board name live in NVS"
+#endif
+#include "esp_random.h"
+#include "mfd/phone_pair.h"
+static char board_name[MFD_PAIR_NAME_MAX + 1]; // the board's own name, defined with the pairing window below
+#endif
 
 #define UUID_CTS 0x1805
 #define UUID_CURRENT_TIME 0x2a2b
@@ -304,8 +312,15 @@ static void start_advertising(bool fast) {
     identity->tx_pwr_lvl_is_present = 1;
     identity->tx_pwr_lvl = BLE_HS_ADV_TX_PWR_LVL_AUTO;
 #endif
+#ifdef MFD_ADV_BOARD_NAME
+    // Bench test (local only): advertise the board's own name in place of the pod's, to see whether the RE app still
+    // finds the board (owner, 2026-12-18). The host task is the only writer after start-up, so no lock is needed here.
+    identity->name = (const uint8_t *)board_name;
+    identity->name_len = strlen(board_name);
+#else
     identity->name = (const uint8_t *)DEVICE_NAME;
     identity->name_len = strlen(DEVICE_NAME);
+#endif
     identity->name_is_complete = 1;
     const uint16_t interval = fast ? ADV_FAST_UNITS : ADV_SLOW_UNITS;
     struct ble_gap_adv_params params = {.conn_mode = BLE_GAP_CONN_MODE_UND,
@@ -836,6 +851,200 @@ static void on_auth_deadline(struct ble_npl_event *ev) {
     }
 }
 
+#ifdef MFD_PAIR_GESTURE
+// ---- Pairing started at the board (issue #123; owner decisions 2026-12-18, mfd/phone_pair.h).
+// A Radar hold (mock_dashboard.cpp) opens a 60 s window with a random passkey that the panel shows. While the window is
+// open, a linked phone that is not already encrypted with a stored key is asked to pair; the phone types the passkey.
+// A pairing that completes in the window forgets every other phone bond (one phone at a time); a window that fails or
+// runs out changes nothing. The passkey is never printed or stored. Host task only, except the status, which the LVGL
+// task reads under pair_mux.
+#define PAIR_CHECK_MS 1500 // after a connect, time for a bonded phone to encrypt on its own before the board asks
+static portMUX_TYPE pair_mux = portMUX_INITIALIZER_UNLOCKED;
+static mfd_pair_state pair_state;           // under pair_mux
+static uint32_t pair_key;                   // under pair_mux; meaningful only while the window is open
+static int64_t pair_opened_us;              // under pair_mux
+static char board_name[MFD_PAIR_NAME_MAX + 1] = MFD_PAIR_DEFAULT_NAME; // under pair_mux
+static bool pair_window, pair_key_used;     // host task
+static struct ble_npl_event pair_open_event;
+static struct ble_npl_callout pair_deadline_timer, pair_check_timer;
+
+static void pair_set(mfd_pair_state state) {
+    portENTER_CRITICAL(&pair_mux);
+    pair_state = state;
+    portEXIT_CRITICAL(&pair_mux);
+    printf("CTS pair-gesture state=%s us=%lld\n", mfd_pair_state_name(state), (long long)esp_timer_get_time());
+}
+
+static void pair_close(mfd_pair_state final_state) {
+    pair_window = false;
+#ifdef MFD_LINK_SPEED
+    link_speed_note_pairing(false); // the link returns to the speed the engine and navigation call for
+#endif
+    pair_key_used = false;
+    passkey_set = false;
+    passkey = 0;
+    ble_npl_callout_stop(&pair_deadline_timer);
+    ble_npl_callout_stop(&pair_check_timer);
+    portENTER_CRITICAL(&pair_mux);
+    pair_key = 0;
+    portEXIT_CRITICAL(&pair_mux);
+    pair_set(final_state);
+}
+
+// Ask the linked phone to pair, unless it is already encrypted with a stored key.
+static void pair_try_link(void) {
+    if (!pair_window || conn == BLE_HS_CONN_HANDLE_NONE)
+        return;
+    const struct cts_link link = link_now();
+    if (link.encrypted && link.bonded) {
+        pair_set(MFD_PAIR_ALREADY);
+        return;
+    }
+    if (link.encrypted)
+        return; // encrypted without a bond: not a state this board makes; leave it
+    portENTER_CRITICAL(&pair_mux);
+    passkey = pair_key;
+    portEXIT_CRITICAL(&pair_mux);
+    passkey_set = true;
+    const int rc = ble_gap_security_initiate(conn);
+    printf("CTS pair-gesture initiate rc=%d us=%lld\n", rc, (long long)esp_timer_get_time());
+    if (rc == 0 || rc == BLE_HS_EALREADY)
+        pair_set(MFD_PAIR_PROMPTED);
+}
+
+static void on_pair_check(struct ble_npl_event *ev) { pair_try_link(); }
+
+static void on_pair_deadline(struct ble_npl_event *ev) {
+    if (pair_window)
+        pair_close(MFD_PAIR_EXPIRED);
+}
+
+static void on_pair_open_event(struct ble_npl_event *ev) {
+    const uint32_t key = mfd_pair_passkey_from(esp_random());
+    portENTER_CRITICAL(&pair_mux);
+    pair_key = key;
+    pair_opened_us = esp_timer_get_time();
+    portEXIT_CRITICAL(&pair_mux);
+    pair_window = true;
+    pair_key_used = false;
+    passkey_set = false; // set only when a phone is asked to pair
+#ifdef MFD_LINK_SPEED
+    // Passkey entry is 20 rounds after the code is typed: at Slow (300 ms) that took about 34 s (bench, 2026-12-18).
+    link_speed_note_pairing(true);
+#endif
+    ble_npl_callout_reset(&pair_deadline_timer, ble_npl_time_ms_to_ticks32(MFD_PAIR_WINDOW_MS));
+    printf("CTS pair-gesture open window_ms=%u linked=%d bonds=%u us=%lld\n", (unsigned)MFD_PAIR_WINDOW_MS,
+           conn != BLE_HS_CONN_HANDLE_NONE, bonded_count(), (long long)esp_timer_get_time());
+    pair_set(MFD_PAIR_WAITING);
+    pair_try_link();
+}
+
+// Every stored phone bond except `keep` is deleted. The adapter never bonds (store_write refuses it), so these are phones.
+static unsigned pair_forget_others(const ble_addr_t *keep) {
+    ble_addr_t peers[MYNEWT_VAL(BLE_STORE_MAX_BONDS)];
+    int count = 0;
+    unsigned removed = 0;
+    if (ble_store_util_bonded_peers(peers, &count, MYNEWT_VAL(BLE_STORE_MAX_BONDS)))
+        return 0;
+    for (int i = 0; i < count; ++i)
+        if (ble_addr_cmp(&peers[i], keep) != 0 && ble_store_util_delete_peer(&peers[i]) == 0)
+            ++removed;
+    return removed;
+}
+
+static void pair_on_connect(void) {
+    if (pair_window)
+        ble_npl_callout_reset(&pair_check_timer, ble_npl_time_ms_to_ticks32(PAIR_CHECK_MS));
+}
+
+static void pair_on_disconnect(void) {
+    if (!pair_window)
+        return;
+    ble_npl_callout_stop(&pair_check_timer);
+    pair_key_used = false;
+    passkey_set = false;
+    pair_set(MFD_PAIR_WAITING);
+}
+
+static void pair_on_passkey_used(void) {
+    if (pair_window)
+        pair_key_used = true;
+}
+
+static void pair_on_secured(uint16_t handle) {
+    if (!pair_window)
+        return;
+    if (!pair_key_used) { // encrypted with a stored key: this phone was already paired
+        pair_set(MFD_PAIR_ALREADY);
+        return;
+    }
+    struct ble_gap_conn_desc desc;
+    unsigned removed = 0;
+    if (ble_gap_conn_find(handle, &desc) == 0)
+        removed = pair_forget_others(&desc.peer_id_addr);
+    printf("CTS pair-gesture paired=1 others-removed=%u bonds=%u us=%lld\n", removed, bonded_count(),
+           (long long)esp_timer_get_time());
+    pair_close(MFD_PAIR_PAIRED);
+}
+
+static void pair_on_security_failed(void) {
+    if (!pair_window || !pair_key_used)
+        return;
+    pair_key_used = false;
+    passkey_set = false;
+    pair_set(MFD_PAIR_FAILED); // the window stays open: the phone may try again with the same passkey
+}
+
+static void load_board_name(void) {
+    nvs_handle_t handle;
+    char name[MFD_PAIR_NAME_MAX + 1];
+    size_t size = sizeof(name);
+    if (nvs_open(NVS_NAMESPACE, NVS_READONLY, &handle) != ESP_OK)
+        return;
+    if (nvs_get_str(handle, "name", name, &size) == ESP_OK && mfd_pair_name_valid(name)) {
+        portENTER_CRITICAL(&pair_mux);
+        memcpy(board_name, name, sizeof(board_name));
+        portEXIT_CRITICAL(&pair_mux);
+    }
+    nvs_close(handle);
+}
+
+static esp_err_t store_board_name(const char *name) {
+    if (!mfd_pair_name_valid(name))
+        return ESP_ERR_INVALID_ARG;
+    nvs_handle_t handle;
+    esp_err_t err = nvs_open(NVS_NAMESPACE, NVS_READWRITE, &handle);
+    if (err == ESP_OK) {
+        err = nvs_set_str(handle, "name", name);
+        if (err == ESP_OK)
+            err = nvs_commit(handle);
+        nvs_close(handle);
+    }
+    if (err == ESP_OK) {
+        portENTER_CRITICAL(&pair_mux);
+        strlcpy(board_name, name, sizeof(board_name));
+        portEXIT_CRITICAL(&pair_mux);
+    }
+    return err;
+}
+
+bool phone_pair_open(void) {
+    if (!ble_ready)
+        return false;
+    ble_npl_eventq_put(nimble_port_get_dflt_eventq(), &pair_open_event);
+    return true;
+}
+
+void phone_pair_get(struct phone_pair_status *out) {
+    portENTER_CRITICAL(&pair_mux);
+    out->state = (int)pair_state;
+    out->passkey = pair_key;
+    out->opened_ms = (uint64_t)(pair_opened_us / 1000);
+    memcpy(out->name, board_name, sizeof(out->name));
+    portEXIT_CRITICAL(&pair_mux);
+}
+#endif
+
 static int gap_event(struct ble_gap_event *event, void *arg) {
     struct ble_gap_conn_desc desc;
     switch (event->type) {
@@ -870,6 +1079,9 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
             print_link("link=1");
             ble_npl_callout_reset(&auth_timer, ble_npl_time_ms_to_ticks32(AUTH_DEADLINE_MS));
             start_discovery();
+#ifdef MFD_PAIR_GESTURE
+            pair_on_connect();
+#endif
 #ifdef MFD_PHONE_LINK
             if (advertise)
                 start_advertising(false);
@@ -889,6 +1101,9 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
 #endif
         conn = BLE_HS_CONN_HANDLE_NONE;
         reset_peer();
+#ifdef MFD_PAIR_GESTURE
+        pair_on_disconnect();
+#endif
 #ifdef MFD_ANCS_CLIENT
         ancs_on_disconnect();
 #endif
@@ -918,6 +1133,9 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
         if (event->enc_change.status == 0 && link.encrypted && link.authenticated) {
             ble_npl_callout_stop(&auth_timer);
             print_link("secured=1");
+#ifdef MFD_PAIR_GESTURE
+            pair_on_secured(event->enc_change.conn_handle);
+#endif
 #ifdef MFD_ANCS_CLIENT
             ancs_on_secured();
 #endif
@@ -932,6 +1150,9 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
                 ble_store_util_delete_peer(&desc.peer_id_addr);
             printf("CTS secured=0 status=%d enc=%u auth=%u stale_key=%d\n", event->enc_change.status,
                    link.encrypted, link.authenticated, stale);
+#ifdef MFD_PAIR_GESTURE
+            pair_on_security_failed();
+#endif
 #ifdef MFD_PHONE_LINK
             printf("CTS secured-failed link-kept=1\n"); // an unencrypted link carries the official app's frames
 #else
@@ -948,6 +1169,9 @@ static int gap_event(struct ble_gap_event *event, void *arg) {
             passkey = 0;
             ble_sm_inject_io(event->passkey.conn_handle, &io);
             printf("CTS passkey-used=1\n");
+#ifdef MFD_PAIR_GESTURE
+            pair_on_passkey_used();
+#endif
         } else {
             printf("CTS pairing-refused action=%d key_provisioned=%d\n", event->passkey.params.action, passkey_set);
 #ifndef MFD_PHONE_LINK // the pairing attempt fails on its own; the link may carry the official app
@@ -1241,6 +1465,19 @@ static esp_err_t command(char *line) {
     if (!strcmp(line, "scan"))
         return scanner_command(argument);
 #endif
+#ifdef MFD_PAIR_GESTURE
+    if (!strcmp(line, "name")) {
+        // The board's own name, shown above the passkey (owner, 2026-12-18: "I650" on the bike, "I650 Dev" on the bench).
+        // `name` alone prints it. Not the advertised Bluetooth name, which stays the pod's for the RE app.
+        esp_err_t err = ESP_OK;
+        if (argument)
+            err = store_board_name(argument);
+        struct phone_pair_status now;
+        phone_pair_get(&now);
+        printf("CTS name=%s set=%s\n", now.name, argument ? esp_err_to_name(err) : "-");
+        return err;
+    }
+#endif
     if (!strcmp(line, "key")) {
         // One-shot passkey provisioned over USB for the next pairing; never logged or stored.
         if (!argument || strlen(argument) != 6 || strspn(argument, "0123456789") != 6)
@@ -1408,7 +1645,13 @@ void cts_bench_start(void) {
     ble_hs_cfg.sm_their_key_dist = BLE_SM_PAIR_KEY_DIST_ENC | BLE_SM_PAIR_KEY_DIST_ID;
     ble_svc_gap_init();
     ble_svc_gatt_init();
+#ifdef MFD_ADV_BOARD_NAME
+    load_board_name();
+    ble_svc_gap_device_name_set(board_name);
+    printf("CTS adv-name=board name=%s\n", board_name);
+#else
     ble_svc_gap_device_name_set(DEVICE_NAME);
+#endif
     // RAM only unless built with MFD_CTS_PERSIST, the only build allowed CONFIG_BT_NIMBLE_NVS_PERSIST.
     ble_store_config_init();
 #if defined(MFD_VGATE_CTS_BENCH) || defined(MFD_OBD_PHONE) // the adapter link shares this host
@@ -1425,6 +1668,12 @@ void cts_bench_start(void) {
     ble_npl_event_init(&forget_event, on_forget_event, NULL);
     ble_npl_event_init(&pair_event, on_pair_event, NULL);
     ble_npl_event_init(&solicit_event, on_solicit_event, NULL);
+#ifdef MFD_PAIR_GESTURE
+    ble_npl_event_init(&pair_open_event, on_pair_open_event, NULL);
+    ble_npl_callout_init(&pair_deadline_timer, queue, on_pair_deadline, NULL);
+    ble_npl_callout_init(&pair_check_timer, queue, on_pair_check, NULL);
+    load_board_name();
+#endif
 #ifdef ADV_GATE
     ble_npl_callout_init(&adv_hold_timer, queue, on_adv_hold_timeout, NULL);
 #endif

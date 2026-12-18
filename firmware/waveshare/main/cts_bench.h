@@ -50,6 +50,19 @@ void cts_adapter_connect_begin(void);
 void cts_adapter_connect_end(void);
 void cts_adapter_link_down(void);
 
+#ifdef MFD_PAIR_GESTURE
+// Pairing started at the board (issue #123, mfd/phone_pair.h). phone_pair_open is called by the dashboard after an
+// accepted Radar hold; it opens a 60 s window with a new passkey on the NimBLE host task. Any task may call both.
+struct phone_pair_status {
+    int state;          // mfd_pair_state
+    uint32_t passkey;   // 0..999999; meaningful only while the state shows it (mfd_pair_shows_passkey)
+    uint64_t opened_ms; // esp_timer time the window opened
+    char name[17];      // the board's own name (MFD_PAIR_NAME_MAX + 1)
+};
+bool phone_pair_open(void);
+void phone_pair_get(struct phone_pair_status *out);
+#endif
+
 #ifdef __cplusplus
 }
 #endif

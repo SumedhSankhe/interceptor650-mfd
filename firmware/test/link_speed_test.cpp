@@ -255,6 +255,25 @@ void check_collision_retried() {
 }
 } // namespace
 
+// The pairing window at the board (#123) asks for Fast while it is open, then the link returns to Slow.
+void check_pairing_fast() {
+    LinkSpeed l;
+    assert(!l.tick(0, in(true, true)));
+    assert(settle(l, 11 * s, in(true, true)) == Speed::Slow);  // engine running, no navigation
+    auto pairing = in(true, true);
+    pairing.pairing = true;
+    assert(settle(l, 22 * s, pairing) == Speed::Fast);          // after the 10 s dwell since Slow was accepted
+    // Window closed: back to Slow (dwell permitting).
+    assert(settle(l, 40 * s, in(true, true)) == Speed::Slow);
+    // Pairing wins over an engine that has been off long enough for Slowest.
+    LinkSpeed off;
+    assert(!off.tick(0, in(true, false)));
+    assert(settle(off, 50 * s, in(true, false)) == Speed::Slowest);
+    auto off_pairing = in(true, false);
+    off_pairing.pairing = true;
+    assert(settle(off, 70 * s, off_pairing) == Speed::Fast);
+}
+
 int main() {
     check_apple_rules();
     check_states();
@@ -265,5 +284,6 @@ int main() {
     check_late_answer_credited();
     check_key_on_wakes();
     check_collision_retried();
+    check_pairing_fast();
     std::cout << "link speed tests passed\n";
 }

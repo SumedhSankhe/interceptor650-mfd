@@ -36,6 +36,9 @@ Bike status scenarios (SYNTHETIC; the bike has never reported a trouble code, an
     --fuel-status 2100        the 0103 payload; 2100 is the bike's own reply at the start of the 2026-12-10 ride
 Without them the replies are as before: light off, no codes in any service, 0103 = 0200.
 
+    --fixed 0D=0,0C=1100      hold these PIDs (hex) at fixed values instead of the drawn samples, e.g. a stopped bike
+                              at idle for the stopped-only gestures (maintenance entry, phone pairing, #123); SYNTHETIC
+
 --uds-test-data is for the #130 identifier scanner (docs/research/did-scanner.md). The identifiers and values it
 serves (SYNTHETIC_DIDS) are made up for tests. They are NOT identifiers or values from the motorcycle, and nothing in
 them was learned from any ECU. Without the flag service 0x22 gets "?", as before.
@@ -207,8 +210,9 @@ class Status:
 class Simulator:
     """The adapter's reply logic. No BLE here, so tests can drive it directly."""
 
-    def __init__(self, seed, mode09=True, uds=False, status=None):
+    def __init__(self, seed, mode09=True, uds=False, status=None, fixed=None):
         self.seed = seed
+        self.fixed = dict(fixed or {})  # pid -> value held instead of the drawn samples (--fixed)
         self.mode09 = mode09
         self.uds = uds            # answer service 0x22 with SYNTHETIC_DIDS
         self.uds_awake = True     # False: the ECU is silent (ignition off) for 0x22 and Mode 01
@@ -216,6 +220,7 @@ class Simulator:
         self.counter = 0          # SYNTHETIC identifier 0x1005, advanced by step()
         self.rng = random.Random(seed)
         self.values = {pid: p.mean for pid, p in PARAMS.items()}
+        self.values.update(self.fixed)
         self.volts = ADAPTER_VOLTAGE.mean
         self.echo = True
         self.headers = False
@@ -229,6 +234,7 @@ class Simulator:
         self.elapsed_s += 1
         for pid, p in PARAMS.items():
             self.values[pid] = _ar1(self.rng, self.values[pid], p)
+        self.values.update(self.fixed)  # drawn above anyway, so the other values' sequence is the same as without
         self.volts = _ar1(self.rng, self.volts, ADAPTER_VOLTAGE)
 
     def respond(self, line):
@@ -578,6 +584,20 @@ async def ticker(sim):
         sim.step()
 
 
+def parse_fixed(text):
+    """--fixed "0D=0,0C=1100" -> {0x0D: 0.0, 0x0C: 1100.0}; only PIDs the simulator draws."""
+    fixed = {}
+    for item in (text or "").split(","):
+        if not item.strip():
+            continue
+        pid_text, _, value = item.partition("=")
+        pid = int(pid_text.strip(), 16)
+        if pid not in PARAMS:
+            raise ValueError("--fixed: PID %02X is not a drawn value" % pid)
+        fixed[pid] = float(value)
+    return fixed
+
+
 async def main(args):
     out = open(args.log, "x", encoding="utf-8", newline="\n") if args.log else None
 
@@ -592,7 +612,8 @@ async def main(args):
     split = lambda text: [c.strip().upper() for c in text.split(",") if c.strip()] if text else []
     status = Status(stored=split(args.stored), pending=split(args.pending), permanent=split(args.permanent),
                     mil=args.mil_on, after_s=args.mil_after, no_data=split(args.no_data), fuel=args.fuel_status)
-    sim = Simulator(seed, mode09=not args.no_mode09, uds=args.uds_test_data, status=status)
+    sim = Simulator(seed, mode09=not args.no_mode09, uds=args.uds_test_data, status=status,
+                    fixed=parse_fixed(args.fixed))
     log("sim start seed=%d argv=%s" % (seed, sys.argv[1:]))
     adapter = Adapter(sim, log)
     tick = asyncio.create_task(ticker(sim))
@@ -641,6 +662,7 @@ if __name__ == "__main__":
     p.add_argument("--no-data", help="commands that answer NO DATA, e.g. 0101,0A")
     p.add_argument("--fuel-status", default="0200", metavar="HEX",
                    help="the 0103 payload, two bytes (default 0200; 2100 is the bike's 2026-12-10 reply)")
+    p.add_argument("--fixed", metavar="PID=V,...", help="hold these PIDs (hex) at fixed values, e.g. 0D=0,0C=1100")
     p.add_argument("--stats", action="store_true", help="print the parameter table and exit")
     p.add_argument("--derive", metavar="LOG", help="print the parameter table derived from a ride log and exit")
     args = p.parse_args()
