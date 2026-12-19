@@ -10,6 +10,8 @@ Scope: #7, stages B and C of the [validation plan](../../research/native-google-
   - Walking and transit produced occasional status notifications without maneuver or distance.
 - End-to-end verdict for ANCS guidance from native Google Maps: **infeasible** for the use case (validation-plan decision rule: Stage C FAIL). The owner's Beeline-style concept, a companion app that does the routing and sends maneuvers to the board, is the remaining path ([fallback](../../research/native-google-maps-ios/README.md#fallback-approach)).
 
+**Later result (2026-12-19 ride).** On a city ride, Google Maps posted one category 10 notification per maneuver (title `Navigation Guidance`, the instruction in the message, no distance) and skipped some maneuvers; settings not recorded. See the [ride record](../rides/ride-2026-12-19.md#google-maps-over-ancs-measured).
+
 Times are Pacific on 2026-12-02 (UTC 2026-12-03). Raw logs, screenshots and decoded text stay private and outside the repository. This record and the [sanitized summary](../../evidence/2026-12-02-ancs/stage-b4-summary.md) contain only shapes, lengths, categories, timing and allowlisted bundle IDs.
 
 ## Image
