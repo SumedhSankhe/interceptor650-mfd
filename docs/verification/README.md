@@ -11,6 +11,7 @@ Every dated test record, by area. Each record keeps its own raw readings and dat
 - [Night-ride build: distance units, roundabout icon, `0103` wording (2026-12-12)](rides/night-ride-build-2026-12-12.md)
 - [Verification: commute ride with the ride image (2026-12-08)](rides/ride-2026-12-08.md)
 - [Night ride, 2026-12-12](rides/ride-2026-12-12.md)
+- [City ride with Google Maps over ANCS, 2026-12-19](rides/ride-2026-12-19.md)
 - [Route switch and call banner: verification (2026-12-13)](rides/route-switch-2026-12-13.md)
 - [Verification: 6-hour bench soak of `live-imu` (2026-12-07)](rides/soak-2026-12-07.md)
 
