@@ -490,6 +490,10 @@ void digest_checks() {
 }
 
 void log_names_strict() {
+    for (const char *name : {"PIC01.565", "A.565", "12345678.565"}) assert(mfd_picture_name_valid(name));
+    for (const char *name : {"", ".565", "123456789.565", "pic01.565", "PIC01.56", "PIC01.5655", "PIC01", "../A.565", "A/B.565", "UPLOAD.TMP", "A.B.565"})
+        assert(!mfd_picture_name_valid(name));
+    assert(!mfd_picture_name_valid(nullptr));
     assert(mfd_log_name_valid("LOG00001.TXT"));
     assert(mfd_log_name_valid("LOG1.TXT"));
     assert(mfd_log_name_valid("LOG00234.TXT"));

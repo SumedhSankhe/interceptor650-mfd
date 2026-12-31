@@ -432,6 +432,17 @@ if(MFD_HEALTH_LOG)
     target_sources(${COMPONENT_LIB} PRIVATE board_health.cpp coredump_save.cpp)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_HEALTH_LOG=1)
 endif()
+if(MFD_PICTURES)
+    # Option, default OFF (docs/research/pictures-screen.md): the Pictures screen, a slideshow from /PICS on the SD card.
+    if(NOT MFD_DISPLAY_ROTATION)
+        message(FATAL_ERROR "MFD_PICTURES needs MFD_DISPLAY_ROTATION (it sends its frames through the rotation's strips)")
+    endif()
+    if(NOT MFD_SD_LOG OR NOT MFD_OBD_PHONE)
+        message(FATAL_ERROR "MFD_PICTURES is an addition to the live image (MFD_OBD_PHONE) and needs MFD_SD_LOG, which mounts the card")
+    endif()
+    target_sources(${COMPONENT_LIB} PRIVATE pictures.cpp)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_PICTURES=1)
+endif()
 if(MFD_THERMAL_DERATE)
     # Option, default OFF (docs/verification/board/thermal-derate.md): lowers the panel brightness from the averaged die
     # temperature that board_health.cpp reads (mfd/thermal_derate.hpp). It lives in board_health.cpp, so it needs MFD_HEALTH_LOG.

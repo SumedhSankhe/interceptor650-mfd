@@ -7,6 +7,9 @@
 // only while trouble codes are present (Conditions::codes_present). Radar (the IMU friction circle) is NOT in the vertical cycle:
 // it is the sideways page of Speed and RPM (owner, 2026-12-13): a Left or Right swipe on SpeedRpm goes to Radar and on Radar back
 // to SpeedRpm; a vertical swipe from Radar goes where one from SpeedRpm would (Up to Hybrid, Down to Telemetry).
+// Pictures (the slideshow from the SD card; owner, 2026-12-30) is the next sideways page after Radar, and exists only while there are
+// pictures (Conditions::pictures_present): Left goes SpeedRpm, Radar, Pictures and back to SpeedRpm, Right the other way round. Its
+// vertical swipes go where SpeedRpm's would. Without pictures SpeedRpm and Radar switch between the two, as before.
 //
 // Gestures. SwipeDirection names the direction the finger travels across the glass.
 //   * Vertical swipes change mode: Up moves to the NEXT mode, Down to the PREVIOUS one (as gen2).
@@ -38,9 +41,9 @@
 
 namespace mfd::gen3 {
 
-enum class Mode : std::uint8_t { Telemetry, SpeedRpm, Radar, Hybrid, Navigation, Codes };
+enum class Mode : std::uint8_t { Telemetry, SpeedRpm, Radar, Hybrid, Navigation, Codes, Pictures };
 enum class Page : std::uint8_t { Health, Riding, Tuning, Codes };
-inline constexpr unsigned mode_count = 6;
+inline constexpr unsigned mode_count = 7;
 inline constexpr unsigned page_count = 3;      // the pages always in the rotation
 inline constexpr unsigned max_page_count = 4;  // with the Codes page
 
@@ -48,6 +51,7 @@ enum class SwipeDirection : std::uint8_t { Up, Down, Left, Right };
 
 struct Conditions {
     bool codes_present = false;  // the trouble-code summary says codes are present and known
+    bool pictures_present = false;  // the SD card holds at least one picture for the Pictures screen
 };
 
 class Navigator {
@@ -108,8 +112,8 @@ public:
         }
         case SwipeDirection::Left:
         case SwipeDirection::Right:
-            if (mode_ == Mode::SpeedRpm || mode_ == Mode::Radar) {
-                enter(mode_ == Mode::SpeedRpm ? Mode::Radar : Mode::SpeedRpm);
+            if (mode_ == Mode::SpeedRpm || mode_ == Mode::Radar || mode_ == Mode::Pictures) {
+                enter(step_sideways(direction == SwipeDirection::Left));
                 break;
             }
             if (mode_ != Mode::Telemetry) break;
@@ -131,7 +135,8 @@ public:
     bool jump_to(Mode mode, std::uint64_t now) {
         const auto before = state();
         tick(now);
-        if (mode != mode_ && (mode != Mode::Codes || conditions_.codes_present)) enter(mode);
+        if (mode != mode_ && (mode != Mode::Codes || conditions_.codes_present) && (mode != Mode::Pictures || conditions_.pictures_present))
+            enter(mode);
         apply();
         return state() != before;
     }
@@ -140,12 +145,20 @@ private:
     unsigned state() const { return static_cast<unsigned>(mode_) * max_page_count + static_cast<unsigned>(page_); }
     unsigned pages() const { return conditions_.codes_present ? max_page_count : page_count; }
 
+    Mode step_sideways(bool left) const {
+        if (!conditions_.pictures_present) return mode_ == Mode::SpeedRpm ? Mode::Radar : Mode::SpeedRpm;
+        if (mode_ == Mode::SpeedRpm) return left ? Mode::Radar : Mode::Pictures;
+        if (mode_ == Mode::Radar) return left ? Mode::Pictures : Mode::SpeedRpm;
+        return left ? Mode::SpeedRpm : Mode::Radar;
+    }
+
     Mode step_mode(int delta) const {
-        int index = static_cast<int>(mode_ == Mode::Radar ? Mode::SpeedRpm : mode_);  // Radar steps from Speed and RPM's place
+        const bool sideways = mode_ == Mode::Radar || mode_ == Mode::Pictures;
+        int index = static_cast<int>(sideways ? Mode::SpeedRpm : mode_);  // the sideways pages step from Speed and RPM's place
         for (unsigned i = 0; i < mode_count; ++i) {
             index = (index + delta + static_cast<int>(mode_count)) % static_cast<int>(mode_count);
             const auto candidate = static_cast<Mode>(index);
-            if (candidate == Mode::Radar) continue;  // reached sideways only
+            if (candidate == Mode::Radar || candidate == Mode::Pictures) continue;  // reached sideways only
             if (candidate != Mode::Codes || conditions_.codes_present) return candidate;
         }
         return mode_;
@@ -160,6 +173,7 @@ private:
 
     void apply() {
         if (mode_ == Mode::Codes && !conditions_.codes_present) enter(Mode::Telemetry);
+        if (mode_ == Mode::Pictures && !conditions_.pictures_present) enter(Mode::SpeedRpm);
         if (mode_ != Mode::Telemetry) return;
         if (page_ == Page::Codes && !conditions_.codes_present) {
             page_ = Page::Health;

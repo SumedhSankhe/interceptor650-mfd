@@ -254,6 +254,37 @@ static void refresh_log_flush(const lv_area_t *area)
 }
 #endif
 
+#ifdef MFD_PICTURES
+void mfd_rot_show_direct(mfd_rot_compose_fn compose, void *context)
+{
+    esp_lcd_panel_handle_t panel_handle = (esp_lcd_panel_handle_t)lv_disp_get_default()->driver->user_data;
+    const int xo = (READ_LCD_ID == SH8601_ID) ? 0 : 0x06;
+    int pending = 0, k = 0;
+    for (int y = 0; y < EXAMPLE_LCD_V_RES; y += rot_rows) {
+        int ye = y + rot_rows - 1;
+        if (ye > EXAMPLE_LCD_V_RES - 1) ye = EXAMPLE_LCD_V_RES - 1;
+        // The strip's widest row is the one nearest the middle; nothing shows outside the circle.
+        const int d = y > EXAMPLE_LCD_V_RES / 2 ? y - EXAMPLE_LCD_V_RES / 2 : (ye < EXAMPLE_LCD_V_RES / 2 ? EXAMPLE_LCD_V_RES / 2 - 1 - ye : 0);
+        int x1 = 0;
+        while (x1 < EXAMPLE_LCD_H_RES / 2) {
+            const int c = EXAMPLE_LCD_H_RES / 2 - 1 - x1;
+            if (c * c + d * d <= (EXAMPLE_LCD_H_RES / 2) * (EXAMPLE_LCD_H_RES / 2)) break;
+            x1 += 2; // even start, odd end
+        }
+        const int x2 = EXAMPLE_LCD_H_RES - 1 - x1;
+        if (pending == 2) {
+            xSemaphoreTake(rot_strip_done, portMAX_DELAY);
+            pending--;
+        }
+        mfd_rot_compose_par(compose, context, x1, y, x2, ye, rot_strip[k]);
+        ESP_ERROR_CHECK(esp_lcd_panel_draw_bitmap(panel_handle, x1 + xo, y, x2 + xo + 1, ye + 1, rot_strip[k]));
+        pending++;
+        k ^= 1;
+    }
+    while (pending-- > 0) xSemaphoreTake(rot_strip_done, portMAX_DELAY);
+}
+#endif
+
 static void example_lvgl_flush_cb(lv_disp_drv_t *drv, const lv_area_t *area, lv_color_t *color_map)
 {
 #ifdef MFD_REFRESH_LOG

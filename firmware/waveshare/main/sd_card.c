@@ -11,6 +11,9 @@
 //   sd ls, sd get <name>   list and send the ride logs over USB (sd_log.c, tools/bike/fetch.py).
 //   sd status   the ride logger's state (sd_log.c). probe and format are refused while the logger has the card.
 // Every line starts with "SD ".
+#include "diskio_impl.h"
+#include "diskio_sdmmc.h"
+#include "ff.h"
 #include "sd_card.h"
 #include <inttypes.h>
 #include <stdio.h>
@@ -62,7 +65,11 @@ static esp_err_t mount(bool format, sdmmc_card_t **card) {
 #ifdef MFD_SCANNER
         .max_files = 6, // the scanner holds three files open; `sd get` needs one more (#130)
 #else
+#ifdef MFD_PICTURES
+        .max_files = 5, // the ride log, the IMU record, `sd get`, and a picture being read or written
+#else
         .max_files = 3,
+#endif
 #endif
         .allocation_unit_size = 32 * 1024,
     };
@@ -167,6 +174,23 @@ void sd_maint_unmount(void) {
         esp_vfs_fat_sdcard_unmount(MOUNT_POINT, maint_card);
         maint_card = NULL;
     }
+}
+
+bool sd_maint_list(const char *folder, void (*each)(void *context, const char *name, uint32_t bytes), void *context) {
+    if (!maint_card)
+        return false;
+    char path[24];
+    snprintf(path, sizeof(path), "%u:/%s", (unsigned)ff_diskio_get_pdrv_card(maint_card), folder);
+    FF_DIR dir;
+    if (f_opendir(&dir, path) != FR_OK)
+        return false;
+    FILINFO info;
+    FRESULT r;
+    while ((r = f_readdir(&dir, &info)) == FR_OK && info.fname[0])
+        if (!(info.fattrib & AM_DIR))
+            each(context, info.fname, (uint32_t)info.fsize);
+    f_closedir(&dir);
+    return r == FR_OK;
 }
 
 bool sd_maint_info(uint64_t *total_bytes, uint64_t *free_bytes, char *name, size_t name_size) {

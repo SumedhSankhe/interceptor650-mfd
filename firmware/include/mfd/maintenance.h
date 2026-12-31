@@ -417,6 +417,18 @@ static inline bool mfd_log_name_valid(const char *name) {
     return dots <= 1;
 }
 
+// A picture file of the Pictures screen (/sdcard/PICS, docs/research/pictures-screen.md): 1 to 8 of A-Z 0-9, then ".565". No
+// separators, so a name can never leave the folder.
+#define MFD_PICTURE_SIDE 466u
+#define MFD_PICTURE_BYTES (MFD_PICTURE_SIDE * MFD_PICTURE_SIDE * 2u)
+#define MFD_PICTURES_MAX 64u // the screen lists no more than this
+static inline bool mfd_picture_name_valid(const char *name) {
+    if (!name) return false;
+    size_t n = 0;
+    while ((name[n] >= '0' && name[n] <= '9') || (name[n] >= 'A' && name[n] <= 'Z')) ++n;
+    return n >= 1 && n <= 8 && name[n] == '.' && name[n + 1] == '5' && name[n + 2] == '6' && name[n + 3] == '5' && name[n + 4] == '\0';
+}
+
 // "bytes=a-b", "bytes=a-" or "bytes=-n" (one range only) against a file of `size` bytes. On success returns true and
 // sets [*first, *last] inclusive, last < size. false: unsupported or unsatisfiable (the caller answers 416 or sends
 // the whole file for a header it does not understand).

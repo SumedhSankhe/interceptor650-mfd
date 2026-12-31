@@ -38,6 +38,17 @@ void mfd_rot_workers_start(void);
 // The same, split in two row halves computed at once by this core and by a worker task on the other core (MFD_DISPLAY_ROTATION_PARALLEL).
 // Returns when both halves are done. Falls back to mfd_rot_render when there is no worker.
 void mfd_rot_render_par(int x1, int y1, int x2, int y2, uint16_t *out);
+#ifdef MFD_PICTURES
+// For a screen that composes its own frames in the panel's frame (pictures.cpp). mfd_rot_picture turns a whole upright picture as the
+// flush would (any task). mfd_rot_show_direct, LVGL task only and never from inside a flush, fills the panel strip by strip from
+// `compose`, which is called on both cores at once, and returns when the last strip is sent. LVGL does not know what it showed:
+// invalidate the screen afterwards.
+typedef void (*mfd_rot_compose_fn)(void *context, int x1, int y1, int x2, int y2, uint16_t *out);
+#define MFD_ROT_PICTURE_DEG (90 + MFD_DISPLAY_ROTATION_DEG) // the picture's clockwise turn in the panel's frame
+void mfd_rot_picture(const uint16_t *upright, uint16_t *turned);
+void mfd_rot_compose_par(mfd_rot_compose_fn compose, void *context, int x1, int y1, int x2, int y2, uint16_t *out);
+void mfd_rot_show_direct(mfd_rot_compose_fn compose, void *context); // panel.c
+#endif
 // A raw touch (panel frame), to the logical position it means, clamped into the frame (LVGL no longer turns it). False outside the round panel.
 bool mfd_rot_touch(int tx, int ty, int *lx, int *ly);
 #ifdef __cplusplus

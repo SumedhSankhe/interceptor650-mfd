@@ -1424,6 +1424,12 @@ static esp_err_t command(char *line) {
     if (!strcmp(line, "sd"))
         return sd_command(argument);
 #endif
+#ifdef MFD_PICTURES
+    if (!strcmp(line, "pic")) { // the Pictures screen's files (pictures.cpp)
+        extern int pictures_command(const char *argument);
+        return pictures_command(argument) ? ESP_FAIL : ESP_OK;
+    }
+#endif
 #ifdef MFD_OBD_PHONE
     // Switch between the live image and the #130 scanner image (docs/research/did-scanner.md).
     if (!strcmp(line, "live") || !strcmp(line, "scanner"))
