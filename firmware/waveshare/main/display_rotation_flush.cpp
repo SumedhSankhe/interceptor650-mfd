@@ -211,7 +211,12 @@ extern "C" void IRAM_ATTR mfd_rot_render(int x1, int y1, int x2, int y2, uint16_
 // ---- the second core ----------------------------------------------------------------------------------------------------
 // One worker per core (priority above the LVGL task, blocked when idle); the caller hands the lower half of a strip to the one
 // on the other core and does the upper half itself. Only this task talks to the panel; the workers only compute.
-struct Job { int x1, y1, x2, y2; uint16_t *out; };
+struct Job {
+    int x1, y1, x2, y2; uint16_t *out;
+#ifdef MFD_PICTURES
+    mfd_rot_compose_fn compose; void *context; // null: rotate the frame
+#endif
+};
 static Job job[2];
 static SemaphoreHandle_t go[2], done[2];
 
@@ -220,6 +225,10 @@ static void worker(void *arg)
     const int core = (int)(intptr_t)arg;
     for (;;) {
         xSemaphoreTake(go[core], portMAX_DELAY);
+#ifdef MFD_PICTURES
+        if (job[core].compose) job[core].compose(job[core].context, job[core].x1, job[core].y1, job[core].x2, job[core].y2, job[core].out);
+        else
+#endif
         mfd_rot_render(job[core].x1, job[core].y1, job[core].x2, job[core].y2, job[core].out);
         xSemaphoreGive(done[core]);
     }
@@ -244,12 +253,36 @@ extern "C" void mfd_rot_render_par(int x1, int y1, int x2, int y2, uint16_t *out
     const int other = xPortGetCoreID() ? 0 : 1;
     int half = (rows / 2) & ~1; // even, as the panel needs
     const int w = x2 - x1 + 1;
-    job[other] = Job{x1, y1 + half, x2, y2, out + (size_t)half * w};
+    job[other] = Job{};
+    job[other].x1 = x1; job[other].y1 = y1 + half; job[other].x2 = x2; job[other].y2 = y2; job[other].out = out + (size_t)half * w;
     ++st_job[other];
     xSemaphoreGive(go[other]);
     mfd_rot_render(x1, y1, x2, y1 + half - 1, out);
     xSemaphoreTake(done[other], portMAX_DELAY);
 }
+
+#ifdef MFD_PICTURES
+extern "C" void mfd_rot_picture(const uint16_t *upright, uint16_t *turned)
+{
+    for (int y = 0; y < dr::panel_size; y += 8) {
+        const int ye = y + 7 < dr::panel_size ? y + 7 : dr::panel_size - 1;
+        dr::rotate_area<true, MFD_ROT_FILTER>(upright, turned + (size_t)y * dr::panel_size, dr::Rect{0, y, dr::panel_size - 1, ye});
+    }
+}
+
+extern "C" void mfd_rot_compose_par(mfd_rot_compose_fn compose, void *context, int x1, int y1, int x2, int y2, uint16_t *out)
+{
+    const int half = (y2 - y1 + 1) / 2, other = xPortGetCoreID() ? 0 : 1;
+    if (!half || !go[0]) {
+        compose(context, x1, y1, x2, y2, out);
+        return;
+    }
+    job[other] = Job{x1, y1 + half, x2, y2, out + (size_t)half * (x2 - x1 + 1), compose, context};
+    xSemaphoreGive(go[other]);
+    compose(context, x1, y1, x2, y1 + half - 1, out);
+    xSemaphoreTake(done[other], portMAX_DELAY);
+}
+#endif
 
 extern "C" bool mfd_rot_touch(int tx, int ty, int *lx, int *ly)
 {

@@ -2,6 +2,9 @@
 #ifdef MFD_IMU
 #include "imu_task.hpp"
 #endif
+#ifdef MFD_PICTURES
+#include "pictures.hpp"
+#endif
 #ifdef MFD_PHONE_ALERTS
 #include "ancs_alerts.h"
 #endif
@@ -678,6 +681,14 @@ extern "C" void dashboard_start(void) {
         feed_radar();
         gen3_face_radar_tick(now_ms());
     },100,nullptr);
+#endif
+#ifdef MFD_PICTURES
+    // The slideshow draws its own frames between renders; Radar is the neighbour from which the first picture is loaded ahead.
+    pictures_start();
+    lv_timer_create([](lv_timer_t *) {
+        const auto mode=gen3_face_mode();
+        pictures_tick(mode==gen3::Mode::Pictures,mode==gen3::Mode::Radar);
+    },10,nullptr);
 #endif
 }
 

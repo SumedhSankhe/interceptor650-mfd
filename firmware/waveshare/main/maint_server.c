@@ -32,6 +32,7 @@
 #include "esp_netif.h"
 #include "esp_ota_ops.h"
 #include "esp_random.h"
+#include "esp_rom_crc.h"
 #include "esp_system.h"
 #include "esp_timer.h"
 #include "esp_wifi.h"
@@ -256,6 +257,24 @@ static esp_err_t h_status(httpd_req_t *req) {
     return send_json(req, "200 OK", body);
 }
 
+typedef struct {
+    httpd_req_t *req;
+    bool first;
+    size_t used;
+    char text[1024]; // many entries a send: one small packet per log was most of the time left
+} log_items;
+
+static void log_item(void *context, const char *name, uint32_t bytes) {
+    log_items *l = context;
+    if (!mfd_log_name_valid(name)) return;
+    if (l->used + 64 > sizeof(l->text)) {
+        httpd_resp_send_chunk(l->req, l->text, (ssize_t)l->used);
+        l->used = 0;
+    }
+    l->used += (size_t)snprintf(l->text + l->used, sizeof(l->text) - l->used, "%s{\"name\":\"%.12s\",\"bytes\":%" PRIu32 "}", l->first ? "" : ",", name, bytes);
+    l->first = false;
+}
+
 static esp_err_t h_logs(httpd_req_t *req) {
     GUARD_GET(req);
     touch_activity();
@@ -270,26 +289,9 @@ static esp_err_t h_logs(httpd_req_t *req) {
     httpd_resp_set_type(req, "application/json");
     httpd_resp_set_hdr(req, "Cache-Control", "no-store");
     httpd_resp_send_chunk(req, head, HTTPD_RESP_USE_STRLEN);
-    if (S.card_ok) {
-        DIR *d = opendir(SD_LOGS);
-        bool first = true;
-        for (struct dirent *e; d && (e = readdir(d));) {
-            if (!mfd_log_name_valid(e->d_name))
-                continue;
-            char path[sizeof(SD_LOGS) + 2 + sizeof(e->d_name)];
-            struct stat st;
-            snprintf(path, sizeof(path), SD_LOGS "/%s", e->d_name);
-            if (stat(path, &st) != 0 || !S_ISREG(st.st_mode))
-                continue;
-            char item[sizeof(((struct dirent *)0)->d_name) + 48];
-            snprintf(item, sizeof(item), "%s{\"name\":\"%s\",\"bytes\":%ld}", first ? "" : ",", e->d_name,
-                     (long)st.st_size);
-            first = false;
-            httpd_resp_send_chunk(req, item, HTTPD_RESP_USE_STRLEN);
-        }
-        if (d)
-            closedir(d);
-    }
+    log_items items = {.req = req, .first = true};
+    if (S.card_ok) sd_maint_list("LOGS", log_item, &items);
+    if (items.used) httpd_resp_send_chunk(req, items.text, (ssize_t)items.used);
     xSemaphoreGive(card_lock);
     httpd_resp_send_chunk(req, "]}", HTTPD_RESP_USE_STRLEN);
     return httpd_resp_send_chunk(req, NULL, 0);
@@ -741,6 +743,163 @@ static esp_err_t h_clear(httpd_req_t *req) {
     return send_json(req, "200 OK", body);
 }
 
+#ifdef MFD_PICTURES
+// The Pictures screen's files (docs/research/pictures-screen.md). The page shows them only when the user opens that part. The browser crops and
+// converts: the board receives finished files and never decodes a photo. A file is written under a temporary name, read back and
+// checked against the sender's CRC-32, and only then named, so a broken upload leaves nothing the screen would show.
+#define SD_PICS SD_MOUNT_POINT "/PICS"
+#define PIC_IO_BYTES 4096
+#define PIC_THUMB_STEP 4 // a thumbnail is every fourth pixel of every fourth row: 117 x 117
+
+static bool picture_name(const char *uri, char name[13]) {
+    const char *n = strrchr(uri, '/');
+    if (!n || !mfd_picture_name_valid(n + 1)) return false;
+    snprintf(name, 13, "%s", n + 1);
+    return true;
+}
+
+static esp_err_t picture_fail(httpd_req_t *req, const char *status, const char *reason) {
+    char body[120];
+    snprintf(body, sizeof(body), "{\"ok\":false,\"error\":\"%s\"}", reason);
+    printf("MAINT picture ok=0 uri=%.40s reason=%s\n", req->uri, reason);
+    set_state("Ready");
+    return send_json(req, status, body);
+}
+
+static esp_err_t h_pics(httpd_req_t *req) {
+    GUARD_GET(req);
+    touch_activity();
+    card_refresh(false);
+    httpd_resp_set_type(req, "application/json");
+    httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+    xSemaphoreTake(card_lock, portMAX_DELAY);
+    httpd_resp_sendstr_chunk(req, S.card_ok ? "{\"ok\":true,\"files\":[" : "{\"ok\":false,\"files\":[");
+    DIR *d = S.card_ok ? opendir(SD_PICS) : NULL;
+    bool first = true;
+    for (struct dirent *e; d && (e = readdir(d));) {
+        if (!mfd_picture_name_valid(e->d_name)) continue;
+        char item[20];
+        snprintf(item, sizeof(item), "%s\"%.12s\"", first ? "" : ",", e->d_name);
+        first = false;
+        httpd_resp_sendstr_chunk(req, item);
+    }
+    if (d) closedir(d);
+    xSemaphoreGive(card_lock);
+    httpd_resp_sendstr_chunk(req, "]}");
+    return httpd_resp_sendstr_chunk(req, NULL);
+}
+
+static esp_err_t h_pic_thumb(httpd_req_t *req) {
+    GUARD_GET(req);
+    touch_activity();
+    char name[13], path[32];
+    if (!picture_name(req->uri, name)) return picture_fail(req, "400 Bad Request", "bad-name");
+    snprintf(path, sizeof(path), SD_PICS "/%s", name);
+    card_refresh(false);
+    const size_t side = (MFD_PICTURE_SIDE + PIC_THUMB_STEP - 1) / PIC_THUMB_STEP, row = MFD_PICTURE_SIDE * 2;
+    uint16_t *out = heap_caps_malloc(side * side * 2, MALLOC_CAP_SPIRAM);
+    uint16_t *line = heap_caps_malloc(row, MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL);
+    xSemaphoreTake(card_lock, portMAX_DELAY);
+    const int fd = S.card_ok && out && line ? open(path, O_RDONLY) : -1;
+    bool ok = fd >= 0;
+    for (size_t y = 0; ok && y < side; ++y) {
+        ok = lseek(fd, (off_t)(y * PIC_THUMB_STEP * row), SEEK_SET) >= 0 && read(fd, line, row) == (int)row;
+        for (size_t x = 0; ok && x < side; ++x) out[y * side + x] = line[x * PIC_THUMB_STEP];
+    }
+    if (fd >= 0) close(fd);
+    xSemaphoreGive(card_lock);
+    heap_caps_free(line);
+    esp_err_t err;
+    if (ok) {
+        httpd_resp_set_type(req, "application/octet-stream");
+        httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+        err = httpd_resp_send(req, (const char *)out, (ssize_t)(side * side * 2));
+    } else {
+        err = picture_fail(req, "404 Not Found", "unreadable");
+    }
+    heap_caps_free(out);
+    return err;
+}
+
+static const char *picture_receive(httpd_req_t *req, const char *path, uint32_t expected, uint8_t *buf) {
+    struct stat st;
+    if (stat(path, &st) == 0) return "name-taken";
+    unsigned count = 0;
+    mkdir(SD_PICS, 0775);
+    DIR *d = opendir(SD_PICS);
+    for (struct dirent *e; d && (e = readdir(d));) count += mfd_picture_name_valid(e->d_name);
+    if (d) closedir(d);
+    if (count >= MFD_PICTURES_MAX) return "too-many-pictures";
+    const int fd = open(SD_PICS "/UPLOAD.TMP", O_WRONLY | O_CREAT | O_TRUNC, 0664);
+    if (fd < 0) return "open-failed";
+    const char *fail = NULL;
+    size_t got = 0, held = 0;
+    const int64_t t0 = now_ms();
+    while (!fail && got < MFD_PICTURE_BYTES) {
+        const size_t left = MFD_PICTURE_BYTES - got, room = PIC_IO_BYTES - held;
+        const int n = httpd_req_recv(req, (char *)buf + held, left < room ? left : room);
+        if (n == HTTPD_SOCK_ERR_TIMEOUT && now_ms() - t0 < 60000) continue;
+        if (n <= 0) { fail = "connection-lost"; break; }
+        got += (size_t)n;
+        held += (size_t)n;
+        if (held == PIC_IO_BYTES || got == MFD_PICTURE_BYTES) { // whole sectors to the card
+            if (write(fd, buf, held) != (int)held) fail = "write-failed";
+            held = 0;
+        }
+        touch_activity();
+    }
+    if (close(fd) && !fail) fail = "close-failed";
+    if (!fail) {
+        uint32_t crc = 0;
+        const int back = open(SD_PICS "/UPLOAD.TMP", O_RDONLY);
+        for (int n; back >= 0 && (n = read(back, buf, PIC_IO_BYTES)) > 0;) crc = esp_rom_crc32_le(crc, buf, (uint32_t)n);
+        if (back >= 0) close(back);
+        if (crc != expected) fail = "crc-mismatch";
+    }
+    if (!fail && rename(SD_PICS "/UPLOAD.TMP", path)) fail = "rename-failed";
+    if (fail) unlink(SD_PICS "/UPLOAD.TMP");
+    return fail;
+}
+
+static esp_err_t h_pic_put(httpd_req_t *req) {
+    GUARD_POST(req);
+    touch_activity();
+    char name[13], path[32], crc[12] = {0};
+    if (!picture_name(req->uri, name)) return picture_fail(req, "400 Bad Request", "bad-name");
+    if (req->content_len != MFD_PICTURE_BYTES) return picture_fail(req, "400 Bad Request", "bad-size");
+    if (httpd_req_get_hdr_value_str(req, "X-Crc32", crc, sizeof(crc)) != ESP_OK || strlen(crc) != 8)
+        return picture_fail(req, "400 Bad Request", "missing-crc");
+    snprintf(path, sizeof(path), SD_PICS "/%s", name);
+    card_refresh(false);
+    uint8_t *buf = heap_caps_malloc(PIC_IO_BYTES, MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL);
+    const int64_t t0 = now_ms();
+    set_state("Saving picture");
+    xSemaphoreTake(card_lock, portMAX_DELAY);
+    const char *fail = !buf ? "no-memory" : !S.card_ok ? "no-card" : picture_receive(req, path, (uint32_t)strtoul(crc, NULL, 16), buf);
+    xSemaphoreGive(card_lock);
+    heap_caps_free(buf);
+    if (fail) return picture_fail(req, "409 Conflict", fail);
+    printf("MAINT picture ok=1 name=%s ms=%lld stack_free=%u\n", name, (long long)(now_ms() - t0), (unsigned)uxTaskGetStackHighWaterMark(NULL));
+    set_state("Ready");
+    return send_json(req, "200 OK", "{\"ok\":true}");
+}
+
+static esp_err_t h_pic_delete(httpd_req_t *req) {
+    GUARD_POST(req);
+    touch_activity();
+    char name[13], path[32];
+    if (!picture_name(req->uri, name)) return picture_fail(req, "400 Bad Request", "bad-name");
+    snprintf(path, sizeof(path), SD_PICS "/%s", name);
+    card_refresh(false);
+    xSemaphoreTake(card_lock, portMAX_DELAY);
+    const bool ok = S.card_ok && unlink(path) == 0;
+    xSemaphoreGive(card_lock);
+    if (!ok) return picture_fail(req, "409 Conflict", "delete-failed");
+    printf("MAINT picture deleted name=%s\n", name);
+    return send_json(req, "200 OK", "{\"ok\":true}");
+}
+#endif
+
 #ifdef MFD_IMU
 // IMU radar tilt calibration (imu_task.cpp): the bike upright and still, one still second of the sensor's samples gives the housing's
 // pitch and roll, stored in NVS; every attempt is also appended to LOGTILT.TXT in /LOGS (listed above with the ride logs, so it can be
@@ -1083,7 +1242,7 @@ static esp_err_t server_start(void) {
     c.stack_size = 8192; // internal: the handlers call flash-write code (esp_ota_write)
     c.core_id = 1;       // the Wi-Fi task is on core 0; BLE never runs in this boot
     c.max_open_sockets = 3; // httpd needs 3 of the CONFIG_LWIP_MAX_SOCKETS for itself; one client plus the self-test
-    c.max_uri_handlers = 16;
+    c.max_uri_handlers = 20;
     c.lru_purge_enable = true;
     c.recv_wait_timeout = 10;
     c.send_wait_timeout = 10;
@@ -1101,6 +1260,12 @@ static esp_err_t server_start(void) {
         {.uri = "/update", .method = HTTP_POST, .handler = h_update},
         {.uri = "/exit", .method = HTTP_POST, .handler = h_exit},
         {.uri = "/rollback", .method = HTTP_POST, .handler = h_rollback},
+#ifdef MFD_PICTURES
+        {.uri = "/pics", .method = HTTP_GET, .handler = h_pics},
+        {.uri = "/pic/*", .method = HTTP_GET, .handler = h_pic_thumb},
+        {.uri = "/pic/*", .method = HTTP_POST, .handler = h_pic_put},
+        {.uri = "/pic-delete/*", .method = HTTP_POST, .handler = h_pic_delete},
+#endif
 #ifdef MFD_IMU
         {.uri = "/tilt", .method = HTTP_GET, .handler = h_tilt},
         {.uri = "/tilt/cal", .method = HTTP_POST, .handler = h_tilt_cal},

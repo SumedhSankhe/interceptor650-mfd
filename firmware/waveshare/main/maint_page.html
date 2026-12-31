@@ -7,23 +7,17 @@ h1{font-size:19px;margin:0 0 8px}h2{font-size:16px;margin:18px 0 6px;border-top:
 table{border-collapse:collapse;width:100%}td,th{padding:3px 6px;text-align:left;border-bottom:1px solid #222c36}
 td.n{text-align:right;font-variant-numeric:tabular-nums}
 button,input[type=file]{font:inherit;margin:4px 6px 4px 0}button{padding:6px 12px}
-pre{background:#0b0f14;padding:8px;overflow:auto;margin:6px 0}.warn{color:#ffb454}.ok{color:#7ee787}.bad{color:#ff7b72}
+pre{background:#0b0f14;padding:8px;overflow:auto;margin:6px 0}pre:empty{display:none}a{color:#79c0ff}.warn{color:#ffb454}.ok{color:#7ee787}.bad{color:#ff7b72}
 progress{width:100%;height:14px}
+input[type=search]{font:inherit;width:100%;box-sizing:border-box;padding:8px;margin:8px 0;background:#0b0f14;color:inherit;border:1px solid #2b3540}
+#picdrop{display:block;width:min(320px,85vw);height:min(320px,85vw);border-radius:50%;margin:8px auto;touch-action:none;background:#000;cursor:grab}
+#piczoom{width:100%}#picgrid{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0}#picgrid div{text-align:center}#picgrid canvas{display:block;width:92px;height:92px;border-radius:50%;background:#0b0f14}
+#pager{display:flex;align-items:center;gap:10px;margin:8px 0}#pager[hidden]{display:none}button:disabled{opacity:.4}
 </style></head><body>
 <h1>Maintenance mode</h1>
 <div id="st">loading...</div>
-<h2>Ride logs</h2>
-<div id="card"></div>
-<table id="logs"></table>
-<a href="/all.tar">Download all logs as one tar</a> (one request, no resume: if it stops, start again or use the single files)<br>
-<button id="clear">Clear all logs</button><button id="reload">Refresh list</button>
-<pre id="clearout"></pre>
-<div id="tiltsec" hidden><h2>Tilt calibration</h2>
-<div id="tiltst"></div>
-<p class="warn">Bike upright and still, on the centre stand or held vertical, NOT on the side stand. Keep it still for about 10 s, until the answer appears (it measures 8 s).
-Each attempt is appended to LOGTILT.TXT, listed under Ride logs.</p>
-<button id="tiltcal">Calibrate tilt</button><button id="tiltclear">Forget calibration</button>
-<pre id="tiltout"></pre></div>
+<h2>Leave maintenance</h2>
+<button id="exit">Restart into normal operation</button>
 <h2>Firmware update</h2>
 <div>Firmware file (interceptor650_mfd.bin): <input type="file" id="bin" accept=".bin"></div>
 <div>Optional SHA256SUMS from the release: <input type="file" id="sums"></div>
@@ -34,8 +28,30 @@ Each attempt is appended to LOGTILT.TXT, listed under Ride logs.</p>
 <h2>Image slots</h2>
 <div id="slots"></div><button id="rollback" hidden>Boot the other image</button>
 <div class="warn">The button appears only when the other update slot holds a confirmed image. After a visit to the scanner it does not, until the next update.</div>
-<h2>Leave maintenance</h2>
-<button id="exit">Restart into normal operation</button>
+<div id="tiltsec" hidden><h2>Tilt calibration</h2>
+<div id="tiltst"></div>
+<p class="warn">Bike upright and still, on the centre stand or held vertical, NOT on the side stand. Keep it still for about 10 s, until the answer appears (it measures 8 s).
+Each attempt is appended to LOGTILT.TXT, listed under Ride logs.</p>
+<button id="tiltcal">Calibrate tilt</button><button id="tiltclear">Forget calibration</button>
+<pre id="tiltout"></pre></div>
+<div id="picsec" hidden><h2>Pictures</h2>
+<button id="picopen">Add or remove pictures</button>
+<div id="picbody" hidden>
+<p>Choose photos, then place each one in the circle: drag to move it, pinch or use the slider to zoom. Your phone makes the small copy that is sent; the originals stay on it.</p>
+<input type="file" id="picfile" accept="image/*" multiple>
+<div id="piccrop" hidden><div id="picnum"></div><canvas id="picdrop" width="466" height="466"></canvas>
+<input type="range" id="piczoom" min="1" max="5" step="0.01" value="1" aria-label="Zoom">
+<button id="picadd">Add this picture</button><button id="picskip">Skip</button></div>
+<div id="picmsg" role="status"></div>
+<div id="piccount"></div><div id="picgrid"></div></div></div>
+<h2>Ride logs</h2>
+<div id="card"></div>
+<a href="/all.tar">Download all logs as one tar</a> (one request, no resume: if it stops, start again or use the single files)<br>
+<button id="clear">Clear all logs</button><button id="reload">Refresh list</button>
+<pre id="clearout"></pre>
+<input type="search" id="find" placeholder="Search logs by name" aria-label="Search logs by name" autocomplete="off">
+<table id="logs"></table>
+<div id="pager"><button id="prev">Newer</button><span id="pageno"></span><button id="next">Older</button></div>
 <script>
 const $=id=>document.getElementById(id);
 const H={'X-Mfd-Action':'maintenance'}; // every request that changes something carries this
@@ -58,9 +74,16 @@ $('st').innerHTML=`<table><tr><td>Version</td><td>${s.version}</td></tr><tr><td>
 $('slots').textContent=`running ${s.slot} (${s.ota_state}); other update slot ${s.other_slot} (${s.other_state})`;
 $('rollback').hidden=!(s.other_state==='valid');$('rollback').textContent='Boot the other image ('+s.other_slot+')';
 }catch(e){$('st').textContent='board not reachable: '+e}}
-async function logs(){const r=await (await fetch('/logs')).json();const c=r.card;
+async function logs(){if(!files.length)$('card').textContent='Reading the card...';const r=await (await fetch('/logs')).json();const c=r.card;
 $('card').innerHTML=c.ok?`Card ${c.name}: free ${fmt(c.free)} of ${fmt(c.total)}`:`<span class="bad">Card: ${c.state}</span>`;
-$('logs').innerHTML='<tr><th>File</th><th class="n">Size</th></tr>'+r.files.map(f=>`<tr><td><a href="/log/${f.name}">${f.name}</a></td><td class="n">${fmt(f.bytes)}</td></tr>`).join('')}
+files=r.files.sort((a,b)=>a.name<b.name?1:-1);show()} // newest first: the names carry the log number
+const PER=20;let files=[],page=0; // the whole list is fetched once; paging and search happen here, not on the board
+function show(){const q=$('find').value.trim().toUpperCase(),hit=files.filter(f=>f.name.toUpperCase().includes(q)),pages=Math.max(1,Math.ceil(hit.length/PER));
+page=Math.min(Math.max(page,0),pages-1);
+$('logs').innerHTML=hit.length?'<tr><th>File</th><th class="n">Size</th></tr>'+hit.slice(page*PER,page*PER+PER).map(f=>`<tr><td><a href="/log/${f.name}">${f.name}</a></td><td class="n">${fmt(f.bytes)}</td></tr>`).join('')
+:`<tr><td>${files.length?'No log name matches the search.':'No logs on the card.'}</td></tr>`;
+$('pageno').textContent=`Page ${page+1} of ${pages} (${hit.length} files)`;$('pager').hidden=pages<2;$('prev').disabled=page==0;$('next').disabled=page==pages-1}
+$('find').oninput=()=>{page=0;show()};$('prev').onclick=()=>{page--;show()};$('next').onclick=()=>{page++;show()};
 $('reload').onclick=logs;
 $('clear').onclick=async()=>{if(!confirm('Delete every ride log on the card? This cannot be undone.'))return;
 const r=await fetch('/clear',{method:'POST',headers:{...H,'X-Confirm':'clear-logs'}});const j=await r.json();
@@ -81,5 +104,53 @@ $('tiltst').textContent=t.radar?(t.stored?`stored: pitch ${t.pitch_deg} deg, rol
 $('tiltcal').onclick=async()=>{$('tiltout').textContent='keep it still for 8 s...';
 const r=await fetch('/tilt/cal',{method:'POST',headers:H});$('tiltout').textContent=JSON.stringify(await r.json(),null,1);tilt();logs()};
 $('tiltclear').onclick=async()=>{const r=await fetch('/tilt/clear',{method:'POST',headers:H});$('tiltout').textContent=JSON.stringify(await r.json(),null,1);tilt()};
-status();logs();tilt();setInterval(status,3000);
+// Pictures: this browser crops, scales and converts, so the board only stores finished 466 x 466 RGB565 files (high byte first).
+const PS=466,PMAX=64;const thumbs=new Map();let pics=[],queue=[],total=0,im=null,vx=0,vy=0,sc=1,busy=false,crcT;
+const pmsg=(t,c)=>{$('picmsg').textContent=t;$('picmsg').className=c||''};
+function crc32(b){if(!crcT){crcT=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?c>>>1^0xEDB88320:c>>>1;crcT[n]=c>>>0}}
+let c=~0;for(let i=0;i<b.length;i++)c=crcT[(c^b[i])&255]^c>>>8;return(~c>>>0).toString(16).padStart(8,'0')}
+function setBusy(b){busy=b;for(const i of['exit','rollback','up','picadd','picskip','picfile'])$(i).disabled=b} // nothing may restart the board while a picture is being saved
+async function picList(show){try{const r=await fetch('/pics');if(!r.ok)return;const j=await r.json();$('picsec').hidden=false;pics=j.files.sort();
+if(!show)return;$('piccount').textContent=j.ok?`${pics.length} of ${PMAX} pictures on the card`:'No card';$('picgrid').innerHTML='';
+for(const n of pics){const d=document.createElement('div'),c=document.createElement('canvas'),b=document.createElement('button');c.width=c.height=117;b.textContent='Remove';b.setAttribute('aria-label','Remove '+n);
+b.onclick=async()=>{if(busy||!confirm('Remove this picture from the card?'))return;const r=await fetch('/pic-delete/'+n,{method:'POST',headers:H});if(r.ok)thumbs.delete(n);else pmsg('Could not remove it.','bad');picList(true)};
+d.append(c,b);$('picgrid').append(d)}
+for(const [i,n] of pics.entries()){const c=$('picgrid').children[i]?.firstChild;if(!thumbs.has(n)){const r=await fetch('/pic/'+n);if(!r.ok)continue;thumbs.set(n,new Uint8Array(await r.arrayBuffer()))}
+if(!c||!c.isConnected)return;const a=thumbs.get(n),x=c.getContext('2d'),p=x.createImageData(117,117);
+for(let k=0;k<117*117;k++){const v=a[2*k]<<8|a[2*k+1];p.data.set([(v>>11)<<3,(v>>5&63)<<2,(v&31)<<3,255],4*k)}x.putImageData(p,0,0)}
+}catch(e){}}
+$('picopen').onclick=()=>{const b=$('picbody');b.hidden=!b.hidden;$('picopen').textContent=b.hidden?'Add or remove pictures':'Close pictures';if(!b.hidden)picList(true)};
+// The view: (vx, vy) is the photo's point at the middle of the circle, sc the zoom over just filling it.
+const span=()=>Math.min(im.width,im.height)/sc;
+function clampView(){const h=span()/2;vx=Math.min(Math.max(vx,h),im.width-h);vy=Math.min(Math.max(vy,h),im.height-h)}
+function drawTo(c,size){const x=c.getContext('2d'),s=span();x.imageSmoothingQuality='high';x.drawImage(im,vx-s/2,vy-s/2,s,s,0,0,size,size)}
+let ping=0;function view(){clampView();drawTo($('picdrop'),PS);if(Date.now()-ping>30000){ping=Date.now();fetch('/pics').catch(()=>{})}} // placing a photo counts as activity: the board leaves maintenance after 3 idle minutes
+async function nextPic(){im=null;$('piccrop').hidden=true;while(queue.length){const f=queue.shift(),u=URL.createObjectURL(f);
+try{const g=new Image();g.src=u;await g.decode();const k=Math.min(1,2400/Math.max(g.naturalWidth,g.naturalHeight)),c=document.createElement('canvas');
+c.width=Math.round(g.naturalWidth*k);c.height=Math.round(g.naturalHeight*k);const x=c.getContext('2d');x.imageSmoothingQuality='high';x.fillRect(0,0,c.width,c.height);x.drawImage(g,0,0,c.width,c.height);
+im=c;sc=1;$('piczoom').value=1;vx=c.width/2;vy=c.height/2;$('piccrop').hidden=false;$('picnum').textContent=`Photo ${total-queue.length} of ${total}`;view();return}
+catch(e){pmsg(`This browser cannot open ${f.name}. Use a JPEG or PNG.`,'bad')}finally{URL.revokeObjectURL(u)}}
+$('picfile').value=''}
+$('picfile').onchange=()=>{queue=[...$('picfile').files];total=queue.length;pmsg('');nextPic()};
+$('picskip').onclick=nextPic;
+$('piczoom').oninput=e=>{sc=+e.target.value;view()};
+const pts=new Map(),dc=$('picdrop');
+dc.onpointerdown=e=>{dc.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY])};
+dc.onpointerup=dc.onpointercancel=e=>pts.delete(e.pointerId);
+dc.onpointermove=e=>{const o=pts.get(e.pointerId);if(!o||!im||busy)return;const other=[...pts].find(([i])=>i!=e.pointerId)?.[1],px=span()/dc.clientWidth,n=pts.size;
+vx-=(e.clientX-o[0])*px/n;vy-=(e.clientY-o[1])*px/n;
+if(other){const a=Math.hypot(o[0]-other[0],o[1]-other[1]),b=Math.hypot(e.clientX-other[0],e.clientY-other[1]);if(a>10)sc=Math.min(5,Math.max(1,sc*b/a));$('piczoom').value=sc}
+pts.set(e.pointerId,[e.clientX,e.clientY]);view()};
+$('picadd').onclick=async()=>{if(busy||!im)return;setBusy(true);pmsg('Saving...');
+try{const c=document.createElement('canvas'),big=document.createElement('canvas');c.width=c.height=PS;big.width=big.height=2*PS;
+const x=c.getContext('2d');x.imageSmoothingQuality='high';if(span()>=2*PS){drawTo(big,2*PS);x.drawImage(big,0,0,PS,PS)}else drawTo(c,PS); // halving keeps detail from flickering
+const d=x.getImageData(0,0,PS,PS).data,o=new Uint8Array(PS*PS*2);
+for(let i=0;i<PS*PS;i++){const v=(d[4*i]>>3)<<11|(d[4*i+1]>>2)<<5|d[4*i+2]>>3;o[2*i]=v>>8;o[2*i+1]=v&255}
+let n=1;const name=()=>`PIC${String(n).padStart(2,'0')}.565`;for(const p of pics){const m=/^PIC(\d+)\.565$/.exec(p);if(m)n=Math.max(n,+m[1]+1)}if(n>99999){n=1;while(pics.includes(name()))n++}
+const r=await fetch('/pic/'+name(),{method:'POST',headers:{...H,'X-Crc32':crc32(o)},body:o}),j=await r.json();
+if(!j.ok)throw Error({'too-many-pictures':`the card already holds ${PMAX} pictures`,'no-card':'no card found','connection-lost':'the connection dropped'}[j.error]||j.error);
+pmsg('Saved.','ok');setBusy(false);await picList(false);await nextPic();if(!im)picList(true)}
+catch(e){pmsg('Not saved: '+e.message+'. You can try again.','bad');setBusy(false)}};
+addEventListener('beforeunload',e=>{if(busy)e.preventDefault()});
+status().then(()=>picList(false)).then(()=>{tilt();logs()});setInterval(status,3000);
 </script></body></html>

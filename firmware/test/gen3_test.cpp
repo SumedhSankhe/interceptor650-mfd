@@ -88,6 +88,27 @@ void test_mode_cycle() {
     assert(nav.tick(100000 + dwell) && nav.page() == Page::Riding);
 }
 
+// Pictures is the sideways page after Radar, only while the card holds pictures (owner, 2026-12-30).
+void test_pictures_is_sideways_after_radar() {
+    Conditions c;
+    c.pictures_present = true;
+    Navigator nav(0);
+    assert(!nav.jump_to(Mode::Pictures, 0) && nav.mode() == Mode::Telemetry);  // refused without pictures
+    nav.jump_to(Mode::SpeedRpm, 0);
+    nav.set_conditions(c, 0);
+    for (Mode m : {Mode::Radar, Mode::Pictures, Mode::SpeedRpm}) assert(nav.swipe(SwipeDirection::Left, 1) && nav.mode() == m);
+    for (Mode m : {Mode::Pictures, Mode::Radar, Mode::SpeedRpm}) assert(nav.swipe(SwipeDirection::Right, 2) && nav.mode() == m);
+    nav.jump_to(Mode::Pictures, 3);
+    assert(!nav.tick(600000) && nav.mode() == Mode::Pictures);  // stays until the rider leaves
+    assert(nav.swipe(SwipeDirection::Up, 600000) && nav.mode() == Mode::Hybrid);
+    nav.jump_to(Mode::Pictures, 600001);
+    assert(nav.swipe(SwipeDirection::Down, 600001) && nav.mode() == Mode::Telemetry);
+    for (int i = 0; i < 12; ++i) assert(nav.swipe(SwipeDirection::Up, 600002) && nav.mode() != Mode::Pictures);
+    nav.jump_to(Mode::Pictures, 600003);
+    assert(nav.set_conditions({}, 600004) && nav.mode() == Mode::SpeedRpm);  // the pictures went away
+    assert(nav.swipe(SwipeDirection::Left, 600005) && nav.swipe(SwipeDirection::Left, 600006) && nav.mode() == Mode::SpeedRpm);
+}
+
 // Radar is the sideways page of Speed and RPM (owner, 2026-12-13), not a step of the vertical cycle.
 void test_radar_is_sideways() {
     Navigator nav(0);
@@ -348,6 +369,7 @@ int main() {
     test_page_time_left();
     test_mode_cycle();
     test_radar_is_sideways();
+    test_pictures_is_sideways_after_radar();
     test_manual_paging();
     test_engine_data_and_conditions();
     test_ride_time();

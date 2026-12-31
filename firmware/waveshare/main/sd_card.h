@@ -17,6 +17,9 @@ bool sd_mount_for_log(void);                 // mount without formatting and kee
 // Maintenance mode only (maint_server.c). Mounts without formatting; the ride logger is not running there.
 esp_err_t sd_maint_mount(void);
 void sd_maint_unmount(void);
+// Calls `each` for every plain file of a folder ("LOGS"), with its size from the folder entry itself. stat() per file searches the folder
+// from its start every time, which took 11 s for 629 logs. False if the folder cannot be read.
+bool sd_maint_list(const char *folder, void (*each)(void *context, const char *name, uint32_t bytes), void *context);
 bool sd_maint_info(uint64_t *total_bytes, uint64_t *free_bytes, char *name, size_t name_size);
 
 #ifdef __cplusplus

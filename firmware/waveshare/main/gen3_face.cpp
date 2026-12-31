@@ -13,6 +13,9 @@
 #include "mfd/phone_alert.hpp"  // header only: the AlertView type is in the signatures below even when alerts are off
 #include "mfd/pod_navigation.hpp"
 #include "mfd/radar_state.hpp"
+#ifdef MFD_PICTURES
+#include "pictures.hpp"
+#endif
 #include "mfd/hmi.hpp"
 #include "lvgl.h"
 #include <algorithm>
@@ -1757,7 +1760,11 @@ void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const 
     ride_timer.update(s.engine, now_ms);
     voltage_average.update(s.telemetry[unsigned(Metric::Voltage)], now_ms);
     auto &nav = nav_at(now_ms);
-    nav.set_conditions(g3::mode_conditions(d), now_ms);
+    auto conditions = g3::mode_conditions(d);
+#ifdef MFD_PICTURES
+    conditions.pictures_present = pictures_present();
+#endif
+    nav.set_conditions(conditions, now_ms);
     texts.clear();
     lines_used = 0;
 
@@ -1788,6 +1795,9 @@ void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const 
     }
     const Palette &p = gen3_is_day(s) ? day : night;
     if (nav.mode() != g3::Mode::Radar) radar_scene.built = false;  // another mode cleans the screen: the radar's objects are gone
+#ifdef MFD_PICTURES
+    if (nav.mode() != g3::Mode::Pictures) pictures_scene_drop();
+#endif
 
     // A phone alert on show draws the whole screen by the plain path (the retained scenes are dropped and rebuilt when
     // it ends): it changes the layout of every mode, lasts a few seconds and is redrawn once a render.
@@ -1795,6 +1805,9 @@ void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const 
     if (const auto alert = phone_alert.view(now_ms)) {
         const bool call = alert->kind == alerts::Kind::Call;
         radar_scene.built = false;  // the alert is drawn by the plain path on a cleaned screen
+#ifdef MFD_PICTURES
+        pictures_scene_drop();
+#endif
 #ifdef MFD_GEN3_RETAINED_SPEED
         scene.built = false;
 #endif
@@ -1831,6 +1844,7 @@ void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const 
         case g3::Mode::Hybrid: draw_hybrid(s, d, view, extras, lamp, p, &*alert); break;
         case g3::Mode::Telemetry:
         case g3::Mode::Radar:  // the radar has no alert layout of its own: the takeover, as on Telemetry
+        case g3::Mode::Pictures:
         case g3::Mode::Codes:  // the status row (warning lamp, or the ECU chip) stays under the takeover
             draw_alert_takeover(*alert, p);
             draw_status_row(s, d, nav.mode() == g3::Mode::Telemetry ? nav.page() : g3::Page::Health, p);
@@ -1865,6 +1879,25 @@ void gen3_face_render(const ApplicationSnapshot &s, std::uint64_t now_ms, const 
         draw_footer(options, p);
         return;
     }
+
+#ifdef MFD_PICTURES
+    if (nav.mode() == g3::Mode::Pictures) {  // the picture alone; pictures_tick() moves it between renders
+#ifdef MFD_GEN3_RETAINED_SPEED
+        scene.built = false;
+#endif
+#ifdef MFD_GEN3_RETAINED_SCENES
+        scenes_valid = false;
+#endif
+        if (!pictures_scene_built()) {
+            auto *scr = lv_scr_act();
+            lv_obj_clean(scr);
+            lv_obj_set_style_bg_color(scr, lv_color_black(), 0);
+            lv_obj_set_style_bg_opa(scr, LV_OPA_COVER, 0);
+            pictures_scene_build(scr);
+        }
+        return;
+    }
+#endif
 
     if (nav.mode() == g3::Mode::Radar) {  // its own scene, updated in place (gen3_face_radar_tick draws between renders)
 #ifdef MFD_GEN3_RETAINED_SPEED
