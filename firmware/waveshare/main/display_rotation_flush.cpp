@@ -213,7 +213,7 @@ extern "C" void IRAM_ATTR mfd_rot_render(int x1, int y1, int x2, int y2, uint16_
 // on the other core and does the upper half itself. Only this task talks to the panel; the workers only compute.
 struct Job {
     int x1, y1, x2, y2; uint16_t *out;
-#ifdef MFD_PICTURES
+#ifdef MFD_ROT_COMPOSE
     mfd_rot_compose_fn compose; void *context; // null: rotate the frame
 #endif
 };
@@ -225,7 +225,7 @@ static void worker(void *arg)
     const int core = (int)(intptr_t)arg;
     for (;;) {
         xSemaphoreTake(go[core], portMAX_DELAY);
-#ifdef MFD_PICTURES
+#ifdef MFD_ROT_COMPOSE
         if (job[core].compose) job[core].compose(job[core].context, job[core].x1, job[core].y1, job[core].x2, job[core].y2, job[core].out);
         else
 #endif
@@ -261,7 +261,7 @@ extern "C" void mfd_rot_render_par(int x1, int y1, int x2, int y2, uint16_t *out
     xSemaphoreTake(done[other], portMAX_DELAY);
 }
 
-#ifdef MFD_PICTURES
+#ifdef MFD_ROT_COMPOSE
 extern "C" void mfd_rot_picture(const uint16_t *upright, uint16_t *turned)
 {
     for (int y = 0; y < dr::panel_size; y += 8) {

@@ -15,6 +15,12 @@
 #ifdef MFD_DISPLAY_ROTATION
 #include "display_rotation_flush.h"
 #endif
+#ifdef MFD_STARTUP_TURNED
+// The asset is turn.py's: the same frames as the round panel shows them with the housing rotation. They go straight to the panel, 32 x 12
+// tiles at a time, without LVGL or a rotation. The dashboard is drawn unseen while the last frame is held, and the ribbon slides over a
+// turned copy of it (startup_turned.cpp).
+#include "startup_turned.h"
+#endif
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -234,6 +240,26 @@ static void decoder_task(void *unused)
     vTaskSuspend(NULL);
 }
 
+#ifdef MFD_STARTUP_TURNED
+static uint16_t changed_tiles[MFD_ROT_TILE_ROWS]; // since the last frame shown
+
+static void mark_tiles(size_t first, size_t count)
+{
+    const size_t y = first / SIDE, x = first % SIDE; // turn.py never lets a span cross a row
+    if (count && x + count <= SIDE) {
+        changed_tiles[y / 12] |= (uint16_t)((2u << ((x + count - 1) / 32)) - (1u << (x / 32)));
+    }
+}
+
+static void copy_canvas(void *canvas, int x1, int y1, int x2, int y2, uint16_t *out)
+{
+    const size_t w = (size_t)(x2 - x1 + 1);
+    for (int y = y1; y <= y2; y++, out += w) {
+        memcpy(out, (const uint16_t *)canvas + (size_t)y * SIDE + x1, w * 2);
+    }
+}
+#endif
+
 // Applies one frame's spans to the canvas. Returns false on a span that leaves the frame data or the canvas.
 static bool apply_spans(const Frame *f, const uint8_t *data, uint8_t *canvas)
 {
@@ -249,6 +275,9 @@ static bool apply_spans(const Frame *f, const uint8_t *data, uint8_t *canvas)
         if (f->h.raw - used < bytes || first + (token & 511) > PIXELS) {
             return false;
         }
+#ifdef MFD_STARTUP_TURNED
+        mark_tiles(first, token & 511);
+#endif
         uint8_t *dst = canvas + first * 2;
         const uint8_t *src = data + used;
         for (size_t j = 0; j < bytes; j++) {
@@ -259,7 +288,7 @@ static bool apply_spans(const Frame *f, const uint8_t *data, uint8_t *canvas)
     return true;
 }
 
-#ifdef MFD_RIBBON_TRANSITION
+#if defined(MFD_RIBBON_TRANSITION) && !defined(MFD_STARTUP_TURNED)
 // Ribbon away (docs/verification/display/ribbon-transition.md): the last frame is cut into STRIPS horizontal strips, each an
 // image object whose data points into the one canvas buffer (no copies). The strips slide off sideways, alternating
 // right and left, centre strips first, with a cubic ease-in, and reveal the dashboard underneath. Time-based: each
@@ -395,10 +424,19 @@ static bool ribbon_away(lv_obj_t *cover, uint8_t *canvas)
 
 void startup_animation_play(void)
 {
+#ifdef MFD_STARTUP_TURNED
+    uint16_t *dashboard = NULL;
+    int64_t show_total = 0, show_max = 0, gap_max = 0, last_shown = 0;
+    unsigned drawn = 0;
+    memset(changed_tiles, 0, sizeof(changed_tiles));
+#else
     static lv_img_dsc_t image_data;
+#endif
     const int64_t entry = esp_timer_get_time();
     uint8_t *canvas = NULL;
+#ifndef MFD_STARTUP_TURNED
     lv_obj_t *image = NULL;
+#endif
     TaskHandle_t worker = NULL;
     unsigned shown = 0, late = 0, dropped = 0;
     int64_t slip = 0;
@@ -438,6 +476,7 @@ void startup_animation_play(void)
         ESP_LOGE(TAG, "no memory; skipping");
         goto cleanup;
     }
+#ifndef MFD_STARTUP_TURNED
     image_data = (lv_img_dsc_t){.header = {.cf = LV_IMG_CF_TRUE_COLOR, .w = SIDE, .h = SIDE},
                                 .data = canvas,
                                 .data_size = PIXELS * 2};
@@ -446,6 +485,7 @@ void startup_animation_play(void)
     lv_img_set_src(image, &image_data);
     lv_obj_set_pos(image, 0, 0);
     finish_refresh();
+#endif
     if (xTaskCreatePinnedToCore(decoder_task, "startup", 4096, NULL, 2, &worker, DECODER_CORE) != pdPASS) {
         worker = NULL;
         ESP_LOGE(TAG, "decoder task not created; skipping");
@@ -473,6 +513,7 @@ void startup_animation_play(void)
             ESP_LOGE(TAG, "frame %u rejected; stopping", i);
             break;
         }
+#ifndef MFD_STARTUP_TURNED
         for (unsigned j = 0; j < f->h.areas; j++) {
             uint16_t b[4];
             memcpy(b, f->bounds + j * 8, 8);
@@ -481,6 +522,7 @@ void startup_animation_play(void)
                 lv_obj_invalidate_area(image, &area);
             }
         }
+#endif
 #ifdef MFD_DISPLAY_ROTATION
         // With the rotation a frame costs more than its 16.7 ms slot, and the slip would stretch the whole animation. Once the
         // schedule has slipped by SLIP_CAP_US (what the old image slipped in total), the schedule is held and a frame that starts late
@@ -492,7 +534,23 @@ void startup_animation_play(void)
             continue;
         }
 #endif
+#ifdef MFD_STARTUP_TURNED
+        if (f->h.raw) {
+            const int64_t t0 = esp_timer_get_time();
+            mfd_rot_show_tiles(changed_tiles, copy_canvas, canvas);
+            const int64_t t1 = esp_timer_get_time();
+            memset(changed_tiles, 0, sizeof(changed_tiles));
+            drawn++;
+            show_total += t1 - t0;
+            if (t1 - t0 > show_max) show_max = t1 - t0;
+            if (last_shown && t1 - last_shown > gap_max) gap_max = t1 - last_shown;
+            last_shown = t1;
+        } else {
+            last_shown = 0; // nothing to draw: not a gap
+        }
+#else
         finish_refresh();
+#endif
         shown++;
         const int64_t over = esp_timer_get_time() - (release + PERIOD_US);
         if (over > 0) {
@@ -506,10 +564,22 @@ void startup_animation_play(void)
         }
     }
     complete = shown == frame_count;
+#if defined(MFD_STARTUP_TURNED) && defined(MFD_RIBBON_TRANSITION)
+    if (complete && (dashboard = heap_caps_malloc(PIXELS * 2, MALLOC_CAP_SPIRAM)) != NULL) {
+        const int64_t t0 = esp_timer_get_time();
+        mfd_rot_hold(true);
+        lv_obj_invalidate(lv_scr_act());
+        finish_refresh();
+        mfd_rot_hold(false);
+        mfd_rot_picture(mfd_rot_frame(), (uint16_t *)dashboard);
+        ESP_LOGI(TAG, "turned: dashboard_prepare_us=%lld", (long long)(esp_timer_get_time() - t0));
+    }
+#endif
     if (complete) {
         wait_until(epoch + slip + (int64_t)frame_count * PERIOD_US + HOLD_EXTRA_US);
     }
     const int64_t hold_end = esp_timer_get_time();
+    (void)hold_end;
     if (complete) {
         log_heap("hold_end");
     }
@@ -528,6 +598,15 @@ cleanup:
         }
         vTaskDelete(worker);
     }
+#ifdef MFD_STARTUP_TURNED
+    // The panel shows the dashboard after the ribbon, exactly as LVGL drew it. Otherwise LVGL draws it now, over whatever is there.
+    if (!dashboard || !startup_turned_ribbon((const uint16_t *)canvas, dashboard)) {
+        lv_obj_invalidate(lv_scr_act());
+    }
+    free(dashboard);
+    ESP_LOGI(TAG, "turned: drawn=%u show_avg_us=%lld show_max_us=%lld gap_max_us=%lld", drawn, (long long)(show_total / (drawn ? drawn : 1)),
+             (long long)show_max, (long long)gap_max);
+#else
 #ifdef MFD_RIBBON_TRANSITION
     if (complete && image && canvas) {
         if (ribbon_away(image, canvas)) {
@@ -539,6 +618,7 @@ cleanup:
         lv_obj_del(image);
         lv_img_cache_invalidate_src(&image_data);
     }
+#endif
 #if defined(MFD_DISPLAY_ROTATION) && defined(MFD_DISPLAY_ROTATION_FAST_ANIMATION)
     mfd_rot_set_fast(false);
     lv_obj_invalidate(lv_scr_act()); // one full redraw with the normal (bilinear) filter once everything has stopped moving

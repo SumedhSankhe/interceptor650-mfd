@@ -254,7 +254,36 @@ static void refresh_log_flush(const lv_area_t *area)
 }
 #endif
 
-#ifdef MFD_PICTURES
+#ifdef MFD_ROT_COMPOSE
+static bool rot_held;
+void mfd_rot_hold(bool held) { rot_held = held; }
+
+void mfd_rot_show_tiles(const uint16_t tiles[MFD_ROT_TILE_ROWS], mfd_rot_compose_fn compose, void *context)
+{
+    esp_lcd_panel_handle_t panel_handle = (esp_lcd_panel_handle_t)lv_disp_get_default()->driver->user_data;
+    const int xo = (READ_LCD_ID == SH8601_ID) ? 0 : 0x06;
+    int pending = 0, k = 0;
+    for (int ty = 0; ty < MFD_ROT_TILE_ROWS; ++ty) {
+        const int y = ty * 12, ye = y + 11 < EXAMPLE_LCD_V_RES ? y + 11 : EXAMPLE_LCD_V_RES - 1;
+        for (unsigned bits = tiles[ty]; bits;) {
+            const int first = __builtin_ctz(bits);
+            int end = first; // join across one clean tile, as mfd_rot_runs_next does
+            while (bits >> (end + 1) & 3) end += bits >> (end + 1) & 1 ? 1 : 2;
+            bits &= ~((2u << end) - 1);
+            const int x1 = first * 32, x2 = end * 32 + 31 < EXAMPLE_LCD_H_RES ? end * 32 + 31 : EXAMPLE_LCD_H_RES - 1;
+            if (pending == 2) {
+                xSemaphoreTake(rot_strip_done, portMAX_DELAY);
+                pending--;
+            }
+            mfd_rot_compose_par(compose, context, x1, y, x2, ye, rot_strip[k]);
+            ESP_ERROR_CHECK(esp_lcd_panel_draw_bitmap(panel_handle, x1 + xo, y, x2 + xo + 1, ye + 1, rot_strip[k]));
+            pending++;
+            k ^= 1;
+        }
+    }
+    while (pending-- > 0) xSemaphoreTake(rot_strip_done, portMAX_DELAY);
+}
+
 void mfd_rot_show_direct(mfd_rot_compose_fn compose, void *context)
 {
     esp_lcd_panel_handle_t panel_handle = (esp_lcd_panel_handle_t)lv_disp_get_default()->driver->user_data;
@@ -305,6 +334,12 @@ static void example_lvgl_flush_cb(lv_disp_drv_t *drv, const lv_area_t *area, lv_
     esp_lcd_panel_handle_t panel_handle = (esp_lcd_panel_handle_t) drv->user_data;
 #if defined(MFD_REFRESH_TIMING) && !defined(MFD_DISPLAY_ROTATION)
     spi_start_us = esp_timer_get_time();
+#endif
+#ifdef MFD_ROT_COMPOSE
+    if (rot_held) {
+        lv_disp_flush_ready(drv);
+        return;
+    }
 #endif
 #ifdef MFD_DISPLAY_ROTATION
 #ifdef MFD_REFRESH_TIMING
