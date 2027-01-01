@@ -19,6 +19,7 @@ endif()
 add_compile_definitions(LV_FONT_DEFAULT=&gen3_l16 "LV_FONT_CUSTOM_DECLARE=LV_FONT_DECLARE(gen3_l16)" LV_FONT_MONTSERRAT_14=0)
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 project(interceptor650_mfd)
+include(${CMAKE_CURRENT_LIST_DIR}/i2c_idle_fix.cmake)
 # Platform components compile with -Os (owner, 2026-12-13): measured about 44 KB smaller than -O2 on live-alerts
 # (docs/verification/display/image-cleanup.md). The application component (main) and LVGL stay at the project's -O2
 # (CONFIG_COMPILER_OPTIMIZATION_PERF), and so does the RTOS, HAL and drivers. A target option comes after the
