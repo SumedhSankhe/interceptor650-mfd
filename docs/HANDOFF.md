@@ -63,6 +63,10 @@ Decision and gate: [ADR-024](adr/README.md#adr-024--one-image-tripperdash-naviga
 - **Licence.** TripperDash++ is read for protocol facts only; no app code is copied. `espressif/esp_h264` gets a notices entry when added.
 - **Measured so far.** Only the iPhone BLE reconnect without the RE app, on `live` (bench, 2026-12-13, [record](research/v1-v2-integration/7-b1-reconnect-2026-12-13.md)); the rest of the ADR-024 gate is not done. Do not push tags or publish releases; those are owner actions.
 
+## Fill-up counter handoff (2027-01-01)
+
+State and what is untested: [PROJECT_STATE](PROJECT_STATE.md#fill-up-trip-counter-2027-01-01-pr-open). A history view reads the records through the interface in [research/fill-up-counter.md](research/fill-up-counter.md#history-format-and-interface-mfdfillup_historyhpp). First checks on the board (to `ota_2`, never `ota_1`): hold, both wheels and buttons with a real finger; free NVS space; the averages in a record against a ride log; pull power mid-count and compare; `stack_hwm` of the `obd` task; then a ride against the bike's trip meter. Do not merge without the owner.
+
 ## IMU radar handoff (2026-12-13)
 
 State, decisions and the untested list: [PROJECT_STATE](PROJECT_STATE.md#imu-radar-2026-12-13-pr-open); record: [verification/board/imu-radar.md](verification/board/imu-radar.md). Do not merge without the owner. Before any board work with it: flash to `ota_2` only (never `ota_1`); the first checks on the bike are the axis check (lean to each side, then a brake), then `tilt cal` with the bike upright and still, then the `imu` task's `stack_hwm_bytes` in the 60 s status line. The calibration reads one still second of the radar's own samples and stores it in NVS (`radar/tilt`); `tilt clear` removes it. A calibration taken on the side stand sets that lean as zero.

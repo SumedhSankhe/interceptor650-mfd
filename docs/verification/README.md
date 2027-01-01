@@ -36,6 +36,7 @@ Every dated test record, by area. Each record keeps its own raw readings and dat
 
 **OBD and the Vgate adapter** (`obd/`)
 - [Bike status on the gen3 face: verification record](obd/bike-status.md)
+- [Fill-up trip counter: host verification](obd/fill-up-counter.md)
 - [OBD fast profile for a high-RPM highway run (`MFD_OBD_FAST_PROFILE`, #127)](obd/fast-profile.md)
 - [Vgate adapter and diagnostic cable: bench identification (off-bike)](obd/vgate-bench.md)
 - [Vgate adapter and iPhone time on one board: two BLE links (bench)](obd/vgate-cts-bench.md)
