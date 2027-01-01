@@ -45,6 +45,15 @@
 #include "sd_card.h"
 
 #define SD_LOGS SD_MOUNT_POINT "/LOGS"
+
+// The two card folders the page lists and downloads. The list, single-file and tar handlers serve both; each route names its folder.
+typedef struct {
+    const char *name; // under SD_MOUNT_POINT
+    bool (*valid)(const char *name);
+    const char *route, *tar; // the single-file address, and the archive's file name
+} card_folder;
+static const card_folder LOG_FOLDER = {"LOGS", mfd_log_name_valid, "/log/", "mfd-logs.tar"};
+static const card_folder CRASH_FOLDER = {"COREDUMP", mfd_crash_name_valid, "/crash/", "mfd-crash-dumps.tar"};
 #define XFER_BYTES (16 * 1024)
 #define AP_SSID "MFD-MAINT"
 
@@ -259,6 +268,7 @@ static esp_err_t h_status(httpd_req_t *req) {
 
 typedef struct {
     httpd_req_t *req;
+    const card_folder *folder;
     bool first;
     size_t used;
     char text[1024]; // many entries a send: one small packet per log was most of the time left
@@ -266,7 +276,7 @@ typedef struct {
 
 static void log_item(void *context, const char *name, uint32_t bytes) {
     log_items *l = context;
-    if (!mfd_log_name_valid(name)) return;
+    if (!l->folder->valid(name)) return;
     if (l->used + 64 > sizeof(l->text)) {
         httpd_resp_send_chunk(l->req, l->text, (ssize_t)l->used);
         l->used = 0;
@@ -275,7 +285,8 @@ static void log_item(void *context, const char *name, uint32_t bytes) {
     l->first = false;
 }
 
-static esp_err_t h_logs(httpd_req_t *req) {
+// GET /logs and GET /crashes.
+static esp_err_t h_list(httpd_req_t *req) {
     GUARD_GET(req);
     touch_activity();
     card_refresh(false);
@@ -289,8 +300,8 @@ static esp_err_t h_logs(httpd_req_t *req) {
     httpd_resp_set_type(req, "application/json");
     httpd_resp_set_hdr(req, "Cache-Control", "no-store");
     httpd_resp_send_chunk(req, head, HTTPD_RESP_USE_STRLEN);
-    log_items items = {.req = req, .first = true};
-    if (S.card_ok) sd_maint_list("LOGS", log_item, &items);
+    log_items items = {.req = req, .folder = req->user_ctx, .first = true};
+    if (S.card_ok) sd_maint_list(items.folder->name, log_item, &items);
     if (items.used) httpd_resp_send_chunk(req, items.text, (ssize_t)items.used);
     xSemaphoreGive(card_lock);
     httpd_resp_send_chunk(req, "]}", HTTPD_RESP_USE_STRLEN);
@@ -408,16 +419,17 @@ static uint64_t send_file_pipelined(httpd_req_t *req, int fd, uint64_t count, bo
     return sent;
 }
 
-// GET /all.tar: every ride log in one request, as a ustar archive (names LOGnnnnn.TXT, mode 0644, the file's size).
+// GET /all.tar and GET /crashes.tar: every file of the folder in one request, as a ustar archive (mode 0644, the file's size).
 // One TCP connection and one request instead of one per file, and the Content-Length is known up front because every
 // size is read first. No compression and no resume: an interrupted transfer starts again (the per-file route keeps Range).
-// More than 2048 logs are refused with a message, not truncated.
+// More than 2048 files are refused with a message, not truncated.
 typedef struct {
     char name[16];
     uint32_t size;
 } tar_entry;
 typedef struct {
     dl_ctx c;
+    const card_folder *folder;
     tar_entry *list;
     unsigned count;
 } tar_ctx;
@@ -465,7 +477,7 @@ static void tar_reader(void *arg) {
     TAR_GET();
     for (unsigned k = 0; k < t->count && !stop; ++k) {
         char path[48];
-        snprintf(path, sizeof(path), SD_LOGS "/%s", t->list[k].name);
+        snprintf(path, sizeof(path), SD_MOUNT_POINT "/%s/%s", t->folder->name, t->list[k].name);
         const int fd = open(path, O_RDONLY);
         uint32_t size = t->list[k].size;
         // A file that cannot be opened is archived as an empty member, but the Content-Length announced up front counts its
@@ -520,8 +532,9 @@ static void tar_reader(void *arg) {
     vTaskDelete(NULL);
 }
 
-static esp_err_t h_all_tar(httpd_req_t *req) {
+static esp_err_t h_tar(httpd_req_t *req) {
     GUARD_GET(req);
+    const card_folder *folder = req->user_ctx;
     touch_activity();
     card_refresh(false);
     if (!S.card_ok)
@@ -530,14 +543,16 @@ static esp_err_t h_all_tar(httpd_req_t *req) {
     tar_entry *list = heap_caps_malloc(sizeof(tar_entry) * 2048, MALLOC_CAP_SPIRAM);
     unsigned count = 0;
     uint64_t total = 1024;
-    DIR *d = list ? opendir(SD_LOGS) : NULL;
+    char dir[24];
+    snprintf(dir, sizeof(dir), SD_MOUNT_POINT "/%s", folder->name);
+    DIR *d = list ? opendir(dir) : NULL;
     bool too_many = false;
     for (struct dirent *e; d && (e = readdir(d));) {
-        if (!mfd_log_name_valid(e->d_name)) continue;
+        if (!folder->valid(e->d_name)) continue;
         if (count >= 2048) { too_many = true; break; }
-        char path[sizeof(SD_LOGS) + 2 + sizeof(e->d_name)];
+        char path[sizeof(dir) + 2 + sizeof(e->d_name)];
         struct stat st;
-        snprintf(path, sizeof(path), SD_LOGS "/%s", e->d_name);
+        snprintf(path, sizeof(path), "%s/%s", dir, e->d_name);
         if (stat(path, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size < 0 || (uint64_t)st.st_size > 0x7fffffffull) continue;
         snprintf(list[count].name, sizeof(list[count].name), "%.15s", e->d_name); // valid names are at most 12 characters
         list[count].size = (uint32_t)st.st_size;
@@ -549,10 +564,11 @@ static esp_err_t h_all_tar(httpd_req_t *req) {
         heap_caps_free(list);
         xSemaphoreGive(card_lock);
         printf("MAINT download-all refused files>2048\n");
-        return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "more than 2048 logs: download them one at a time");
+        return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "more than 2048 files: download them one at a time");
     }
     static tar_ctx t;
     memset(&t, 0, sizeof(t));
+    t.folder = folder;
     t.list = list;
     t.count = count;
     dl_ctx *c = &t.c;
@@ -567,14 +583,14 @@ static esp_err_t h_all_tar(httpd_req_t *req) {
     char head[220];
     const int hl = snprintf(head, sizeof(head),
                             "HTTP/1.1 200 OK\r\nContent-Type: application/x-tar\r\nContent-Length: %" PRIu64
-                            "\r\nContent-Disposition: attachment; filename=\"mfd-logs.tar\"\r\nConnection: close\r\n\r\n",
-                            total);
+                            "\r\nContent-Disposition: attachment; filename=\"%s\"\r\nConnection: close\r\n\r\n",
+                            total, folder->tar);
     uint64_t sent = 0;
     bool ok = ready && send_all(req, head, (size_t)hl);
     const int64_t t0 = esp_timer_get_time();
     if (ok && xTaskCreatePinnedToCore(tar_reader, "tar_read", 4096, &t, 3, NULL, MFD_DL_READER_CORE) != pdPASS) ok = false;
     if (ok) {
-        set_state("Sending all logs");
+        set_state("Sending all files");
         for (int i = 0; i < DL_BUFS; ++i) xQueueSend(c->freeq, &i, 0);
         bool failed = false;
         for (;;) {
@@ -598,34 +614,35 @@ static esp_err_t h_all_tar(httpd_req_t *req) {
     if (c->done) vSemaphoreDelete(c->done);
     heap_caps_free(list);
     xSemaphoreGive(card_lock);
-    printf("MAINT download-all files=%u bytes=%" PRIu64 " announced=%" PRIu64 " complete=%d ms=%lld kbytes_per_s=%lld reader_stack_free=%u\n", count,
+    printf("MAINT download-all folder=%s files=%u bytes=%" PRIu64 " announced=%" PRIu64 " complete=%d ms=%lld kbytes_per_s=%lld reader_stack_free=%u\n", folder->name, count,
            sent, total, ok, (long long)(us / 1000), us > 0 ? (long long)(sent * 1000000 / us / 1024) : 0, (unsigned)c->stack_free);
     print_mem("download-all-end");
     set_state("Ready");
     return ESP_OK;
 }
 
-static esp_err_t h_log_get(httpd_req_t *req) {
+static esp_err_t h_file_get(httpd_req_t *req) {
     GUARD_GET(req);
+    const card_folder *folder = req->user_ctx;
     touch_activity();
     const char *uri = req->uri;
-    const char prefix[] = "/log/";
-    if (strncmp(uri, prefix, sizeof(prefix) - 1) != 0)
+    const size_t prefix = strlen(folder->route);
+    if (strncmp(uri, folder->route, prefix) != 0)
         return httpd_resp_send_err(req, HTTPD_404_NOT_FOUND, "no such file");
     char name[24];
-    const char *n = uri + sizeof(prefix) - 1;
+    const char *n = uri + prefix;
     size_t len = strcspn(n, "?");
     if (len >= sizeof(name))
         return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "bad name");
     memcpy(name, n, len);
     name[len] = '\0';
-    if (!mfd_log_name_valid(name))
+    if (!folder->valid(name))
         return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "bad name");
     card_refresh(false);
     if (!S.card_ok)
         return httpd_resp_send_err(req, HTTPD_404_NOT_FOUND, "no card");
     char path[64];
-    snprintf(path, sizeof(path), SD_LOGS "/%s", name);
+    snprintf(path, sizeof(path), SD_MOUNT_POINT "/%s/%s", folder->name, name);
     struct stat st;
     xSemaphoreTake(card_lock, portMAX_DELAY);
     const int fd = stat(path, &st) == 0 && S_ISREG(st.st_mode) ? open(path, O_RDONLY) : -1;
@@ -1242,7 +1259,7 @@ static esp_err_t server_start(void) {
     c.stack_size = 8192; // internal: the handlers call flash-write code (esp_ota_write)
     c.core_id = 1;       // the Wi-Fi task is on core 0; BLE never runs in this boot
     c.max_open_sockets = 3; // httpd needs 3 of the CONFIG_LWIP_MAX_SOCKETS for itself; one client plus the self-test
-    c.max_uri_handlers = 20;
+    c.max_uri_handlers = 24;
     c.lru_purge_enable = true;
     c.recv_wait_timeout = 10;
     c.send_wait_timeout = 10;
@@ -1253,9 +1270,12 @@ static esp_err_t server_start(void) {
     static const httpd_uri_t uris[] = {
         {.uri = "/", .method = HTTP_GET, .handler = h_page},
         {.uri = "/status", .method = HTTP_GET, .handler = h_status},
-        {.uri = "/logs", .method = HTTP_GET, .handler = h_logs},
-        {.uri = "/log/*", .method = HTTP_GET, .handler = h_log_get},
-        {.uri = "/all.tar", .method = HTTP_GET, .handler = h_all_tar},
+        {.uri = "/logs", .method = HTTP_GET, .handler = h_list, .user_ctx = (void *)&LOG_FOLDER},
+        {.uri = "/log/*", .method = HTTP_GET, .handler = h_file_get, .user_ctx = (void *)&LOG_FOLDER},
+        {.uri = "/all.tar", .method = HTTP_GET, .handler = h_tar, .user_ctx = (void *)&LOG_FOLDER},
+        {.uri = "/crashes", .method = HTTP_GET, .handler = h_list, .user_ctx = (void *)&CRASH_FOLDER},
+        {.uri = "/crash/*", .method = HTTP_GET, .handler = h_file_get, .user_ctx = (void *)&CRASH_FOLDER},
+        {.uri = "/crashes.tar", .method = HTTP_GET, .handler = h_tar, .user_ctx = (void *)&CRASH_FOLDER},
         {.uri = "/clear", .method = HTTP_POST, .handler = h_clear},
         {.uri = "/update", .method = HTTP_POST, .handler = h_update},
         {.uri = "/exit", .method = HTTP_POST, .handler = h_exit},

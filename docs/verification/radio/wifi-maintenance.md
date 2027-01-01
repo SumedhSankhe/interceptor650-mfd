@@ -84,7 +84,7 @@ The motion sensor (QMI8658) is not used. It would need a driver: the tree only m
 
 ### Page and server
 
-`GET /` page; `GET /status`; `GET /logs`; `GET /log/<name>` (names `LOG*` upper-case only, `Range` supported); `GET /all.tar`; `POST /clear` (needs header `X-Confirm: clear-logs`, deletes only `LOG` names in `/LOGS`); `POST /update` (a digest is required outside the bench variants); `POST /exit`; `POST /rollback` (boot the other update slot, only when it reads `valid`: after a visit to the scanner it does not, until the next update). Every request must have `Host` equal to the board's address, and every `POST` must carry `X-Mfd-Action: maintenance`; a request from a web page on another site cannot add that header without a preflight, which the board never answers. The access point is WPA2-PSK, channel 1, two stations, SSID `MFD-MAINT`, no open network, and **no default gateway is offered by DHCP**, so a client keeps its own internet route (checked on this PC, below). Maintenance mode restarts into normal operation after 180 s without page activity (`MFD_MAINT_IDLE_EXIT_MS`; every transfer chunk counts as activity) or on `POST /exit`. The screen is full amber with black text, "MAINTENANCE MODE", "No bike data" and a restart countdown.
+`GET /` page; `GET /status`; `GET /logs`; `GET /log/<name>` (names `LOG*` upper-case only, `Range` supported); `GET /all.tar`; `GET /crashes`, `GET /crash/<name>` and `GET /crashes.tar`, the same for the crash dumps in `/COREDUMP` (`CDnnnnn.BIN` and `.TXT` only); `POST /clear` (needs header `X-Confirm: clear-logs`, deletes only `LOG` names in `/LOGS`); `POST /update` (a digest is required outside the bench variants); `POST /exit`; `POST /rollback` (boot the other update slot, only when it reads `valid`: after a visit to the scanner it does not, until the next update). Every request must have `Host` equal to the board's address, and every `POST` must carry `X-Mfd-Action: maintenance`; a request from a web page on another site cannot add that header without a preflight, which the board never answers. The access point is WPA2-PSK, channel 1, two stations, SSID `MFD-MAINT`, no open network, and **no default gateway is offered by DHCP**, so a client keeps its own internet route (checked on this PC, below). Maintenance mode restarts into normal operation after 180 s without page activity (`MFD_MAINT_IDLE_EXIT_MS`; every transfer chunk counts as activity) or on `POST /exit`. The screen is full amber with black text, "MAINTENANCE MODE", "No bike data" and a restart countdown.
 
 **Access point password.** Without a stored password, a random 10-character password (look-alike characters removed) is made at every maintenance boot and shown on the screen. That does not help a board whose display is broken. `maint pass <text>` stores a password in NVS (own namespace) for a repeatable one. Decided: a stored password (decision 2). The password for this test was set and cleared again; none is in the repository or in the evidence files.
 
@@ -557,3 +557,20 @@ The maintenance screen shows a QR code beside the text, so the random access poi
 - **Host tests** (`firmware/test/maintenance_test.cpp`, new `wifi_qr_payload`): the plain form, escaping of all five reserved characters, a 63-character password in the 160-byte buffer the screen uses, every buffer size shorter than the text, and missing arguments. `maintenance tests passed` (MSVC, `/W4 /WX`, 2026-12-09).
 - **Build.** `firmware/build.sh live` links; the image is 2,889,360 B, 0x3e970 B (8 %) below the 3 MiB factory slot.
 - **Board (2026-12-09).** The image was flashed to the factory and first update slots; `maint` entered maintenance, the page answered at 192.168.4.1 and the status reported the stored password in use. Not yet checked: that the code scans and joins from a phone, and how the code looks on the panel. Those need the owner's eyes and phone.
+
+## Crash dump downloads (2027-01-01)
+
+Development board, `live` built from `4fb9733` plus this change (2,628,448 B, SHA-256 `c1437ed1…`) in `ota_2`, PC on `MFD-MAINT`. The card held 43 crash dumps (86 files).
+
+| Check | Result |
+|---|---|
+| `GET /crashes` | 86 files in 0.08 s |
+| `GET /crashes.tar` | 1,782,272 B, as announced, in 2.1 s; names and sizes match the list |
+| Every dump's own length field against its file size | 43 of 43 match |
+| Dumps also copied earlier over USB | 33 of 33 identical |
+| `GET /crash/CD00441.BIN`, its `.TXT`, and a byte range | same bytes as in the tar |
+| A log name under `/crash/`, a dump name under `/log/`, a path with `..` | refused (400); a missing dump 404 |
+| `GET /logs` and one log | still work; no crash dump in the log list |
+| The page at 375 px width | count, tar link and list shown, nothing wider than the screen |
+
+Not tested: a phone's browser; a card with no crash dumps; that "Clear all logs" keeps the dumps (from the code and the host test of the name rule).

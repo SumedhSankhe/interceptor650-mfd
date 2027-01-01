@@ -44,6 +44,12 @@ Each attempt is appended to LOGTILT.TXT, listed under Ride logs.</p>
 <button id="picadd">Add this picture</button><button id="picskip">Skip</button></div>
 <div id="picmsg" role="status"></div>
 <div id="piccount"></div><div id="picgrid"></div></div></div>
+<h2>Crash dumps</h2>
+<div id="crst">Reading the card...</div>
+<div id="crbody" hidden><a href="/crashes.tar">Download all crash dumps as one tar</a><br>
+<button id="cropen">Show the list</button>
+<table id="crashes" hidden></table>
+<p class="warn">A dump is a copy of part of the board's memory. It can hold private data, so do not post it publicly.</p></div>
 <h2>Ride logs</h2>
 <div id="card"></div>
 <a href="/all.tar">Download all logs as one tar</a> (one request, no resume: if it stops, start again or use the single files)<br>
@@ -83,6 +89,13 @@ page=Math.min(Math.max(page,0),pages-1);
 $('logs').innerHTML=hit.length?'<tr><th>File</th><th class="n">Size</th></tr>'+hit.slice(page*PER,page*PER+PER).map(f=>`<tr><td><a href="/log/${f.name}">${f.name}</a></td><td class="n">${fmt(f.bytes)}</td></tr>`).join('')
 :`<tr><td>${files.length?'No log name matches the search.':'No logs on the card.'}</td></tr>`;
 $('pageno').textContent=`Page ${page+1} of ${pages} (${hit.length} files)`;$('pager').hidden=pages<2;$('prev').disabled=page==0;$('next').disabled=page==pages-1}
+async function crashes(){try{const r=await (await fetch('/crashes')).json();if(!r.card.ok){$('crst').textContent='No card';return}
+const by=new Map();for(const f of r.files){const k=f.name.slice(0,7);by.set(k,{...by.get(k),[f.name.slice(8)]:f})} // CDnnnnn.BIN is the dump, CDnnnnn.TXT its summary
+const a=[...by].sort((x,y)=>x[0]<y[0]?1:-1),link=(f,t)=>f?`<a href="/crash/${f.name}">${t}</a> ${fmt(f.bytes)}`:'none';
+$('crst').textContent=a.length?`${a.length} on the card, newest ${a[0][0]}`:'None on the card';$('crbody').hidden=!a.length;
+$('crashes').innerHTML='<tr><th>Crash</th><th>Dump</th><th>Summary</th></tr>'+a.map(([k,f])=>`<tr><td>${k}</td><td>${link(f.BIN,'Dump')}</td><td>${link(f.TXT,'Summary')}</td></tr>`).join('')
+}catch(e){$('crst').textContent='Could not read the list: '+e}}
+$('cropen').onclick=()=>{const t=$('crashes');t.hidden=!t.hidden;$('cropen').textContent=t.hidden?'Show the list':'Hide the list'};
 $('find').oninput=()=>{page=0;show()};$('prev').onclick=()=>{page--;show()};$('next').onclick=()=>{page++;show()};
 $('reload').onclick=logs;
 $('clear').onclick=async()=>{if(!confirm('Delete every ride log on the card? This cannot be undone.'))return;
@@ -152,5 +165,5 @@ if(!j.ok)throw Error({'too-many-pictures':`the card already holds ${PMAX} pictur
 pmsg('Saved.','ok');setBusy(false);await picList(false);await nextPic();if(!im)picList(true)}
 catch(e){pmsg('Not saved: '+e.message+'. You can try again.','bad');setBusy(false)}};
 addEventListener('beforeunload',e=>{if(busy)e.preventDefault()});
-status().then(()=>picList(false)).then(()=>{tilt();logs()});setInterval(status,3000);
+status().then(()=>picList(false)).then(async()=>{await tilt();await crashes();logs()});setInterval(status,3000);
 </script></body></html>

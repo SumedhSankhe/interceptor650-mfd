@@ -73,7 +73,7 @@ About 5 s after boot a short task (`cd_save`, `coredump_save.cpp`) looks at the 
 - **A dump that fails its checksum** (`esp_core_dump_image_check()`): one line, `COREDUMP found=1 valid=0 check=<error name> saved=none reason=invalid-dump`. Nothing is copied or erased. The line repeats at every boot until a new crash overwrites the partition or the partition is erased by hand.
 - **A valid dump:** it waits for this boot's ride log to be open, copies the raw dump into `/COREDUMP` on the card, reads the file back, and only if the length and the CRC-32 match the flash bytes erases the dump from flash. It then prints one `COREDUMP` line.
 
-**Files.** The folder is `/COREDUMP`, separate from `/LOGS`, so `sd ls`, `fetch.py` without `--coredumps` and the Wi-Fi page's log list do not show it. `CDnnnnn.BIN` is the raw dump (the same bytes `esptool read-flash` gives, cut to the dump's length, about 31 KB). `CDnnnnn.TXT` is a sidecar of `key=value` lines (file, dump_bytes, found_in_log, exc_cause, exc_name, task, pc, vaddr, a0..a15, bt, app_sha256, panic_reason) so the matching ELF can be found without parsing the binary. `nnnnn` is the number of the log this boot writes: **the dump is of the boot before it**. `CD00012.BIN` is the crash that ended the boot of `LOG00011`, found while `LOG00012` was being written; the `COREDUMP` line is in `LOG00012.TXT`. An existing `CD` file is never overwritten: the next free number is used.
+**Files.** The folder is `/COREDUMP`, separate from `/LOGS`, so `sd ls`, `fetch.py` without `--coredumps` and the Wi-Fi page's ride log list do not show it; the page's "Crash dumps" section does. `CDnnnnn.BIN` is the raw dump (the same bytes `esptool read-flash` gives, cut to the dump's length, about 31 KB). `CDnnnnn.TXT` is a sidecar of `key=value` lines (file, dump_bytes, found_in_log, exc_cause, exc_name, task, pc, vaddr, a0..a15, bt, app_sha256, panic_reason) so the matching ELF can be found without parsing the binary. `nnnnn` is the number of the log this boot writes: **the dump is of the boot before it**. `CD00012.BIN` is the crash that ended the boot of `LOG00011`, found while `LOG00012` was being written; the `COREDUMP` line is in `LOG00012.TXT`. An existing `CD` file is never overwritten: the next free number is used.
 
 **The line** (one line in the ride log, after the logger's stamp and `I (ms) coredump: `):
 
@@ -92,7 +92,16 @@ python3 tools/bike/fetch.py --coredumps     # into ~/mfd-private/card/coredump/ 
 esp-coredump --chip esp32s3 info_corefile --core ~/mfd-private/card/coredump/CD00012.BIN --core-format raw interceptor650_mfd.elf
 ```
 
-`--coredumps` uses the console commands `sd cdls` and `sd cdget <name>` (read-only, same transfer format as `sd ls` and `sd get`). A file already saved with the same name and size is skipped; a different file of the same name is kept and the new one is saved as `<name>.new`. The Wi-Fi maintenance page does not list `/COREDUMP` yet.
+`--coredumps` uses the console commands `sd cdls` and `sd cdget <name>` (read-only, same transfer format as `sd ls` and `sd get`). A file already saved with the same name and size is skipped; a different file of the same name is kept and the new one is saved as `<name>.new`.
+
+**Over Wi-Fi.** The maintenance page has a "Crash dumps" section: how many are on the card, all of them as one tar (`mfd-crash-dumps.tar`), and a list with each dump and its summary. "Clear all logs" does not delete them. From a PC on the board's access point:
+
+```sh
+python3 tools/maint/maint_client.py crashes
+python3 tools/maint/maint_client.py get CD00012.BIN ~/mfd-private/<folder>
+```
+
+A crash is listed after the board has started normally once with the card in: that start copies the dump from flash to the card.
 
 Not measured yet on the board: the time between boot and the line, how long the flash erase stalls other tasks, and the task's stack use (it logs `coredump_save stack_hwm_bytes=` after handling a dump; the task has 6,144 B). The reading of `a0..a15` and `app_sha256` from the dump summary is taken from the ESP-IDF 5.5.6 headers, not yet seen on a real dump.
 
