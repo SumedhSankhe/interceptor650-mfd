@@ -20,6 +20,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "phone_battery.h"
+#include "phone_gatt.h"
 #include "esp_timer.h"
 #include "mfd/phone_battery.h"
 #include "nimble/nimble_port.h"
@@ -188,7 +189,8 @@ static int on_svc(uint16_t c, const struct ble_gatt_error *error, const struct b
         svc_end = svc->end_handle;
         return 0;
     }
-    if (error->status != BLE_HS_EDONE && error->status != BLE_HS_ATT_ERR(BLE_ATT_ERR_ATTR_NOT_FOUND)) {
+    if (!mfd_svc_search_complete(error->status, svc_end != 0) &&
+        error->status != BLE_HS_ATT_ERR(BLE_ATT_ERR_ATTR_NOT_FOUND)) {
         failed("svc", error->status);
         return 0;
     }
@@ -300,7 +302,7 @@ void phone_battery_on_service_changed(void) {
         release();
     log_state("service-changed", "-");
     if (secured)
-        schedule(2000);  // after the CTS rediscovery
+        schedule(MFD_SC_SETTLE_MS + MFD_SC_BATTERY_AFTER_MS);  // last, after the pod, ANCS and CTS (phone_gatt.h)
 }
 
 bool phone_battery_on_notify(const struct ble_gap_event *event) {
