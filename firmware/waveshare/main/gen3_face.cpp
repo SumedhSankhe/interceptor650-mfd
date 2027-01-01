@@ -4,6 +4,7 @@
 #endif
 #include "gen3_clock.hpp"
 #include "mfd/bike_status.hpp"
+#include "mfd/fillup_entry.hpp"
 #include "mfd/gen2_format.hpp"
 #include "mfd/gen3.hpp"
 #include "mfd/gen3_retained.hpp"
@@ -81,6 +82,7 @@ constexpr int tile_col[2] = {149, 317};       // tile centres: grid x 71..395, t
 constexpr int tile_row[2] = {168, 313};       // two rows of 64 px values (owner 2026-12-13)
 constexpr int tile_header_dy = -56, tile_header_h = 40, tile_value_dy = -4, tile_value_lh = 68, tile_gap = 8;
 constexpr int footer_top = 426, footer_lh = 18;  // below the ECU chip (368-420)
+constexpr int trip_top = 76, trip_lh = 36;       // Tuning page: the fill-up counter, between the clock and the tile headers
 // Speed and RPM mode
 constexpr int speed_top = 96, speed_lh = 124, speed_label_top = 222, speed_label_lh = 22;
 constexpr int rpm_top = 254, rpm_lh = 44;
@@ -112,6 +114,7 @@ constexpr int status_gap = 6;
 
 // ---- State of the face -------------------------------------------------------------------------------------------
 std::optional<g3::Navigator> navigator;
+std::optional<std::uint32_t> trip_metres;  // the fill-up counter (gen3_face_set_trip)
 g3::RideTimer ride_timer;
 g3::VoltageAverage voltage_average;
 g3::GuidanceHold guidance_hold;
@@ -519,6 +522,7 @@ void draw_telemetry(const ApplicationSnapshot &s, const hmi::Derived &d, g3::Pag
         break;  // drawn above
     }
     for (unsigned i = 0; i < tiles.size(); ++i) draw_tile(tiles[i], int(i % 2), int(i / 2), p);
+    if (page == g3::Page::Tuning) text(fillup::counter_text(trip_metres), &gen3_l28, centre, trip_top, trip_lh, p.primary);
     // One rider-facing state for a lost adapter or a silent ECU (the ECU chip in the alert colour), else the bike status.
     draw_status_row(s, d, page, p);
 }
@@ -2014,6 +2018,10 @@ bool gen3_face_radar_tick(std::uint64_t now_ms) {
 bool gen3_face_swipe(g3::SwipeDirection direction, std::uint64_t now_ms) {
     return nav_at(now_ms).swipe(direction, now_ms);
 }
+
+void gen3_face_set_trip(std::optional<std::uint32_t> metres) { trip_metres = metres; }
+
+void gen3_face_freeze(bool on, std::uint64_t now_ms) { nav_at(now_ms).freeze(on, now_ms); }
 
 g3::Mode gen3_face_mode() { return navigator ? navigator->mode() : g3::Mode::Telemetry; }
 

@@ -28,6 +28,10 @@ done
 wait
 g++ -std=c++17 $flags -Wall -Wextra -c firmware/waveshare/main/gen3_face.cpp -o "$work/obj/face.o"
 g++ -std=c++17 $flags -Wall -Wextra -c tools/render/gen3_render.cpp -o "$work/obj/render.o"
+g++ -std=c++17 $flags -Wall -Wextra -c firmware/waveshare/main/fillup_panel.cpp -o "$work/obj/fillup.o"
+g++ -std=c++17 $flags -Wall -Wextra -c tools/render/fillup_touch.cpp -o "$work/touch.o"
+g++ $(ls "$work"/obj/*.o | grep -v "/render.o") "$work/touch.o" -o "$work/touch"
+"$work/touch"
 g++ "$work"/obj/*.o -o "$work/render"
 cd "$work" && ./render
 cp "$work"/out/*.rgb565 /repo/.render-tmp/ 2>/dev/null || { mkdir -p /repo/.render-tmp && cp "$work"/out/*.rgb565 /repo/.render-tmp/; }

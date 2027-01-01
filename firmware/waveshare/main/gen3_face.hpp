@@ -8,6 +8,7 @@
 #include "mfd/phone_alert.hpp"
 #include "mfd/radar_state.hpp"
 #include <cstdint>
+#include <optional>
 #include <string_view>
 
 struct Gen3FaceOptions {
@@ -42,6 +43,12 @@ void gen3_face_set_missed(unsigned count);
 // mode is Radar with its scene built and no phone alert on show, and returns whether it applied the view. LVGL task only.
 void gen3_face_set_radar(const mfd::radar::RadarView &view);
 bool gen3_face_radar_tick(std::uint64_t now_ms);
+
+// The fill-up trip counter shown on the Telemetry fuel-trim page (mfd/fillup_entry.hpp): metres since the last fill-up,
+// or nullopt while unknown. Set before each render.
+void gen3_face_set_trip(std::optional<std::uint32_t> metres);
+// Stop (true) or restart (false) the Telemetry page rotation while the rider holds or enters something (gen3_navigator.hpp).
+void gen3_face_freeze(bool on, std::uint64_t now_ms);
 
 mfd::gen3::Mode gen3_face_mode();
 mfd::gen3::Page gen3_face_page();

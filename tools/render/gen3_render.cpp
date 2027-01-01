@@ -6,6 +6,8 @@
 // (mfd/phone_alert.hpp) with SYNTHETIC names. Build and run: tools/render/render.sh.
 #include "gen3_clock.hpp"
 #include "gen3_face.hpp"
+#include "fillup_board.hpp"
+#include "fillup_panel.hpp"
 #include "mfd/gen2_format.hpp"
 #include "lvgl.h"
 LV_FONT_DECLARE(gen3_l16);
@@ -45,6 +47,13 @@ extern "C" void maint_status_text(char *out, size_t n) {
     std::snprintf(out, n, "%s",
                   "MAINTENANCE MODE\nNo bike data. Restarts in 2:58\nWi-Fi  MFD-MAINT\nPassword  k7Qp2mXa9Rt4VbNs\nhttp://192.168.4.1\nReady\n"
                   "Card 14.9 of 15.5 GB free\nslot ota_2  0 clients");
+}
+
+// The fill-up counter's board side (fillup_board.cpp) is not part of this render: a SYNTHETIC distance.
+std::optional<std::uint32_t> fillup_distance_m() { return 220788; }
+std::uint16_t fillup_fuel_start() { return 300; }
+mfd::fillup::Confirm fillup_confirm(const mfd::fillup::Entered &, const mfd::Timestamp &, std::uint64_t) {
+    return mfd::fillup::Confirm::Saved;
 }
 
 namespace {
@@ -222,6 +231,8 @@ int main() {
         lv_scr_load(old_scr);
         lv_obj_del(scr);
     }
+
+    gen3_face_set_trip(220788);  // SYNTHETIC fill-up counter, shown on every Tuning scene below
 
     using gen3::SwipeDirection;
     // The route in base() is already running. A route that starts while the face is on Telemetry jumps to Navigation (route
@@ -722,6 +733,32 @@ int main() {
             gen3_face_swipe(SwipeDirection::Up, t2);
             gen3_face_swipe(SwipeDirection::Left, t2 + 1000);
             shot("telemetry-paused-riding", light_on(t2 + 2000), t2 + 2000);
+        }
+        // The fill-up counter: on the Tuning page before it has been read, then the two entry wheels over that page.
+        {
+            const std::uint64_t t3 = t0 + 500000;
+            gen3_face_render(base(t3), t3, Gen3FaceOptions{});
+            gen3_face_swipe(SwipeDirection::Down, t3);
+            gen3_face_swipe(SwipeDirection::Up, t3);
+            gen3_face_swipe(SwipeDirection::Right, t3);  // back from Health: Codes
+            gen3_face_swipe(SwipeDirection::Right, t3);  // Tuning
+            gen3_face_set_trip(std::nullopt);
+            shot("telemetry-tuning-trip-unread", base(t3 + 100), t3 + 100);
+            gen3_face_set_trip(220788);
+            shot("telemetry-tuning-trip", light_on(t3 + 200), t3 + 200);
+            static std::uint64_t panel_ms;
+            panel_ms = t3 + 300;
+            fillup_panel_attach(lv_scr_act(), {[] { return panel_ms; }, [] { return Timestamp{}; }, [] {}});
+            fillup_panel_open(1372);
+            shot("fillup-entry", light_on(t3 + 300), t3 + 300);
+            fillup_panel_open(9999);
+            shot("fillup-entry-max", light_on(t3 + 300), t3 + 300);
+            fillup_panel_open(0);
+            shot("fillup-entry-zero", light_on(t3 + 300), t3 + 300);
+            fillup_panel_open(1372);
+            fillup_panel_next();
+            shot("fillup-entry-fuel", light_on(t3 + 300), t3 + 300);
+            lv_obj_add_flag(lv_obj_get_child(lv_layer_top(), 0), LV_OBJ_FLAG_HIDDEN);  // the entry, off the later scenes
         }
     }
 

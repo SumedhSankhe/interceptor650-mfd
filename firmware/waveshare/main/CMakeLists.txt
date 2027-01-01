@@ -277,6 +277,9 @@ if(MFD_OBD_PHONE)
     # The slot switch (#130): the console command `scanner` in live, `live` in the scanner image. Needs the OTA
     # partition table (firmware/waveshare/partitions.csv); without the scanner slot the command refuses.
     target_sources(${COMPONENT_LIB} PRIVATE boot_switch.c)
+    # The fill-up trip counter (docs/research/fill-up-counter.md): 010D integrated into NVS, and its entry on the panel.
+    target_sources(${COMPONENT_LIB} PRIVATE fillup_board.cpp fillup_panel.cpp)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_FILLUP=1)
 endif()
 # link_log.cpp: the unified LINK / LINKSTAT lines (docs/log-download.md), used by the adapter link layer and the pod listener.
 if(MFD_VGATE_BENCH OR MFD_VGATE_CTS_BENCH OR MFD_OBD_BENCH OR MFD_OBD_PHONE)
