@@ -49,3 +49,18 @@ Then one start of each image, left running for 3600 s with the console recorded 
 
 Neither image reset, so the two resets above were not reproduced and their cause is still open. One hour each does not show the rates are equal,
 and with no OBD link this was not the load of a ride.
+
+The same again on 2026-12-31 with OBD traffic: `tools/obd/vgate_sim.py --seed 42` on the PC (synthetic values) and the phone both linked, 3600 s each:
+
+| | `live-startup` | `live-pictures` |
+|---|---|---|
+| Resets | 0 (second attempt) | 0 |
+| OBD link | 1 connect, 0 disconnects, 0 timeouts | 1 connect, 0 disconnects, 0 timeouts |
+| Phone link | 0 disconnects, no RE app data | 0 disconnects, no RE app data |
+| Lowest free internal heap | 46,836 B | 46,472 B |
+
+The first `live-startup` attempt was interrupted after about 27 minutes by a loss of power, not a crash: the next start reported a power-on reset
+(`reset_reason=1`), no core dump was saved, and Windows logged the board leaving USB at that moment. Why the power went is not known.
+
+The watchdog reset was not reproduced with both Bluetooth links busy. Its cause is still open, and these runs had no vibration, riding heat or
+real adapter.
