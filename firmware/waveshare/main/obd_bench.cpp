@@ -18,6 +18,9 @@
 // Link ids: the state machine uses the link layer's ready generation. The application's ECU link is
 // opened at link up (Application::set_ecu) and events are re-tagged with its generation before ingest.
 #include "obd_bench.hpp"
+#ifdef MFD_FILLUP
+#include "fillup_board.hpp"
+#endif
 #include "i2c_bus.h"
 #include "link_log.h"
 #ifdef MFD_LINK_SPEED
@@ -247,10 +250,18 @@ void supervisor(void *) {
             xSemaphoreTake(app_lock, portMAX_DELAY);
             const bool ok = app->ingest(*pe, std::max(now_ms(), now));
             if (ok) link_note_rx(LINK_OBD);
+#ifdef MFD_FILLUP
+            const auto speed = pe->pid == 0x0D && ok && pe->quality == Quality::Valid && pe->raw_len == 1
+                                   ? std::optional<double>(pe->raw[0])
+                                   : std::nullopt;
+#endif
             const auto *params = app->parameters();
             const auto *entry = params ? params->find(pe->pid) : nullptr;
             if (entry) obd::format_parameter(*params, *entry, std::max(now_ms(), now), log_line, sizeof log_line);
             xSemaphoreGive(app_lock);
+#ifdef MFD_FILLUP
+            if (speed) fillup_speed(pe->acquired_ms, *speed);  // outside app_lock: it may wait on a flash write
+#endif
             if (entry) ESP_LOGI(TAG, "OBD param %s ok=%d", log_line, ok ? 1 : 0);
         }
         // Mode 09 (0900, 0904 CALID, 0906 CVN, once per boot, #127): logged only. A read of an older link is dropped.
@@ -272,6 +283,10 @@ void supervisor(void *) {
             acq.pop_dtc();
         }
 
+#ifdef MFD_FILLUP
+        fillup_service(now_ms());  // load once, count gaps, save the counter when due
+#endif
+
         if (now >= next_status) {
             next_status += status_ms;
             status_line();
@@ -282,6 +297,9 @@ void supervisor(void *) {
 
 void obd_bench_init(const Settings &settings, const ClockSettings &clock) {
     app_lock = xSemaphoreCreateMutex();
+#ifdef MFD_FILLUP
+    fillup_init();
+#endif
     app = std::make_unique<Application>(now_ms(), settings);
     // Reserve the OBD stores (about 14 KB) before the radio stack runs, with the staleness that matches the poll tiers.
     if (!app->enable_obd(obd::parameter_config(acquisition_config()))) ESP_LOGE(TAG, "OBD stores not allocated");

@@ -27,6 +27,9 @@
 // When the pause runs out, rotation resumes with a fresh dwell on the current page, counted from the moment the
 // pause ended (not from the tick that noticed it). Leaving Telemetry ends the pause.
 //
+// Freezing. freeze(true) stops the rotation where it is while the rider holds or enters something on a page (the
+// fill-up entry, mfd/fillup_entry.hpp); freeze(false) gives the page the time it had left. Gestures still work.
+//
 // Codes page. While trouble codes are present and known (Conditions::codes_present), the Telemetry rotation and the
 // horizontal paging gain a fourth page, Codes, after Tuning, so a rider sees the codes without a gesture. When the
 // codes go away while that page is shown, the next update moves to Health with a fresh dwell. Without codes the
@@ -73,7 +76,7 @@ public:
     // use paused() / mode(). Always in 0..dwell_ms().
     std::uint64_t page_left_ms() const {
         if (mode_ != Mode::Telemetry || paused_ || now_ < since_) return 0;
-        const auto spent = now_ - since_;
+        const auto spent = (frozen_ ? frozen_at_ : now_) - since_;
         return spent >= dwell_ ? 0 : dwell_ - spent;
     }
     std::uint64_t dwell_ms() const { return dwell_; }
@@ -129,6 +132,20 @@ public:
 
     void tap(std::uint64_t now) { tick(now); }
 
+    // Stop or restart the rotation (see "Freezing" above). Safe to repeat.
+    void freeze(bool on, std::uint64_t now) {
+        tick(now);
+        if (on == frozen_) return;
+        frozen_ = on;
+        if (on) {
+            frozen_at_ = now_;
+        } else {
+            since_ += now_ - (frozen_at_ > since_ ? frozen_at_ : since_);
+            if (paused_ && now_ >= pause_until_) pause_until_ = now_;  // no pages are owed for the frozen time
+            apply();
+        }
+    }
+
     // Go to `mode` without a gesture (the route switch of mfd/gen3_route.hpp). Entering Telemetry starts on Health with a
     // fresh dwell, as a swipe does. Codes is refused (and nothing changes) while no codes are present. Returns true if the
     // mode or page changed.
@@ -169,6 +186,7 @@ private:
         page_ = Page::Health;
         since_ = now_;
         paused_ = false;
+        if (frozen_) frozen_at_ = now_;
     }
 
     void apply() {
@@ -179,6 +197,7 @@ private:
             page_ = Page::Health;
             since_ = now_;
         }
+        if (frozen_) return;
         if (paused_) {
             if (now_ < pause_until_) return;
             paused_ = false;
@@ -194,6 +213,8 @@ private:
     Mode mode_ = Mode::Telemetry;
     Page page_ = Page::Health;
     bool paused_ = false;
+    bool frozen_ = false;
+    std::uint64_t frozen_at_ = 0;
     Conditions conditions_{};
     std::uint64_t now_;
     std::uint64_t since_;

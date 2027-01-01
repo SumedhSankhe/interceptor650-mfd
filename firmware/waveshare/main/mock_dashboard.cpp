@@ -8,6 +8,10 @@
 #ifdef MFD_PHONE_ALERTS
 #include "ancs_alerts.h"
 #endif
+#ifdef MFD_FILLUP
+#include "fillup_board.hpp"
+#include "fillup_panel.hpp"
+#endif
 #include "gen2_fixture.hpp"
 #include "mfd/gen2_text.hpp"
 #include "rtc.hpp"
@@ -252,6 +256,10 @@ void maintenance_press_event(lv_event_t *event) {
     if (code != LV_EVENT_PRESSED && code != LV_EVENT_PRESSING) return;
     if (code == LV_EVENT_PRESSED) {
         maint_press = {true, centre, false, true, now, 0};
+#ifdef MFD_FILLUP
+        // A hold on the Telemetry fuel-trim page is the fill-up entry (fillup_panel.cpp).
+        if (gen3_face_mode() == gen3::Mode::Telemetry && gen3_face_page() == gen3::Page::Tuning) maint_press.active = false;
+#endif
 #ifdef MFD_PAIR_GESTURE
         // A hold on the Radar screen is the pairing gesture (pair_press_event), not a refused maintenance attempt.
         if (gen3_face_mode() == gen3::Mode::Radar) maint_press.active = false;
@@ -547,6 +555,9 @@ void render() {
     imu_radar_set_engine(snapshot.engine==EngineState::Running);
     feed_radar();
 #endif
+#ifdef MFD_FILLUP
+    gen3_face_set_trip(fillup_distance_m());
+#endif
     gen3_face_render(snapshot,now_ms(),options);
 #endif
 #ifdef MFD_ENDURANCE
@@ -641,6 +652,9 @@ extern "C" void dashboard_start(void) {
 #if defined(MFD_PAIR_GESTURE) && defined(MFD_MAINT_LONG_PRESS)
     for (auto code : {LV_EVENT_PRESSED, LV_EVENT_PRESSING, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST})
         lv_obj_add_event_cb(lv_scr_act(), pair_press_event, code, nullptr);
+#endif
+#ifdef MFD_FILLUP
+    fillup_panel_attach(lv_scr_act(), {now_ms, clock_now, render});
 #endif
 #endif
     render();

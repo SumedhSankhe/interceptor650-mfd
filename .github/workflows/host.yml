@@ -106,6 +106,7 @@ jobs:
           g++ "${flags[@]}" firmware/test/hmi_test.cpp -o simulator/build/hmi_test
           g++ "${flags[@]}" firmware/test/hmi_navigator_test.cpp -o simulator/build/hmi_navigator_test
           g++ "${flags[@]}" firmware/test/gen3_test.cpp -o simulator/build/gen3_test
+          g++ "${flags[@]}" firmware/test/fillup_test.cpp -o simulator/build/fillup_test
           g++ "${flags[@]}" firmware/test/gen3_speed_update_test.cpp -o simulator/build/gen3_speed_update_test
           g++ "${flags[@]}" firmware/test/gen3_retained_test.cpp -o simulator/build/gen3_retained_test
           g++ "${flags[@]}" firmware/test/gen3_independent_test.cpp -o simulator/build/gen3_independent_test
@@ -161,6 +162,7 @@ jobs:
           simulator/build/hmi_test
           simulator/build/hmi_navigator_test
           simulator/build/gen3_test
+          simulator/build/fillup_test
           simulator/build/gen3_speed_update_test
           simulator/build/gen3_retained_test
           simulator/build/gen3_independent_test
