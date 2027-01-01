@@ -590,6 +590,19 @@ if(MFD_STARTUP_ANIMATION)
         DEPENDS "${startup_source_dir}/pack.py" "${startup_source_dir}/verify_zopfli.py" "${startup_source_dir}/approved.bin"
                 "${startup_zopfli}"
         VERBATIM)
+    if(MFD_STARTUP_TURNED)
+        # Option, default OFF (docs/verification/display/startup-turned.md): the frames already turned for the housing, sent straight to the
+        # panel. The committed asset is turn.py's and is only right for 60 degrees; verify_turned.py checks it against the C++ rotation.
+        if(NOT MFD_DISPLAY_ROTATION_DIRECT OR NOT MFD_DISPLAY_ROTATION_DEG EQUAL 60 OR MFD_VIRTUAL_PANEL OR MFD_STARTUP_FAULT_FLASH OR MFD_STARTUP_HANDOFF_LOG)
+            message(FATAL_ERROR "MFD_STARTUP_TURNED needs MFD_DISPLAY_ROTATION_DIRECT at 60 degrees on the real panel, without the fault and hand-off test options")
+        endif()
+        set(startup_asset "${CMAKE_CURRENT_BINARY_DIR}/turned/startup_animation.bin")
+        add_custom_command(OUTPUT "${startup_asset}"
+            COMMAND ${CMAKE_COMMAND} -E copy "${startup_source_dir}/startup_animation.turned.bin" "${startup_asset}"
+            DEPENDS "${startup_source_dir}/startup_animation.turned.bin" VERBATIM)
+        target_sources(${COMPONENT_LIB} PRIVATE startup_turned.cpp)
+        target_compile_definitions(${COMPONENT_LIB} PRIVATE MFD_STARTUP_TURNED=1)
+    endif()
     add_custom_target(startup_animation_asset DEPENDS "${startup_asset}")
     target_add_binary_data(${COMPONENT_LIB} "${startup_asset}" BINARY DEPENDS startup_animation_asset)
     target_sources(${COMPONENT_LIB} PRIVATE startup_animation.c)
