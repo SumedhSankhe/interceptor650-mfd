@@ -47,6 +47,7 @@ at random intervals, 60 s or 30 s after start). "Sensor on core 1" pins the IMU 
 | sensor on core 1, forced, 50 to 300 us | corrected | 20 min | **0** (429,000 IMU and 39,000 touch transfers, no timeout) |
 | as released, forced, 60 us | corrected | 30 min | 0 |
 | as released | corrected | 60 min | 0 (1,313,000 IMU and 119,000 touch transfers, no timeout; free memory steady; no link drop) |
+| as released, plus the RE app fix (#235), 2,626,768 B, ELF `0d77abdcf…` | corrected | 4 h | 0 (5,214,000 IMU and 474,000 touch transfers, no timeout; free memory steady; no link drop) |
 
 The first two rows show that a run of the ordinary build, even with the added interrupt, says little either way. The comparison that counts is the sensor task on
 core 1. **Inferred:** in the ordinary build the IMU task may run on either core and is mostly on core 0, the interrupt's core, where the race cannot happen; other work
