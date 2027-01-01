@@ -417,6 +417,14 @@ static inline bool mfd_log_name_valid(const char *name) {
     return dots <= 1;
 }
 
+// A saved crash dump (/sdcard/COREDUMP, coredump_save.cpp): "CD", 5 digits, then ".BIN" (the dump) or ".TXT" (its summary).
+static inline bool mfd_crash_name_valid(const char *name) {
+    if (!name || name[0] != 'C' || name[1] != 'D') return false;
+    for (int i = 2; i < 7; ++i)
+        if (name[i] < '0' || name[i] > '9') return false;
+    return mfd_str_eq(name + 7, ".BIN") || mfd_str_eq(name + 7, ".TXT");
+}
+
 // A picture file of the Pictures screen (/sdcard/PICS, docs/research/pictures-screen.md): 1 to 8 of A-Z 0-9, then ".565". No
 // separators, so a name can never leave the folder.
 #define MFD_PICTURE_SIDE 466u

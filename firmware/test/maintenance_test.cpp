@@ -507,6 +507,12 @@ void log_names_strict() {
     assert(!mfd_log_name_valid("LOG%2e1.TXT"));
     assert(!mfd_log_name_valid("MFDTEST.TXT"));
     assert(!mfd_log_name_valid("LOG000000001.TXT")); // 16 characters
+    assert(mfd_crash_name_valid("CD00428.BIN"));
+    assert(mfd_crash_name_valid("CD00001.TXT"));
+    for (const char *name : {"", "CD", "CD00428", "CD0428.BIN", "CD000428.BIN", "cd00428.bin", "CD00428.ELF", "CD00428.BIN.", "CD0042A.BIN", "../CD00428.BIN", "CD/0428.BIN", "LOG00428.TXT"})
+        assert(!mfd_crash_name_valid(name));
+    assert(!mfd_crash_name_valid(nullptr));
+    assert(!mfd_log_name_valid("CD00428.BIN")); // "Clear all logs" and the log tar leave crash dumps alone
 }
 
 void ranges() {

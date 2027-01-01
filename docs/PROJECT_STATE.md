@@ -245,7 +245,7 @@ Answers the open question of the [2026-12-08 ride](#first-ride-with-the-ride-ima
 - Crash-only image (`coredump-test`, PR #175, merged) in `ota_0`: `crash wdt` gave reset reason `int_wdt` and a valid 9,124 B dump, decoded to `InterruptWDTTimoutCPU0` with a backtrace.
 - The core-dump `live` (`v0.1.1-1-g95a874f9c00a`, 2,940,864 B) in `ota_2` boots, finds a stored dump and enters Wi-Fi maintenance. A `live` with test crash commands (`live-coredump-test`, PR #176, merged) in `ota_0`: `crash wdt` with the full image running wrote a 31,172 B dump in about 85 ms, decoded with the crashed task `cts_bench`, the backtrace and 16 or more other tasks. Not exercised on hardware: `wdt1`, `abort`, `null`, `stack`, and an INT_WDT under real riding load.
 - Cost: 4,472 B of internal RAM (static); steady free memory fell 75,267 to 70,799 B; boot low-water fell from 39,828 to 29,604 to 31,108 B across single boots, about 4 KB more than the static cost, unexplained.
-- Reading a dump needs USB and esptool (the board resets); the maintenance page cannot download it yet ([procedure](log-download.md)).
+- Reading a dump needed USB and esptool (the board resets). Since 2027-01-01 the maintenance page can download the dumps saved on the card ([procedure](log-download.md)).
 
 **Boot-slot finding.** Typing `live` in the `live-coredump-test` image returned to `factory` and erased `otadata`, because `ota_2` (flashed over USB) was not marked confirmed. `otadata` was rewritten (seq 3, valid, selecting `ota_2`) with esptool; the board then booted `ota_2` and the health counters cleared. An image flashed directly to a slot may need this before `live` returns to it.
 

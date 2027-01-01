@@ -6,6 +6,8 @@ Join the board's access point first (its name and password are on the board's sc
     python tools/maint/maint_client.py status
     python tools/maint/maint_client.py list
     python tools/maint/maint_client.py get LOG00001.TXT OUTDIR      # checks the size, prints SHA-256, time and rate
+    python tools/maint/maint_client.py crashes                      # the saved crash dumps
+    python tools/maint/maint_client.py get CD00428.BIN OUTDIR       # one crash dump, or its .TXT summary
     python tools/maint/maint_client.py clear
     python tools/maint/maint_client.py update interceptor650_mfd.bin [--sums SHA256SUMS | --sha256 HEX | --no-digest]
     python tools/maint/maint_client.py exit
@@ -54,17 +56,23 @@ def get_json(host, path):
     return resp.status, json.loads(data)
 
 
+def routes(name):
+    """The list and download addresses for a card file: crash dumps (CDnnnnn) have their own folder on the card."""
+    return ("/crashes", "/crash/") if name.startswith("CD") else ("/logs", "/log/")
+
+
 def cmd_get(args):
     out = Path(args.outdir)
     out.mkdir(parents=True, exist_ok=True)
     target = out / args.name
     if target.exists():
         sys.exit(f"{target} exists; choose a new directory")
-    _, listing = get_json(args.host, "/logs")
+    list_path, file_path = routes(args.name)
+    _, listing = get_json(args.host, list_path)
     size = next((f["bytes"] for f in listing["files"] if f["name"] == args.name), None)
     sha = hashlib.sha256()
     start = time.monotonic()
-    conn, resp = request(args.host, "GET", f"/log/{args.name}", timeout=30)
+    conn, resp = request(args.host, "GET", f"{file_path}{args.name}", timeout=30)
     if resp.status != 200:
         sys.exit(f"HTTP {resp.status}: {resp.read()[:200]!r}")
     total = 0
@@ -116,6 +124,7 @@ def main():
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("status")
     sub.add_parser("list")
+    sub.add_parser("crashes")
     g = sub.add_parser("get")
     g.add_argument("name")
     g.add_argument("outdir")
@@ -133,6 +142,8 @@ def main():
         print(json.dumps(get_json(args.host, "/status")[1], indent=1))
     elif args.cmd == "list":
         print(json.dumps(get_json(args.host, "/logs")[1], indent=1))
+    elif args.cmd == "crashes":
+        print(json.dumps(get_json(args.host, "/crashes")[1], indent=1))
     elif args.cmd == "get":
         return cmd_get(args)
     elif args.cmd == "clear":

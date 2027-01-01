@@ -25,6 +25,14 @@ class SumsDigest(unittest.TestCase):
         self.assertIsNone(sums_digest(f"{GOOD[:-1]}  interceptor650_mfd.bin\n"))
 
 
+class Routes(unittest.TestCase):
+    def test_logs_and_crash_dumps_have_their_own_addresses(self):
+        self.assertEqual(maint_client.routes("LOG00074.TXT"), ("/logs", "/log/"))
+        self.assertEqual(maint_client.routes("LOG00074.IMU"), ("/logs", "/log/"))
+        self.assertEqual(maint_client.routes("CD00428.BIN"), ("/crashes", "/crash/"))
+        self.assertEqual(maint_client.routes("CD00428.TXT"), ("/crashes", "/crash/"))
+
+
 class ActionHeader(unittest.TestCase):
     """The board refuses a state-changing request without X-Mfd-Action: the client must always send it, GET or not."""
 
