@@ -138,7 +138,7 @@ two clean builds with it were byte-identical. Compare rebuilds by `sha256_exclud
 
 ## App version
 
-Since 2026-12-03 (#57; owner decision: releases are pre-releases, starting at `v0.1.0`), `build.sh` sets the
+Since 2026-12-03 (#57; owner decision: releases start at `v0.1.0`), `build.sh` sets the
 app version (`PROJECT_VER`, shown in the boot log and the app descriptor) from the release tags, computed on
 the host, where Git can read every kind of checkout:
 

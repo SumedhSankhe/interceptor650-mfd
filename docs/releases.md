@@ -3,7 +3,7 @@
 How a `live` image becomes a GitHub release (#57). Owner decisions, 2026-12-03:
 
 - The project is Apache-2.0 (`LICENSE`, `NOTICE`).
-- Every release is a **pre-release** for now: the unit is not road-qualified. Exception (owner, 2026-12-09): `v0.1.1` is to be published as a full release. The workflow still creates a draft pre-release (`--prerelease`, with "pre-release" in the title and notes), so for `v0.1.1` the owner edits the draft before publishing: untick **Set as a pre-release**, and change the title and the notes banner, which still say pre-release. The workflow and the packaging script are unchanged.
+- Releases are **full releases**, not pre-releases (owner, 2027-01-01; this replaces the 2026-12-03 decision). The unit is still not road-qualified: the notes open by saying so. `v0.1.0` stays a pre-release.
 - Versions are `vMAJOR.MINOR.PATCH` tags, staying at `0.x`. The first is `v0.1.0`.
 
 Only `live` is released. Bench, diagnostic and emulator images are never distributed.
@@ -30,7 +30,7 @@ Only `live` is released. Bench, diagnostic and emulator images are never distrib
    - `flash_args` with flat file names and esptool 5 spellings
    - `mfd-build-manifest.json` and `THIRD_PARTY_NOTICES.txt`
    - `LICENSE`, `NOTICE` and `SHA256SUMS`
-4. **A separate job creates a draft pre-release** with the zip and the individual files. Only this job can write to the repository, and it runs only for a pushed tag. Nothing is published.
+4. **A separate job creates a draft release** with the zip and the individual files. Only this job can write to the repository, and it runs only for a pushed tag. Nothing is published.
 
 The release notes give the flash commands. `write-flash` writes only the listed regions, so the phone bond in NVS survives. `erase-flash` would remove it.
 
@@ -60,7 +60,8 @@ Work through this for every draft, and record the result in the release's verifi
    - Wait for the Release workflow. If it fails, fix the cause, delete the tag (and the draft, if one was created), and tag again.
 3. **Check the draft**
    - Put the release's own text from `docs/release-notes/vX.Y.Z.md` (from `v0.3.0` on) above the generated sections.
-   - The title and notes say pre-release.
+   - The title is the tag, and the draft is not marked as a pre-release.
+   - The notes open with the "Experimental prototype, not road-qualified" warning.
    - The notes name the tag, the commit and ESP-IDF v5.5.6.
    - The manifest shows `"dirty": false` and `source.version` equal to the tag.
 4. **Verify the draft's own files**
@@ -77,7 +78,6 @@ Work through this for every draft, and record the result in the release's verifi
    - The packaging step has already rejected address text in the image.
    - Confirm that the notes, file names and attachments contain no VIN, phone, adapter or pod identifiers, and no personal data.
 7. **Publish**
-   - Edit the draft and publish it, leaving **Set as a pre-release** ticked.
-   - It is never marked as the latest release.
+   - Edit the draft and publish it, leaving **Set as a pre-release** unticked and **Set as the latest release** ticked.
 8. **Record**
    - Add the version, commit, app SHA-256 and the board-check results to the checkpoint and the relevant verification record.

@@ -2,7 +2,7 @@
 
 An experimental multifunction display (MFD) for the Royal Enfield Interceptor 650, developed on a 2023 US-market motorcycle. A round ESP32-S3 AMOLED board sits in the original Tripper navigation housing, next to the factory analogue instruments. It shows engine telemetry read from the ECU and turn-by-turn directions from the official Royal Enfield app.
 
-[Project site](https://sumedhsankhe.github.io/interceptor650-mfd/) · [Firmware pre-releases](https://github.com/SumedhSankhe/interceptor650-mfd/releases) · [Current status](docs/PROJECT_STATE.md)
+[Project site](https://sumedhsankhe.github.io/interceptor650-mfd/) · [Firmware releases](https://github.com/SumedhSankhe/interceptor650-mfd/releases) · [Current status](docs/PROJECT_STATE.md)
 
 <p align="center">
   <img src="docs/media/startup-animation.gif" width="320" alt="The startup animation: the motorcycle is revealed on the round display above the I650-MFD wordmark">
@@ -76,7 +76,7 @@ cd interceptor650-mfd
 - **Look first.** The [project site](https://sumedhsankhe.github.io/interceptor650-mfd/) has ride replays and an interactive simulator demonstration.
 - **Develop without hardware.** Build the host tests and run the simulator with a C++17 compiler and Python 3: [simulator instructions](simulator/README.md).
 - **Build the firmware.** With Docker running, `firmware/build.sh live` builds the image the board runs on the motorcycle, in a pinned container, and writes a build manifest. See [firmware builds](firmware/docker/README.md) for the variants and the [board target notes](firmware/waveshare/README.md) for flashing, pairing and log capture.
-- **Flash a prebuilt image.** Each [pre-release](https://github.com/SumedhSankhe/interceptor650-mfd/releases) carries the `live` image, checksums and the flash commands in its notes.
+- **Flash a prebuilt image.** Each [release](https://github.com/SumedhSankhe/interceptor650-mfd/releases) carries the `live` image, checksums and the flash commands in its notes.
 - **Contribute.** Read [AGENTS.md](AGENTS.md) for the working conventions.
 
 Flashing this firmware makes the board answer the Royal Enfield app as a Tripper pod. A phone paired with it has to pair the original pod again before using that pod.

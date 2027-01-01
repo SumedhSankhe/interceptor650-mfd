@@ -26,14 +26,14 @@ Build images with `firmware/build.sh <variant>` (`--list`, `all`) from the repos
 
 Owner decisions:
 - decided 2026-12-02: keep the compile timestamps; `CONFIG_APP_REPRODUCIBLE_BUILD` stays off, so compare rebuilds by `app_desc.sha256_excluding_build_time`;
-- decided 2026-12-03 (#57): the app version comes from `vX.Y.Z` release tags, computed by `build.sh` on the host (`firmware/build.sh --version`); releases are pre-releases, the first tag is `v0.1.0` ([build README](../firmware/docker/README.md#app-version));
+- decided 2026-12-03 (#57): the app version comes from `vX.Y.Z` release tags, computed by `build.sh` on the host (`firmware/build.sh --version`); releases are full releases since 2027-01-01 (pre-releases before), the first tag is `v0.1.0` ([build README](../firmware/docker/README.md#app-version));
 - whether to publish the build image or vendor the Waveshare tree (Apache-2.0); today it is fetched at build time and nothing is published.
 
 ## Releases (#57)
 
 To cut a release of `live`, follow the checklist in [releases](releases.md).
 
-- **How it starts.** The owner pushes a `vX.Y.Z` tag on a commit in `main`. The [Release workflow](../.github/workflows/release.yml) then builds `live` and creates a **draft pre-release**; nothing is published automatically.
+- **How it starts.** The owner pushes a `vX.Y.Z` tag on a commit in `main`. The [Release workflow](../.github/workflows/release.yml) then builds `live` and creates a **draft release**; nothing is published automatically.
 - **Who does what.** Tagging and publishing are owner actions (AGENTS.md). An agent can check the commit and `firmware/build.sh --version` beforehand, and verify the draft's files against `SHA256SUMS` afterwards.
 - **Current state (2026-12-04; main has moved on, see the [2026-12-05 checkpoint](PROJECT_STATE.md#checkpoint-2026-12-05)).** `v0.1.0` is tagged on `53df18978c08`; its draft pre-release was checked and its files flashed and checked on the board ([record](verification/build/release-v0-1-0.md)). Publishing is the owner's action and is not done by agents. Contents and unverified items: [PROJECT_STATE](PROJECT_STATE.md#first-release-v010-of-live-prepared-2026-12-04).
 

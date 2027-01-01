@@ -101,7 +101,7 @@ def release_notes(tag: str, manifest: dict, regions: list[tuple[str, str]],
     table = "\n".join(f"| `{offset}` | `{Path(path).name}` | `{sums[Path(path).name]}` |" for offset, path in regions)
     app_offset = next(offset for offset, path in regions if Path(path).name == APP_NAME)
     banner = DRY_RUN_BANNER if dry_run else ""
-    return banner + f"""**Pre-release.** Experimental prototype, not road-qualified and not an OEM product. It does not replace the motorcycle's instruments. Diagnostic communication is read-only.
+    return banner + f"""Experimental prototype, not road-qualified and not an OEM product. It does not replace the motorcycle's instruments. Diagnostic communication is read-only.
 
 `{manifest['variant']}` image, version `{tag}`, built from commit [`{source['commit'][:12]}`]({REPOSITORY}/commit/{source['commit']}) by the release workflow in the pinned build container (`{manifest['container'].get('base_image')}`), ESP-IDF {app_desc['idf_version']}.
 
