@@ -23,6 +23,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "ancs_alerts.h"
+#include "phone_gatt.h"
 #include "ancs_capture.h"
 #include "esp_heap_caps.h"
 #include "esp_timer.h"
@@ -661,7 +662,7 @@ static int on_svc(uint16_t c, const struct ble_gatt_error *error, const struct b
         discovering = false;
         return 0;
     }
-    if (error->status != BLE_HS_EDONE || !svc_start) {
+    if (!mfd_svc_search_complete(error->status, svc_start != 0) || !svc_start) {
         discovering = false;
         cts_on_ancs_idle();
         const int att = att_code(error->status);
@@ -755,7 +756,7 @@ void ancs_on_service_changed(void) {
     clear_session();
     log_state("service-changed", was ? "was-available" : "was-unavailable");
     attempts = 0;
-    schedule_retry(R_DISCOVER, 1000); // after the CTS rediscovery
+    schedule_retry(R_DISCOVER, MFD_SC_SETTLE_MS + MFD_SC_ANCS_AFTER_MS); // after the pod (phone_gatt.h)
 }
 
 bool ancs_on_notify(const struct ble_gap_event *event) {

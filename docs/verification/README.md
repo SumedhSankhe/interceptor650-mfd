@@ -22,6 +22,7 @@ Every dated test record, by area. Each record keeps its own raw readings and dat
 - [Phone battery logging (v1)](phone/phone-battery.md)
 - [Phone pairing started at the board (#123)](phone/phone-pair.md)
 - [Board as a Tripper pod for the official Royal Enfield app: bench result (2026-12-02)](phone/tripper-pod.md)
+- [RE app stuck on "connecting" when opened late (2026-12-31)](phone/re-app-reopen.md)
 
 **Bluetooth, Wi-Fi and coexistence** (`radio/`)
 - [Adapter connect beside a linked phone: advertising gate (#126)](radio/adv-gate.md)

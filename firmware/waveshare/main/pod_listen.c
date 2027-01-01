@@ -16,6 +16,7 @@
 #include "host/ble_hs.h"
 #include "lvgl.h"
 #include "nimble/nimble_port.h"
+#include "phone_gatt.h"
 #include "pod_frame.h"
 #include "services/gatt/ble_svc_gatt.h"
 
@@ -189,6 +190,7 @@ static bool pod_stale(void *arg) { return (uint16_t)(uintptr_t)arg != pod_gen; }
 static uint16_t svc_start, svc_end, chr_val;
 static uint8_t chr_props;
 static bool found, discovering, want_discover;
+static bool redo; // Service Changed arrived during a search: its handles may be the old ones, search again
 static unsigned attempts, frame_attempts;
 static int64_t last_attempt_us;
 static struct ble_npl_callout retry_timer;
@@ -238,7 +240,18 @@ static void set_local_time(uint8_t hour_byte, uint8_t minute) {
 }
 
 const ble_uuid128_t *pod_service_uuid(void) { return &svc_uuid; }
-bool pod_busy(void) { return discovering; }
+#define REPLY_PRIORITY_US 30000000 // how long a queued reply keeps the link for the pod's own discovery
+
+static int64_t pending_since_us;
+
+// Busy while the pod's discovery runs, and while the app waits for a reply and the characteristic is not found yet:
+// the CTS, ANCS and battery clients then start nothing new on the link (phone_gatt.h), for at most REPLY_PRIORITY_US.
+bool pod_busy(void) {
+    if (discovering)
+        return true;
+    return pending_valid && !found && conn != BLE_HS_CONN_HANDLE_NONE &&
+           esp_timer_get_time() - pending_since_us < REPLY_PRIORITY_US;
+}
 void pod_note(const char *what, const char *detail) { post_state(what, detail); }
 void pod_on_adv(const char *detail) { post_state("adv", detail); }
 
@@ -247,7 +260,7 @@ static void try_discover(void);
 static void schedule_retry(uint32_t ms) { ble_npl_callout_reset(&retry_timer, ble_npl_time_ms_to_ticks32(ms)); }
 
 static void discovery_failed(const char *what) {
-    discovering = false;
+    discovering = redo = false;
     post_state(what, "-");
     static const uint32_t backoff_ms[RETRY_COUNT] = {1500, 3000, 6000, 10000, 15000, 20000, 30000};
     if (attempts < RETRY_COUNT)
@@ -270,6 +283,11 @@ static void send_frame(const uint8_t *frame) {
 
 static void discovery_done(void) {
     discovering = false;
+    if (redo) {
+        redo = false;
+        try_discover();
+        return;
+    }
     found = true;
     char detail[12];
     snprintf(detail, sizeof(detail), "props=%02x", chr_props);
@@ -292,11 +310,10 @@ static int on_chr(uint16_t c, const struct ble_gatt_error *error, const struct b
     if (error->status == 0 && chr) {
         chr_val = chr->val_handle; // the VALUE handle; no descriptor is needed
         chr_props = chr->properties;
+        discovery_done();
+        return 1; // the only one: do not spend a round trip (up to 0.6 s at the Slow link) on asking for more
     } else if (error->status == BLE_HS_EDONE) {
-        if (chr_val)
-            discovery_done();
-        else
-            discovery_failed("no-phone-service");
+        discovery_failed("no-phone-service");
     } else {
         discovery_failed("error");
     }
@@ -311,14 +328,12 @@ static int on_svc(uint16_t c, const struct ble_gatt_error *error, const struct b
     if (error->status == 0 && svc) {
         svc_start = svc->start_handle;
         svc_end = svc->end_handle;
+        post_state("phone-service", "found");
+        if (ble_gattc_disc_chrs_by_uuid(conn, svc_start, svc_end, &chr_uuid.u, on_chr, POD_GEN_ARG) != 0)
+            discovery_failed("error");
+        return 1; // the only one: stop this search, as in on_chr
     } else if (error->status == BLE_HS_EDONE) {
-        if (!svc_end) {
-            discovery_failed("no-phone-service");
-        } else {
-            post_state("phone-service", "found");
-            if (ble_gattc_disc_chrs_by_uuid(conn, svc_start, svc_end, &chr_uuid.u, on_chr, POD_GEN_ARG) != 0)
-                discovery_failed("error");
-        }
+        discovery_failed("no-phone-service");
     } else {
         discovery_failed("error");
     }
@@ -361,7 +376,7 @@ static void reset_link(void) {
     ++pod_gen;
     svc_start = svc_end = chr_val = 0;
     chr_props = 0;
-    found = discovering = want_discover = pending_valid = false;
+    found = discovering = want_discover = pending_valid = redo = false;
     attempts = frame_attempts = 0;
     ble_npl_callout_stop(&retry_timer);
 }
@@ -388,10 +403,10 @@ void pod_on_disconnect(void) {
 
 void pod_on_service_changed(void) {
     found = false;
+    redo = discovering;
     chr_val = 0;
     attempts = 0;
-    if (!discovering)
-        schedule_retry(1000);
+    schedule_retry(MFD_SC_POD_MS); // before the app asks (phone_gatt.h); a search under way is repeated (redo)
 }
 
 // ---- Frames.
@@ -403,8 +418,14 @@ static void reply(const uint8_t *payload, size_t size) {
         send_frame(frame);
     } else {
         memcpy(pending, frame, sizeof(frame)); // sent after discovery
+        if (!pending_valid)
+            pending_since_us = esp_timer_get_time();
         pending_valid = true;
         post_state("phone-char", "reply-queued");
+        if (!discovering) {
+            attempts = 0; // the app is running and waiting: its service is there now
+            try_discover();
+        }
     }
 }
 

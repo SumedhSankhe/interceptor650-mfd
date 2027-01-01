@@ -91,6 +91,7 @@ static char board_name[MFD_PAIR_NAME_MAX + 1]; // the board's own name, defined 
 #define UUID_LOCAL_TIME 0x2a0f
 #define UUID_GATT 0x1801
 #define UUID_SERVICE_CHANGED 0x2a05
+#include "phone_gatt.h"
 #define UUID_CCCD 0x2902
 #ifdef MFD_PHONE_LINK
 #define DEVICE_NAME PHONE_LINK_NAME // the phone link host's name (phone_link.h); the pod handler needs this one
@@ -544,7 +545,7 @@ static int on_cts_svc(uint16_t c, const struct ble_gatt_error *error, const stru
         printf("CTS discovery service=1805 start=%u end=%u attempt=%u\n", svc_start, svc_end, discovery_attempts);
         return 0;
     }
-    if (error->status != BLE_HS_EDONE || !svc_start) {
+    if (!mfd_svc_search_complete(error->status, svc_start != 0) || !svc_start) {
         discovery_failed("service", error->status);
         return 0;
     }
@@ -559,6 +560,9 @@ static void start_discovery(void) {
     if (busy
 #ifdef MFD_PHONE_LINK
         || phone_link_busy() // one GATT procedure at a time on the phone link
+#endif
+#ifdef MFD_ANCS_CLIENT
+        || ancs_setup_busy() // after Service Changed ANCS starts first (phone_gatt.h)
 #endif
 #ifdef MFD_PHONE_BATTERY
         || phone_battery_busy()
@@ -799,8 +803,13 @@ static void on_notify(const struct ble_gap_event *event) {
 #ifdef MFD_PHONE_BATTERY
         phone_battery_on_service_changed();
 #endif
+        // Wait for the phone's database to settle, after the pod and ANCS (phone_gatt.h). The old handles are not used
+        // meanwhile; sc_val stays, because the next indication arrives on it.
+        ct_val = ct_end = ct_cccd = lti_val = 0;
+        discovered = subscribed = false;
         discovery_attempts = 0;
-        start_discovery();
+        ble_npl_callout_reset(&rediscover_timer,
+                              ble_npl_time_ms_to_ticks32(MFD_SC_SETTLE_MS + MFD_SC_CTS_AFTER_MS));
         return;
     }
 #ifdef MFD_ANCS_CLIENT
