@@ -1,7 +1,8 @@
 #include "fillup_board.hpp"
-#include "mfd/fillup_entry.hpp"  // entry_unit
 #include <atomic>
 #include <cinttypes>
+#include <new>
+#include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
@@ -52,7 +53,7 @@ private:
 };
 
 NvsStorage storage;
-TripCounter counter{storage};  // static: about 4.5 KB
+TripCounter *counter;  // about 9 KB, in PSRAM: internal RAM is short
 SemaphoreHandle_t lock;
 std::atomic<std::uint32_t> shown_m{unread};
 std::uint64_t next_load_ms;
@@ -61,29 +62,40 @@ struct Locked {
     Locked() { xSemaphoreTake(lock, portMAX_DELAY); }
     ~Locked() { xSemaphoreGive(lock); }
 };
-void publish() { shown_m.store(counter.loaded() ? counter.distance_m() : unread, std::memory_order_relaxed); }
+void publish() { shown_m.store(counter->loaded() ? counter->distance_m() : unread, std::memory_order_relaxed); }
 } // namespace
 
-void fillup_init() {
-    if (!lock) lock = xSemaphoreCreateMutex();
+void fillup_init(std::uint32_t rpm_fresh_ms, std::uint32_t medium_fresh_ms) {
+    if (lock) return;
+    void *memory = heap_caps_malloc(sizeof(TripCounter), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    if (!memory) {
+        ESP_LOGE(TAG, "FILL counter not allocated");
+        return;  // every call below is then a no-op and the face shows dashes
+    }
+    counter = new (memory) TripCounter(storage);
+    counter->set_fresh_limits({rpm_fresh_ms, medium_fresh_ms, medium_fresh_ms, medium_fresh_ms, medium_fresh_ms});
+    lock = xSemaphoreCreateMutex();
 }
 
-void fillup_speed(std::uint64_t acquired_ms, double speed_kmh) {
+void fillup_reading(unsigned pid, std::uint64_t acquired_ms, const std::uint8_t *data, std::size_t length) {
+    const auto r = raw_reading(pid, data, length);
+    if (!r || !lock) return;
     Locked l;
-    counter.speed(acquired_ms, speed_kmh);
+    counter->reading(r->signal, acquired_ms, r->raw);
     publish();
 }
 
 void fillup_service(std::uint64_t now_ms) {
+    if (!lock) return;
     Locked l;
-    if (!counter.loaded()) {
+    if (!counter->loaded()) {
         if (now_ms < next_load_ms) return;
         next_load_ms = now_ms + load_retry_ms;
-        if (!counter.load(0)) return;  // gap time counts from power-on
-        ESP_LOGI(TAG, "FILL loaded distance_m=%" PRIu32 " gap_s=%" PRIu32 " fillups=%u history=%s", counter.distance_m(),
-                 counter.gap_s(), unsigned(counter.history().count), counter.history_readable() ? "ok" : "unreadable");
+        if (!counter->load(0)) return;  // gap time counts from power-on
+        ESP_LOGI(TAG, "FILL loaded distance_m=%" PRIu32 " gap_s=%" PRIu32 " fillups=%u history=%s", counter->distance_m(),
+                 counter->gap_s(), unsigned(counter->history().count), counter->history_readable() ? "ok" : "unreadable");
     }
-    counter.tick(now_ms);
+    counter->tick(now_ms);
     publish();
 }
 
@@ -93,20 +105,31 @@ std::optional<std::uint32_t> fillup_distance_m() {
     return m;
 }
 
-Confirm fillup_confirm(std::uint16_t rider_tenths, const mfd::Timestamp &time, std::uint64_t now_ms) {
+std::uint16_t fillup_fuel_start() {
+    if (!lock) return default_fuel_us_gal_x100;
     Locked l;
-    const auto board_m = counter.distance_m();
-    const auto gap_s = counter.gap_s();
-    const auto result = counter.confirm(rider_tenths, entry_unit, time, now_ms);
+    return counter->history().last_fuel_us_gal_x100().value_or(default_fuel_us_gal_x100);
+}
+
+Confirm fillup_confirm(const Entered &entered, const mfd::Timestamp &time, std::uint64_t now_ms) {
+    if (!lock) return Confirm::NotReady;
+    Locked l;
+    const auto board_m = counter->distance_m();
+    const auto gap_s = counter->gap_s();
+    const auto result = counter->confirm(entered.rider_tenths, entry_unit, entered.fuel_us_gal_x100, time, now_ms);
     publish();
-    ESP_LOGI(TAG, "FILL confirm result=%u board_m=%" PRIu32 " rider_tenths=%u unit=%s gap_s=%" PRIu32 " seq=%" PRIu32,
-             unsigned(result), board_m, unsigned(rider_tenths), unit_text, gap_s, counter.history().last_seq());
+    ESP_LOGI(TAG,
+             "FILL confirm result=%u board_m=%" PRIu32 " rider_tenths=%u unit=%s fuel_us_gal_x100=%d gap_s=%" PRIu32
+             " seq=%" PRIu32,
+             unsigned(result), board_m, unsigned(entered.rider_tenths), unit_text,
+             entered.fuel_us_gal_x100 ? int(*entered.fuel_us_gal_x100) : -1, gap_s, counter->history().last_seq());
     return result;
 }
 
 bool fillup_history(History &out) {
+    if (!lock) return false;
     Locked l;
-    if (!counter.history_readable()) return false;
-    out = counter.history();
+    if (!counter->history_readable()) return false;
+    out = counter->history();
     return true;
 }

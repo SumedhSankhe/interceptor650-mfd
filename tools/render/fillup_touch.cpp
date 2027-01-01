@@ -1,6 +1,6 @@
 // Off-board check of the fill-up entry's touch handling (firmware/waveshare/main/fillup_panel.cpp) over the gen3 face,
-// driven through LVGL's own input path by a scripted pointer: the 3 s hold, the nudge wheel, Save, Cancel and the
-// timeout. It is a mock pointer on a host build, not the panel's touch controller. Build and run: tools/render/render.sh.
+// driven through LVGL's own input path by a scripted pointer: the 3 s hold, the two nudge wheels, Save, Skip, Cancel
+// and the timeout. It is a mock pointer on a host build, not the panel's touch controller. Build and run: tools/render/render.sh.
 #include "fillup_board.hpp"
 #include "fillup_panel.hpp"
 #include "gen3_clock.hpp"
@@ -23,15 +23,18 @@ PodNavExtras pod_nav_extras() { return {}; }
 namespace {
 std::uint64_t now = 0;
 unsigned confirms = 0, confirmed = 0, redraws = 0;
+int confirmed_fuel = -2;  // -1: skipped
 lv_point_t finger{233, 233};
 bool down = false;
 unsigned failures = 0;
 }
 
 std::optional<std::uint32_t> fillup_distance_m() { return 220788; }  // 137.2 mi, SYNTHETIC
-mfd::fillup::Confirm fillup_confirm(std::uint16_t tenths, const mfd::Timestamp &, std::uint64_t) {
+std::uint16_t fillup_fuel_start() { return 300; }  // SYNTHETIC: 3.00 US gal
+mfd::fillup::Confirm fillup_confirm(const mfd::fillup::Entered &e, const mfd::Timestamp &, std::uint64_t) {
     ++confirms;
-    confirmed = tenths;
+    confirmed = e.rider_tenths;
+    confirmed_fuel = e.fuel_us_gal_x100 ? int(*e.fuel_us_gal_x100) : -1;
     return mfd::fillup::Confirm::Saved;
 }
 
@@ -59,8 +62,14 @@ void move(int x, int y) { finger = {lv_coord_t(x), lv_coord_t(y)}; wait(60); }
 void lift() { down = false; wait(60); }
 void tap(int x, int y) { press(x, y); lift(); }
 void hold(unsigned ms) { press(233, 233); wait(ms); lift(); }
-void save() { tap(294, 382); }
-void cancel() { tap(172, 382); }
+// The buttons: Cancel and Next on the distance step; Cancel, Skip and Save on the fuel step.
+void next() { tap(294, 382); }
+void cancel_distance() { tap(172, 382); }
+void cancel_fuel() { tap(131, 382); }
+void skip() { tap(233, 382); }
+void save() { tap(335, 382); }
+// Whatever is open, press where every button is.
+void all_buttons() { next(); save(); skip(); }
 
 void expect(const char *what, bool ok) {
     std::printf("fillup-touch %s: %s\n", what, ok ? "ok" : "FAILED");
@@ -93,7 +102,7 @@ int main() {
 
     // On another page the hold does nothing.
     hold(3500);
-    save();
+    all_buttons();
     expect("hold-on-health-page-ignored", confirms == 0);
     gen3_face_swipe(mfd::gen3::SwipeDirection::Right, now);  // Health -> Tuning
     render();
@@ -109,10 +118,11 @@ int main() {
     expect("still-tuning-before-hold", gen3_face_page() == mfd::gen3::Page::Tuning);
     hold(2000);
     expect("early-lift-page-kept", gen3_face_page() == mfd::gen3::Page::Tuning);
-    save();
+    all_buttons();
     expect("early-lift-opens-nothing", confirms == 0);
 
-    // 3 s opens the wheel; the lifting finger presses nothing; drag, tap and Save. The page does not turn meanwhile.
+    // 3 s opens the distance wheel; the lifting finger presses nothing; drag, tap, Next, fuel taps, Save. The page does
+    // not turn meanwhile.
     to_tuning();
     hold(3200);
     wait(25000);
@@ -124,33 +134,62 @@ int main() {
     tap(306, 296);   // below the selected tenth: +0.1
     tap(306, 150);   // above it: -0.1
     tap(306, 296);
+    next();
+    expect("next-records-nothing-yet", confirms == 0);
+    tap(158, 296);   // +1.00 gal
+    tap(250, 150);   // -0.10
+    tap(310, 296);   // +0.01
     save();
-    expect("save-records-137.2+2.0+0.1", confirms == 1 && confirmed == 1393 && redraws == 1);
-    save();
+    expect("save-records-139.3-and-3.91-gal", confirms == 1 && confirmed == 1393 && confirmed_fuel == 391 && redraws == 1);
+    all_buttons();
     expect("closed-after-save", confirms == 1);
 
-    // Cancel.
+    // Skip stores the fill-up without a fuel amount.
     to_tuning();
     hold(3200);
-    cancel();
-    save();
-    expect("cancel-saves-nothing", confirms == 1);
+    next();
+    skip();
+    expect("skip-records-no-fuel", confirms == 2 && confirmed == 1372 && confirmed_fuel == -1);
 
-    // No touch for 60 s.
+    // Cancel, at either step.
+    to_tuning();
+    hold(3200);
+    cancel_distance();
+    all_buttons();
+    expect("cancel-at-distance-saves-nothing", confirms == 2);
+    to_tuning();
+    hold(3200);
+    next();
+    cancel_fuel();
+    all_buttons();
+    expect("cancel-at-fuel-saves-nothing", confirms == 2);
+
+    // No touch for 60 s, at either step.
     to_tuning();
     hold(3200);
     wait(61000);
-    save();
-    expect("timeout-saves-nothing", confirms == 1);
-
-    // A press that starts on Save and slides off does not save.
+    all_buttons();
+    expect("timeout-at-distance-saves-nothing", confirms == 2);
     to_tuning();
     hold(3200);
-    press(294, 382);
-    move(294, 300);
+    next();
+    wait(61000);
+    save();
+    skip();
+    expect("timeout-at-fuel-saves-nothing", confirms == 2);
+
+    // A press that starts on Save or Skip and slides off does nothing.
+    to_tuning();
+    hold(3200);
+    next();
+    press(335, 382);
+    move(335, 300);
     lift();
-    expect("slide-off-save", confirms == 1);
-    cancel();
+    press(233, 382);
+    move(233, 300);
+    lift();
+    expect("slide-off-save-and-skip", confirms == 2);
+    cancel_fuel();
 
     // A finger that leaves the centre during the hold abandons it.
     to_tuning();
@@ -159,8 +198,8 @@ int main() {
     move(233, 420);
     wait(3000);
     lift();
-    save();
-    expect("drifted-hold-ignored", confirms == 1);
+    all_buttons();
+    expect("drifted-hold-ignored", confirms == 2);
 
     std::printf("fillup-touch failures=%u\n", failures);
     return failures ? 1 : 0;

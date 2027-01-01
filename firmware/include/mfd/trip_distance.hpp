@@ -3,8 +3,9 @@
 // Portable and deterministic: no I/O, no clock of its own. Used by the fill-up trip counter (mfd/trip_counter.hpp).
 //
 // Integration. Two consecutive samples at most `max_interval_ms` apart add the mean of the two speeds times the time
-// between them (trapezoidal). max_interval_ms is 9 s, the staleness limit of the medium poll tier that 010D is in
-// (obd_parameters.hpp): a reading the display would still call fresh still counts.
+// between them (trapezoidal). max_interval_ms is 9 s: the staleness limit of the default 3 s medium poll tier that 010D
+// is in. `live` polls it about every second (fast profile; longest gap in the 2026-12-08 ride 3.6 s), so a short
+// hiccup of the link does not lose distance there either.
 //
 // Gaps. A longer interval adds NO distance (none is invented) and is counted as gap time instead, so it can be
 // reported. The time from the start (power-on, or the last reset) to the first sample is gap time too when there is no

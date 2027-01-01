@@ -51,7 +51,10 @@ extern "C" void maint_status_text(char *out, size_t n) {
 
 // The fill-up counter's board side (fillup_board.cpp) is not part of this render: a SYNTHETIC distance.
 std::optional<std::uint32_t> fillup_distance_m() { return 220788; }
-mfd::fillup::Confirm fillup_confirm(std::uint16_t, const mfd::Timestamp &, std::uint64_t) { return mfd::fillup::Confirm::Saved; }
+std::uint16_t fillup_fuel_start() { return 300; }
+mfd::fillup::Confirm fillup_confirm(const mfd::fillup::Entered &, const mfd::Timestamp &, std::uint64_t) {
+    return mfd::fillup::Confirm::Saved;
+}
 
 namespace {
 constexpr int size = 466;
@@ -731,7 +734,7 @@ int main() {
             gen3_face_swipe(SwipeDirection::Left, t2 + 1000);
             shot("telemetry-paused-riding", light_on(t2 + 2000), t2 + 2000);
         }
-        // The fill-up counter: on the Tuning page before it has been read, then the entry wheel over that page.
+        // The fill-up counter: on the Tuning page before it has been read, then the two entry wheels over that page.
         {
             const std::uint64_t t3 = t0 + 500000;
             gen3_face_render(base(t3), t3, Gen3FaceOptions{});
@@ -752,6 +755,9 @@ int main() {
             shot("fillup-entry-max", light_on(t3 + 300), t3 + 300);
             fillup_panel_open(0);
             shot("fillup-entry-zero", light_on(t3 + 300), t3 + 300);
+            fillup_panel_open(1372);
+            fillup_panel_next();
+            shot("fillup-entry-fuel", light_on(t3 + 300), t3 + 300);
             lv_obj_add_flag(lv_obj_get_child(lv_layer_top(), 0), LV_OBJ_FLAG_HIDDEN);  // the entry, off the later scenes
         }
     }

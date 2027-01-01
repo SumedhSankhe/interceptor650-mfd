@@ -1,6 +1,6 @@
 #pragma once
-// The rider's side of a fill-up (docs/research/fill-up-counter.md): the 3 s hold that opens the entry, the nudge wheel,
-// and the text of the counter. Portable: no LVGL; times and touch facts are arguments.
+// The rider's side of a fill-up (docs/research/fill-up-counter.md): the 3 s hold that opens the entry, the nudge wheels
+// (trip distance, then fuel), and the text of the counter. Portable: no LVGL; times and touch facts are arguments.
 #include "mfd/fillup_history.hpp"
 #include <cmath>
 #include <cstdint>
@@ -83,25 +83,26 @@ private:
     std::uint64_t start_ms_ = 0;
 };
 
-// The nudge wheel: two columns, whole units and tenths. Dragging a column up increases the value, one step per step_px;
-// a tap below the middle adds one step and a tap above takes one off. One value, so the tenths carry into the whole
-// units. Confirming or cancelling is a separate button; entry_idle_ms without a touch cancels.
-enum class Column : std::uint8_t { Whole, Tenths };
-
+// The nudge wheel: one whole number shown in digit columns, each column stepping it by its own amount, so a column
+// carries into the ones above it. Dragging a column up increases the value, one step per step_px; a tap below the middle
+// adds one step and a tap above takes one off.
 class Picker {
 public:
-    void open(std::uint16_t tenths, std::uint64_t now_ms) {
-        value_ = tenths > max_tenths ? max_tenths : tenths;
+    void open(std::uint16_t value, std::uint16_t max, std::uint64_t now_ms) {
+        max_ = max;
+        value_ = value > max ? max : value;
         open_ = true;
         dragging_ = false;
         touched_ms_ = now_ms;
     }
     bool is_open() const { return open_; }
-    std::uint16_t tenths() const { return value_; }
+    std::uint16_t value() const { return value_; }
+    std::uint16_t max() const { return max_; }
 
-    void press(Column column, int y, std::uint64_t now_ms) {
+    // Finger down on the column that steps by `step`.
+    void press(std::uint16_t step, int y, std::uint64_t now_ms) {
         if (!open_) return;
-        column_ = column;
+        step_ = step;
         start_y_ = last_y_ = y;
         start_value_ = value_;
         dragging_ = true;
@@ -115,14 +116,14 @@ public:
         touched_ms_ = now_ms;
         const int steps = (start_y_ - y) / step_px;
         if (steps) moved_ = true;
-        value_ = stepped(start_value_, column_, steps);
+        value_ = stepped(start_value_, steps);
     }
     // Finger up. `above_middle` is where a tap landed, relative to the wheel's selected row.
     void release(bool above_middle, std::uint64_t now_ms) {
         if (!open_ || !dragging_) return;
         dragging_ = false;
         touched_ms_ = now_ms;
-        if (!moved_) value_ = stepped(value_, column_, above_middle ? -1 : 1);
+        if (!moved_) value_ = stepped(value_, above_middle ? -1 : 1);
     }
     // The press was taken away (not lifted): keep what the drag set, no tap.
     void lost() { dragging_ = false; }
@@ -130,12 +131,8 @@ public:
     // A touch on a button keeps the entry alive.
     void touch(std::uint64_t now_ms) { touched_ms_ = now_ms; }
 
-    std::uint16_t confirm() {
-        open_ = false;
-        return value_;
-    }
-    void cancel() { open_ = false; }
-    // True once, when the entry has just timed out and closed.
+    void close() { open_ = false; }
+    // True once, when the wheel has just timed out and closed.
     bool tick(std::uint64_t now_ms) {
         if (!open_ || now_ms < touched_ms_ || now_ms - touched_ms_ < entry_idle_ms) return false;
         open_ = false;
@@ -143,15 +140,71 @@ public:
     }
 
 private:
-    static std::uint16_t stepped(std::uint16_t from, Column column, int steps) {
-        const int v = int(from) + steps * (column == Column::Whole ? 10 : 1);
-        return static_cast<std::uint16_t>(v < 0 ? 0 : v > max_tenths ? max_tenths : v);
+    std::uint16_t stepped(std::uint16_t from, int steps) const {
+        const int v = int(from) + steps * int(step_);
+        return static_cast<std::uint16_t>(v < 0 ? 0 : v > int(max_) ? int(max_) : v);
     }
     bool open_ = false, dragging_ = false, moved_ = false;
-    Column column_ = Column::Whole;
     int start_y_ = 0, last_y_ = 0;
-    std::uint16_t value_ = 0, start_value_ = 0;
+    std::uint16_t value_ = 0, start_value_ = 0, max_ = 0, step_ = 1;
     std::uint64_t touched_ms_ = 0;
+};
+
+// The two-step entry: the bike's trip distance, then the fuel added at the pump, which can be skipped (a partial fill
+// makes it useless). Only the fuel step's Save or Skip gives a result; Cancel or entry_idle_ms without a touch, at
+// either step, gives none.
+enum class Step : std::uint8_t { Closed, Distance, Fuel };
+
+struct Entered {
+    std::uint16_t rider_tenths = 0;
+    std::optional<std::uint16_t> fuel_us_gal_x100;  // nullopt: skipped
+};
+
+inline constexpr std::uint16_t default_fuel_us_gal_x100 = 300;  // 3.00 gal, when no fill-up has recorded an amount
+
+class Entry {
+public:
+    // `fuel_start` is where the fuel wheel begins: the last amount entered, else default_fuel_us_gal_x100.
+    void open(std::uint16_t tenths, std::uint16_t fuel_start, std::uint64_t now_ms) {
+        fuel_start_ = fuel_start;
+        step_ = Step::Distance;
+        wheel_.open(tenths, max_tenths, now_ms);
+    }
+    Step step() const { return step_; }
+    bool is_open() const { return step_ != Step::Closed; }
+    Picker &wheel() { return wheel_; }
+
+    // Distance confirmed: on to the fuel wheel.
+    void next(std::uint64_t now_ms) {
+        if (step_ != Step::Distance) return;
+        rider_tenths_ = wheel_.value();
+        step_ = Step::Fuel;
+        wheel_.open(fuel_start_, max_fuel_us_gal_x100, now_ms);
+    }
+    std::optional<Entered> save() { return finish(true); }
+    std::optional<Entered> skip() { return finish(false); }
+    void cancel() {
+        step_ = Step::Closed;
+        wheel_.close();
+    }
+    bool tick(std::uint64_t now_ms) {
+        if (!wheel_.tick(now_ms)) return false;
+        step_ = Step::Closed;
+        return true;
+    }
+
+private:
+    std::optional<Entered> finish(bool with_fuel) {
+        if (step_ != Step::Fuel) return std::nullopt;
+        Entered e;
+        e.rider_tenths = rider_tenths_;
+        if (with_fuel) e.fuel_us_gal_x100 = wheel_.value();
+        cancel();
+        return e;
+    }
+    Picker wheel_;
+    Step step_ = Step::Closed;
+    std::uint16_t rider_tenths_ = 0, fuel_start_ = default_fuel_us_gal_x100;
 };
 
 } // namespace mfd::fillup

@@ -250,17 +250,13 @@ void supervisor(void *) {
             xSemaphoreTake(app_lock, portMAX_DELAY);
             const bool ok = app->ingest(*pe, std::max(now_ms(), now));
             if (ok) link_note_rx(LINK_OBD);
-#ifdef MFD_FILLUP
-            const auto speed = pe->pid == 0x0D && ok && pe->quality == Quality::Valid && pe->raw_len == 1
-                                   ? std::optional<double>(pe->raw[0])
-                                   : std::nullopt;
-#endif
             const auto *params = app->parameters();
             const auto *entry = params ? params->find(pe->pid) : nullptr;
             if (entry) obd::format_parameter(*params, *entry, std::max(now_ms(), now), log_line, sizeof log_line);
             xSemaphoreGive(app_lock);
 #ifdef MFD_FILLUP
-            if (speed) fillup_speed(pe->acquired_ms, *speed);  // outside app_lock: it may wait on a flash write
+            if (ok && pe->quality == Quality::Valid)  // outside app_lock: it may wait on a flash write
+                fillup_reading(pe->pid, pe->acquired_ms, pe->raw.data(), pe->raw_len);
 #endif
             if (entry) ESP_LOGI(TAG, "OBD param %s ok=%d", log_line, ok ? 1 : 0);
         }
@@ -298,7 +294,13 @@ void supervisor(void *) {
 void obd_bench_init(const Settings &settings, const ClockSettings &clock) {
     app_lock = xSemaphoreCreateMutex();
 #ifdef MFD_FILLUP
-    fillup_init();
+    {  // a reading is fresh for as long as the parameter store says so (obd_parameters.hpp)
+        const auto p = obd::parameter_config(acquisition_config());
+        const auto fresh = [&p](obd::ParamTier tier) {
+            return std::max<std::uint32_t>(p.min_stale_ms, p.stale_factor * p.interval_ms[static_cast<unsigned>(tier)]);
+        };
+        fillup_init(fresh(obd::ParamTier::Priority), fresh(obd::ParamTier::Medium));
+    }
 #endif
     app = std::make_unique<Application>(now_ms(), settings);
     // Reserve the OBD stores (about 14 KB) before the radio stack runs, with the staleness that matches the poll tiers.
