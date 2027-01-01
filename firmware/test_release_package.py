@@ -68,7 +68,8 @@ class PackageTest(unittest.TestCase):
             self.assertIn(f"{hashlib.sha256(b'boot').hexdigest()}  bootloader.bin\n", sums)
             self.assertNotIn("SHA256SUMS", sums)
             notes = (root / "dist/release-notes.md").read_text(encoding="utf-8")
-            self.assertIn("**Pre-release.**", notes)
+            self.assertIn("Experimental prototype, not road-qualified", notes)
+            self.assertNotIn("pre-release", notes.lower())
             self.assertIn("write-flash 0x10000 interceptor650_mfd.bin", notes)
             self.assertIn("| `0x8000` | `partition-table.bin` |", notes)
 

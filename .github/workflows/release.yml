@@ -1,9 +1,9 @@
 name: Release
 
 # A pushed tag vMAJOR.MINOR.PATCH on a commit in main builds `live` in the pinned container and creates a
-# DRAFT pre-release with the image, its flash arguments, the build manifest and the licence notices (#57).
+# DRAFT release with the image, its flash arguments, the build manifest and the licence notices (#57).
 # Nothing is published: the owner flashes the draft's own files on the board, works through
-# docs/releases.md and publishes it by hand. Every release is a pre-release for now (owner, 2026-12-03).
+# docs/releases.md and publishes it by hand. Releases are full releases, not pre-releases (owner, 2027-01-01).
 #
 # A manual run (workflow_dispatch, "Run workflow" in the Actions tab) is a DRY RUN on the chosen branch:
 # the same build, checks and packaging under the build's own version (`firmware/build.sh --version`), with
@@ -99,16 +99,16 @@ jobs:
         with:
           name: release-${{ needs.build.outputs.version }}
           path: dist
-      - name: Create the draft pre-release
+      - name: Create the draft release
         run: |
           if gh release view "$TAG" > /dev/null 2>&1; then
             echo "::error::a release for $TAG already exists; delete the draft to build it again"; exit 1
           fi
           dir="dist/interceptor650-mfd-live-$TAG"
-          gh release create "$TAG" --verify-tag --draft --prerelease --title "live $TAG (pre-release)" \
+          gh release create "$TAG" --verify-tag --draft --title "$TAG" \
             --notes-file dist/release-notes.md "dist/interceptor650-mfd-live-$TAG.zip" \
             "$dir/interceptor650_mfd.bin" "$dir/bootloader.bin" "$dir/partition-table.bin" "$dir/flash_args" \
             "$dir/interceptor650_mfd.elf" "$dir/mfd-build-manifest.json" "$dir/THIRD_PARTY_NOTICES.txt" \
             "$dir/SHA256SUMS"
-          echo "Draft pre-release created for $TAG; flash and check it, then publish (docs/releases.md)." \
+          echo "Draft release created for $TAG; flash and check it, then publish (docs/releases.md)." \
             >> "$GITHUB_STEP_SUMMARY"
