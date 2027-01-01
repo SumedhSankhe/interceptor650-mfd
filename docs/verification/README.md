@@ -54,6 +54,7 @@ Every dated test record, by area. Each record keeps its own raw readings and dat
 
 **Board: health, thermal, IMU, RTC** (`board/`)
 - [Board health log, first slice (#151, logging only)](board/health-log.md)
+- [Interrupt-watchdog resets: cause and fix (#165)](board/i2c-watchdog.md)
 - [QMI8658 motion sensor: raw capture, first slice (#150)](board/imu.md)
 - [IMU radar (friction circle): host verification](board/imu-radar.md)
 - [RTC and rider clock qualification](board/rtc.md)

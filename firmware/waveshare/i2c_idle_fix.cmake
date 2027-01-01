@@ -1,0 +1,23 @@
+# Build the legacy I2C driver from a corrected copy (i2c_idle_fix.py says why). Include after project(). The build stops if
+# ESP-IDF's file is not the expected one.
+idf_component_get_property(mfd_i2c_lib driver COMPONENT_LIB)
+set(mfd_i2c_source "$ENV{IDF_PATH}/components/driver/i2c/i2c.c")
+set(mfd_i2c_fixed "${CMAKE_BINARY_DIR}/i2c_idle_fix.c")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_LIST_DIR}/i2c_idle_fix.py")
+idf_build_get_property(mfd_python PYTHON)
+execute_process(COMMAND ${mfd_python} "${CMAKE_CURRENT_LIST_DIR}/i2c_idle_fix.py" "${mfd_i2c_source}" "${mfd_i2c_fixed}"
+    RESULT_VARIABLE mfd_i2c_result)
+if(NOT mfd_i2c_result EQUAL 0)
+    message(FATAL_ERROR "i2c_idle_fix.py failed")
+endif()
+get_target_property(mfd_i2c_sources ${mfd_i2c_lib} SOURCES)
+set(mfd_i2c_others ${mfd_i2c_sources})
+list(FILTER mfd_i2c_others EXCLUDE REGEX "(^|/)i2c/i2c\\.c$")
+list(LENGTH mfd_i2c_sources mfd_i2c_before)
+list(LENGTH mfd_i2c_others mfd_i2c_after)
+math(EXPR mfd_i2c_removed "${mfd_i2c_before} - ${mfd_i2c_after}")
+if(NOT mfd_i2c_removed EQUAL 1)
+    message(FATAL_ERROR "the driver component does not list i2c/i2c.c once")
+endif()
+set_property(TARGET ${mfd_i2c_lib} PROPERTY SOURCES ${mfd_i2c_others} "${mfd_i2c_fixed}")
+message(STATUS "I2C driver: corrected copy (i2c_idle_fix.py)")
